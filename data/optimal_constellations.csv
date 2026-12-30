@@ -1,0 +1,3 @@
+orbit_height_km,constellation_type,num_planes,sats_per_plane,total_sats,inclination_deg,phasing
+1030,walker_star,4,16,64,90,2
+1030,walker_delta,4,14,56,75.63636363636364,2
