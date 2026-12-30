@@ -21,6 +21,7 @@ yet, what they need. `docs/plotting.md` says how to add one.
 | `orbit-altitude` | Fig. 5 | everything | |
 | `region-map` | Fig. 6 | everything; coastlines from Natural Earth | |
 | `walker-star-analytical` | Fig. 7 | everything | |
+| `gridsearch-planes`, `gridsearch-inclination`, `gridsearch-phasing` | Fig. 8a, 8b, 8c | drawing only | none; a stored search of the port: `data/gridsearch/regional_delta_1000km_target500/`, or `--result` |
 | `delta-vs-star` | Fig. 9 | Stars | Deltas: `data/paper_delta_sweep.csv`, or `--sweep` |
 | `coverage-vs-population` | Fig. 11 | satellites in view, Star design | Delta designs, population per latitude |
 | `table-search-space` | Table 1 | read from the preset | |
@@ -28,8 +29,8 @@ yet, what they need. `docs/plotting.md` says how to add one.
 | `table-walker-comparison` | Table 4 | Stars | Deltas: as for `delta-vs-star` |
 | `table-global-constellations` | Table 5 | Stars | Delta designs |
 
-Tables 1, 2, 4 and 5 equal the paper in every cell. `gridsearch-planes`, `gridsearch-inclination`,
-`gridsearch-phasing`, `star-validation` and `table-filter-performance` are listed, but wait for a gridsearch.
+Tables 1, 2, 4 and 5 equal the paper in every cell. `star-validation` and `table-filter-performance` are listed, but
+wait for a gridsearch.
 
 The stored results are CSV files made by `tests/reference/paper_inputs.py`: the one named above, and two in
 `src/walkersim/plotting/figures/data/`.
@@ -127,9 +128,18 @@ elevation and altitude steps, under another title. The port needs one figure.
 **Note 2.** This was a run of its own, not the 1000 km step of the sweep. The version of the paper embedded in the
 report says "for a target of 500 constellations", and the plots show evaluated candidates from 54 satellites,
 whereas the sweep starts 1000 km at 56 (its result for 1010 km) and stops after one valid design. The presets
-and `run_single_gridsearch.m` as they are (targets 1 and 3, minimum 50 satellites) do not reproduce it. The
-port needs a configuration with `Target_num_candidates = 500` and a minimum of 54 satellites; the minimum is
-read off the plot. The run's `plot_data.mat` is missing.
+and `run_single_gridsearch.m` as they are (targets 1 and 3, minimum 50 satellites) do not reproduce it, and the run's
+`plot_data.mat` is missing. The port repeats the search with a target of 500 and a minimum of 54 satellites, the
+minimum being read off the plot. The images compare as follows:
+
+- Up to 69 satellites, the same combinations of planes, satellites per plane and phasing cover the region. The bands
+  of inclination, as far as they can be read, end at the same value or one step (0.09 degrees) away: at the
+  ends it depends on the random start time whether a design passes.
+- The paper's designs with 70 satellites are missing. The port reaches 500 designs within 69 satellites and stops. So
+  did MATLAB, whose dashed line "Exhausted Search Space Below" is at 69.5; its parallel workers had already
+  simulated part of the next size.
+- The port draws each simulated combination once, as one cross, and needs no dashed line, because every size shown was
+  searched completely.
 
 **Note 3. The paper's Walker Delta sweep is in the git history.** `optimal_constellations.mat` at commit
 `5ac575c` holds the selected Delta design and the analytical Star design for all 71 altitudes, the search
