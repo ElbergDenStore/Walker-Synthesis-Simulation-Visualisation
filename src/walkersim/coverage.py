@@ -18,6 +18,9 @@ import numpy as np
 
 from walkersim import _core
 
+NO_SATELLITE = -1
+"""The serving satellite of a user who sees none. The same in C++."""
+
 
 @dataclass(frozen=True)
 class Coverage:
@@ -35,12 +38,13 @@ class Coverage:
 
 
 @dataclass(frozen=True)
-class Service:
+class ServiceHistory:
     """Which satellite serves each user at each time, all arrays `[ue, time]`."""
 
     num_visible: np.ndarray
     serving_satellite: np.ndarray
-    """Index from 0 of the nearest visible satellite, -1 if there is none. The rest is then NaN."""
+    """Index from 0 of the nearest visible satellite, `NO_SATELLITE` (-1) if there is none. The rest is then
+    NaN."""
     slant_range_m: np.ndarray
     elevation_deg: np.ndarray
     azimuth_deg: np.ndarray
@@ -88,7 +92,7 @@ def simulate_service(
     seconds_since_epoch: np.ndarray,
     min_elevation_deg: float,
     num_threads: int | None = None,
-) -> Service:
+) -> ServiceHistory:
     """Return the serving satellite and its direction for every user and time.
 
     The arguments are those of `simulate_coverage`. The result takes 32 bytes per user and time step.
@@ -102,7 +106,7 @@ def simulate_service(
         min_elevation_deg,
         _num_processors() if num_threads is None else num_threads,
     )
-    return Service(**history)
+    return ServiceHistory(**history)
 
 
 def time_grid(duration_s: float, sample_time_s: float, include_stop_time: bool = False) -> np.ndarray:

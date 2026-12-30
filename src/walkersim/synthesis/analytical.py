@@ -52,7 +52,7 @@ class WalkerStarDesign:
     seam_ratio: float
 
     @property
-    def total_sats(self) -> int:
+    def num_sats(self) -> int:
         """Number of satellites in the constellation."""
         return self.num_planes * self.sats_per_plane
 
@@ -79,7 +79,7 @@ class WalkerStarSweep:
     orbit_heights_m: np.ndarray
     num_planes: np.ndarray
     sats_per_plane: np.ndarray
-    total_sats: np.ndarray
+    num_sats: np.ndarray
     min_latitude_deg: float
     min_elevation_deg: float
     inclination_deg: float
@@ -122,7 +122,7 @@ def design_walker_star(
             continue
 
         num_planes = planes_needed(spacing)
-        if best is not None and num_planes * sats_per_plane >= best.total_sats:
+        if best is not None and num_planes * sats_per_plane >= best.num_sats:
             continue
         best = WalkerStarDesign(
             orbit_height_m=orbit_height_m,
@@ -199,7 +199,7 @@ def sweep_walker_star(
         orbit_heights_m=heights_m,
         num_planes=values("num_planes"),
         sats_per_plane=values("sats_per_plane"),
-        total_sats=values("total_sats"),
+        num_sats=values("num_sats"),
         min_latitude_deg=min_latitude_deg,
         min_elevation_deg=min_elevation_deg,
         inclination_deg=inclination_deg,
@@ -208,9 +208,10 @@ def sweep_walker_star(
     )
 
 
-def main(argv: Sequence[str] | None = None) -> int:
+def main(arguments: Sequence[str] | None = None) -> int:
     """Print the design table for the given arguments (default: the paper's Nordic case)."""
     parser = argparse.ArgumentParser(
+        prog="walkersim synthesize analytical",
         description="Smallest Walker Star by the street-of-coverage method",
         formatter_class=argparse.ArgumentDefaultsHelpFormatter,
     )
@@ -230,7 +231,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         default="paper",
         help="rule for the spacing between planes",
     )
-    options = parser.parse_args(argv)
+    options = parser.parse_args(arguments)
 
     sweep = sweep_walker_star(
         [height_km * 1000 for height_km in options.heights_km],
@@ -257,7 +258,7 @@ def format_design_table(sweep: WalkerStarSweep) -> str:
             continue
         lines.append(
             f"{height_m / 1000:11g}  {design.num_planes:6d}  {design.sats_per_plane:10d}  "
-            f"{design.total_sats:5d}  {design.co_rotating_spacing_deg:19.2f}  "
+            f"{design.num_sats:5d}  {design.co_rotating_spacing_deg:19.2f}  "
             f"{design.counter_rotating_spacing_deg:10.2f}"
         )
     return "\n".join(lines)

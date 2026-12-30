@@ -51,7 +51,7 @@ class AltitudeResult:
     """The outcome of the search at one orbit height."""
 
     orbit_height_km: float
-    hint_total_sats: int
+    hint_num_sats: int
     """Smallest size that passed at a greater orbit height; at the first one, the configuration's minimum."""
     num_rechecked: int
     """Smaller designs from greater orbit heights that were simulated again, see `sweep.search_with_hint`.
@@ -188,7 +188,7 @@ def _optimal_constellations(sweep: SweepResult) -> str:
     file = io.StringIO()
     writer = csv.writer(file, lineterminator="\n")
     writer.writerow(
-        "orbit_height_km constellation_type num_planes sats_per_plane total_sats inclination_deg phasing "
+        "orbit_height_km constellation_type num_planes sats_per_plane num_sats inclination_deg phasing "
         "num_passing min_passing_inclination_deg max_passing_inclination_deg".split()
     )
     numerical_type = "walker_delta" if sweep.config.kind == "delta" else "walker_star_numerical"
@@ -218,7 +218,7 @@ def _columns(design: Any) -> list[float]:
     return [
         design.num_planes,
         design.sats_per_plane,
-        design.total_sats,
+        design.num_sats,
         design.inclination_deg,
         design.phasing,
     ]
@@ -229,7 +229,7 @@ def _write_json(path: Path, values: dict[str, Any]) -> None:
     write_atomically(path, lambda temporary: temporary.write_text(text, encoding="utf-8"))
 
 
-def main(argv: Sequence[str] | None = None) -> int:
+def main(arguments: Sequence[str] | None = None) -> int:
     """Run `walkersim synthesize table` with the arguments after those words."""
     parser = argparse.ArgumentParser(
         prog="walkersim synthesize table",
@@ -237,7 +237,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         "orbit height. Nothing is searched again.",
     )
     parser.add_argument("folder", type=Path, metavar="DIR", help="folder of a sweep, finished or not")
-    folder = parser.parse_args(argv).folder
+    folder = parser.parse_args(arguments).folder
     if not any((folder / "altitudes").glob("*.json")):
         print(f"walkersim synthesize table: {folder} holds no finished orbit height", file=sys.stderr)
         return 1

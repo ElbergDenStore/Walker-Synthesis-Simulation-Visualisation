@@ -1,7 +1,7 @@
 """From inertial to Earth-fixed coordinates: the readable twin of propagation/earth_frame.cpp.
 
-Only the model `gmst` is here. The model `toolbox` is a set of long published series; its second opinion uses
-pyerfa, which is installed for the tests only, and is in tests/iau_2006_rotation.py.
+Only the model `sidereal_rotation` is here. The model `iau_2006` is a set of long published series;
+its second opinion uses pyerfa, which is installed for the tests only, and is in tests/iau_2006_rotation.py.
 """
 
 import numpy as np
@@ -15,8 +15,8 @@ from walkersim.constants import (
 )
 
 
-def inertial_to_ecef_gmst(epoch: UtcEpoch, seconds_since_epoch: np.ndarray) -> np.ndarray:
-    """Return the matrices `[time, 3, 3]` that turn inertial into Earth-fixed positions, model `gmst`.
+def inertial_to_ecef_sidereal_rotation(epoch: UtcEpoch, seconds_since_epoch: np.ndarray) -> np.ndarray:
+    """Return the matrices `[time, 3, 3]` from inertial to Earth-fixed positions, model `sidereal_rotation`.
 
     The Earth turns about the inertial z axis: by the Greenwich mean sidereal time at the epoch (linear part
     of the IAU 1982 formula), then at a constant rate. This is what MATLAB's `fast_walker_ecef` does.

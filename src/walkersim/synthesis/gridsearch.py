@@ -39,7 +39,7 @@ class GridsearchResult:
     full_grid_size: int
     """Candidates in the configured ranges."""
     reduced_grid_size: int
-    """Candidates left after applying `config.min_total_sats`."""
+    """Candidates left after applying `config.min_num_sats`."""
     candidates: np.ndarray
     """The evaluated candidates, `[candidate]` of `CANDIDATE_DTYPE`."""
     start_times_utc: tuple[datetime, ...]
@@ -112,7 +112,7 @@ def gridsearch(
     every stage, or at the end of the grid. All candidates of that tier are evaluated, so more than the
     target may be returned.
 
-    Candidates with fewer than `config.min_total_sats` satellites are skipped without a simulation. This
+    Candidates with fewer than `config.min_num_sats` satellites are skipped without a simulation. This
     saves time if a smaller constellation is known to be impossible, for example because a greater orbit
     height already needed that many. If the number is too high, the search returns a constellation that is
     larger than necessary, and nothing in the result shows it.
@@ -124,7 +124,7 @@ def gridsearch(
     evaluate = partial(_evaluate_candidate, config, orbit_height_m, stages)
 
     full_grid = candidate_grid(config)
-    grid = full_grid[full_grid["total_sats"] >= config.min_total_sats]
+    grid = full_grid[full_grid["num_sats"] >= config.min_num_sats]
     evaluations: list[_Evaluation] = []
     num_found = 0
     # One thread per candidate. More threads for the last stage would gain little: 4 of them make one
@@ -140,7 +140,7 @@ def gridsearch(
             num_found += num_passed[-1]
             logger.info(
                 "%d satellites: %d candidates, passed per stage: %s, %.1f s",
-                grid["total_sats"][tier.start],
+                grid["num_sats"][tier.start],
                 len(tier_evaluations),
                 " / ".join(map(str, num_passed)),
                 time.perf_counter() - tier_begin_s,

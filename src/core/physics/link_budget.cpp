@@ -23,7 +23,7 @@ double free_space_path_loss_dB(double distance_m, double frequency_Hz) {
 
 /// What an array facing the zenith loses towards a satellite 90 - elevation degrees from its normal:
 /// cos(angle)^1.5.
-double steering_loss_dB(double elevation_deg) {
+double zenith_array_steering_loss_dB(double elevation_deg) {
   const double cos_angle_from_zenith = std::sin(elevation_deg * RADIANS_PER_DEGREE);
   return -STEERING_LOSS_COS_EXPONENT * to_dB(cos_angle_from_zenith);
 }
@@ -51,7 +51,7 @@ void compute_link_budget(const Receiver& receiver, bool interference_ignored, co
 
     const double path_loss = free_space_path_loss_dB(distance_m, receiver.frequency_Hz);
     const double rx_steering_loss =
-        receiver.has_steering_loss ? steering_loss_dB(inputs.elevation_deg[cell]) : 0;
+        receiver.has_steering_loss ? zenith_array_steering_loss_dB(inputs.elevation_deg[cell]) : 0;
     const double total_loss = path_loss + inputs.atmospheric_loss_dB[cell] + rx_steering_loss;
 
     // Interference comes from the same satellite, so it has the same losses and receive gain as the carrier.

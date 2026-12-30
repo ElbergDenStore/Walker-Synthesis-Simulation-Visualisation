@@ -129,24 +129,24 @@ def test_a_sweep_that_stops_at_any_file_resumes(tmp_path: Path, monkeypatch, int
 def test_each_orbit_height_gets_the_size_found_above_it(tmp_path: Path) -> None:
     result = sweep(SMALL_SWEEP, tmp_path)
     assert [altitude.orbit_height_km for altitude in result.altitudes] == [1200, 1175, 1150, 1125, 1100]
-    assert result.altitudes[0].hint_total_sats == 0
+    assert result.altitudes[0].hint_num_sats == 0
     for above, altitude in zip(result.altitudes, result.altitudes[1:], strict=False):
-        assert altitude.hint_total_sats == above.selected.total_sats
+        assert altitude.hint_num_sats == above.selected.num_sats
         assert altitude.num_rechecked == len(above.near_misses)
 
     for altitude in result.altitudes:
         without_hint = gridsearch(SMALL_SWEEP, altitude.orbit_height_km * 1e3)
-        assert altitude.selected.total_sats == without_hint.passing["total_sats"][0]
+        assert altitude.selected.num_sats == without_hint.passing["num_sats"][0]
 
 
 def test_a_near_miss_that_passes_corrects_a_hint_that_is_too_high() -> None:
     """At 1200 km designs of 48, 52, 56 and 60 satellites pass, so a hint of 60 is wrong."""
     trusted, no_near_misses = search_with_hint(SMALL_SWEEP, 1200e3, 60, near_misses=())
-    assert trusted.passing["total_sats"][0] == 60
+    assert trusted.passing["num_sats"][0] == 60
     assert no_near_misses == ()
 
     smallest = gridsearch(SMALL_SWEEP, 1200e3).passing[0]
-    assert smallest["total_sats"] == 48
+    assert smallest["num_sats"] == 48
     corrected, _ = search_with_hint(SMALL_SWEEP, 1200e3, 60, near_misses=[int(smallest["index"])])
     np.testing.assert_array_equal(corrected.passing, gridsearch(SMALL_SWEEP, 1200e3).passing)
 
@@ -155,8 +155,8 @@ def test_near_misses_are_smaller_designs_that_passed_the_first_stage_only() -> N
     # At 1050 km the smallest design has more than 52 satellites, and smaller ones pass the first stage.
     search, near_misses = search_with_hint(SMALL_SWEEP, 1050e3, 0, near_misses=())
     everything = gridsearch(replace(SMALL_SWEEP, target_num_candidates=1000), 1050e3)
-    smallest_size = everything.passing["total_sats"][0]
-    is_smaller = everything.candidates["total_sats"] < smallest_size
+    smallest_size = everything.passing["num_sats"][0]
+    is_smaller = everything.candidates["num_sats"] < smallest_size
     expected = everything.candidates["index"][is_smaller & everything.passed[:, 0]].tolist()
     assert list(near_misses) == expected != []
 
@@ -165,7 +165,7 @@ def test_near_misses_are_smaller_designs_that_passed_the_first_stage_only() -> N
     assert kept == near_misses
     _, kept = search_with_hint(SMALL_SWEEP, 600e3, int(smallest_size), near_misses)
     assert not set(kept) & set(near_misses)
-    assert search.passing["total_sats"][0] == smallest_size
+    assert search.passing["num_sats"][0] == smallest_size
 
 
 def test_nothing_passes(tmp_path: Path) -> None:
@@ -180,8 +180,8 @@ def test_the_table_of_constellations(tmp_path: Path) -> None:
     result = sweep(SMALL_SWEEP, tmp_path)
     deltas = read_designs(tmp_path / "optimal_constellations.csv", "walker_delta")
     assert [delta.orbit_height_km for delta in deltas] == [1100, 1125, 1150, 1175, 1200]
-    assert [delta.total_sats for delta in deltas] == [
-        altitude.selected.total_sats for altitude in reversed(result.altitudes)
+    assert [delta.num_sats for delta in deltas] == [
+        altitude.selected.num_sats for altitude in reversed(result.altitudes)
     ]
     stars = read_designs(tmp_path / "optimal_constellations.csv", "walker_star")
     assert (stars[-1].num_planes, stars[-1].sats_per_plane) == (4, 13)  # Table 4 of the paper, 1200 km

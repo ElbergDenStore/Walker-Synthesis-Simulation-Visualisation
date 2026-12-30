@@ -16,7 +16,7 @@ import numpy as np
 import rasterio
 from rasterio.windows import Window
 
-from walkersim.users.rounding import round_half_up
+from walkersim.matlab_numerics import round_half_up
 from walkersim.users.types import Users
 
 # Users move at random by up to this much in latitude and in longitude, so that users of one cell do not
@@ -46,8 +46,8 @@ class PopulationUsers:
 
 def population_users(
     raster_path: Path | str,
-    latitude_limits_deg: Sequence[float],
-    longitude_limits_deg: Sequence[float],
+    latitude_range_deg: Sequence[float],
+    longitude_range_deg: Sequence[float],
     people_per_ue: float,
     seed: int,
     exclude_canada: bool = True,
@@ -57,18 +57,18 @@ def population_users(
     A user stands near the centre of its cell, so one in a cell on the edge can lie just outside the box.
     `exclude_canada` leaves out the people that `without_canada` removes.
     """
-    cells = read_population(raster_path, latitude_limits_deg, longitude_limits_deg)
+    cells = read_population(raster_path, latitude_range_deg, longitude_range_deg)
     if exclude_canada:
         cells = without_canada(cells)
     total_population = float(cells.people.sum())
     if total_population == 0:
-        raise ValueError(f"nobody lives in {latitude_limits_deg} x {longitude_limits_deg} degrees")
+        raise ValueError(f"nobody lives in {latitude_range_deg} x {longitude_range_deg} degrees")
     users = _draw_users(cells, round_half_up(total_population / people_per_ue), seed)
     return PopulationUsers(users, total_population)
 
 
 def read_population(
-    raster_path: Path | str, latitude_limits_deg: Sequence[float], longitude_limits_deg: Sequence[float]
+    raster_path: Path | str, latitude_range_deg: Sequence[float], longitude_range_deg: Sequence[float]
 ) -> PopulationCells:
     """Read every cell that lies in the box, wholly or in part. Only this part of the file is read.
 
@@ -78,13 +78,13 @@ def read_population(
         cell_width_deg, cell_height_deg = raster.res
         north_edge_deg, west_edge_deg = raster.bounds.top, raster.bounds.left
         first_row, end_row = _cells_touched(
-            (north_edge_deg - max(latitude_limits_deg)) / cell_height_deg,
-            (north_edge_deg - min(latitude_limits_deg)) / cell_height_deg,
+            (north_edge_deg - max(latitude_range_deg)) / cell_height_deg,
+            (north_edge_deg - min(latitude_range_deg)) / cell_height_deg,
             raster.height,
         )
         first_column, end_column = _cells_touched(
-            (min(longitude_limits_deg) - west_edge_deg) / cell_width_deg,
-            (max(longitude_limits_deg) - west_edge_deg) / cell_width_deg,
+            (min(longitude_range_deg) - west_edge_deg) / cell_width_deg,
+            (max(longitude_range_deg) - west_edge_deg) / cell_width_deg,
             raster.width,
         )
         window = Window.from_slices((first_row, end_row), (first_column, end_column))
@@ -117,7 +117,7 @@ def _cells_touched(start: float, end: float, num_cells: int) -> tuple[int, int]:
     first_cell = max(math.floor(round(start, 6)), 0)
     end_cell = min(math.ceil(round(end, 6)), num_cells)
     if first_cell >= end_cell:
-        raise ValueError("the latitude and longitude limits lie outside the population raster")
+        raise ValueError("the latitude and longitude ranges lie outside the population raster")
     return first_cell, end_cell
 
 

@@ -1,7 +1,7 @@
 # Walker Deltas for global coverage, found by MATLAB gridsearches in May 2026 (minimum elevation 20 degrees).
 # Source: delta_global.mat, delta_lowlat.mat and delta_highlat.mat of the MATLAB toolkit.
 # delta_low_latitude serves 0 to 54.58 degrees, delta_high_latitude 54.58 to 90 degrees.
-orbit_height_km,constellation_type,num_planes,sats_per_plane,total_sats,inclination_deg,phasing
+orbit_height_km,constellation_type,num_planes,sats_per_plane,num_sats,inclination_deg,phasing
 500,delta_global,25,20,500,79,9
 600,delta_global,19,19,361,80,6
 700,delta_global,15,19,285,77,3

@@ -63,7 +63,7 @@ def load_preset(name: str) -> SimulationConfig | SynthesisConfig:
 
 
 def default_simulation_config(
-    height_km: float = 1000.0,
+    orbit_height_m: float = 1_000_000.0,
     kind: ConstellationKind = "delta",
     grid: Literal["small", "medium", "big"] = "small",
     duration: Literal["short", "medium", "long"] = "short",
@@ -73,14 +73,14 @@ def default_simulation_config(
 
     The preset `default_walker_<kind>` with another orbit height, number of users, duration or band.
 
-    The constellation is the optimum for 1030 km at every `height_km`: MATLAB takes the nearest altitude in
-    optimal_constellations.mat, and 1030 km is the only one in it. Lower orbits need more satellites. To
+    The constellation is the optimum for 1030 km at every `orbit_height_m`: MATLAB takes the nearest altitude
+    in optimal_constellations.mat, and 1030 km is the only one in it. Lower orbits need more satellites. To
     simulate another design, replace the `constellation` of the result.
     """
     preset = load_preset(f"default_walker_{kind}")
     return replace(
         preset,
-        constellation=replace(preset.constellation, orbit_height_m=height_km * 1e3),
+        constellation=replace(preset.constellation, orbit_height_m=orbit_height_m),
         users=replace(preset.users, num_ues=GRID_NUM_UES[grid]),
         duration_s=DURATIONS_s[duration],
         link=replace(preset.link, **LINK_BANDS[band]),

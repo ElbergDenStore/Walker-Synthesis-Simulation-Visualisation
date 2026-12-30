@@ -22,9 +22,9 @@ def test_of_two_designs_equally_near_the_middle_it_is_the_lower_one() -> None:
     assert representative_design(passing) == passing[1]
 
 
-def test_it_is_in_the_widest_band_even_if_another_has_more_designs() -> None:
-    many, wide = designs(4, 2, 77, 77.1, 77.2, 77.3), designs(8, 3, 70, 71, 72)
-    assert representative_design(many + wide) == wide[1]
+def test_it_has_the_fewest_planes_even_if_another_band_is_wider() -> None:
+    few_planes, wide = designs(4, 2, 77, 77.1, 77.2), designs(8, 3, 70, 71, 72, 73, 74)
+    assert representative_design(wide + few_planes) == few_planes[1]
 
 
 def test_bands_are_not_joined_across_architectures() -> None:
@@ -33,8 +33,8 @@ def test_bands_are_not_joined_across_architectures() -> None:
     assert representative_design(narrow + wide) == designs(4, 3, 78)[0]
 
 
-def test_of_equally_wide_bands_it_is_in_the_fuller_one_then_the_one_with_fewer_planes() -> None:
-    sparse, full = designs(4, 2, 70.1, 70.3), designs(8, 3, 75.1, 75.2, 75.3)
+def test_of_equally_few_planes_it_is_in_the_widest_band_then_the_fuller_one() -> None:
+    many, wide = designs(4, 2, 77, 77.1, 77.2, 77.3), designs(4, 3, 70, 71, 72)
+    assert representative_design(many + wide) == wide[1]
+    sparse, full = designs(4, 2, 70.1, 70.3), designs(4, 3, 75.1, 75.2, 75.3)
     assert representative_design(sparse + full) == full[1]
-    few_planes, many_planes = designs(4, 2, 71, 72, 73), designs(8, 3, 75, 76, 77)
-    assert representative_design(many_planes + few_planes) == few_planes[1]

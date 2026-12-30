@@ -13,9 +13,8 @@ from matplotlib.figure import Figure
 
 from walkersim.config import load_preset
 from walkersim.plotting.figures.output import figure_command
-from walkersim.plotting.figures.walker_star_analytical import TICK_LABEL_DISTANCE_PT
 from walkersim.plotting.save import save_figure
-from walkersim.plotting.style import COLORMAP, apply_style, axis_label, figure_title
+from walkersim.plotting.style import COLORMAP, TICK_LABEL_DISTANCE_PT, apply_style, axis_label, figure_title
 from walkersim.synthesis.analytical import WalkerStarSweep, design_walker_star, sweep_walker_star
 
 INCLINATIONS_DEG = (84, 85, 86, 87, 88, 89, 90)
@@ -43,7 +42,7 @@ def draw(sweeps: list[WalkerStarSweep]) -> Figure:
     colors = mpl.colormaps[COLORMAP](np.linspace(0, LIGHTEST_COLOR, len(sweeps)))
     for sweep, color in zip(sweeps, colors, strict=True):
         heights_km = sweep.orbit_heights_m / 1000
-        axes.plot(heights_km, sweep.total_sats, color=color, linewidth=1.5, label=f"{sweep.inclination_deg}°")
+        axes.plot(heights_km, sweep.num_sats, color=color, linewidth=1.5, label=f"{sweep.inclination_deg}°")
     axes.set(
         xlim=(heights_km[0], heights_km[-1]),
         ylim=(40, 200),

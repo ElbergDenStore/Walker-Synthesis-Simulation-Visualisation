@@ -18,9 +18,9 @@ void count_users_in_beam(std::span<const std::int32_t> serving_satellite,
   };
 
   // One counter per beam of every satellite.
-  const std::size_t num_satellites = std::max(std::ranges::max(serving_satellite), 0) + std::size_t{1};
+  const std::size_t num_sats = std::max(std::ranges::max(serving_satellite), 0) + std::size_t{1};
   const std::size_t num_beams = std::max(std::ranges::max(serving_beam), 0) + std::size_t{1};
-  std::vector<std::int32_t> counters(num_satellites * num_beams, 0);
+  std::vector<std::int32_t> counters(num_sats * num_beams, 0);
   const auto counter_of = [&](std::size_t cell) {
     return serving_satellite[cell] * num_beams + serving_beam[cell];
   };

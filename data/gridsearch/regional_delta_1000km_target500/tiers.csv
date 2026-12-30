@@ -1,4 +1,4 @@
-total_sats,num_evaluated,passed_ultrafast,passed_fast,passed_detailed
+num_sats,num_evaluated,passed_ultrafast,passed_fast,passed_detailed
 54,3996,0,0,0
 55,1776,8,0,0
 56,3663,39,15,14

@@ -9,11 +9,17 @@ from matplotlib.figure import Figure
 from walkersim.config import load_preset
 from walkersim.plotting.figures.output import figure_command
 from walkersim.plotting.save import save_figure
-from walkersim.plotting.style import BLUE, ORANGE, apply_style, axis_label, figure_title
+from walkersim.plotting.style import (
+    BLUE,
+    ORANGE,
+    TICK_LABEL_DISTANCE_PT,
+    apply_style,
+    axis_label,
+    figure_title,
+)
 from walkersim.synthesis.analytical import WalkerStarSweep, sweep_walker_star
 
 HEIGHT_STEP_KM = 0.1
-TICK_LABEL_DISTANCE_PT = 7  # keeps the labels of the two axes apart in the corner
 
 
 def paper_star_sweep(height_step_km: float = HEIGHT_STEP_KM) -> WalkerStarSweep:
@@ -35,7 +41,7 @@ def draw(sweep: WalkerStarSweep) -> Figure:
     lines = [
         *axes.plot(heights_km, sweep.num_planes, color=ORANGE, linewidth=1.5, label="Planes"),
         *axes.plot(heights_km, sweep.sats_per_plane, color=BLUE, linewidth=1.5, label="Satellites per Plane"),
-        *total_axes.plot(heights_km, sweep.total_sats, color="black", label="Total Satellites"),
+        *total_axes.plot(heights_km, sweep.num_sats, color="black", label="Total Satellites"),
     ]
     axes.set(
         xlim=(heights_km[0], heights_km[-1]),
@@ -43,7 +49,7 @@ def draw(sweep: WalkerStarSweep) -> Figure:
         xlabel=axis_label("orbit height", "km"),
         ylabel=axis_label("planes, satellites per plane", None),
     )
-    total_axes.set(ylim=(0, 1.5 * np.nanmax(sweep.total_sats)), ylabel=axis_label("total satellites", None))
+    total_axes.set(ylim=(0, 1.5 * np.nanmax(sweep.num_sats)), ylabel=axis_label("total satellites", None))
     total_axes.grid(False)
     axes.tick_params(pad=TICK_LABEL_DISTANCE_PT)
     total_axes.legend(handles=lines, loc="upper right")

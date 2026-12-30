@@ -1,19 +1,22 @@
 """Satellite orbits and positions over time, computed in C++.
 
     orbits = walker_delta_orbits(1000e3, 75.0, num_planes=4, sats_per_plane=13, phasing=2)
-    propagator = kepler_propagator(orbits, epoch=datetime(2025, 6, 1, 12, tzinfo=UTC))
+    propagator = create_propagator("kepler", orbits, epoch=datetime(2025, 6, 1, 12, tzinfo=UTC))
     positions_m = propagator.positions_ecef(np.arange(0, 86400, 60))  # [time, satellite, xyz]
 
 Times are seconds since the epoch, the moment for which the orbits are given. Satellites are numbered plane
 by plane: satellite `plane * sats_per_plane + slot`, both counted from 0. The formulas are written out in
 `walkersim.reference.walker_elements` and `walkersim.reference.kepler`.
+
+A propagator is chosen by its name in `PROPAGATORS`. What a new one needs is in docs/conventions.md, "Adding a
+propagator backend".
 """
 
-from collections.abc import Sequence
+from collections.abc import Callable, Mapping, Sequence
 from datetime import UTC, datetime, timedelta
 
 from walkersim import _core
-from walkersim._core import CircularOrbit, KeplerCpu, Sgp4Cpu, UtcEpoch
+from walkersim._core import CircularOrbit, KeplerCpu, Propagator, Sgp4Cpu, UtcEpoch
 from walkersim.constants import J2000_JULIAN_DATE
 
 
@@ -35,8 +38,8 @@ def walker_star_orbits(
     inclination_deg: float,
     num_planes: int,
     sats_per_plane: int,
-    min_elevation_deg: float,
     min_latitude_deg: float,
+    min_elevation_deg: float,
 ) -> list[CircularOrbit]:
     """Return the orbit of every satellite of a Walker Star, with ascending nodes over about 180 degrees.
 
@@ -45,26 +48,28 @@ def walker_star_orbits(
     """
     return _core.walker_star_orbits(
         _core.WalkerStar(
-            orbit_height_m, inclination_deg, num_planes, sats_per_plane, min_elevation_deg, min_latitude_deg
+            orbit_height_m, inclination_deg, num_planes, sats_per_plane, min_latitude_deg, min_elevation_deg
         )
     )
 
 
 def kepler_propagator(
-    orbits: Sequence[CircularOrbit], epoch: datetime, earth_frame: str = "toolbox"
+    orbits: Sequence[CircularOrbit], epoch: datetime, earth_frame: str = "iau_2006"
 ) -> KeplerCpu:
     """Return a propagator for two-body motion.
 
     `earth_frame` says how inertial positions become Earth-fixed (`EarthFrameModel` in earth_frame.hpp):
-    `toolbox` with precession and nutation, as MATLAB's Satellite Communications Toolbox does it, or `gmst`
-    with the Earth's daily turn only, as fast_walker_ecef.m does it. In 2025 the two place a satellite of the
-    same orbit up to 46 km apart at 1000 km height.
+    `iau_2006` with precession and nutation, as MATLAB's Satellite Communications Toolbox does it, or
+    `sidereal_rotation` with the Earth's daily turn only, as fast_walker_ecef.m does it. In 2025 the two
+    place a satellite of the same orbit up to 46 km apart at 1000 km height.
     """
     model = _core.EarthFrameModel[earth_frame]
     return KeplerCpu(orbits, _core.EarthFrame(model, utc_epoch(epoch)))
 
 
-def sgp4_propagator(orbits: Sequence[CircularOrbit], epoch: datetime) -> Sgp4Cpu:
+def sgp4_propagator(
+    orbits: Sequence[CircularOrbit], epoch: datetime, earth_frame: str = "iau_2006"
+) -> Sgp4Cpu:
     """Return an SGP4 propagator for designed orbits, without air drag.
 
     SGP4 adds what the flattened Earth does to an orbit: it slowly turns the orbital plane and makes the
@@ -72,9 +77,14 @@ def sgp4_propagator(orbits: Sequence[CircularOrbit], epoch: datetime) -> Sgp4Cpu
     Communications Toolbox does it (`sgp4_mean_elements` in sgp4_cpu.hpp). The height then differs from the
     designed one: at 1000 km and 75 degrees by -7 to +7 km, and by +1.2 km on average.
 
-    There is no choice of Earth frame, because SGP4 has its own. The orbits are taken to be in the inertial
-    axes of the frame `toolbox`.
+    SGP4 has its own Earth frame, and the orbits are taken to be in the inertial axes of `iau_2006`. Any other
+    `earth_frame` is therefore an error.
     """
+    if earth_frame != "iau_2006":
+        raise ValueError(
+            f"the propagator 'sgp4' has its own Earth frame and cannot use earth_frame {earth_frame!r}: "
+            "set earth_frame to 'iau_2006', or propagator to 'kepler'"
+        )
     start = utc_epoch(epoch)
     return Sgp4Cpu(_core.sgp4_mean_elements(orbits, start), start)
 
@@ -90,6 +100,26 @@ def sgp4_propagator_from_tle(lines: Sequence[str], epoch: datetime) -> Sgp4Cpu:
     first_and_second = zip(element_lines[::2], element_lines[1::2], strict=True)
     elements = [_core.TwoLineElement(line1, line2) for line1, line2 in first_and_second]
     return Sgp4Cpu(elements, utc_epoch(epoch))
+
+
+PROPAGATORS: Mapping[str, Callable[[Sequence[CircularOrbit], datetime, str], Propagator]] = {
+    "kepler": kepler_propagator,
+    "sgp4": sgp4_propagator,
+}
+"""The function that creates each propagator. The names are those of `PropagatorName` in the configuration."""
+
+
+def create_propagator(
+    name: str, orbits: Sequence[CircularOrbit], epoch: datetime, earth_frame: str = "iau_2006"
+) -> Propagator:
+    """Return the propagator called `name` in `PROPAGATORS`, for orbits that hold at `epoch`.
+
+    `earth_frame` is explained in `kepler_propagator`. An unknown name, or an Earth frame that the propagator
+    cannot use, raises ValueError.
+    """
+    if name not in PROPAGATORS:
+        raise ValueError(f"unknown propagator {name!r}, known are: {', '.join(PROPAGATORS)}")
+    return PROPAGATORS[name](orbits, epoch, earth_frame)
 
 
 def utc_epoch(date: datetime) -> UtcEpoch:

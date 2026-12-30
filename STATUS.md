@@ -2,6 +2,20 @@
 
 Last updated: 2026-12-30. Branch: `claude/inspiring-bell-p4sltp`, pull request 1 into `dev`.
 
+## Standing instructions from the user
+
+- 2026-12-30, evening: "please just improve things, review and update as you like. Dont stop before 18.00
+  tomorrow, just autonomously continue, plan, think about elegant implementations, uv usage, readme, github
+  whatever so its superb when i look at it tomorrow and especially 3 of january. If you can run things on the
+  thinkpad please just do, dont ask me."
+- 2026-12-30, later: "if you see something stupid, dont port stupidity, i need you to be intelligent and
+  reflective not just doing tasks fast. This is what the subagents are for, you need to think." Hence D35 and
+  D36 in `PLAN.md`: right by default, MATLAB's behaviour only as explicit inputs of the reference tests.
+- So: work on unattended until at least 18:00 on 31 December; never ask; the ThinkPad (clone at
+  `~/Walker-Synthesis-Simulation-Visualisation`, MATLAB R2026b in `~/MATLAB/R2026b`, the WorldPop raster in
+  the clone's `functions/data/`) may be used without asking. Decisions that are the user's still go under
+  "Needs the user" and do not block the rest.
+
 ## Now
 
 - The port's engine and every figure of the paper and the report are done and checked against MATLAB.
@@ -17,8 +31,8 @@ failures that document decisions D27 and D28); CI runs the same on every push.
 
 | Part | Against MATLAB |
 |---|---|
-| Walker elements, Kepler, `gmst` frame | 2e-9 m (Delta), 0.15 mm (Star) |
-| `toolbox` frame (IAU 2006/2000A, the default) | 9.8 mm |
+| Walker elements, Kepler, `sidereal_rotation` frame | 2e-9 m (Delta), 0.15 mm (Star) |
+| `iau_2006` frame (IAU 2006/2000A, the default) | 9.8 mm |
 | SGP4 | 11 mm from two-line elements; 30 m for circular designs (D27) |
 | Visible satellites per user and time | 1 of 649 000 cells differs |
 | Link kernels | 4e-13 dB; serving beam exact |
@@ -40,7 +54,9 @@ failures that document decisions D27 and D28); CI runs the same on every push.
 - #26 One pass over public names, and one propagator factory (task 25)
 
 M7, extensions asked for on 30 December (D29)
-- #27 Say why a constellation did not pass (task 26)
+- #27 Reject at the first witnessed gap, and say where and when (task 26)
+- #33 The link budget as it should be (task 32)
+- #34 Geometry and synthesis right by default, and the right baseline (task 33)
 - #28 Ground stations with their own elevation limit (task 27)
 - #29 Optical inter-satellite links, 80 km minimum altitude (task 28)
 - #30 A stricter check of the selected designs, for the review (task 29)
@@ -91,6 +107,6 @@ M6, cut-over, last (D31)
 
 ## Known issues
 
-- The default Earth frame is `toolbox`. MATLAB's stage 1 used the simple `gmst` frame; the two differ by 43
-  to 47 km (D7). Tests that compare with MATLAB's fast code name `gmst` explicitly.
+- The default Earth frame is `iau_2006`. MATLAB's stage 1 used the simple `sidereal_rotation` frame; they differ by 43
+  to 47 km (D7). Tests that compare with MATLAB's fast code name `sidereal_rotation` explicitly.
 - A running C++ simulation cannot be interrupted with Ctrl-C.

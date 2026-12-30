@@ -10,14 +10,14 @@ NORDIC_LATITUDE_deg = 54 + 35 / 60
 
 def test_paper_case_at_1200_km():
     design = design_walker_star(1_200_000, NORDIC_LATITUDE_deg, 20)
-    assert (design.num_planes, design.sats_per_plane, design.total_sats) == (4, 13, 52)
+    assert (design.num_planes, design.sats_per_plane, design.num_sats) == (4, 13, 52)
     assert design.phasing == 2
 
 
 def test_exact_spacing_admits_48_satellites_at_1200_km():
     """The count that the paper's reviewer reports for the exact spacing."""
     design = design_walker_star(1_200_000, NORDIC_LATITUDE_deg, 20, plane_spacing="exact_spherical")
-    assert (design.num_planes, design.sats_per_plane, design.total_sats) == (4, 12, 48)
+    assert (design.num_planes, design.sats_per_plane, design.num_sats) == (4, 12, 48)
 
 
 @pytest.mark.parametrize("plane_spacing", ["paper", "exact_spherical"])
@@ -33,19 +33,19 @@ def test_exact_spacing_never_needs_more_satellites_than_the_paper():
     heights_m = np.arange(500, 1201, 10) * 1000
     paper = sweep_walker_star(heights_m, NORDIC_LATITUDE_deg, 20)
     exact = sweep_walker_star(heights_m, NORDIC_LATITUDE_deg, 20, plane_spacing="exact_spherical")
-    assert np.all(exact.total_sats <= paper.total_sats)
+    assert np.all(exact.num_sats <= paper.num_sats)
 
 
 def test_no_design_when_the_orbit_stays_below_the_minimum_latitude():
     assert design_walker_star(1_000_000, 60, 20, inclination_deg=55) is None
     assert design_walker_star(1_000_000, 60, 20, inclination_deg=125) is None
-    assert np.isnan(sweep_walker_star([1_000_000], 60, 20, inclination_deg=55).total_sats[0])
+    assert np.isnan(sweep_walker_star([1_000_000], 60, 20, inclination_deg=55).num_sats[0])
 
 
 def test_retrograde_inclination_is_the_mirror_image():
     prograde = design_walker_star(1_200_000, NORDIC_LATITUDE_deg, 20, inclination_deg=82)
     retrograde = design_walker_star(1_200_000, NORDIC_LATITUDE_deg, 20, inclination_deg=98)
-    assert retrograde.total_sats == prograde.total_sats
+    assert retrograde.num_sats == prograde.num_sats
 
 
 @pytest.mark.parametrize("plane_spacing", ["paper", "exact_spherical"])

@@ -115,7 +115,7 @@ def assert_same_link_simulation(
 @pytest.mark.parametrize("kind", ["delta", "star"])
 def test_default_simulation_config(matlab_reference: LoadReference, kind: str, band: str) -> None:
     run = getattr(matlab_reference("simulator_link"), f"default_walker{kind}_{band}_fast")
-    assert_same_link_simulation(run.Cfg, default_simulation_config(1000, kind, "medium", "short", band))
+    assert_same_link_simulation(run.Cfg, default_simulation_config(1000e3, kind, "medium", "short", band))
 
 
 @pytest.mark.parametrize("backend", ["toolbox", "fast"])

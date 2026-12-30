@@ -86,7 +86,7 @@ def read_gridsearch(folder: Path | str) -> StoredGridsearch:
     folder = Path(folder)
     config = load_config(folder / "config.toml")
     summary = json.loads((folder / "summary.json").read_text(encoding="utf-8"))
-    tier_sizes = [int(row["total_sats"]) for row in _read_rows(folder / "tiers.csv")]
+    tier_sizes = [int(row["num_sats"]) for row in _read_rows(folder / "tiers.csv")]
 
     grid = candidate_grid(config)
     # A candidate's index is its row in the full grid.
@@ -94,7 +94,7 @@ def read_gridsearch(folder: Path | str) -> StoredGridsearch:
     return StoredGridsearch(
         config=config,
         orbit_height_m=summary["orbit_height_m"],
-        evaluated=grid[np.isin(grid["total_sats"], tier_sizes)],
+        evaluated=grid[np.isin(grid["num_sats"], tier_sizes)],
         passing=grid[passing_index],
     )
 
@@ -115,12 +115,12 @@ def _write_passing_designs(result: GridsearchResult, path: Path) -> None:
 
 def _write_tiers(result: GridsearchResult, path: Path) -> None:
     """Write one line per satellite count."""
-    total_sats = result.candidates["total_sats"]
+    num_sats = result.candidates["num_sats"]
     with open(path, "w", newline="", encoding="utf-8") as file:
         writer = csv.writer(file, lineterminator="\n")
-        writer.writerow(["total_sats", "num_evaluated", *[f"passed_{stage.name}" for stage in result.stages]])
-        for size in np.unique(total_sats):
-            passed_in_tier = result.passed[total_sats == size]
+        writer.writerow(["num_sats", "num_evaluated", *[f"passed_{stage.name}" for stage in result.stages]])
+        for size in np.unique(num_sats):
+            passed_in_tier = result.passed[num_sats == size]
             writer.writerow([size, len(passed_in_tier), *passed_in_tier.sum(axis=0)])
 
 

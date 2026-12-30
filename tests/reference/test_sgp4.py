@@ -9,7 +9,7 @@ import pytest
 from sgp4.api import Satrec
 from walkersim._core import Propagator, Sgp4Cpu, Sgp4MeanElements
 
-from tests.iau_2006_rotation import inertial_to_ecef_toolbox
+from tests.iau_2006_rotation import inertial_to_ecef_iau_2006
 from tests.reference.test_propagation import orbits_of
 from walkersim import _core
 from walkersim.propagation import sgp4_propagator, sgp4_propagator_from_tle, utc_epoch
@@ -39,7 +39,7 @@ def distances_m(
     back into the GCRF. The export's axes are `[xyz, satellite, time]`.
     """
     ecef = propagator.positions_ecef(seconds)
-    inertial = np.einsum("tji,tsj->tsi", inertial_to_ecef_toolbox(utc_epoch(epoch), seconds), ecef)
+    inertial = np.einsum("tji,tsj->tsi", inertial_to_ecef_iau_2006(utc_epoch(epoch), seconds), ecef)
     return (
         np.linalg.norm(inertial - exported_inertial.transpose(2, 1, 0), axis=-1).max(axis=0),
         np.linalg.norm(ecef - exported_ecef.transpose(2, 1, 0), axis=-1).max(axis=0),

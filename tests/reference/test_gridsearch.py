@@ -39,7 +39,7 @@ def test_candidates_are_in_matlabs_order(matlab_reference, kind: str) -> None:
     ladder = matlab_reference("gridsearch_ladder")
     grid = candidate_grid(ladder_config(kind, ladder.start_time_posix))
     assert ladder.columns == "Num_planes, Sats_per_plane, Inclination, Phasing, Total_sats"
-    columns = ("num_planes", "sats_per_plane", "inclination_deg", "phasing", "total_sats")
+    columns = ("num_planes", "sats_per_plane", "inclination_deg", "phasing", "num_sats")
     np.testing.assert_array_equal(
         np.column_stack([grid[name] for name in columns]), getattr(ladder, kind).grid
     )
@@ -53,7 +53,7 @@ def test_every_stage_gives_matlabs_coverage(matlab_reference, kind: str) -> None
 
     # MATLAB's first stage used its own simple propagator, which has no time step at the stop time.
     first, second, third = stages_of(config)
-    stages = (replace(first, frame="gmst", include_stop_time=False), second, third)
+    stages = (replace(first, earth_frame="sidereal_rotation", include_stop_time=False), second, third)
     result = gridsearch(config, exported.orbit_height_km * 1000, stages)
 
     # NaN where a stage was not run, so equal NaNs mean the same candidates passed the stage before.

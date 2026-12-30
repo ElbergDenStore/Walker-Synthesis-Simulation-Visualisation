@@ -11,10 +11,10 @@ from walkersim.plotting.figures import FIGURES, NOT_MADE_HERE
 DEFAULT_OUTPUT = Path("figures")
 
 
-def main(argv: Sequence[str]) -> int:
+def main(arguments: Sequence[str]) -> int:
     """Run `walkersim figure` with the arguments after that word and return the exit code."""
-    if argv and argv[0] in FIGURES:
-        return make_figure(argv[0], argv[1:])
+    if arguments and arguments[0] in FIGURES:
+        return make_figure(arguments[0], arguments[1:])
 
     parser = argparse.ArgumentParser(
         prog="walkersim figure",
@@ -23,14 +23,14 @@ def main(argv: Sequence[str]) -> int:
     )
     parser.add_argument("name", nargs="?", metavar="NAME", choices=FIGURES, help="name from the list")
     parser.add_argument("--list", action="store_true", help="show the names of all figures and tables")
-    if not parser.parse_args(argv).list:
+    if not parser.parse_args(arguments).list:
         parser.error("give the name of a figure, or --list")
     print(format_list())
     return 0
 
 
-def make_figure(name: str, argv: Sequence[str]) -> int:
-    """Make one figure with the options in `argv` and print the files it wrote."""
+def make_figure(name: str, arguments: Sequence[str]) -> int:
+    """Make one figure with the options in `arguments` and print the files it wrote."""
     entry = FIGURES[name]
     parser = argparse.ArgumentParser(
         prog=f"walkersim figure {name}",
@@ -40,7 +40,7 @@ def make_figure(name: str, argv: Sequence[str]) -> int:
     parser.add_argument("--output", type=Path, default=DEFAULT_OUTPUT, metavar="DIR", help="folder to write")
     if hasattr(entry.module(), "add_arguments"):
         entry.module().add_arguments(parser)
-    options = vars(parser.parse_args(argv))
+    options = vars(parser.parse_args(arguments))
 
     mpl.use("Agg")  # draws into files only, so no display is needed
     for path in entry.make_function()(options.pop("output"), **options):

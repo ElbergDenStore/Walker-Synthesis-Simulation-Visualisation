@@ -130,6 +130,35 @@ def beam_footprint_semi_axes_m(
     return semi_major_m, semi_minor_m
 
 
+def ground_position_deg(
+    u_east: np.ndarray,
+    v_north: np.ndarray,
+    orbit_height_m: float,
+    satellite_latitude_deg: float,
+    satellite_longitude_deg: float,
+    earth_radius_m: float = EARTH_RADIUS_MEAN_m,
+) -> tuple[np.ndarray, np.ndarray]:
+    """Return latitude and longitude of the ground in directions seen from the satellite; NaN off the Earth.
+
+    A direction (u, v) points east and north at the satellite and has the sine of the nadir angle as its
+    length. The simulator's beams have u north and v east at the user instead (`beam_gain.hpp`). The law of
+    sines gives the central angle from the point below the satellite, and spherical trigonometry the place
+    that far away (plot_beams_on_earth.m). The longitude can lie beyond 180 degrees.
+    """
+    sin_nadir = np.hypot(u_east, v_north)
+    sin_90_plus_elevation = sin_nadir * (earth_radius_m + orbit_height_m) / earth_radius_m
+    is_on_earth = sin_90_plus_elevation <= 1
+    central = np.arcsin(np.where(is_on_earth, sin_90_plus_elevation, np.nan)) - np.arcsin(sin_nadir)
+    azimuth = np.arctan2(u_east, v_north)
+
+    below = np.radians(satellite_latitude_deg)
+    sin_latitude = np.sin(below) * np.cos(central) + np.cos(below) * np.sin(central) * np.cos(azimuth)
+    east = np.arctan2(
+        np.sin(azimuth) * np.sin(central) * np.cos(below), np.cos(central) - np.sin(below) * sin_latitude
+    )
+    return np.degrees(np.arcsin(sin_latitude)), satellite_longitude_deg + np.degrees(east)
+
+
 def spreading_loss_dB_m2(distance_m: ArrayLike) -> np.ndarray:
     """Return 10 log10(4 pi d^2): how much weaker the PFD (per m^2) is than the EIRP at this distance."""
     return 10 * np.log10(4 * np.pi * np.asarray(distance_m) ** 2)

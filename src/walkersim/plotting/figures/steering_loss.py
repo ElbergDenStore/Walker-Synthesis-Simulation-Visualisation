@@ -12,9 +12,8 @@ from walkersim.constants import STEERING_LOSS_COS_EXPONENT, EARTH_RADIUS_EQUATOR
 from walkersim.link.geometry import nadir_angle_deg
 from walkersim.link.tx_gain import steering_loss_dB
 from walkersim.plotting.figures.output import figure_command
-from walkersim.plotting.figures.walker_star_analytical import TICK_LABEL_DISTANCE_PT
 from walkersim.plotting.save import save_figure
-from walkersim.plotting.style import apply_style, axis_label, figure_title
+from walkersim.plotting.style import TICK_LABEL_DISTANCE_PT, apply_style, axis_label, figure_title
 
 LOWEST_ELEVATION_DEG = 20.0
 

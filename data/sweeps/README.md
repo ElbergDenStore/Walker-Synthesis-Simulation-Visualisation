@@ -31,8 +31,8 @@ The first seven columns are those of `data/optimal_constellations.csv` and `data
 - `walker_star_numerical`: the result of the search for Stars.
 
 A search usually finds several designs of the smallest size. The row shows one of them: of the architecture (planes,
-satellites per plane, phasing) with the widest band of passing inclinations, the design nearest the middle of that
-band. It has the most margin against the effect of the start time described below. `num_passing`,
+satellites per plane, phasing) with the fewest planes, the design nearest the middle of its band of passing
+inclinations. Of architectures with equally few planes, the one with the widest band counts. `num_passing`,
 `min_passing_inclination_deg` and `max_passing_inclination_deg` describe all passing designs together, also where they
 differ in planes or phasing.
 

@@ -4,23 +4,10 @@ This is the geometry of MATLAB's `Constellation_simulator` (`compute_ue_row`), w
 propagators.
 """
 
-from dataclasses import dataclass
-
 import numpy as np
 
+from walkersim.coverage import NO_SATELLITE, ServiceHistory
 from walkersim.reference.geodesy import geodetic_to_ecef
-
-
-@dataclass(frozen=True)
-class ServiceHistory:
-    """What every user sees at every time, all arrays `[ue, time]`."""
-
-    num_visible: np.ndarray
-    serving_satellite: np.ndarray
-    """Index from 0 of the nearest visible satellite, -1 if there is none. The rest is then NaN."""
-    slant_range_m: np.ndarray
-    elevation_deg: np.ndarray
-    azimuth_deg: np.ndarray
 
 
 def look_angles(
@@ -78,7 +65,7 @@ def service_history(
 
     return ServiceHistory(
         num_visible=is_visible.sum(axis=-1),
-        serving_satellite=np.where(has_service, nearest, -1),
+        serving_satellite=np.where(has_service, nearest, NO_SATELLITE),
         slant_range_m=of_serving_satellite(slant_range_m),
         elevation_deg=of_serving_satellite(elevation_deg),
         azimuth_deg=of_serving_satellite(azimuth_deg),

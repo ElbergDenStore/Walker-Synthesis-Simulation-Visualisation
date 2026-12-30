@@ -1,6 +1,6 @@
 {
   "orbit_height_km": 1190.0,
-  "hint_total_sats": 48,
+  "hint_num_sats": 48,
   "num_rechecked": 0,
   "near_misses": [
     51
@@ -32,7 +32,7 @@
     {
       "num_planes": 4,
       "sats_per_plane": 13,
-      "total_sats": 52,
+      "num_sats": 52,
       "inclination_deg": 90.0,
       "phasing": 2.0
     }

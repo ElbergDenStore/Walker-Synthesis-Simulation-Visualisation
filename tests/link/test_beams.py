@@ -3,7 +3,13 @@
 import numpy as np
 import pytest
 
-from walkersim.link.beams import NO_NEIGHBOUR, half_power_radius, hexagonal_beams, oneweb_beams
+from walkersim.link.beams import (
+    NO_BEAM,
+    half_power_radius,
+    hexagonal_beams,
+    num_hexagonal_beams,
+    oneweb_beams,
+)
 from walkersim.link.geometry import nadir_angle_deg
 
 HEIGHT_m = 1000e3
@@ -35,13 +41,19 @@ def test_every_user_is_within_the_half_power_radius_of_a_beam(tx_gain_dBi):
     assert to_nearest_beam.max() <= half_power_radius(grid.num_elements_u) * (1 + 1e-9)
 
 
+@pytest.mark.parametrize("tx_gain_dBi", [6, 25, 32, 38.5])
+def test_the_beams_can_be_counted_without_making_them(tx_gain_dBi):
+    grid = hexagonal_beams(tx_gain_dBi, HEIGHT_m, 20, -115, 3)
+    assert num_hexagonal_beams(tx_gain_dBi, HEIGHT_m, 20) == grid.num_beams
+
+
 def test_missing_neighbours_are_marked():
     grid = hexagonal_beams(6, HEIGHT_m, 20, -115, 3)
     assert grid.num_elements_u == 1
     assert 1 < grid.num_beams < 15
     num_on_same_channel = np.sum(grid.channel[:, None] == grid.channel, axis=1)
     np.testing.assert_array_equal(
-        np.sum(grid.co_channel_neighbours != NO_NEIGHBOUR, axis=1), num_on_same_channel - 1
+        np.sum(grid.co_channel_neighbours != NO_BEAM, axis=1), num_on_same_channel - 1
     )
 
 

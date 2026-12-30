@@ -50,15 +50,15 @@ def walker_star_orbits(
     inclination_deg: float,
     num_planes: int,
     sats_per_plane: int,
-    min_elevation_deg: float,
     min_latitude_deg: float,
+    min_elevation_deg: float,
 ) -> list[CircularOrbit]:
     """Return the orbits of a Walker Star with a narrowed seam (MATLAB's `generate_walker_star_scenario`).
 
     The P - 1 ordinary gaps between ascending nodes and the seam, which is `seam_ratio` as wide, fill 180
     degrees. Every plane is shifted by half a satellite spacing against the one before, like bricks.
     """
-    seam_ratio = walker_star_seam_ratio(orbit_height_m, sats_per_plane, min_elevation_deg, min_latitude_deg)
+    seam_ratio = walker_star_seam_ratio(orbit_height_m, sats_per_plane, min_latitude_deg, min_elevation_deg)
     # A single plane has no neighbour, so its spacing does not matter.
     node_spacing_rad = np.pi / (num_planes - 1 + seam_ratio) if num_planes > 1 else 0.0
     slot_spacing_rad = 2 * np.pi / sats_per_plane
@@ -78,7 +78,7 @@ def walker_star_orbits(
 
 
 def walker_star_seam_ratio(
-    orbit_height_m: float, sats_per_plane: int, min_elevation_deg: float, min_latitude_deg: float
+    orbit_height_m: float, sats_per_plane: int, min_latitude_deg: float, min_elevation_deg: float
 ) -> float:
     """Return the plane spacing at the seam divided by the spacing between the other planes.
 
