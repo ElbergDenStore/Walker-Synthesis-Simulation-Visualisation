@@ -1,0 +1,84 @@
+# Code conventions
+
+The rule behind all others: someone who knows the physics, but not this code, can read a file from top to
+bottom and follow it. The reasons are in `PLAN.md` ("Readable code", D12, D13, D21, D22).
+
+## Names
+
+- Python and C++ use `snake_case` for functions and variables, `PascalCase` for classes and structs, and
+  `UPPER_CASE` for constants.
+- Put the unit in the name wherever it could be mistaken: `orbit_height_m`, `min_elevation_deg`,
+  `target_PFD_dBW_m2_MHz`.
+- Units and acronyms keep their capitals: `PFD`, `SINR`, `dBm`, `dBW`, `MHz`, `Gbps`.
+- Write words out: `config`, never `cfg`; `num_planes`, not `np`. The allowed short forms are `ue`, `sat`,
+  `PFD`, `SINR` and `ecef`.
+- The two Earth radii have separate, explicit names and are never mixed: 6371 km for link geometry and UE
+  grids, 6378.137 km for orbits and beams (D15).
+
+## Files and functions
+
+- A file does one thing and stays under about 300 lines. A function stays under about 50.
+- Every file, and every public function, has a docstring (in C++, a comment above it).
+- The docstring of a formula names its source: the paper's equation, SMAD, the ITU-R recommendation or the
+  3GPP report.
+- Keep path handling, argument parsing and file searching in helper functions, so that the technical code is
+  what the reader sees.
+- Do not write elaborate protection code. If the input is wrong, let it fail with a clear error.
+
+## Comments
+
+- A comment says what the next block is for, or why it is done that way.
+- No numbered comments, no banners, no notes about past fixes, no commented-out code.
+
+## Data
+
+- Double precision everywhere (D8).
+- Results are arrays indexed `[ue, time]`; positions are `[satellite, time, xyz]`. State the shape in the
+  docstring.
+- Configuration is typed and loaded from TOML files in `configs/` (D13).
+- Every random draw takes a seed, and the seed is saved with the result (D11).
+
+## Python
+
+- Python 3.11 or newer, with type hints.
+- `ruff` checks and formats the code.
+
+A typical function:
+
+```python
+def free_space_path_loss_dB(distance_m: np.ndarray, frequency_Hz: float) -> np.ndarray:
+    """Return the free-space path loss, 20 log10(4 pi d f / c) (ITU-R P.525).
+
+    `distance_m` and the result are `[ue, time]`.
+    """
+    wavelength_m = SPEED_OF_LIGHT_m_s / frequency_Hz
+    return 20 * np.log10(4 * np.pi * distance_m / wavelength_m)
+```
+
+## C++
+
+- C++20, namespace `walkersim`. `clang-format` formats the code.
+- Use plain functions and structs, `std::span` and `std::vector`.
+- No template metaprogramming, no macros, and no inheritance except the propagator interface.
+- `physics/` holds formulas on plain data. Threads, batching, memory management and hardware never appear
+  there; they live in `machinery/`. `make lint` checks this (D12).
+- `bindings.cpp` is the only file that knows about Python.
+- Do not change anything in `third_party/`.
+
+## Two versions of every kernel
+
+Each C++ kernel has a NumPy twin in `src/walkersim/reference/` (D4). The twin is written to be read, not to be
+fast: it states the formula the way the paper or the MATLAB source does. It is tested against MATLAB's results,
+and the kernel is tested against the twin.
+
+## Tests
+
+- `tests/` mirrors `src/walkersim/`. Tests against MATLAB's results are in `tests/reference/`.
+- Load the reference files with `loadmat(path, squeeze_me=True, struct_as_record=False)` from SciPy.
+- Tolerances come from the table in `PLAN.md`, "How the port is checked".
+- If a reference file is missing, the test is skipped with a message that names the file.
+- A test's name says what must hold: `test_a_claimed_task_cannot_be_claimed_again`.
+
+## Figures
+
+Every figure is saved through one save function. The style rules are D20 in `PLAN.md`.

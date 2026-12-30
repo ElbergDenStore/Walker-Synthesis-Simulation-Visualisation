@@ -1,3 +1,6 @@
+> **A port to C++ and Python is in progress.** This page still describes the MATLAB code.
+> See `STATUS.md` for where the port stands and `PLAN.md` for the plan.
+
 # Constellation Synthesis Simulation and Visualisation Matlab Tool
 This tool has been developed to help any constellation designer synthesise constellations, run high fidelity simulations and visualise results from day one.
 
