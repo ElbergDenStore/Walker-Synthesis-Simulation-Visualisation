@@ -24,7 +24,8 @@ Last updated: 2026-12-30. Branch: `claude/inspiring-bell-p4sltp`, pull request 1
 - **The main result of the review work:** the sampled coverage test cannot see gaps between its rows of users.
   An exact check finds gaps in 38 of the paper's 71 Walker Deltas. See "Needs the user", first point.
 - In progress: the exact check and the document for the reviewers (task 29), ground stations and optical links
-  (tasks 27 and 28), the benchmark for the speed-up swarm (task 30).
+  (tasks 27 and 28), the benchmark for the speed-up swarm (task 30), and what a first-time user stumbled
+  over (task 35).
 - Next: the exact check becomes the search's acceptance test (task 34, D40), then the swarm, the GPU backend,
   and the cut-over last (D31).
 
@@ -67,6 +68,8 @@ M7, extensions asked for on 30 December (D29)
 - #28 Ground stations with their own elevation limit (task 27)
 - #29 Optical inter-satellite links, 80 km minimum altitude (task 28)
 - #35 The search decides coverage exactly (task 34)
+- #36 First use without stumbling: ranges, README, errors, search log (task 35)
+- #37 Structure pass after the cold read (task 36)
 - #31 Benchmark, then a swarm of speed-up attempts (task 30)
 - #32 A GPU backend (task 31)
 
@@ -95,8 +98,10 @@ Nothing here blocks the work. The first three change what the paper can say.
   The paper should say which axes it uses; `iau_2006` reproduces the published numbers.
 - **The link results of the report change, because the link budget is now right by default (D35).** Beams are
   fixed to the satellite, each beam has its share of the band, interference comes from every satellite in view
-  through the user's antenna pattern. The default run goes from a mean of 71.7 to 23.2 Mbit/s per user, FR1 SIR
-  from about 8 to 0.5 dB. The report's CDF, interference and Star-against-Delta figures will look different.
+  through the user's antenna pattern. At reuse 3 a beam has a third of the band and so a third of the
+  throughput; in the Ku example run measured when the change was made, the mean went from 71.7 to 23.2 Mbit/s
+  per user, and the FR1 SIR from about 8 to 0.5 dB (to be measured again on the final code). The report's CDF,
+  interference and Star-against-Delta figures will look different.
   `docs/deviations.md` has each change with its effect. The paper has no link results, so it is not affected.
 - **Which P.618 editions should the paper use?** Nothing is broken: the repository's tables follow the
   previous ITU editions, MATLAB R2026b the current ones, and ITU-Rpy reproduces both. The current editions

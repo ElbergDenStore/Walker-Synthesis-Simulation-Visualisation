@@ -286,6 +286,8 @@ run in parallel.
 | 32 | The link budget as it should be: beams fixed to the satellite, band divided by the reuse factor, interference from every visible satellite, proper reuse patterns, one Earth (D35; issue 33) | M7 | 25 | eight points done with measured effect; reference tests green through explicit inputs |
 | 33 | Geometry and synthesis right by default: full analytical search, consistent seam, region masks as data, and which baseline formula is right (D35; issue 34) | M7 | 25, 29 | eight points done; baseline comparison written up |
 | 34 | The search decides coverage exactly (D40 to D42): the exact check as the acceptance test of `synthesize numerical`, sampled users on their own latitudes, the shown design by margin; both sweeps made again (issue 35) | M7 | 29 | the stored sweeps equal the exact counts at all 71 heights; no stored design has a gap |
+| 35 | First use without stumbling: plausible ranges with hints, a README quick start, errors that name the way out, one spelling per option, a readable search log, `rx_antenna` (issue 36) | M7 | 33 | each stumble of the fresh-eyes review run again and gone |
+| 36 | Structure pass after the second cold read: beam-gain tables out of `physics/`, SGP4 file split, MATLAB-only settings out of the public configuration, layers one way, registries for user distributions (issue 37) | M7 | 28, 34, 35 | a fresh reader explains each touched file back; results bit-identical |
 | 24 | README, `docs/deviations.md`, remove MATLAB (reference data kept as fixtures, D30), final report | M6 | all, last (D31) | M6's pass line |
 
 ## Working unattended
