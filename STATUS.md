@@ -52,6 +52,7 @@ M5, report figures and viewer
 - #24 Tier-2 figures
 
 M6, cut-over
+- #26 One pass over public names, and one propagator factory (task 25)
 - #25 README, deviations, remove MATLAB, final report
 
 ## Needs the user
@@ -79,11 +80,6 @@ M6, cut-over
   `plot_star_vs_delta_comparison.m` do the same. The port passes the PFD target, so the report's interference,
   CDF and Star-against-Delta link figures will look different. Nothing to decide unless you want the old
   behaviour kept; then say so.
-- **One small file is waiting on the ThinkPad.** The paper's Delta sweep was found in git history (commit
-  `5ac575c`). Its flattened export, `port/matlab_reference/historic_sweep.mat`, is in the clone on the
-  ThinkPad (`~/Walker-Synthesis-Simulation-Visualisation`) with a changed `export_log.txt`. The session was
-  not allowed to bring the clone up to date and push from there. To add it: in that clone,
-  `git stash -u && git pull && git stash pop`, then commit and push those two files.
 - **Stage counts and timings of the paper's filtering table cannot be checked.** They are only in the
   `plot_data.mat` files of `simulation_output/`, which is on neither machine nor in git. If you have the
   folder, run the export's `sweep_results` section on it (`PLAN.md`, "Reference data").

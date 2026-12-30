@@ -19,13 +19,16 @@ class Command:
 
 
 COMMANDS = {
-    "simulate": Command("simulate one constellation: coverage and, optionally, the link budget"),
+    "simulate": Command(
+        "simulate one constellation: coverage and, optionally, the link budget",
+        "walkersim.simulate_command:main",
+    ),
     "synthesize analytical": Command(
         "smallest Walker Star by the street-of-coverage formula", "walkersim.synthesis.analytical:main"
     ),
     "synthesize numerical": Command("search for the smallest constellation that covers a region"),
     "figure": Command("make a figure or a table of the paper", "walkersim.plotting.figures.command:main"),
-    "view": Command("show a constellation in 3D"),
+    "view": Command("show a constellation in 3D", "walkersim.plotting.viewer:main"),
 }
 
 

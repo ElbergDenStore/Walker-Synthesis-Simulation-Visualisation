@@ -1,11 +1,11 @@
 // Python bindings for the link kernels: beam_gain, link_budget and throughput.
 
-#include <pybind11/numpy.h>
 #include <pybind11/pybind11.h>
 
 #include <stdexcept>
 #include <vector>
 
+#include "bindings_numpy.hpp"
 #include "physics/beam_gain.hpp"
 #include "physics/link_budget.hpp"
 #include "physics/throughput.hpp"
@@ -16,14 +16,6 @@ using namespace pybind11::literals;
 namespace walkersim {
 
 namespace {
-
-using DoubleArray = py::array_t<double, py::array::c_style | py::array::forcecast>;
-using IndexArray = py::array_t<std::int32_t, py::array::c_style | py::array::forcecast>;
-
-template <typename Array>
-auto as_span(const Array& array) {
-  return std::span(array.data(), static_cast<std::size_t>(array.size()));
-}
 
 template <typename Number>
 std::span<Number> as_writable_span(py::array_t<Number>& array) {
@@ -66,12 +58,15 @@ py::dict beam_signals(const DoubleArray& u_center, const DoubleArray& v_center,
   py::array_t<double> interference(shape_of(elevation_deg));
   const BeamSignals signals = {as_writable_span(serving_beam), as_writable_span(carrier),
                                as_writable_span(interference)};
-  const auto elevation = as_span(elevation_deg);
-  const auto azimuth = as_span(azimuth_deg);
+  const InterferenceSettings interference_settings = {
+      .resource_utilisation = resource_utilisation,
+      .ignored = ignore_interference,
+  };
+  const std::span<const double> elevation = as_span(elevation_deg);
+  const std::span<const double> azimuth = as_span(azimuth_deg);
   {
     py::gil_scoped_release release;
-    compute_beam_signals(beams, orbit_height_m, {resource_utilisation, ignore_interference}, elevation,
-                         azimuth, signals);
+    compute_beam_signals(beams, orbit_height_m, interference_settings, elevation, azimuth, signals);
   }
   return py::dict("serving_beam"_a = serving_beam, "carrier_EIRP_density_dBm_Hz"_a = carrier,
                   "interference_EIRP_density_dBm_Hz"_a = interference);
@@ -84,7 +79,12 @@ py::dict link_budget(double frequency_Hz, double rx_gain_dBi, double noise_figur
                      const DoubleArray& sky_temperature_K) {
   check_same_shape(slant_range_m, {carrier_EIRP_density_dBm_Hz, interference_EIRP_density_dBm_Hz,
                                    elevation_deg, atmospheric_loss_dB, sky_temperature_K});
-  const Receiver receiver = {frequency_Hz, rx_gain_dBi, noise_figure_dB, rx_steering_loss};
+  const Receiver receiver = {
+      .frequency_Hz = frequency_Hz,
+      .gain_dBi = rx_gain_dBi,
+      .noise_figure_dB = noise_figure_dB,
+      .has_steering_loss = rx_steering_loss,
+  };
   const LinkInputs inputs = {
       .carrier_EIRP_density_dBm_Hz = as_span(carrier_EIRP_density_dBm_Hz),
       .interference_EIRP_density_dBm_Hz = as_span(interference_EIRP_density_dBm_Hz),
@@ -94,6 +94,7 @@ py::dict link_budget(double frequency_Hz, double rx_gain_dBi, double noise_figur
       .sky_temperature_K = as_span(sky_temperature_K),
   };
   py::dict arrays;
+  // Creates one result array, stores it under its name, and lets the kernel write into it.
   const auto new_result = [&](const char* name) {
     py::array_t<double> array(shape_of(slant_range_m));
     arrays[name] = array;
@@ -130,9 +131,13 @@ py::array_t<std::int32_t> users_in_beam(const IndexArray& serving_satellite, con
 py::array_t<double> throughput(const DoubleArray& SINR_dB, const IndexArray& users_sharing,
                                double bandwidth_Hz, double bandwidth_efficiency, double SINR_efficiency_dB) {
   check_same_shape(SINR_dB, {users_sharing});
+  const SpectralEfficiency efficiency = {
+      .bandwidth_efficiency = bandwidth_efficiency,
+      .SINR_efficiency_dB = SINR_efficiency_dB,
+  };
   py::array_t<double> throughput_bit_s(shape_of(SINR_dB));
-  compute_throughput(as_span(SINR_dB), as_span(users_sharing), bandwidth_Hz,
-                     {bandwidth_efficiency, SINR_efficiency_dB}, as_writable_span(throughput_bit_s));
+  compute_throughput(as_span(SINR_dB), as_span(users_sharing), bandwidth_Hz, efficiency,
+                     as_writable_span(throughput_bit_s));
   return throughput_bit_s;
 }
 

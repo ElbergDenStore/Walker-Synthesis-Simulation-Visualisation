@@ -39,20 +39,6 @@ def test_png_and_sidecar_of_the_sample(tmp_path: Path) -> None:
     }
 
 
-@pytest.mark.parametrize(("status", "dirty"), [("", False), (" M PLAN.md", True)])
-def test_git_state_says_whether_the_tree_was_dirty(
-    monkeypatch: pytest.MonkeyPatch, status: str, dirty: bool
-) -> None:
-    answers = {"rev-parse": "1a2b3c", "status": status}
-    monkeypatch.setattr(save, "_git", lambda *arguments: answers[arguments[0]])
-    assert save.git_state() == {"commit": "1a2b3c", "dirty": dirty}
-
-
-def test_git_state_is_empty_without_git(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setenv("PATH", "")
-    assert save.git_state() == {"commit": None, "dirty": None}
-
-
 def test_config_may_be_a_dataclass_with_numpy_values(tmp_path: Path) -> None:
     @dataclass
     class Config:

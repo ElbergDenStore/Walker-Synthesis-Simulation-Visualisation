@@ -66,7 +66,7 @@ def slant_range_in_direction_m(
     sin_horizon = earth_radius_m / orbit_radius_m
     sin_on_earth = np.minimum(sin_nadir_angle, sin_horizon)
     cos_on_earth = np.sqrt(1 - sin_on_earth**2)
-    # rounding can make the difference slightly negative at the horizon itself
+    # Rounding can make the difference slightly negative at the horizon itself.
     half_chord_squared_m2 = np.maximum(earth_radius_m**2 - (orbit_radius_m * sin_on_earth) ** 2, 0)
     return orbit_radius_m * cos_on_earth - np.sqrt(half_chord_squared_m2)
 

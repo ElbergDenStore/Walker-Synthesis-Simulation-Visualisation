@@ -11,13 +11,17 @@ was ever committed here, so no match is proven by file hash.
 
 ## What exists in the port
 
-`walkersim figure --list` prints every figure and table of the paper; `docs/plotting.md` says how to add one.
+`walkersim figure --list` prints every figure and table of the paper and the report, and for those that cannot be made
+yet, what they need. `docs/plotting.md` says how to add one.
+
+### Paper
 
 | Command | Paper | Computed when it runs | Stored MATLAB result |
 |---|---|---|---|
 | `orbit-altitude` | Fig. 5 | everything | |
 | `region-map` | Fig. 6 | everything; coastlines from Natural Earth | |
 | `walker-star-analytical` | Fig. 7 | everything | |
+| `gridsearch-planes`, `gridsearch-inclination`, `gridsearch-phasing` | Fig. 8a, 8b, 8c | drawing only | none; a stored search of the port: `data/gridsearch/regional_delta_1000km_target500/`, or `--result` |
 | `delta-vs-star` | Fig. 9 | Stars | Deltas: `data/paper_delta_sweep.csv`, or `--sweep` |
 | `coverage-vs-population` | Fig. 11 | satellites in view, Star design | Delta designs, population per latitude |
 | `table-search-space` | Table 1 | read from the preset | |
@@ -25,11 +29,44 @@ was ever committed here, so no match is proven by file hash.
 | `table-walker-comparison` | Table 4 | Stars | Deltas: as for `delta-vs-star` |
 | `table-global-constellations` | Table 5 | Stars | Delta designs |
 
-Tables 1, 2, 4 and 5 equal the paper in every cell. `gridsearch-planes`, `gridsearch-inclination`,
-`gridsearch-phasing`, `star-validation` and `table-filter-performance` are listed, but wait for a gridsearch.
+Tables 1, 2, 4 and 5 equal the paper in every cell. `star-validation` and `table-filter-performance` are listed, but
+wait for a gridsearch.
 
 The stored results are CSV files made by `tests/reference/paper_inputs.py`: the one named above, and two in
 `src/walkersim/plotting/figures/data/`.
+
+### Report
+
+Each was compared by eye with the image in the report. "Same" means that the curves or points agree as far as an image
+can be read.
+
+| Command | Options | Against the report's image |
+|---|---|---|
+| `delta-inclination`, `delta-architecture`, `delta-planes`, `delta-phasing` | `--sweep` | same 71 designs |
+| `constellation-delta-1000`, `-star-1000`, `-delta-700`, `-star-700` | `--sweep` | same constellations at the same instant and from the same side; drawn map instead of satellite photo |
+| `seam-tracks`, `seam-gap` | | same |
+| `walker-star-inclined` | | same satellite counts. They are what the design equations give; simulating these designs places a wider seam (`docs/findings.md`, point 4) |
+| `steering-loss` | `--orbit-height-km` | same |
+| `array-pattern` | | same |
+| `tx-gain-altitude`, `coverage-area`, `coverage-area-wide`, `payload-power` | | same |
+| `rain-map`, `rain-aalborg` | `--edition current` | same with the stored tables (P.618-13); `current` gives about 30 % less at Aalborg |
+| `beams-on-earth`, `beams-on-earth-zoom` | `--orbit-height-km`, `--tx-gain-dbi` | same beams, plus an outer ring of 90 that the report's image lacks (note 7) |
+| `population-density` | | **not compared**: tested on a made-up raster only. `WALKERSIM_WORLDPOP_TIF` must name the WorldPop file |
+| `propagator-altitude-time`, `propagator-altitude-latitude` | `--orbit-height-km`, `--inclination-deg` | Kepler and SGP4 same; no curve for MATLAB's numerical propagator |
+
+`region-map` and `table-walker-comparison` serve both. The other figures of the report need a simulation, the WorldPop
+raster or the figures of a run.
+
+`walkersim figure run RUN` draws the standard figures of a simulation, so these report figures need a run first
+(`walkersim simulate CONFIG --output RUN`). Add `--only NAME` for one of them. The commands proposed for them in
+the table "Report figures" do not exist.
+
+| Report figure | Name | Run |
+|---|---|---|
+| `fig:star_coverage_1000`, `fig:delta_coverage_1000` | `Map_Mean_Sats` | Star 5 x 13 and Delta 4 x 14, 48 h; no link needed |
+| `fig:elevation_hist` | `Elevation_distribution` | not recorded |
+| `fig:ue_population`, `fig:ue_uniform` | `Map_UE_Distribution` | users by population (WorldPop raster), and 18 332 equal-area users |
+| `fig:cdf_population`, `fig:cdf_uniform` | `Global_Stats`; both CDFs in one plot: `--compare` | the same two, 3 h with link, PFD -123 dBW/m²/MHz |
 
 ## Counts
 
@@ -53,7 +90,8 @@ of the paper that the report embeds as `paper.pdf`; commented-out figures (liste
 - **Tasks**: numbers of the task table in `PLAN.md`. Every plotted figure also needs task 19 (plot style and
   save function), which is not repeated. *Geodetic* means a conversion from Earth-fixed position to geodetic
   latitude and altitude (MATLAB's `ecef2lla`): `walkersim.geodesy`, from task 6.
-- **Command**: the name for `walkersim figure <name>`. Those of the report are proposals.
+- **Command**: the name for `walkersim figure <name>`. For the report's
+  figures that do not exist yet they are proposals.
 - Script paths are relative to `plotting_scripts/` unless they start with `/`, which is the repository root.
 
 ## Paper figures
@@ -90,9 +128,18 @@ elevation and altitude steps, under another title. The port needs one figure.
 **Note 2.** This was a run of its own, not the 1000 km step of the sweep. The version of the paper embedded in the
 report says "for a target of 500 constellations", and the plots show evaluated candidates from 54 satellites,
 whereas the sweep starts 1000 km at 56 (its result for 1010 km) and stops after one valid design. The presets
-and `run_single_gridsearch.m` as they are (targets 1 and 3, minimum 50 satellites) do not reproduce it. The
-port needs a configuration with `Target_num_candidates = 500` and a minimum of 54 satellites; the minimum is
-read off the plot. The run's `plot_data.mat` is missing.
+and `run_single_gridsearch.m` as they are (targets 1 and 3, minimum 50 satellites) do not reproduce it, and the run's
+`plot_data.mat` is missing. The port repeats the search with a target of 500 and a minimum of 54 satellites, the
+minimum being read off the plot. The images compare as follows:
+
+- Up to 69 satellites, the same combinations of planes, satellites per plane and phasing cover the region. The bands
+  of inclination, as far as they can be read, end at the same value or one step (0.09 degrees) away: at the
+  ends it depends on the random start time whether a design passes.
+- The paper's designs with 70 satellites are missing. The port reaches 500 designs within 69 satellites and stops. So
+  did MATLAB, whose dashed line "Exhausted Search Space Below" is at 69.5; its parallel workers had already
+  simulated part of the next size.
+- The port draws each simulated combination once, as one cross, and needs no dashed line, because every size shown was
+  searched completely.
 
 **Note 3. The paper's Walker Delta sweep is in the git history.** `optimal_constellations.mat` at commit
 `5ac575c` holds the selected Delta design and the analytical Star design for all 71 altitudes, the search
@@ -190,7 +237,7 @@ which do not agree with the paper.
 | NTN 285 `fig:frf2` | `FRF2.png` | copied from 3GPP TR 38.821 | | | | |
 | NTN 299 `fig:BeamWorstFRF1` | `BeamWorstFRF1.png` | `link_budget/plot_interference.m` with `frf = 1` | `Beam_Snapshot_WORST.png` | one simulation, one UE in Aalborg, 0.1 s steps | 13, 14, 16 | `interference-reuse-1` |
 | NTN 304 `fig:BeamWorstFRF3` | `BeamWorstFRF3.png` | same with `frf = 3`, as committed | `Beam_Snapshot_WORST.png` | same | 13, 14, 16 | `interference-reuse-3` |
-| NTN 312 `fig:antenna` | `array_pattern.png` | `link_budget/plot_interference.m` | `Antenna_Pattern_1D.png` | element count of the beam grid only | 13, 14 | `array-pattern` |
+| NTN 312 `fig:antenna` | `array_pattern.png` | `link_budget/plot_interference.m` | `Antenna_Pattern_1D.png` | element count of the beam grid only (42 per side: 12 GHz, 1000 km) | 13, 14 | `array-pattern` |
 | DIS 26 `fig:altitude_time` | `altitude_time.png` | `orbits/plot_altitude_vs_latitude.m` | `propagator_alt_vs_time_1000km.png` | one satellite, two orbits; **MATLAB's numerical propagator** for one of three curves | 7, 9, geodetic | `propagator-altitude-time` |
 | DIS 29 `fig:altitude_latitude` | `altitude_latitude.png` | same | `propagator_alt_vs_lat_1000km.png` | same | 7, 9, geodetic | `propagator-altitude-latitude` |
 | DIS 86 `fig:gain_altitude` | `gain_altitude.png` | `link_budget/plot_tx_gain_vs_altitude.m` | `tx_gain_vs_altitude.png` | nothing | 13 | `tx-gain-altitude` |
@@ -214,7 +261,10 @@ another title and a probability-density axis. That script made `figures/Elevatio
 includes. The caption's words "probability distribution" do not fit the axis, which counts occurrences.
 
 **Note 7.** The images state 550 km, 12 GHz and 37 dBi. The script has since been changed to 8000 km and
-53.5 dBi (commit `cc5c451`). The port must use the values in the images.
+53.5 dBi (commit `cc5c451`). The port uses the values in the images. They were made before commit `b587fd2`
+(2026-05-26), which lets the grid reach one beam radius beyond the edge of coverage: 1507 beams now, 1417 then. In
+these images u points east, while the simulator takes u as north (`link/beams.py`), so there the pattern lies
+mirrored about the north-east diagonal.
 
 **Note 8.** The exact configurations of four such runs are stored as `Config.mat` under
 `plotting_scripts/figures/compare_ue_distribution/` and `plotting_scripts/figures/ue_distribution/`. All four agree with the

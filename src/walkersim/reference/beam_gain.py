@@ -11,6 +11,9 @@ from walkersim.constants import EARTH_RADIUS_EQUATOR_m
 from walkersim.link.beams import NO_NEIGHBOUR, BeamGrid
 from walkersim.link.result_types import BeamSignals
 
+NO_BEAM = -1
+"""Serving beam of a user without a link."""
+
 SMALLEST = np.finfo(float).eps
 """Lower limit of an element's cosine and, in mW/Hz, of the interference (MATLAB's `eps`)."""
 
@@ -27,11 +30,13 @@ def beam_signals(
     The serving beam is the one with the nearest centre. The interfering beams transmit in the share
     `link.resource_utilisation` of time and band, so the sum of their powers is multiplied by it.
     """
+    # The arrays below hold only the users and times with a link, in one row: `[link]`.
     has_link = ~np.isnan(elevation_deg) & ~np.isnan(azimuth_deg)
     u, v = direction_to_user(elevation_deg[has_link], azimuth_deg[has_link], orbit_height_m)
     serving = nearest_beam(beam_grid, u, v)
     carrier_dBm_Hz = beam_grid.EIRP_density_dBm_Hz[serving] + relative_gain_dB(beam_grid, serving, u, v)
 
+    # An unused place in the list of neighbours, -1, picks the last beam here; its power is then set to 0.
     neighbours = beam_grid.co_channel_neighbours[serving]  # [link, neighbour]
     neighbour_dBm_Hz = beam_grid.EIRP_density_dBm_Hz[neighbours] + relative_gain_dB(
         beam_grid, neighbours, u[:, None], v[:, None]
@@ -41,7 +46,7 @@ def beam_signals(
     interference_dBm_Hz = 10 * np.log10(np.maximum(interference_mW_Hz, SMALLEST))
 
     signals = BeamSignals(
-        serving_beam=np.full(has_link.shape, NO_NEIGHBOUR, dtype=np.int32),
+        serving_beam=np.full(has_link.shape, NO_BEAM, dtype=np.int32),
         carrier_EIRP_density_dBm_Hz=np.full(has_link.shape, np.nan),
         interference_EIRP_density_dBm_Hz=np.full(has_link.shape, np.nan),
     )
@@ -97,7 +102,8 @@ def array_factor(num_elements: int, offset: np.ndarray) -> np.ndarray:
     """Return the field strength of a uniform row of N elements relative to its beam's centre.
 
     AF = sin(N pi/2 du) / (N sin(pi/2 du)), for elements half a wavelength apart and a direction cosine `du`
-    away from the centre. A rectangular array has the product of the factors of its two axes.
+    away from the centre. A rectangular array has the product of the factors of its two axes. At the centre
+    itself, where the formula is 0 / 0, a tiny offset stands in for 0 and gives 1.
     """
     x = np.pi / 2 * np.where(offset == 0, SMALLEST, offset)
     return np.sin(num_elements * x) / (num_elements * np.sin(x))

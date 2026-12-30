@@ -12,6 +12,7 @@ from walkersim.geodesy import ecef_to_geodetic
 from walkersim.link.geometry import earth_central_angle_deg
 from walkersim.plotting.viewer_geometry import ConstellationMotion, footprint_outlines, latitude_circle
 from walkersim.propagation import kepler_propagator, walker_delta_orbits
+from walkersim.simulate import propagator_from_config
 
 PRESETS = ("default_walker_delta", "default_walker_star")
 TIME_s = 1234.0
@@ -54,6 +55,15 @@ def test_each_ring_is_a_closed_circle_through_the_satellites_of_its_plane(preset
         normal /= np.linalg.norm(normal)
         np.testing.assert_allclose(ring_m @ normal, 0, atol=1e-2)
         np.testing.assert_allclose(plane_satellites_m @ normal, 0, atol=1e-2)
+
+
+@pytest.mark.parametrize("seam_latitude_deg", [None, 0.0])
+def test_the_viewer_draws_the_satellites_that_are_simulated(seam_latitude_deg: float | None) -> None:
+    config = simulation("default_walker_star")
+    constellation = dataclasses.replace(config.constellation, seam_latitude_deg=seam_latitude_deg)
+    config = dataclasses.replace(config, constellation=constellation)
+    simulated_m = propagator_from_config(config).positions_ecef(np.array([TIME_s]))[0]
+    np.testing.assert_array_equal(ConstellationMotion(config).satellites(TIME_s), simulated_m)
 
 
 def test_sgp4_rings_nearly_close() -> None:

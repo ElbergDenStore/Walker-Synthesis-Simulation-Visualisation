@@ -8,7 +8,7 @@ are not here, so that they cannot disagree with the choices:
 - user positions and their number: `walkersim.users`
 - transmit gain (unless given), maximum transmit power and EIRP, beam grid: `walkersim.link`
 - plane spacing (seam ratio) of a Walker Star: the walker elements, from `min_elevation_deg` and the
-  lower limit of `latitude_range_deg`
+  latitude at which the seam must close (`ConstellationConfig.seam_latitude_deg`)
 """
 
 from dataclasses import dataclass
@@ -46,11 +46,17 @@ class ConstellationConfig:
     phasing: float = 0.0
     """Walker phasing factor F of a delta: a whole number from 0 to num_planes - 1. Not used for a star,
     whose neighbouring planes are always shifted by half a satellite spacing; MATLAB stores num_planes / 2."""
+    seam_latitude_deg: float | None = None
+    """Latitude at which the coverage of a star must close across its seam. It sets the plane spacing,
+    through the Earth's radius there. Without it, the lower limit of the simulation's `latitude_range_deg`.
+    MATLAB used latitude 0 in scripts that did not store their range. Not used for a delta."""
 
     def __post_init__(self) -> None:
         check_choices(self)
         check_positive(self, "orbit_height_m", "num_planes", "sats_per_plane")
         check(self, "inclination_deg", 0 <= self.inclination_deg <= 180, "an angle from 0 to 180")
+        if self.seam_latitude_deg is not None:
+            check(self, "seam_latitude_deg", -90 <= self.seam_latitude_deg <= 90, "a latitude")
         if self.kind == "delta":
             is_valid = self.phasing == int(self.phasing) and 0 <= self.phasing < self.num_planes
             check(self, "phasing", is_valid, f"a whole number from 0 to {self.num_planes - 1}")
@@ -95,7 +101,8 @@ class BeamConfig:
     """`hexagonal`: a flat array whose beams tile the whole footprint. `oneweb`: the 16 fan beams of a OneWeb
     satellite, which have a fixed orbit height, gain and PFD."""
     frequency_reuse_factor: int
-    """Number of channels the band is split into for neighbouring beams; 1 means every beam uses the same."""
+    """Number of channels, each `bandwidth_Hz` wide, dealt out to neighbouring beams; 1 means every beam uses
+    the same."""
 
     def __post_init__(self) -> None:
         check_choices(self)
@@ -108,6 +115,8 @@ class LinkConfig:
 
     frequency_Hz: float
     bandwidth_Hz: float
+    """Bandwidth of one channel, which is what one beam transmits. The system occupies
+    `frequency_reuse_factor` times as much."""
     target_PFD_dBW_m2_MHz: float
     """Power flux density that every beam centre produces on the ground."""
     rx_gain_dBi: float
@@ -125,7 +134,8 @@ class LinkConfig:
     fixed_atmospheric_loss_dB: float
     beams: BeamConfig
     P618_table_file: str | None = None
-    """P.618 table; without it, the table nearest in frequency."""
+    """P.618 table, relative to the folder the program runs in. Without it, the one table in the repository's
+    `data/p618/` that was made for `frequency_Hz`, to within 1 %."""
     tx_gain_dBi: float | None = None
     """Transmit gain; without it, the gain that keeps the beam size on the ground the same at every height."""
     ignore_interference: bool = False
@@ -141,19 +151,24 @@ class SimulationConfig:
 
     start_time_utc: datetime
     duration_s: float
-    """The time steps are 0, sample_time_s, 2 sample_time_s, ... up to and including duration_s."""
+    """The time steps are 0, sample_time_s, 2 sample_time_s, ... up to duration_s. The stop time is a step
+    only if it falls on this grid, so that every step stands for the same time; see `include_stop_time`."""
     sample_time_s: float
     min_elevation_deg: float
     """A satellite serves a user only at or above this elevation."""
     latitude_range_deg: tuple[float, float]
-    """Region to cover, south to north. The lower limit also sets the plane spacing of a Walker Star."""
+    """Region to cover, south to north. The lower limit also sets the plane spacing of a Walker Star, unless
+    the constellation has its own `seam_latitude_deg`."""
     constellation: ConstellationConfig
     users: UserConfig
     link: LinkConfig | None = None
     propagator: Propagator = "kepler"
     frame: Frame = "toolbox"
     """Conversion from inertial to Earth-fixed positions: `toolbox` as MATLAB's satellite toolbox does it,
-    `gmst` as the simpler fast_walker_ecef.m does it."""
+    `gmst` as the simpler fast_walker_ecef.m does it. SGP4 has its own frame and needs `toolbox`."""
+    include_stop_time: bool = False
+    """True: a stop time that is not on the time grid is added as one last, shorter step, as MATLAB's toolbox
+    does it."""
 
     def __post_init__(self) -> None:
         check_choices(self)

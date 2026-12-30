@@ -32,7 +32,8 @@ from walkersim.config import SimulationConfig, load_config, load_preset, preset_
 from walkersim.plotting.save import save_figure
 from walkersim.plotting.style import FIGURE_SIZE_IN, RESOLUTION_DPI, apply_style, axis_label, figure_title
 from walkersim.plotting.viewer_scene import Camera, Scene, ViewOptions, visible_count_colormap
-from walkersim.users import Users, equal_area_users, random_users
+from walkersim.simulate import users_from_config
+from walkersim.users import Users
 
 # The part of the figure below the title, which the 3D image fills
 IMAGE_HEIGHT_SHARE = 0.83
@@ -53,7 +54,7 @@ def build_scene(
     `users` replaces the users of the configuration, for example by the single one that has a gap.
     """
     if options.users != "none" and users is None:
-        users = configured_users(config)
+        users = users_from_config(config)
     plotter = pv.Plotter(off_screen=off_screen, window_size=size_px)
     plotter.enable_anti_aliasing("ssaa")  # draws at twice the size and scales down
     scene = Scene(plotter, config, options, users)
@@ -154,20 +155,6 @@ def add_window_controls(scene: Scene, config: SimulationConfig, options: ViewOpt
         color="black",
         pointa=(0.25, 0.08),
         pointb=(0.75, 0.08),
-    )
-
-
-def configured_users(config: SimulationConfig) -> Users:
-    """Return the users that the configuration describes."""
-    limits_deg = (config.latitude_range_deg, config.users.longitude_range_deg)
-    if config.users.kind == "equal_area":
-        return equal_area_users(*limits_deg, config.users.num_ues)
-    if config.users.kind == "random":
-        return random_users(*limits_deg, config.users.num_ues, config.users.seed)
-    from walkersim.users.population import population_users  # needs the `population` extra
-
-    return population_users(
-        config.users.population_file, *limits_deg, config.users.people_per_ue, config.users.seed
     )
 
 
@@ -275,7 +262,10 @@ def _title(config: SimulationConfig, options: ViewOptions) -> str:
     }
     if constellation.kind == "delta":
         parameters["phasing"] = f"{constellation.phasing:g}"
-    else:  # the plane spacing depends on both the lowest latitude and the minimum elevation
+    # The plane spacing of a star depends on the latitude where its seam closes and on the minimum elevation.
+    elif constellation.seam_latitude_deg is not None:
+        parameters["seam latitude"] = f"{constellation.seam_latitude_deg:.3g}°"
+    else:
         parameters["min. latitude"] = f"{min(config.latitude_range_deg):.3g}°"
     if constellation.kind == "star" or options.footprints or options.users != "none":
         parameters["min. elevation"] = f"{config.min_elevation_deg:g}°"

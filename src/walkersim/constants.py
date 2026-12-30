@@ -1,13 +1,14 @@
 """Physical constants and fixed antenna data, each defined once, with the MATLAB files that use it.
 
-The C++ core has its own copy of the orbital ones in `src/core/physics/constants.hpp`.
+The C++ core has its own copy of those that its kernels use, under the same names, in
+`src/core/physics/constants.hpp`. Change both together.
 
 Three descriptions of the Earth are in use. They stay separate, as in MATLAB, so that results match (D15):
 
 - **Sphere of 6371 km** (`EARTH_RADIUS_MEAN_m`): slant range, transmit power and transmit gain from the
-  satellite's side (PFD_calc.m, get_adjusted_tx_gain.m, gain_from_nadir_beam_size.m, useful_formulas.m), the
-  hexagonal beam grid (calculate_hexagonal_beams.m) and the row spacing of the equal-area users
-  (generate_equal_area_ues.m).
+  satellite's side (PFD_calc.m, get_adjusted_tx_gain.m, gain_from_nadir_beam_size.m, useful_formulas.m) and
+  the hexagonal beam grid (calculate_hexagonal_beams.m). MATLAB also spaces the equal-area users with it
+  (generate_equal_area_ues.m), but the radius cancels out there.
 - **Equatorial radius of 6378.137 km** (`EARTH_RADIUS_EQUATOR_m`): every orbit, as orbit radius = this + orbit
   height (fast_walker_ecef.m, generate_walker_star_scenario.m, calculate_walker_star.m,
   Constellation_simulator.m). Also the nadir angle at which a satellite sees a user, which selects the beam

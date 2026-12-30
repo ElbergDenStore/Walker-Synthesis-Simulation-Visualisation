@@ -14,39 +14,70 @@ namespace {
 /// How many users one thread takes at a time. Affects only the speed.
 constexpr std::size_t USERS_PER_GROUP = 16;
 
+/// Adds what a group of users sees during a block of time steps to their counts.
+void add_visible_satellites(const Simulation& simulation, const PositionBlock& positions,
+                            const IndexRange& user_group, CoverageCounts& counts) {
+  for (std::size_t step = positions.steps.begin; step < positions.steps.end; ++step) {
+    const SatellitePositions satellites = positions.at(step);
+    for (std::size_t ue = user_group.begin; ue < user_group.end; ++ue) {
+      const std::int64_t num_visible =
+          count_visible(satellites, simulation.users[ue], simulation.min_elevation_deg);
+      if (num_visible > 0) counts.num_covered_steps[ue] += 1;
+      counts.sum_visible[ue] += num_visible;
+      counts.min_visible[ue] = std::min(counts.min_visible[ue], num_visible);
+    }
+  }
+}
+
+/// Writes down which satellite serves each user of a group at each step of a block.
+void record_serving_satellites(const Simulation& simulation, const PositionBlock& positions,
+                               const IndexRange& user_group, ServiceHistory& history) {
+  const std::size_t num_times = simulation.seconds_since_epoch.size();
+  for (std::size_t step = positions.steps.begin; step < positions.steps.end; ++step) {
+    const SatellitePositions satellites = positions.at(step);
+    for (std::size_t ue = user_group.begin; ue < user_group.end; ++ue) {
+      const ServingSatellite serving =
+          find_serving_satellite(satellites, simulation.users[ue], simulation.min_elevation_deg);
+      const std::size_t cell = ue * num_times + step;
+      history.num_visible[cell] = serving.num_visible;
+      history.serving_satellite[cell] = serving.satellite;
+      history.slant_range_m[cell] = serving.slant_range_m;
+      history.elevation_deg[cell] = serving.elevation_deg;
+      history.azimuth_deg[cell] = serving.azimuth_deg;
+    }
+  }
+}
+
+std::vector<IndexRange> time_blocks(const Simulation& simulation) {
+  return split_into_ranges(simulation.seconds_since_epoch.size(), simulation.time_steps_per_block);
+}
+
 }  // namespace
 
+// Each user belongs to one group, so no two threads ever write to the results of the same user.
+
 CoverageCounts simulate_coverage(const Simulation& simulation) {
-  const auto& [propagator, users, times, min_elevation_deg, num_threads, time_steps_per_block] = simulation;
+  const std::size_t num_ues = simulation.users.size();
   CoverageCounts counts{
-      .num_covered_steps = std::vector<std::int64_t>(users.size(), 0),
-      .sum_visible = std::vector<std::int64_t>(users.size(), 0),
-      .min_visible = std::vector<std::int64_t>(users.size(), std::numeric_limits<std::int64_t>::max()),
+      .num_covered_steps = std::vector<std::int64_t>(num_ues, 0),
+      .sum_visible = std::vector<std::int64_t>(num_ues, 0),
+      .min_visible = std::vector<std::int64_t>(num_ues, std::numeric_limits<std::int64_t>::max()),
   };
 
-  ThreadPool pool(num_threads);
-  for (const IndexRange& block : split_into_ranges(times.size(), time_steps_per_block)) {
-    const PositionBlock positions = propagate(propagator, times, block, pool);
-
-    // Each user belongs to one group, so no two threads count for the same user.
-    pool.parallel_for_ranges(users.size(), USERS_PER_GROUP, [&](const IndexRange& group) {
-      for (std::size_t step = block.begin; step < block.end; ++step) {
-        const SatellitePositions satellites = positions.at(step);
-        for (std::size_t ue = group.begin; ue < group.end; ++ue) {
-          const std::int64_t num_visible = count_visible(satellites, users[ue], min_elevation_deg);
-          counts.num_covered_steps[ue] += num_visible > 0;
-          counts.sum_visible[ue] += num_visible;
-          counts.min_visible[ue] = std::min(counts.min_visible[ue], num_visible);
-        }
-      }
+  ThreadPool pool(simulation.num_threads);
+  for (const IndexRange& block : time_blocks(simulation)) {
+    const PositionBlock positions =
+        propagate(simulation.propagator, simulation.seconds_since_epoch, block, pool);
+    pool.parallel_for_ranges(num_ues, USERS_PER_GROUP, [&](const IndexRange& user_group) {
+      add_visible_satellites(simulation, positions, user_group, counts);
     });
   }
   return counts;
 }
 
 ServiceHistory simulate_service(const Simulation& simulation) {
-  const auto& [propagator, users, times, min_elevation_deg, num_threads, time_steps_per_block] = simulation;
-  const std::size_t num_cells = users.size() * times.size();
+  const std::size_t num_ues = simulation.users.size();
+  const std::size_t num_cells = num_ues * simulation.seconds_since_epoch.size();
   ServiceHistory history{
       .num_visible = std::vector<std::int32_t>(num_cells),
       .serving_satellite = std::vector<std::int32_t>(num_cells),
@@ -55,23 +86,12 @@ ServiceHistory simulate_service(const Simulation& simulation) {
       .azimuth_deg = std::vector<double>(num_cells),
   };
 
-  ThreadPool pool(num_threads);
-  for (const IndexRange& block : split_into_ranges(times.size(), time_steps_per_block)) {
-    const PositionBlock positions = propagate(propagator, times, block, pool);
-
-    pool.parallel_for_ranges(users.size(), USERS_PER_GROUP, [&](const IndexRange& group) {
-      for (std::size_t step = block.begin; step < block.end; ++step) {
-        const SatellitePositions satellites = positions.at(step);
-        for (std::size_t ue = group.begin; ue < group.end; ++ue) {
-          const ServingSatellite serving = find_serving_satellite(satellites, users[ue], min_elevation_deg);
-          const std::size_t cell = ue * times.size() + step;
-          history.num_visible[cell] = serving.num_visible;
-          history.serving_satellite[cell] = serving.satellite;
-          history.slant_range_m[cell] = serving.slant_range_m;
-          history.elevation_deg[cell] = serving.elevation_deg;
-          history.azimuth_deg[cell] = serving.azimuth_deg;
-        }
-      }
+  ThreadPool pool(simulation.num_threads);
+  for (const IndexRange& block : time_blocks(simulation)) {
+    const PositionBlock positions =
+        propagate(simulation.propagator, simulation.seconds_since_epoch, block, pool);
+    pool.parallel_for_ranges(num_ues, USERS_PER_GROUP, [&](const IndexRange& user_group) {
+      record_serving_satellites(simulation, positions, user_group, history);
     });
   }
   return history;

@@ -4,7 +4,8 @@
 #include <cstdint>
 #include <span>
 
-/// Throughput of each user from the SINR and the number of users that share the beam.
+/// Throughput of each user from the SINR and the number of users that share the beam, as in MATLAB's
+/// calculate_throughput_matrix.m.
 namespace walkersim {
 
 /// For each user and time, how many users the same beam of the same satellite serves at that time, the user
@@ -18,7 +19,7 @@ void count_users_in_beam(std::span<const std::int32_t> serving_satellite,
 /// Spectral efficiency as a function of the SINR: a log2(1 + SINR / b).
 ///
 /// a = 1 and b = 0 dB are the Shannon limit. Mogensen et al., "LTE Capacity Compared to the Shannon Bound",
-/// VTC2007-Spring, fit an LTE link with other values.
+/// VTC2007-Spring, fit an LTE link with other values; the caller passes a = 0.56 and b = 2 dB for it.
 struct SpectralEfficiency {
   double bandwidth_efficiency;  ///< a
   double SINR_efficiency_dB;    ///< b

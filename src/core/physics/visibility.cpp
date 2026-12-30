@@ -2,6 +2,7 @@
 
 #include <cmath>
 #include <cstddef>
+#include <limits>
 
 #include "physics/constants.hpp"
 #include "physics/geodesy.hpp"
@@ -10,7 +11,7 @@ namespace walkersim {
 
 namespace {
 
-/// Keeps the sign, so that a < b exactly when signed_square(a) < signed_square(b).
+/// The square with the sign of the value, so that a < b exactly when signed_square(a) < signed_square(b).
 double signed_square(double value) { return value * std::abs(value); }
 
 /// From the user to a satellite.
@@ -19,12 +20,14 @@ Vector3 line_of_sight(const SatellitePositions& satellites, std::size_t sat, con
           satellites.z_m[sat] - user.position_m[2]};
 }
 
-/// The elevation has the sine (height above the horizon) / (slant range). It is compared with the limit
-/// without computing the angle: sine >= limit is the same as height^2 >= limit^2 * range^2, with squares
-/// that keep their sign. This needs no arcsine, root or division in the innermost loop.
-bool is_visible(const Vector3& sight_m, const GroundUser& user, double signed_square_of_sine_limit) {
+/// The visibility rule: the satellite stands at or above the minimum elevation.
+///
+/// The sine of the elevation is (height above the horizon) / (slant range). The angle itself is not computed,
+/// because this is the innermost loop: sine >= limit is the same as height^2 >= limit^2 * range^2, with
+/// squares that keep their sign.
+bool is_visible(const Vector3& sight_m, const GroundUser& user, double squared_sine_limit) {
   const double height_above_horizon_m = dot(sight_m, user.up);
-  return signed_square(height_above_horizon_m) >= signed_square_of_sine_limit * dot(sight_m, sight_m);
+  return signed_square(height_above_horizon_m) >= squared_sine_limit * dot(sight_m, sight_m);
 }
 
 double signed_square_of_sine(double angle_deg) {
@@ -47,22 +50,22 @@ GroundUser ground_user(double latitude_deg, double longitude_deg) {
 }
 
 int count_visible(const SatellitePositions& satellites, const GroundUser& user, double min_elevation_deg) {
-  const double limit = signed_square_of_sine(min_elevation_deg);
+  const double squared_sine_limit = signed_square_of_sine(min_elevation_deg);
   int num_visible = 0;
   for (std::size_t sat = 0; sat < satellites.x_m.size(); ++sat) {
-    num_visible += is_visible(line_of_sight(satellites, sat, user), user, limit);
+    num_visible += is_visible(line_of_sight(satellites, sat, user), user, squared_sine_limit);
   }
   return num_visible;
 }
 
 ServingSatellite find_serving_satellite(const SatellitePositions& satellites, const GroundUser& user,
                                         double min_elevation_deg) {
-  const double limit = signed_square_of_sine(min_elevation_deg);
+  const double squared_sine_limit = signed_square_of_sine(min_elevation_deg);
   ServingSatellite serving;
   double smallest_range_squared = std::numeric_limits<double>::infinity();
   for (std::size_t sat = 0; sat < satellites.x_m.size(); ++sat) {
     const Vector3 sight_m = line_of_sight(satellites, sat, user);
-    if (!is_visible(sight_m, user, limit)) continue;
+    if (!is_visible(sight_m, user, squared_sine_limit)) continue;
     ++serving.num_visible;
     if (dot(sight_m, sight_m) < smallest_range_squared) {
       smallest_range_squared = dot(sight_m, sight_m);

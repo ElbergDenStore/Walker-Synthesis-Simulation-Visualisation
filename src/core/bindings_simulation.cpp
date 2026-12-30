@@ -1,13 +1,13 @@
 // Python bindings for the visibility kernel and the simulation loop.
 
 #include <pybind11/functional.h>
-#include <pybind11/numpy.h>
 #include <pybind11/pybind11.h>
 
 #include <memory>
 #include <stdexcept>
 #include <vector>
 
+#include "bindings_numpy.hpp"
 #include "machinery/thread_pool.hpp"
 #include "simulate.hpp"
 
@@ -17,8 +17,6 @@ using namespace pybind11::literals;
 namespace walkersim {
 
 namespace {
-
-using InputArray = py::array_t<double, py::array::c_style | py::array::forcecast>;
 
 constexpr std::size_t DEFAULT_TIME_STEPS_PER_BLOCK = 256;
 
@@ -32,7 +30,7 @@ py::array_t<Number> to_numpy(std::vector<Number>&& values, const std::vector<py:
   return py::array_t<Number>(shape, data, free_when_done);
 }
 
-std::vector<GroundUser> ground_users(const InputArray& latitude_deg, const InputArray& longitude_deg) {
+std::vector<GroundUser> ground_users(const DoubleArray& latitude_deg, const DoubleArray& longitude_deg) {
   if (latitude_deg.ndim() != 1 || longitude_deg.ndim() != 1 || latitude_deg.size() != longitude_deg.size()) {
     throw std::invalid_argument("latitude_deg and longitude_deg must both be [ue], of the same length");
   }
@@ -45,30 +43,39 @@ std::vector<GroundUser> ground_users(const InputArray& latitude_deg, const Input
 
 /// Runs `simulate_coverage` or `simulate_service` while other Python threads can run.
 template <typename Simulate>
-auto run(Simulate simulate, const Propagator& propagator, const std::vector<GroundUser>& users,
-         const InputArray& seconds_since_epoch, double min_elevation_deg, int num_threads,
-         std::size_t time_steps_per_block) {
-  const std::span<const double> times(seconds_since_epoch.data(), seconds_since_epoch.size());
+auto run_simulation(Simulate simulate, const Propagator& propagator, const std::vector<GroundUser>& users,
+                    const DoubleArray& seconds_since_epoch, double min_elevation_deg, int num_threads,
+                    std::size_t time_steps_per_block) {
+  const Simulation simulation = {
+      .propagator = propagator,
+      .users = users,
+      .seconds_since_epoch = as_span(seconds_since_epoch),
+      .min_elevation_deg = min_elevation_deg,
+      .num_threads = num_threads,
+      .time_steps_per_block = time_steps_per_block,
+  };
   const py::gil_scoped_release release;
-  return simulate({propagator, users, times, min_elevation_deg, num_threads, time_steps_per_block});
+  return simulate(simulation);
 }
 
-py::dict coverage(const Propagator& propagator, const InputArray& latitude_deg,
-                  const InputArray& longitude_deg, const InputArray& seconds_since_epoch,
+py::dict coverage(const Propagator& propagator, const DoubleArray& latitude_deg,
+                  const DoubleArray& longitude_deg, const DoubleArray& seconds_since_epoch,
                   double min_elevation_deg, int num_threads, std::size_t time_steps_per_block) {
-  CoverageCounts counts = run(simulate_coverage, propagator, ground_users(latitude_deg, longitude_deg),
-                              seconds_since_epoch, min_elevation_deg, num_threads, time_steps_per_block);
+  CoverageCounts counts =
+      run_simulation(simulate_coverage, propagator, ground_users(latitude_deg, longitude_deg),
+                     seconds_since_epoch, min_elevation_deg, num_threads, time_steps_per_block);
   const std::vector<py::ssize_t> per_ue = {latitude_deg.size()};
   return py::dict("num_covered_steps"_a = to_numpy(std::move(counts.num_covered_steps), per_ue),
                   "sum_visible"_a = to_numpy(std::move(counts.sum_visible), per_ue),
                   "min_visible"_a = to_numpy(std::move(counts.min_visible), per_ue));
 }
 
-py::dict service(const Propagator& propagator, const InputArray& latitude_deg,
-                 const InputArray& longitude_deg, const InputArray& seconds_since_epoch,
+py::dict service(const Propagator& propagator, const DoubleArray& latitude_deg,
+                 const DoubleArray& longitude_deg, const DoubleArray& seconds_since_epoch,
                  double min_elevation_deg, int num_threads, std::size_t time_steps_per_block) {
-  ServiceHistory history = run(simulate_service, propagator, ground_users(latitude_deg, longitude_deg),
-                               seconds_since_epoch, min_elevation_deg, num_threads, time_steps_per_block);
+  ServiceHistory history =
+      run_simulation(simulate_service, propagator, ground_users(latitude_deg, longitude_deg),
+                     seconds_since_epoch, min_elevation_deg, num_threads, time_steps_per_block);
   const std::vector<py::ssize_t> ue_time = {latitude_deg.size(), seconds_since_epoch.size()};
   return py::dict("num_visible"_a = to_numpy(std::move(history.num_visible), ue_time),
                   "serving_satellite"_a = to_numpy(std::move(history.serving_satellite), ue_time),
@@ -81,7 +88,7 @@ py::dict service(const Propagator& propagator, const InputArray& latitude_deg,
 void register_kernels(py::module_& module) {
   module.def(
       "visible_satellites",
-      [](const InputArray& satellites_m, double latitude_deg, double longitude_deg,
+      [](const DoubleArray& satellites_m, double latitude_deg, double longitude_deg,
          double min_elevation_deg) {
         const auto xyz = satellites_m.unchecked<2>();
         std::vector<double> x_m, y_m, z_m;

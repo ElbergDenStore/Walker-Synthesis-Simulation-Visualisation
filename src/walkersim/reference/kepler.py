@@ -1,4 +1,8 @@
-"""Two-body motion on circular orbits: the readable twin of propagation/kepler_cpu.cpp."""
+"""Two-body motion on circular orbits: the readable twin of propagation/kepler_cpu.cpp.
+
+The Earth is a point mass, so each satellite moves along its circle at a constant angular speed, given by
+Kepler's third law. This is what MATLAB's `fast_walker_ecef` does.
+"""
 
 from collections.abc import Sequence
 
@@ -16,12 +20,13 @@ def positions_inertial(orbits: Sequence[CircularOrbit], seconds_since_epoch: np.
 
 def _positions_of_one_satellite(orbit: CircularOrbit, seconds_since_epoch: np.ndarray) -> np.ndarray:
     """Return `[time, xyz]`: move along the circle, tilt it by the inclination, turn it to its node."""
+    # Kepler's third law
     mean_motion_rad_s = np.sqrt(EARTH_GRAVITATIONAL_PARAMETER_m3_s2 / orbit.radius_m**3)
-    angle = orbit.argument_of_latitude_rad + mean_motion_rad_s * seconds_since_epoch
+    angle_from_node = orbit.argument_of_latitude_rad + mean_motion_rad_s * seconds_since_epoch
 
     # In the orbit's plane, with the first axis towards the ascending node.
-    along_node = orbit.radius_m * np.cos(angle)
-    across_node = orbit.radius_m * np.sin(angle)
+    along_node = orbit.radius_m * np.cos(angle_from_node)
+    across_node = orbit.radius_m * np.sin(angle_from_node)
 
     cos_node, sin_node = np.cos(orbit.ascending_node_rad), np.sin(orbit.ascending_node_rad)
     cos_inclination, sin_inclination = np.cos(orbit.inclination_rad), np.sin(orbit.inclination_rad)
@@ -39,4 +44,5 @@ def positions_ecef(
     `inertial_to_ecef` holds one rotation matrix per time, `[time, 3, 3]`, from `reference.earth_frame`.
     """
     inertial = positions_inertial(orbits, seconds_since_epoch)
+    # For every time t and satellite s: the matrix of that time (rows i, columns j) times the position (j).
     return np.einsum("tij,tsj->tsi", inertial_to_ecef, inertial)

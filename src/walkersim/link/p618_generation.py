@@ -87,22 +87,21 @@ def attenuation_components_dB(
     """
     import itur
 
-    gas_dB, cloud_dB, rain_dB, scintillation_dB, _ = (
-        # ITU-Rpy changes the shape of a single point.
-        component.value.reshape(np.shape(latitude_deg))
-        for component in itur.atmospheric_attenuation_slant_path(
-            latitude_deg,
-            longitude_deg,
-            frequency_Hz / 1e9,
-            elevation_deg,
-            exceedance_pct,
-            ANTENNA_DIAMETER_m,
-            hs=0,
-            eta=ANTENNA_EFFICIENCY,
-            tau=POLARISATION_TILT_deg,
-            return_contributions=True,
-        )
+    components = itur.atmospheric_attenuation_slant_path(
+        latitude_deg,
+        longitude_deg,
+        frequency_Hz / 1e9,
+        elevation_deg,
+        exceedance_pct,
+        ANTENNA_DIAMETER_m,
+        hs=0,
+        eta=ANTENNA_EFFICIENCY,
+        tau=POLARISATION_TILT_deg,
+        return_contributions=True,
     )
+    # ITU-Rpy returns quantities with a unit, and changes the shape of a single point.
+    shape = np.shape(latitude_deg)
+    gas_dB, cloud_dB, rain_dB, scintillation_dB, _ = [part.value.reshape(shape) for part in components]
     # Added up here because ITU-Rpy 0.5.1 returns a total of 0 dB for an array of one point.
     total_dB = gas_dB + np.hypot(rain_dB + cloud_dB, scintillation_dB)
     return np.stack([gas_dB, cloud_dB, rain_dB, scintillation_dB, total_dB])

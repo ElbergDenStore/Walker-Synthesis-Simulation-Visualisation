@@ -79,4 +79,5 @@ def _oneweb_setup(link: LinkConfig, orbit_height_m: float) -> LinkSetup:
 
 
 def _bandwidth_dB_Hz(link: LinkConfig) -> float:
+    """Return the bandwidth in dB relative to 1 Hz: a power over the band minus this is a power per Hz."""
     return float(10 * np.log10(link.bandwidth_Hz))

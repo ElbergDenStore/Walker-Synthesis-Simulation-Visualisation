@@ -6,7 +6,8 @@
     coverage.worst_coverage_pct
 
 `simulate_coverage` only counts, so any number of time steps fits in memory. `simulate_service` keeps the
-serving satellite of every user at every time, which the link budget needs.
+serving satellite of every user at every time, which the link budget needs. When a satellite is visible and
+which one serves is written out in `walkersim.reference.visibility`.
 """
 
 import math
@@ -47,7 +48,7 @@ class Service:
 
     def coverage(self) -> Coverage:
         """Return the same summary as `simulate_coverage`."""
-        return _coverage(
+        return _coverage_from_counts(
             num_covered_steps=(self.num_visible >= 1).sum(axis=1),
             sum_visible=self.num_visible.sum(axis=1),
             min_visible=self.num_visible.min(axis=1),
@@ -77,7 +78,7 @@ def simulate_coverage(
         min_elevation_deg,
         _num_processors() if num_threads is None else num_threads,
     )
-    return _coverage(**counts, num_time_steps=len(seconds_since_epoch))
+    return _coverage_from_counts(**counts, num_time_steps=len(seconds_since_epoch))
 
 
 def simulate_service(
@@ -112,14 +113,15 @@ def time_grid(duration_s: float, sample_time_s: float, include_stop_time: bool =
     what the toolbox does.
     """
     # The rounding keeps a last step that division errors put just beyond the end (0.3 / 0.1 = 2.9999...).
-    num_samples = math.floor(round(duration_s / sample_time_s, 9))
-    times_s = np.arange(num_samples + 1) * float(sample_time_s)
-    if include_stop_time and num_samples != round(duration_s / sample_time_s, 9):
+    duration_in_samples = round(duration_s / sample_time_s, 9)
+    num_whole_samples = math.floor(duration_in_samples)
+    times_s = np.arange(num_whole_samples + 1) * float(sample_time_s)
+    if include_stop_time and num_whole_samples != duration_in_samples:
         times_s = np.append(times_s, duration_s)
     return times_s
 
 
-def _coverage(
+def _coverage_from_counts(
     num_covered_steps: np.ndarray, sum_visible: np.ndarray, min_visible: np.ndarray, num_time_steps: int
 ) -> Coverage:
     return Coverage(

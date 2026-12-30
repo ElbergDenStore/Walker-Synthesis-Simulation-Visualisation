@@ -20,7 +20,8 @@ def height_adjusted_tx_gain_dBi(
     """Return the gain whose beams on the ground are as large as those of the reference antenna.
 
     The reference has 42 dBi at 20 GHz and 1200 km. With d the slant range at the minimum elevation:
-    G = 42 + 20 log10(d / d_ref) + 10 log10(f / 20 GHz) (get_adjusted_tx_gain.m).
+    G = 42 + 20 log10(d / d_ref) + 10 log10(f / 20 GHz) (get_adjusted_tx_gain.m), with d_ref the same at
+    1200 km.
 
     A beam's width goes with 1 / sqrt(gain), so the first correction keeps its size on the ground the same
     at every height. The second lets the gain grow with frequency, so beams are larger at lower frequencies.
@@ -80,4 +81,5 @@ def steering_loss_dB(steering_angle_deg: ArrayLike) -> np.ndarray:
 
 
 def _linear(gain_dBi: ArrayLike) -> np.ndarray:
+    """Convert decibels to a plain ratio."""
     return 10 ** (np.asarray(gain_dBi) / 10)

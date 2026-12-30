@@ -3,6 +3,8 @@
 The raster is a GeoTIFF with the number of people in each cell, on a latitude and longitude grid with north
 up. The one used so far is WorldPop 2020, about 1 km per cell and 870 MB, which is not part of the repository:
 https://data.worldpop.org/GIS/Population/Global_2000_2020/2020/0_Mosaicked/ppp_2020_1km_Aggregated.tif
+
+The method is that of MATLAB's generate_population_ues.m.
 """
 
 import math
@@ -26,9 +28,12 @@ MAX_OFFSET_FROM_CELL_CENTER_DEG = 0.006
 class PopulationCells:
     """A rectangle of raster cells: people per cell, and the coordinates of the cell centres."""
 
-    people: np.ndarray  # [row, column], rows from north to south
-    latitude_deg: np.ndarray  # [row]
-    longitude_deg: np.ndarray  # [column]
+    people: np.ndarray
+    """`[row, column]`, rows from north to south."""
+    latitude_deg: np.ndarray
+    """`[row]`"""
+    longitude_deg: np.ndarray
+    """`[column]`"""
 
 
 @dataclass(frozen=True)

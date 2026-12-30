@@ -2,11 +2,8 @@
 
 import dataclasses
 import json
-import platform
-import subprocess
 from collections.abc import Mapping
 from datetime import UTC, datetime
-from importlib.metadata import version
 from pathlib import Path
 from typing import Any
 
@@ -14,8 +11,7 @@ import numpy as np
 from matplotlib.figure import Figure
 
 from walkersim.plotting.style import RESOLUTION_DPI
-
-RECORDED_PACKAGES = ("walkersim", "numpy", "scipy", "matplotlib")
+from walkersim.provenance import git_state, package_versions
 
 
 def save_figure(
@@ -52,30 +48,6 @@ def save_figure(
     figure.savefig(path, dpi=RESOLUTION_DPI)
     path.with_suffix(".json").write_text(sidecar_text + "\n", encoding="utf-8")
     return path
-
-
-def git_state() -> dict[str, str | bool | None]:
-    """Return the commit of the checkout this package runs from, and whether it had uncommitted changes.
-
-    A new file that git does not ignore counts as a change. Both values are None outside a checkout.
-    """
-    try:
-        return {"commit": _git("rev-parse", "HEAD"), "dirty": _git("status", "--porcelain") != ""}
-    except (OSError, subprocess.CalledProcessError):
-        return {"commit": None, "dirty": None}
-
-
-def package_versions() -> dict[str, str]:
-    """Return the versions of Python and of the packages that shape a figure."""
-    return {"python": platform.python_version()} | {name: version(name) for name in RECORDED_PACKAGES}
-
-
-def _git(*arguments: str) -> str:
-    """Run git in the folder of this file and return what it prints."""
-    folder = Path(__file__).parent
-    return subprocess.run(
-        ["git", *arguments], cwd=folder, capture_output=True, text=True, check=True
-    ).stdout.strip()
 
 
 def _as_dict(config: Any) -> dict[str, Any]:

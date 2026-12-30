@@ -50,6 +50,7 @@ Each row: what was decided, why, what was rejected. "User" marks an answer the u
 | D25 | **MATLAB is removed in the last task**, after everything else passes: every `.m` and `.mat`, including the 73 MB of ITU map files. The README names the last commit that has them. |
 | D26 | **Kernel against twin: 1e-12 relative, plus the rounding of large angles.** The sidereal angle counts every turn of the Earth since J2000 (about 1e5 rad), and a double holds it to 2e-16 of its size, so two correct implementations differ by up to about 1e-10 in direction (0.5 mm at 1000 km) depending on where they round. Seen on CI: 8e-12 on another CPU, 0 locally. The test allows `1e-12 + 4 eps angle`. Rejected: keeping a flat 1e-12, which only passed by chance on one machine. |
 | D27 | **SGP4 for a circular Walker design agrees with the toolbox to 30 m, not 10 m.** SGP4 raises a zero eccentricity to 1e-6, so a circular orbit still has a perigee, and where it lies moves the satellite by up to 4e-6 orbit radii along its track. The toolbox puts it at the satellite for 265 of 412 exported satellites and a quarter or half an orbit away for the rest, changing between epochs: the rounding of a zero eccentricity vector. No fixed rule can follow that. The port puts the perigee at the satellite. With the best of the four positions per satellite everything agrees to 0.29 m, and two-line elements agree to 11 mm. Tests assert both, and keep the 10 m as a strict expected failure. *For the user to accept or not; it does not affect coverage statistics.* |
+| D28 | **The full simulator agrees with MATLAB to 1.2e-3 dB, not 1e-3, in two cells.** Of the eight exported link runs, six are within the planned 1e-3 dB and 1e-4 relative throughput in every cell (the two example runs: 5.5e-4 dB and 8.3e-5). In the two Ka-band `default_*` runs one cell of 4140 each is just over (1.12e-3 dB; throughput 1.06e-4). MATLAB computed positions and link inputs in single precision; with that rounding imitated all eight runs agree to 2.7e-4 dB and 4e-5. In the three Star `default_*` runs one user has two satellites at exactly the same distance and MATLAB picked the other, again a rounding matter. The port stays in double (D8). The two cells are strict expected failures in the tests. *For the user to accept or not.* |
 
 ## Architecture
 
@@ -125,7 +126,7 @@ Binding for every file in `src/`.
 | Kepler and SGP4, Earth-fixed | export `propagation` toolbox ECEF | 10 m target (Kepler: 9.8 mm; SGP4 from two-line elements: 11 mm; SGP4 for a circular design: 30 m, D27) |
 | Visible-satellite matrix | export `simulator_geometry` | equal, except cells with a satellite within 0.001 degrees of the limit; at most 1e-5 of cells |
 | Link budget kernels | export `link_kernels` | 1e-6 dB, serving beam exact |
-| Full simulator with link | export `simulator_link` | 1e-3 dB, throughput 1e-4 relative (MATLAB passed single precision) |
+| Full simulator with link | export `simulator_link` | 1e-3 dB, throughput 1e-4 relative (measured: 5.5e-4 dB and 8.3e-5 on the example runs; two cells of the Ka default runs at 1.12e-3 dB and 1.06e-4, D28) |
 | P.618 lookup | export `link_kernels` P.618 case | 1e-5 dB |
 | P.618 generation (ITU-Rpy) | export `p618` | reported; a difference above 0.5 dB is a finding for the user |
 | Gridsearch stages | export `gridsearch_ladder` | same pass or fail per candidate and stage, except coverage within one sample of a threshold |
@@ -260,6 +261,7 @@ run in parallel.
 | 21 | Standard figures of a run (`plot_simulation`) | M5 | 16, 19 | maps and statistics from a run folder |
 | 22 | 3D viewer | M5 | 7, 19 | interactive locally, PNG off screen |
 | 23 | Tier-2 figures | M5 | 16, 19 | each listed figure, or a line saying why not |
+| 25 | One pass over public names, and one propagator factory (from the cold read; issue 26) | M6 | 18, 20, 23 | no old name left; a new propagator backend touches its own files and three registration points |
 | 24 | README, `docs/deviations.md`, remove MATLAB, final report | M6 | all | M6's pass line |
 
 ## Working unattended
@@ -301,10 +303,9 @@ every section; `environment.mat` records the versions.
   are not in the repository (see D17).
 - **Skipped:** `sweep_results`. The folder `simulation_output/` with the sweeps' run folders was not on the
   machine, so stage counts and timings of the paper's filtering table cannot be checked.
-- **The paper's Walker Delta sweep is in git history:** `git show 5ac575c:optimal_constellations.mat` holds
-  the selected Delta and Star design for all 71 altitudes (`docs/figures.md`, note 3). Python reads all of it
-  except the `best_delta_sats` table. The export has a section `historic_sweep` that flattens it; its output
-  exists on the machine that ran MATLAB but is not committed yet (see `STATUS.md`, "Needs the user").
+- **The paper's Walker Delta sweep is in git history** (`5ac575c:optimal_constellations.mat`): the selected
+  Delta and Star design for all 71 altitudes. It is extracted to `data/paper_delta_sweep.csv`, which the
+  paper's comparison figure and table are drawn from and checked against.
 - To repeat one section: `EXPORT_SECTIONS=<name> matlab -batch "run('port/export_matlab_reference.m')"`.
 
 To start the port, use the prompt in `port/KICKOFF.md`.

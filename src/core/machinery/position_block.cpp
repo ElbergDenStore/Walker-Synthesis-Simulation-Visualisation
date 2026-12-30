@@ -4,7 +4,7 @@ namespace walkersim {
 
 namespace {
 
-/// Affects only the speed.
+/// How many time steps one thread asks for at a time. Affects only the speed.
 constexpr std::size_t TIME_STEPS_PER_PROPAGATOR_CALL = 32;
 
 }  // namespace
@@ -26,6 +26,7 @@ PositionBlock propagate(const Propagator& propagator, std::span<const double> ti
     std::vector<double> xyz_m(call.size() * num_satellites * 3);
     propagator.positions_ecef(block_times.subspan(call.begin, call.size()), xyz_m);
 
+    // From x, y, z of each satellite in turn to one array per coordinate.
     const std::size_t first = call.begin * num_satellites;
     for (std::size_t i = 0; i < call.size() * num_satellites; ++i) {
       block.x_m[first + i] = xyz_m[3 * i];

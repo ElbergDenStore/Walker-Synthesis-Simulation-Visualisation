@@ -52,8 +52,10 @@ def users_in_beam(serving_satellite: np.ndarray, serving_beam: np.ndarray) -> np
     has_link = (serving_satellite >= 0) & (serving_beam >= 0)
     users = np.zeros(serving_beam.shape, dtype=np.int32)
     for time in range(serving_beam.shape[1]):
-        linked = has_link[:, time]
-        pairs = np.stack([serving_satellite[linked, time], serving_beam[linked, time]], axis=1)
-        _, group, group_size = np.unique(pairs, axis=0, return_inverse=True, return_counts=True)
-        users[linked, time] = group_size[group.reshape(-1)]
+        satellite, beam = serving_satellite[:, time], serving_beam[:, time]
+        # Compare every user (row) with every user (column).
+        same_satellite = satellite[:, None] == satellite[None, :]
+        same_beam = beam[:, None] == beam[None, :]
+        num_sharing = (same_satellite & same_beam).sum(axis=1)
+        users[:, time] = np.where(has_link[:, time], num_sharing, 0)
     return users

@@ -40,6 +40,7 @@ def save_config(config: SimulationConfig | SynthesisConfig, path: Path | str) ->
 
 
 def _without_none(table: dict[str, Any]) -> dict[str, Any]:
+    """Return the table and the tables in it without their None values, which TOML cannot hold."""
     return {
         key: _without_none(value) if isinstance(value, dict) else value
         for key, value in table.items()
@@ -62,9 +63,14 @@ def _to_dataclass(table: dict[str, Any], config_class: type, prefix: str) -> Any
 
 
 def _to_type(value: Any, expected: Any, key: str) -> Any:
-    """Return `value` as the field type `expected`. Only whole numbers are converted, to float."""
-    if get_origin(expected) is UnionType:  # "X | None"; a TOML file has no None, so the value must be an X
-        (expected,) = (option for option in get_args(expected) if option is not NoneType)
+    """Return `value` as the field type `expected`, or raise ValueError naming its `key`.
+
+    Tables become configuration classes and lists become tuples. A whole number is accepted where a float is
+    expected; no other type is converted.
+    """
+    if get_origin(expected) is UnionType:
+        # "X | None": a TOML file has no None, so the value must be an X.
+        expected = next(option for option in get_args(expected) if option is not NoneType)
     if dataclasses.is_dataclass(expected):
         _require_type(value, dict, "a table", key)
         return _to_dataclass(value, expected, prefix=f"{key}.")
