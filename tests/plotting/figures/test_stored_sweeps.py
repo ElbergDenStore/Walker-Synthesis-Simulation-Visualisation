@@ -20,23 +20,26 @@ def architecture(design: WalkerDesign) -> tuple[int, int, float]:
     return design.num_planes, design.sats_per_plane, design.phasing
 
 
-def test_the_delta_sweep_finds_the_paper_s_satellite_counts_except_at_1060_km() -> None:
+def test_the_delta_sweep_finds_the_paper_s_satellite_counts_except_at_four_heights() -> None:
+    """There the paper's size rests on designs that this program has seen fail: from three start times it met
+    a gap of less than 0.1 degrees, which one start time can miss."""
     differences = {
         paper.orbit_height_km: (paper.num_sats, ours.num_sats)
         for paper, ours in zip(read_deltas(PAPER_SWEEP), read_deltas(DELTA_SWEEP), strict=True)
         if paper.num_sats != ours.num_sats
     }
-    assert differences == {1060: (50, 52)}
+    assert differences == {570: (140, 144), 640: (110, 120), 1060: (50, 52), 1150: (42, 48)}
 
 
-def test_the_representative_has_the_paper_s_architecture_at_65_heights() -> None:
-    """From 1090 to 1120 km only the phasing differs. At 670 and 1060 km the paper's design fails here."""
+def test_the_representative_has_the_paper_s_architecture_at_60_heights() -> None:
+    """From 1090 to 1120 km only the phasing differs. At 570, 640, 670, 1060 and 1150 km the paper's design
+    fails here. At 770 and 940 km it passes, but not at the next inclination, so another one is shown."""
     differ = [
         paper.orbit_height_km
         for paper, ours in zip(read_deltas(PAPER_SWEEP), read_deltas(DELTA_SWEEP), strict=True)
         if architecture(paper) != architecture(ours)
     ]
-    assert differ == [670, 1060, 1090, 1100, 1110, 1120]
+    assert differ == [570, 640, 670, 770, 940, 1060, 1090, 1100, 1110, 1120, 1150]
 
 
 def test_the_sweep_gives_the_savings_the_paper_states() -> None:
@@ -54,8 +57,8 @@ def test_the_star_search_never_needs_more_satellites_than_the_formula() -> None:
     pairs = star_validation.read_star_pairs(STAR_SWEEP_FOLDER)
     saved = [analytical.num_sats - numerical.num_sats for analytical, numerical in pairs]
     assert (len(saved), min(saved), max(saved)) == (71, 0, 6)
-    assert sum(number > 0 for number in saved) == 17
-    assert "at 17 of 71 orbit heights (by 1 to 6), and more at 0" in star_validation.describe_difference(
+    assert sum(number > 0 for number in saved) == 13
+    assert "at 13 of 71 orbit heights (by 1 to 6), and more at 0" in star_validation.describe_difference(
         pairs
     )
 

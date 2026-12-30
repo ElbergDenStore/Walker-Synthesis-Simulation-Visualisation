@@ -1,4 +1,4 @@
-"""The altitude sweep: stopping and resuming, the hint from the orbit height above, and the files."""
+"""The altitude sweep: stopping and resuming, what a greater orbit height rules out, and the files."""
 
 import csv
 import json
@@ -9,8 +9,10 @@ import subprocess
 import sys
 import time
 from dataclasses import replace
+from itertools import pairwise
 from pathlib import Path
 
+import h5py
 import numpy as np
 import pytest
 
@@ -19,12 +21,19 @@ from walkersim.config.presets import load_preset
 from walkersim.config.synthesis import DetailedStageConfig, EvenlySpaced, StageConfig
 from walkersim.config.toml_files import load_config, save_config
 from walkersim.plotting.figures.designs import read_designs
+from walkersim.propagation import create_propagator
+from walkersim.reference.visibility import look_angles
 from walkersim.synthesis import sweep as sweep_module
+from walkersim.synthesis.candidates import candidate_grid
 from walkersim.synthesis.gridsearch import gridsearch
-from walkersim.synthesis.sweep import main, parse_heights, search_with_hint, sweep
+from walkersim.synthesis.passing_designs import PassingDesign
+from walkersim.synthesis.rejections import NOT_REJECTED
+from walkersim.synthesis.stages import candidate_orbits, stage_samples
+from walkersim.synthesis.sweep import candidates_left, main, parse_heights, sweep
 from walkersim.synthesis.sweep_files import filter_performance, read_sweep
 
-# 54 candidates of 48 to 70 satellites per orbit height, with the real limits but fewer users and time steps.
+# 54 candidates of 48 to 70 satellites per orbit height, with fewer users and time steps than the real
+# stages.
 SMALL_SWEEP = replace(
     load_preset("regional_delta"),
     run_name="small",
@@ -32,8 +41,8 @@ SMALL_SWEEP = replace(
     num_planes_range=(4, 5),
     sats_per_plane_range=(12, 14),
     inclination_deg=EvenlySpaced(first=76, last=77, count=2),
-    ultrafast=StageConfig(num_ues=50, duration_s=3 * 3600, min_coverage_pct=99),
-    fast=StageConfig(num_ues=100, duration_s=20 * 3600, min_coverage_pct=99.9),
+    ultrafast=StageConfig(num_ues=50, duration_s=3 * 3600),
+    fast=StageConfig(num_ues=100, duration_s=20 * 3600),
     detailed=DetailedStageConfig(certainty=0.9, uncovered_area_fraction=0.01, uncovered_time_fraction=0.01),
     seed=1,
 )
@@ -54,15 +63,14 @@ def contents_of(folder: Path) -> dict[str, object]:
     for path in sorted(folder.rglob("*")):
         if path.is_dir():
             continue
-        content: object = path.read_text(encoding="utf-8")
-        if path.suffix == ".json":
+        content: object
+        if path.suffix == ".h5":
+            with h5py.File(path) as file:
+                content = {name: values[()].tobytes() for name, values in file.items()}
+        elif path.suffix == ".json":
             content = without_times(json.loads(path.read_text(encoding="utf-8")))
-        elif path.parent.name == "altitudes":
-            with path.open(newline="", encoding="utf-8") as file:
-                content = [
-                    {key: value for key, value in row.items() if not key.startswith("evaluation_time_")}
-                    for row in csv.DictReader(file)
-                ]
+        else:
+            content = path.read_text(encoding="utf-8")
         contents[str(path.relative_to(folder))] = content
     return contents
 
@@ -126,46 +134,65 @@ def test_a_sweep_that_stops_at_any_file_resumes(tmp_path: Path, monkeypatch, int
     assert contents_of(tmp_path / "stopped") == contents_of(tmp_path / "uninterrupted")
 
 
-def test_each_orbit_height_gets_the_size_found_above_it(tmp_path: Path) -> None:
+def test_a_sweep_finds_what_a_search_of_the_whole_grid_finds_without_what_failed_above(
+    tmp_path: Path,
+) -> None:
     result = sweep(SMALL_SWEEP, tmp_path)
     assert [altitude.orbit_height_km for altitude in result.altitudes] == [1200, 1175, 1150, 1125, 1100]
-    assert result.altitudes[0].hint_num_sats == 0
-    for above, altitude in zip(result.altitudes, result.altitudes[1:], strict=False):
-        assert altitude.hint_num_sats == above.selected.num_sats
-        assert altitude.num_rechecked == len(above.near_misses)
-
+    grid = candidate_grid(SMALL_SWEEP)
+    left = grid
+    num_lucky = 0
     for altitude in result.altitudes:
-        without_hint = gridsearch(SMALL_SWEEP, altitude.orbit_height_km * 1e3)
-        assert altitude.selected.num_sats == without_hint.passing["num_sats"][0]
+        assert altitude.reduced_grid_size == len(left)
+        whole_grid = gridsearch(SMALL_SWEEP, altitude.orbit_height_km * 1e3).passing
+        smallest = whole_grid["index"][whole_grid["num_sats"] == whole_grid["num_sats"][0]]
+        found = [design.index for design in altitude.passing]
+        # With so few samples, a design whose gap was seen at a greater height can pass by luck.
+        assert found == [index for index in smallest.tolist() if index in left["index"]]
+        num_lucky += len(smallest) - len(found)
+
+        num_larger = np.count_nonzero(grid["num_sats"] > altitude.selected.num_sats)
+        left = candidates_left(SMALL_SWEEP, grid, altitude.passing)
+        assert len(left) == len(found) + num_larger < len(grid)
+    assert num_lucky == 1
 
 
-def test_a_near_miss_that_passes_corrects_a_hint_that_is_too_high() -> None:
-    """At 1200 km designs of 48, 52, 56 and 60 satellites pass, so a hint of 60 is wrong."""
-    trusted, no_near_misses = search_with_hint(SMALL_SWEEP, 1200e3, 60, near_misses=())
-    assert trusted.passing["num_sats"][0] == 60
-    assert no_near_misses == ()
+def test_a_gap_at_one_height_is_a_gap_at_every_lower_one() -> None:
+    """The argument in `candidates_left`, with the satellites and users frozen at the moment of the gap."""
+    result = gridsearch(replace(SMALL_SWEEP, target_num_candidates=1000), 1100e3)
+    stage = result.stages[0]
+    users, times_s = stage_samples(SMALL_SWEEP, stage)
+    num_compared = 0
+    for candidate in result.candidates[result.rejections["stage"] == 0]:
+        start = SMALL_SWEEP.start_time_utc
+        best_elevation_deg = []
+        for orbit_height_m in (1100e3, 1090e3, 900e3, 500e3):
+            orbits = candidate_orbits(SMALL_SWEEP, orbit_height_m, candidate)
+            positions_m = create_propagator("kepler", orbits, start).positions_ecef(times_s[:1])
+            elevation_deg, _, _ = look_angles(positions_m, users.latitude_deg, users.longitude_deg)
+            best_elevation_deg.append(elevation_deg.max(axis=-1)[:, 0])
+        for higher, lower in pairwise(best_elevation_deg):
+            has_gap = higher < SMALL_SWEEP.min_elevation_deg
+            assert (lower[has_gap] < higher[has_gap]).all()
+            num_compared += np.count_nonzero(has_gap)
+    assert num_compared > 100
 
-    smallest = gridsearch(SMALL_SWEEP, 1200e3).passing[0]
-    assert smallest["num_sats"] == 48
-    corrected, _ = search_with_hint(SMALL_SWEEP, 1200e3, 60, near_misses=[int(smallest["index"])])
-    np.testing.assert_array_equal(corrected.passing, gridsearch(SMALL_SWEEP, 1200e3).passing)
 
+def test_what_is_left_depends_on_whether_a_failure_is_a_proof() -> None:
+    grid = candidate_grid(SMALL_SWEEP)
+    row = grid[grid["num_sats"] == 52][1]
+    passing = [PassingDesign(**{name: row[name].item() for name in row.dtype.names})]
+    left = candidates_left(SMALL_SWEEP, grid, passing)
+    assert left["index"].tolist() == [row["index"], *grid["index"][grid["num_sats"] > 52]]
+    assert len(candidates_left(SMALL_SWEEP, grid, [])) == 0
 
-def test_near_misses_are_smaller_designs_that_passed_the_first_stage_only() -> None:
-    # At 1050 km the smallest design has more than 52 satellites, and smaller ones pass the first stage.
-    search, near_misses = search_with_hint(SMALL_SWEEP, 1050e3, 0, near_misses=())
-    everything = gridsearch(replace(SMALL_SWEEP, target_num_candidates=1000), 1050e3)
-    smallest_size = everything.passing["num_sats"][0]
-    is_smaller = everything.candidates["num_sats"] < smallest_size
-    expected = everything.candidates["index"][is_smaller & everything.passed[:, 0]].tolist()
-    assert list(near_misses) == expected != []
-
-    # They stay near misses below the hint until they fail the first stage.
-    _, kept = search_with_hint(SMALL_SWEEP, 1050e3, int(smallest_size), near_misses)
-    assert kept == near_misses
-    _, kept = search_with_hint(SMALL_SWEEP, 600e3, int(smallest_size), near_misses)
-    assert not set(kept) & set(near_misses)
-    assert search.passing["num_sats"][0] == smallest_size
+    with_threshold = replace(SMALL_SWEEP, fast=replace(SMALL_SWEEP.fast, min_coverage_pct=99.9))
+    assert len(candidates_left(with_threshold, grid, passing)) == np.count_nonzero(grid["num_sats"] >= 52)
+    assert len(candidates_left(with_threshold, grid, [])) == len(grid)
+    for other in (replace(SMALL_SWEEP, propagator="sgp4"), load_preset("star")):
+        assert (
+            len(candidates_left(other, grid, passing)) == len(candidates_left(other, grid, [])) == len(grid)
+        )
 
 
 def test_nothing_passes(tmp_path: Path) -> None:
@@ -211,15 +238,17 @@ def test_the_filter_table_adds_up_the_candidate_tables(tmp_path: Path) -> None:
     result = sweep(config, tmp_path)
     performance = filter_performance(tmp_path)
 
-    rows = []
-    for path in (tmp_path / "altitudes").glob("*.csv"):
-        with path.open(newline="") as file:
-            rows += csv.DictReader(file)
-    for stage in performance.stages:
-        times_s = [float(row[f"evaluation_time_{stage.name}_s"]) for row in rows]
-        assert stage.num_entered == np.count_nonzero(~np.isnan(times_s))
-        assert stage.mean_evaluation_time_s == pytest.approx(np.nanmean(times_s))
-    assert performance.num_valid_designs == sum(row["is_passing"] == "True" for row in rows)
+    stage_numbers = []
+    for path in (tmp_path / "altitudes").glob("*.h5"):
+        with h5py.File(path) as file:
+            stage_numbers += file["stage"][()].tolist()
+    stage_numbers = np.array(stage_numbers)
+    has_passed = stage_numbers == NOT_REJECTED
+    for number, stage in enumerate(performance.stages):
+        assert stage.num_entered == np.count_nonzero(has_passed | (stage_numbers >= number))
+        assert stage.num_passed == np.count_nonzero(has_passed | (stage_numbers > number))
+        assert stage.mean_num_samples == stage.num_samples / stage.num_entered
+    assert performance.num_valid_designs == np.count_nonzero(has_passed)
     assert performance.num_valid_designs >= 5 * len(result.altitudes)
     assert performance.full_grid_size == 54 * 5
     assert performance.stages[0].num_entered <= performance.reduced_grid_size <= performance.full_grid_size
@@ -246,9 +275,15 @@ def test_command_line(tmp_path: Path, monkeypatch, capsys) -> None:
     assert main(arguments) == 0
     config, options = calls[0]
     assert config.kind == "star"
-    assert options == {"num_threads": 2, "resume": True}
+    assert options == {"num_threads": 2, "resume": True, "store_candidates": True}
     assert len(read_sweep(tmp_path).altitudes) == 3
     assert "3 orbit heights" in capsys.readouterr().out
+
+
+def test_the_table_of_candidates_can_be_left_out(tmp_path: Path) -> None:
+    config = replace(SMALL_SWEEP, orbit_heights_km=EvenlySpaced(first=1200, last=1200, count=1))
+    sweep(config, tmp_path, store_candidates=False)
+    assert [path.name for path in (tmp_path / "altitudes").iterdir()] == ["1200km.json"]
 
 
 def test_command_line_reports_a_wrong_configuration(capsys) -> None:

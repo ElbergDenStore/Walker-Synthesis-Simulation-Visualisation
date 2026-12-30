@@ -2,16 +2,18 @@
 
 from dataclasses import replace
 from datetime import UTC, datetime
+from pathlib import Path
 
 import numpy as np
 import pytest
 
 from walkersim.config.presets import load_preset
 from walkersim.config.synthesis import EvenlySpaced, SynthesisConfig
+from walkersim.config.toml_files import load_config
 from walkersim.coverage import time_grid
 from walkersim.synthesis.candidates import candidate_grid
 from walkersim.synthesis.gridsearch import gridsearch
-from walkersim.synthesis.stages import stages_of
+from walkersim.synthesis.stages import Stage, stages_of
 
 LADDER_CONFIGS = {
     "delta": replace(
@@ -30,7 +32,23 @@ def ladder_config(kind: str, start_time_posix: float) -> SynthesisConfig:
         LADDER_CONFIGS[kind],
         start_time_utc=datetime.fromtimestamp(start_time_posix, UTC),
         start_time_window_s=0,
+        num_start_times=1,
         target_num_candidates=1000,
+    )
+
+
+def ladder_stages(config: SynthesisConfig) -> tuple[Stage, Stage, Stage]:
+    """Return MATLAB's stages: a coverage threshold for each, and in the first another Earth frame and no time
+    step at the stop time.
+
+    MATLAB asks for more than 99.999 % in the last stage, not for at least that. With its 2147 time steps no
+    coverage lies between the two.
+    """
+    first, second, third = stages_of(config)
+    return (
+        replace(first, min_coverage_pct=99, earth_frame="sidereal_rotation", include_stop_time=False),
+        replace(second, min_coverage_pct=99.9),
+        replace(third, min_coverage_pct=99.999),
     )
 
 
@@ -51,9 +69,7 @@ def test_every_stage_gives_matlabs_coverage(matlab_reference, kind: str) -> None
     exported = getattr(ladder, kind)
     config = ladder_config(kind, ladder.start_time_posix)
 
-    # MATLAB's first stage used its own simple propagator, which has no time step at the stop time.
-    first, second, third = stages_of(config)
-    stages = (replace(first, earth_frame="sidereal_rotation", include_stop_time=False), second, third)
+    stages = ladder_stages(config)
     result = gridsearch(config, exported.orbit_height_km * 1000, stages)
 
     # NaN where a stage was not run, so equal NaNs mean the same candidates passed the stage before.
@@ -66,4 +82,24 @@ def test_every_stage_gives_matlabs_coverage(matlab_reference, kind: str) -> None
         one_sample_pct = 100 / num_time_steps  # 5.9, 0.36 and 0.047 percent
         difference_pct = np.abs(result.coverage_pct[:, column] - expected_pct[:, column])
         assert np.nanmax(difference_pct) <= one_sample_pct * (1 + 1e-9)
-        np.testing.assert_array_equal(result.passed[:, column], stage.passes(expected_pct[:, column]))
+        np.testing.assert_array_equal(
+            result.passed[:, column], expected_pct[:, column] >= stage.min_coverage_pct
+        )
+
+
+def test_the_example_file_has_the_thresholds_of_matlab() -> None:
+    config = load_config(Path(__file__).parents[2] / "configs/delta_sweep_coverage_threshold.toml")
+    assert [stage.min_coverage_pct for stage in config.stages()] == [99, 99.9, 99.999]
+    assert config.num_start_times == 1
+    preset = load_preset("regional_delta")
+    assert (
+        replace(
+            config,
+            run_name=preset.run_name,
+            num_start_times=preset.num_start_times,
+            ultrafast=preset.ultrafast,
+            fast=preset.fast,
+            detailed=preset.detailed,
+        )
+        == preset
+    )

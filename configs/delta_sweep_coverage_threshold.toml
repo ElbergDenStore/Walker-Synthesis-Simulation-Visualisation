@@ -1,0 +1,32 @@
+# The Walker Delta sweep with the rule of the published paper: three coverage thresholds and one start time.
+# A candidate with a known gap goes on to the next stage if its worst-covered user still has 99 or 99.9 % of
+# the time covered. The preset regional_delta is the same search with the default rule, which allows no gap.
+task = "synthesize"
+run_name = "delta_sweep_coverage_threshold"
+kind = "delta"
+orbit_heights_km = { first = 500, last = 1200, count = 71 }  # every 10 km
+latitude_range_deg = [54.583333333333336, 83.66666666666667]  # 54°35' N to 83°40' N
+min_elevation_deg = 20
+num_planes_range = [2, 25]
+sats_per_plane_range = [2, 25]
+inclination_deg = { first = 70, last = 80, count = 111 }
+target_num_candidates = 1
+sample_time_s = 660
+num_start_times = 1
+
+[ultrafast]
+num_ues = 200
+duration_s = 10800  # 3 h
+min_coverage_pct = 99
+
+[fast]
+num_ues = 800
+duration_s = 180000  # 50 h
+min_coverage_pct = 99.9
+
+# 2146 users for 393.4 h
+[detailed]
+certainty = 0.99
+uncovered_area_fraction = 0.001
+uncovered_time_fraction = 0.001
+min_coverage_pct = 99.999

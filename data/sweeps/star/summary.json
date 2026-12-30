@@ -6,34 +6,37 @@
   "filter_performance": {
     "num_altitudes": 71,
     "full_grid_size": 30814,
-    "reduced_grid_size": 22108,
+    "reduced_grid_size": 30814,
     "stages": [
       {
         "name": "ultrafast",
-        "num_entered": 489,
-        "num_passed": 118,
-        "evaluation_time_s": 1.0164770150013283
+        "num_entered": 9224,
+        "num_passed": 140,
+        "num_samples": 3925600,
+        "evaluation_time_s": 1.835715808048917
       },
       {
         "name": "fast",
-        "num_entered": 118,
-        "num_passed": 83,
-        "evaluation_time_s": 4.204439628999353
+        "num_entered": 140,
+        "num_passed": 86,
+        "num_samples": 60056800,
+        "evaluation_time_s": 4.413087556997198
       },
       {
         "name": "detailed",
-        "num_entered": 83,
+        "num_entered": 86,
         "num_passed": 78,
-        "evaluation_time_s": 46.2190826060023
+        "num_samples": 1116651786,
+        "evaluation_time_s": 32.947520468011135
       }
     ],
-    "wall_time_s": 48.334093103998384,
+    "wall_time_s": 41.41236261701488,
     "num_valid_designs": 78
   },
   "made_with": [
     {
       "git": {
-        "commit": "8e360bd35da906e7ba73518c291887d852ca4962",
+        "commit": "50e75958167acaff038db528910756570b9d8772",
         "dirty": false
       },
       "versions": {

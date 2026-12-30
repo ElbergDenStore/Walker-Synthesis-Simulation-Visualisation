@@ -1,7 +1,9 @@
 #pragma once
 
+#include <cstddef>
 #include <cstdint>
 #include <limits>
+#include <optional>
 #include <span>
 
 #include "physics/vectors.hpp"
@@ -38,6 +40,17 @@ struct SatellitePositions {
 
 /// How many satellites the user sees.
 int count_visible(const SatellitePositions& satellites, const GroundUser& user, double min_elevation_deg);
+
+/// A user who sees no satellite at one moment.
+struct UncoveredUser {
+  std::size_t ue;             ///< index from 0
+  double best_elevation_deg;  ///< of the satellite that stands highest; below the limit, or below the horizon
+};
+
+/// Of the users who see no satellite, the one whose highest satellite stands lowest: the user deepest in a
+/// gap. Of equally deep ones, the first. Nothing if every user is covered.
+std::optional<UncoveredUser> find_deepest_gap(const SatellitePositions& satellites,
+                                              std::span<const GroundUser> users, double min_elevation_deg);
 
 /// Marks a user who sees no satellite.
 constexpr std::int32_t NO_SATELLITE = -1;

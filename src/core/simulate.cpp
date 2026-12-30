@@ -14,15 +14,24 @@ namespace {
 /// How many users one thread takes at a time. Affects only the speed.
 constexpr std::size_t USERS_PER_GROUP = 16;
 
-/// Adds what a group of users sees during a block of time steps to their counts.
+/// Adds what a group of users sees during a block of time steps to their counts. `current_gap_steps` [ue] is
+/// how long each user has been without a satellite; it carries a gap over from one block to the next.
 void add_visible_satellites(const Simulation& simulation, const PositionBlock& positions,
-                            const IndexRange& user_group, CoverageCounts& counts) {
+                            const IndexRange& user_group, CoverageCounts& counts,
+                            std::vector<std::int64_t>& current_gap_steps) {
   for (std::size_t step = positions.steps.begin; step < positions.steps.end; ++step) {
     const SatellitePositions satellites = positions.at(step);
     for (std::size_t ue = user_group.begin; ue < user_group.end; ++ue) {
       const std::int64_t num_visible =
           count_visible(satellites, simulation.users[ue], simulation.min_elevation_deg);
-      if (num_visible > 0) counts.num_covered_steps[ue] += 1;
+      if (num_visible > 0) {
+        counts.num_covered_steps[ue] += 1;
+        current_gap_steps[ue] = 0;
+      } else {
+        current_gap_steps[ue] += 1;
+        if (current_gap_steps[ue] == 1) counts.num_gaps[ue] += 1;
+        counts.longest_gap_steps[ue] = std::max(counts.longest_gap_steps[ue], current_gap_steps[ue]);
+      }
       counts.sum_visible[ue] += num_visible;
       counts.min_visible[ue] = std::min(counts.min_visible[ue], num_visible);
     }
@@ -62,14 +71,17 @@ CoverageCounts simulate_coverage(const Simulation& simulation) {
       .num_covered_steps = std::vector<std::int64_t>(num_ues, 0),
       .sum_visible = std::vector<std::int64_t>(num_ues, 0),
       .min_visible = std::vector<std::int64_t>(num_ues, std::numeric_limits<std::int64_t>::max()),
+      .num_gaps = std::vector<std::int64_t>(num_ues, 0),
+      .longest_gap_steps = std::vector<std::int64_t>(num_ues, 0),
   };
+  std::vector<std::int64_t> current_gap_steps(num_ues, 0);
 
   ThreadPool pool(simulation.num_threads);
   for (const IndexRange& block : time_blocks(simulation)) {
     const PositionBlock positions =
         propagate(simulation.propagator, simulation.seconds_since_epoch, block, pool);
     pool.parallel_for_ranges(num_ues, USERS_PER_GROUP, [&](const IndexRange& user_group) {
-      add_visible_satellites(simulation, positions, user_group, counts);
+      add_visible_satellites(simulation, positions, user_group, counts, current_gap_steps);
     });
   }
   return counts;

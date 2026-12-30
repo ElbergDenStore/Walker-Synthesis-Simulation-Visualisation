@@ -2,7 +2,12 @@
 
 At each orbit height the search simulates candidates from the smallest number of satellites upwards. Each
 candidate passes through three stages, from a quick look to a statistically sound check, and is dropped at
-the first stage it fails. Defaults are the values that MATLAB's gridsearch.m has fixed in its code.
+the first stage it fails. What a stage asks for is its `min_coverage_pct`:
+
+- 100, the default, is the requirement itself: no gap at all. A candidate is rejected at the first user and
+  time without a satellite, and nothing after that is simulated.
+- Less than 100 is a coverage threshold, which lets candidates with known gaps go on. The published paper used
+  99, 99.9 and 99.999 percent (configs/delta_sweep_coverage_threshold.toml).
 """
 
 import math
@@ -47,12 +52,12 @@ class StageConfig:
 
     num_ues: int
     duration_s: float
-    min_coverage_pct: float
-    """Time coverage that the worst-covered user must have, in percent. In the first two stages exactly this
-    value passes, in the last one only a value above it (`Stage.limit_passes`)."""
+    min_coverage_pct: float = 100.0
+    """Share of the time that the worst-covered user must have a satellite, in percent. 100 means no gap."""
 
     def __post_init__(self) -> None:
         check_positive(self, "num_ues", "duration_s")
+        check(self, "min_coverage_pct", 0 <= self.min_coverage_pct <= 100, "a percentage from 0 to 100")
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -69,12 +74,13 @@ class DetailedStageConfig:
     certainty: float
     uncovered_area_fraction: float
     uncovered_time_fraction: float
-    min_coverage_pct: float = 99.999
-    """The worst-covered user must be above this, not just at it."""
+    min_coverage_pct: float = 100.0
+    """As in `StageConfig`. The number of samples is derived for a check that allows no gap."""
 
     def __post_init__(self) -> None:
         for field in ("certainty", "uncovered_area_fraction", "uncovered_time_fraction"):
             check(self, field, 0 < getattr(self, field) < 1, "a value between 0 and 1")
+        check(self, "min_coverage_pct", 0 <= self.min_coverage_pct <= 100, "a percentage from 0 to 100")
 
     def samples_per_axis(self) -> int:
         """Return the number of users, which is also the number of time steps."""
@@ -111,9 +117,12 @@ class SynthesisConfig:
     """Candidates with fewer satellites are not tried."""
     longitude_range_deg: tuple[float, float] = (-180.0, 180.0)
     start_time_utc: datetime = datetime(2025, 6, 1, tzinfo=UTC)
-    """Middle of the window from which each candidate's start time is drawn at random."""
+    """Middle of the window from which each candidate's start times are drawn at random."""
     start_time_window_s: float = 172_800.0
     """Length of that window, 48 h; 0 starts every candidate at `start_time_utc`."""
+    num_start_times: int = 3
+    """A candidate must pass every stage from each of this many random start times. A design at the edge of
+    what covers the region has rare, short gaps, which one start time can miss."""
     seed: int = 0
     propagator: PropagatorName = "kepler"
     earth_frame: EarthFrameName = "iau_2006"
@@ -126,7 +135,7 @@ class SynthesisConfig:
         for field in ("num_planes_range", "sats_per_plane_range"):
             smallest, largest = getattr(self, field)
             check(self, field, 1 <= smallest <= largest, "[smallest, largest], at least 1")
-        check_positive(self, "target_num_candidates", "sample_time_s")
+        check_positive(self, "target_num_candidates", "sample_time_s", "num_start_times")
         check(self, "start_time_window_s", self.start_time_window_s >= 0, "a value of 0 or more")
 
     def stages(self) -> tuple[StageConfig, StageConfig, StageConfig]:

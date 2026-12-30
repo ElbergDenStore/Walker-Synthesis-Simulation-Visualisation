@@ -47,6 +47,8 @@ def test_without_a_link_only_counts_are_kept() -> None:
         "mean_coverage_pct",
         "min_visible_satellites",
         "mean_visible_satellites",
+        "max_num_gaps",
+        "longest_gap_s",
     }
 
 
@@ -97,13 +99,22 @@ def test_a_run_without_any_service_has_a_summary() -> None:
 
 
 def test_summary_takes_the_worst_and_the_mean_over_users() -> None:
-    coverage = Coverage(np.array([100.0, 50.0]), np.array([1, 0]), np.array([3.0, 1.0]))
-    result = SimulationResult(None, None, coverage, None, None, {}, 1)
+    coverage = Coverage(
+        coverage_probability_pct=np.array([100.0, 50.0]),
+        min_visible_satellites=np.array([1, 0]),
+        mean_visible_satellites=np.array([3.0, 1.0]),
+        num_uncovered_steps=np.array([0, 5]),
+        num_gaps=np.array([0, 2]),
+        longest_gap_steps=np.array([0, 3]),
+    )
+    result = SimulationResult(None, np.arange(10) * 60.0, coverage, None, None, {}, 1)
     assert result.summary == {
         "worst_coverage_pct": 50.0,
         "mean_coverage_pct": 75.0,
         "min_visible_satellites": 0,
         "mean_visible_satellites": 2.0,
+        "max_num_gaps": 2,
+        "longest_gap_s": 180.0,
     }
 
 

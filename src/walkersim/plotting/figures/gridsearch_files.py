@@ -8,6 +8,7 @@ The folder holds:
     config.toml            the configuration of the search
     passing_designs.csv    the designs that passed every stage, with their coverage in each
     tiers.csv              for each satellite count: candidates evaluated, and passed per stage
+    sizes.json             for each satellite count: how soon and where rejected candidates had a gap
     summary.json           orbit height, stage counts, times, and how the result was made
 
 The candidates that failed are not stored one by one. The search evaluates every candidate up to the last
@@ -18,7 +19,7 @@ import csv
 import json
 import os
 import platform
-from dataclasses import dataclass, replace
+from dataclasses import asdict, dataclass
 from pathlib import Path
 
 import numpy as np
@@ -48,8 +49,10 @@ def write_gridsearch(result: GridsearchResult, folder: Path | str, num_threads: 
     folder = Path(folder)
     folder.mkdir(parents=True, exist_ok=True)
     save_config(result.config, folder / "config.toml")
-    _write_passing_designs(result, folder / "passing_designs.csv")
+    result.passing_to_csv(folder / "passing_designs.csv")
     _write_tiers(result, folder / "tiers.csv")
+    sizes = [asdict(size) for size in result.sizes]
+    (folder / "sizes.json").write_text(json.dumps(sizes, indent=2) + "\n", encoding="utf-8")
     summary = {
         "orbit_height_m": result.orbit_height_m,
         "seed": result.config.seed,
@@ -62,12 +65,14 @@ def write_gridsearch(result: GridsearchResult, folder: Path | str, num_threads: 
                 "name": stage.name,
                 "num_entered": int(num_entered),
                 "num_passed": int(num_passed),
+                "num_samples": int(num_samples),
                 "total_evaluation_time_s": round(float(time_s), 1),
             }
-            for stage, num_entered, num_passed, time_s in zip(
+            for stage, num_entered, num_passed, num_samples, time_s in zip(
                 result.stages,
                 result.num_entered,
                 result.num_passed,
+                result.num_samples.sum(axis=0),
                 np.nansum(result.evaluation_time_s, axis=0),
                 strict=True,
             )
@@ -97,20 +102,6 @@ def read_gridsearch(folder: Path | str) -> StoredGridsearch:
         evaluated=grid[np.isin(grid["num_sats"], tier_sizes)],
         passing=grid[passing_index],
     )
-
-
-def _write_passing_designs(result: GridsearchResult, path: Path) -> None:
-    """Write the lines of `GridsearchResult.to_csv` that belong to passing designs."""
-    has_passed = result.passed[:, -1]
-    start_times_utc = np.array(result.start_times_utc, dtype=object)
-    only_passing = replace(
-        result,
-        candidates=result.candidates[has_passed],
-        start_times_utc=tuple(start_times_utc[has_passed]),
-        coverage_pct=result.coverage_pct[has_passed],
-        evaluation_time_s=result.evaluation_time_s[has_passed],
-    )
-    only_passing.to_csv(path)
 
 
 def _write_tiers(result: GridsearchResult, path: Path) -> None:

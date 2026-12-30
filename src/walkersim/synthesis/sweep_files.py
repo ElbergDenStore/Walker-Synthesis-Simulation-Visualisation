@@ -3,8 +3,10 @@
 A sweep writes one folder:
 
     config.toml                  the configuration
-    altitudes/1000km.json        one per finished orbit height: designs, stage counts and times
-    altitudes/1000km.csv         every candidate that was evaluated at that height
+    altitudes/1000km.json        one per finished orbit height: designs, stage counts and times, and per
+                                 number of satellites how many candidates were rejected, how soon and where
+    altitudes/1000km.h5          every candidate simulated at that height, and why it was rejected (optional,
+                                 `rejections.write_candidate_table`)
     optimal_constellations.csv   the smallest constellations, one row per orbit height and design kind
     summary.json                 seed, software, times and the totals over all orbit heights
 
@@ -29,20 +31,28 @@ from walkersim.config.synthesis import SynthesisConfig
 from walkersim.config.toml_files import load_config
 from walkersim.synthesis.analytical import sweep_walker_star
 from walkersim.synthesis.passing_designs import PassingDesign, representative_design
+from walkersim.synthesis.rejections import SizeSummary, size_from_json
 
 
 @dataclass(frozen=True)
 class StageCount:
-    """How many candidates one stage simulated, how many passed, and the sum of the simulation times."""
+    """How many candidates one stage simulated, how many passed, and the samples and time that took."""
 
     name: str
     num_entered: int
     num_passed: int
+    num_samples: int
+    """Users times time steps, summed over all candidates and start times."""
     evaluation_time_s: float
 
     @property
+    def mean_num_samples(self) -> float | None:
+        """Mean samples per candidate, or None if there was none."""
+        return self.num_samples / self.num_entered if self.num_entered else None
+
+    @property
     def mean_evaluation_time_s(self) -> float | None:
-        """Mean time of one simulation, or None if there was none."""
+        """Mean time per candidate, or None if there was none."""
         return self.evaluation_time_s / self.num_entered if self.num_entered else None
 
 
@@ -51,17 +61,12 @@ class AltitudeResult:
     """The outcome of the search at one orbit height."""
 
     orbit_height_km: float
-    hint_num_sats: int
-    """Smallest size that passed at a greater orbit height; at the first one, the configuration's minimum."""
-    num_rechecked: int
-    """Smaller designs from greater orbit heights that were simulated again, see `sweep.search_with_hint`.
-    `stages` does not count them, `wall_time_s` includes them."""
-    near_misses: tuple[int, ...]
-    """The designs to simulate again at the next orbit height, as indices in the full grid."""
     full_grid_size: int
     reduced_grid_size: int
-    """Candidates of the size where the search started, and larger."""
+    """Candidates that no greater orbit height had ruled out, see `sweep.candidates_left`."""
     stages: tuple[StageCount, ...]
+    sizes: tuple[SizeSummary, ...]
+    """Per number of satellites searched, fewest first: the rejected candidates in a few numbers."""
     wall_time_s: float
     passing: tuple[PassingDesign, ...]
     """All passing designs of the smallest size that has any; empty if nothing in the grid passes."""
@@ -111,15 +116,19 @@ def write_atomically(path: Path, write: Callable[[Path], object]) -> None:
 
 
 def write_altitude(folder: Path, altitude: AltitudeResult) -> None:
-    """Write the JSON file that marks an orbit height as finished."""
-    _write_json(altitude_path(folder, altitude.orbit_height_km), asdict(altitude))
+    """Write the JSON file that marks an orbit height as finished, with one line per number of satellites."""
+    size_lines = ",\n    ".join(json.dumps(asdict(size), allow_nan=False) for size in altitude.sizes)
+    text = json.dumps({**asdict(altitude), "sizes": []}, indent=2, allow_nan=False)
+    text = text.replace('"sizes": []', f'"sizes": [\n    {size_lines}\n  ]') + "\n"
+    path = altitude_path(folder, altitude.orbit_height_km)
+    write_atomically(path, lambda temporary: temporary.write_text(text, encoding="utf-8"))
 
 
 def read_altitude(path: Path) -> AltitudeResult:
     """Read what `write_altitude` wrote."""
     values = json.loads(path.read_text(encoding="utf-8"))
-    values["near_misses"] = tuple(values["near_misses"])
     values["stages"] = tuple(StageCount(**stage) for stage in values["stages"])
+    values["sizes"] = tuple(size_from_json(size) for size in values["sizes"])
     values["passing"] = tuple(PassingDesign(**design) for design in values["passing"])
     return AltitudeResult(**values)
 
@@ -143,6 +152,7 @@ def filter_performance(folder: Path | str) -> FilterPerformance:
             name=per_altitude[0].name,
             num_entered=sum(stage.num_entered for stage in per_altitude),
             num_passed=sum(stage.num_passed for stage in per_altitude),
+            num_samples=sum(stage.num_samples for stage in per_altitude),
             evaluation_time_s=sum(stage.evaluation_time_s for stage in per_altitude),
         )
         for per_altitude in zip(*(altitude.stages for altitude in altitudes), strict=True)

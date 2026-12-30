@@ -15,16 +15,13 @@ sample_time_s = 660
 [ultrafast]
 num_ues = 200
 duration_s = 10800  # 3 h
-min_coverage_pct = 99
 
 [fast]
 num_ues = 800
 duration_s = 180000  # 50 h
-min_coverage_pct = 99.9
 
 # 2146 users for 393.4 h
 [detailed]
 certainty = 0.99
 uncovered_area_fraction = 0.001
 uncovered_time_fraction = 0.001
-min_coverage_pct = 99.999

@@ -1,63 +1,37 @@
 {
   "orbit_height_km": 560.0,
-  "hint_num_sats": 140,
-  "num_rechecked": 34,
-  "near_misses": [
-    280452,
-    283360,
-    283361,
-    283362,
-    283363,
-    283364,
-    283365,
-    283366,
-    283367,
-    283368,
-    283369,
-    283370,
-    283371,
-    283372,
-    283374,
-    297670,
-    297672,
-    297675,
-    297676,
-    297677,
-    297678,
-    297679,
-    297680,
-    297681,
-    297682,
-    297683,
-    297684,
-    297687,
-    297689
-  ],
   "full_grid_size": 863136,
-  "reduced_grid_size": 570429,
+  "reduced_grid_size": 551785,
   "stages": [
     {
       "name": "ultrafast",
-      "num_entered": 18648,
-      "num_passed": 29,
-      "evaluation_time_s": 78.18497730601575
+      "num_entered": 4,
+      "num_passed": 4,
+      "num_samples": 43200,
+      "evaluation_time_s": 0.0185938630002056
     },
     {
       "name": "fast",
-      "num_entered": 29,
-      "num_passed": 6,
-      "evaluation_time_s": 2.644886345003215
+      "num_entered": 4,
+      "num_passed": 3,
+      "num_samples": 2499200,
+      "evaluation_time_s": 0.2068712450000021
     },
     {
       "name": "detailed",
-      "num_entered": 6,
+      "num_entered": 3,
       "num_passed": 1,
-      "evaluation_time_s": 8.447945445001096
+      "num_samples": 13916810,
+      "evaluation_time_s": 0.5856506860018271
     }
   ],
-  "wall_time_s": 31.183715666000353,
+  "sizes": [
+    {"num_sats": 144, "num_passed": 1, "num_rejected": [0, 1, 2], "median_samples_to_rejection": 715612.0, "gaps_per_latitude_band": [2, 0, 0, 0, 0, 1], "closest": {"num_planes": 18, "sats_per_plane": 8, "inclination_deg": 75.72727272727273, "phasing": 10.0, "stage": "detailed", "start_time": 0, "num_samples": 715612, "time_utc": "2025-05-31T14:51:30.591Z", "latitude_deg": 58.73809523809524, "longitude_deg": -122.0979020979021, "best_elevation_deg": 19.953565189800052}}
+  ],
+  "wall_time_s": 0.8897139689997857,
   "passing": [
     {
+      "index": 307865,
       "num_planes": 18,
       "sats_per_plane": 8,
       "num_sats": 144,
@@ -68,7 +42,7 @@
   "num_passed_in_total": 1,
   "made_with": {
     "git": {
-      "commit": "8e360bd35da906e7ba73518c291887d852ca4962",
+      "commit": "50e75958167acaff038db528910756570b9d8772",
       "dirty": false
     },
     "versions": {

@@ -1,5 +1,6 @@
 #include "physics/visibility.hpp"
 
+#include <algorithm>
 #include <cmath>
 #include <cstddef>
 #include <limits>
@@ -34,6 +35,16 @@ double signed_square_of_sine(double angle_deg) {
   return signed_square(std::sin(angle_deg * RADIANS_PER_DEGREE));
 }
 
+/// Elevation of the satellite that stands highest above the user's horizon, visible or not.
+double highest_elevation_deg(const SatellitePositions& satellites, const GroundUser& user) {
+  double highest_sine = -1;
+  for (std::size_t sat = 0; sat < satellites.x_m.size(); ++sat) {
+    const Vector3 sight_m = line_of_sight(satellites, sat, user);
+    highest_sine = std::max(highest_sine, dot(sight_m, user.up) / std::sqrt(dot(sight_m, sight_m)));
+  }
+  return std::asin(highest_sine) / RADIANS_PER_DEGREE;
+}
+
 }  // namespace
 
 GroundUser ground_user(double latitude_deg, double longitude_deg) {
@@ -56,6 +67,32 @@ int count_visible(const SatellitePositions& satellites, const GroundUser& user, 
     num_visible += is_visible(line_of_sight(satellites, sat, user), user, squared_sine_limit);
   }
   return num_visible;
+}
+
+std::optional<UncoveredUser> find_deepest_gap(const SatellitePositions& satellites,
+                                              std::span<const GroundUser> users, double min_elevation_deg) {
+  const double squared_sine_limit = signed_square_of_sine(min_elevation_deg);
+  const auto sees = [&](const GroundUser& user, std::size_t sat) {
+    return is_visible(line_of_sight(satellites, sat, user), user, squared_sine_limit);
+  };
+
+  const std::size_t num_sats = satellites.x_m.size();
+  std::optional<UncoveredUser> deepest;
+  // One visible satellite is enough. Neighbours mostly see the same one, so the satellite that covered the
+  // previous user is tried first.
+  std::size_t last_seen = 0;
+  for (std::size_t ue = 0; ue < users.size(); ++ue) {
+    if (last_seen < num_sats && sees(users[ue], last_seen)) continue;
+    std::size_t sat = 0;
+    while (sat < num_sats && !sees(users[ue], sat)) ++sat;
+    if (sat < num_sats) {
+      last_seen = sat;
+      continue;
+    }
+    const double best_elevation_deg = highest_elevation_deg(satellites, users[ue]);
+    if (!deepest || best_elevation_deg < deepest->best_elevation_deg) deepest = {ue, best_elevation_deg};
+  }
+  return deepest;
 }
 
 ServingSatellite find_serving_satellite(const SatellitePositions& satellites, const GroundUser& user,

@@ -1,120 +1,37 @@
 {
   "orbit_height_km": 870.0,
-  "hint_num_sats": 75,
-  "num_rechecked": 162,
-  "near_misses": [
-    112848,
-    112849,
-    122504,
-    122509,
-    122609,
-    122610,
-    122614,
-    122618,
-    122621,
-    122622,
-    122624,
-    130362,
-    130363,
-    132036,
-    132037,
-    132044,
-    132046,
-    132047,
-    132049,
-    132050,
-    132051,
-    132052,
-    132053,
-    132054,
-    132055,
-    132056,
-    132057,
-    132060,
-    132152,
-    132153,
-    132154,
-    132155,
-    132156,
-    132157,
-    132158,
-    132159,
-    132160,
-    132161,
-    132162,
-    133345,
-    133346,
-    133347,
-    133348,
-    133349,
-    133350,
-    133351,
-    133352,
-    133353,
-    133354,
-    133355,
-    133356,
-    133357,
-    133358,
-    133359,
-    133360,
-    133361,
-    133362,
-    133363,
-    133364,
-    133365,
-    133366,
-    133367,
-    133370,
-    135949,
-    135951,
-    135952,
-    135953,
-    135954,
-    138677,
-    138678,
-    138679,
-    138680,
-    138681,
-    138682,
-    138683,
-    138686,
-    139501,
-    139502,
-    139503,
-    139504,
-    139505,
-    139506,
-    139510,
-    140523,
-    140524,
-    140525
-  ],
   "full_grid_size": 863136,
-  "reduced_grid_size": 722166,
+  "reduced_grid_size": 716850,
   "stages": [
     {
       "name": "ultrafast",
-      "num_entered": 5328,
-      "num_passed": 39,
-      "evaluation_time_s": 11.3446587350154
+      "num_entered": 12,
+      "num_passed": 12,
+      "num_samples": 129600,
+      "evaluation_time_s": 0.054720687001463375
     },
     {
       "name": "fast",
-      "num_entered": 39,
+      "num_entered": 12,
       "num_passed": 10,
-      "evaluation_time_s": 1.4494008219971874
+      "num_samples": 6848800,
+      "evaluation_time_s": 0.7378442159970291
     },
     {
       "name": "detailed",
       "num_entered": 10,
       "num_passed": 9,
-      "evaluation_time_s": 6.450435049998305
+      "num_samples": 126083938,
+      "evaluation_time_s": 5.612192085998686
     }
   ],
-  "wall_time_s": 7.84432212899992,
+  "sizes": [
+    {"num_sats": 75, "num_passed": 9, "num_rejected": [0, 2, 1], "median_samples_to_rejection": 174000.0, "gaps_per_latitude_band": [0, 2, 1, 0, 0, 0], "closest": {"num_planes": 25, "sats_per_plane": 3, "inclination_deg": 79.18181818181819, "phasing": 20.0, "stage": "detailed", "start_time": 0, "num_samples": 2350864, "time_utc": "2025-06-07T04:01:11.930Z", "latitude_deg": 64.27777777777779, "longitude_deg": 40.84033613445378, "best_elevation_deg": 19.9898920214915}}
+  ],
+  "wall_time_s": 6.493660941998314,
   "passing": [
     {
+      "index": 145845,
       "num_planes": 25,
       "sats_per_plane": 3,
       "num_sats": 75,
@@ -122,6 +39,7 @@
       "phasing": 20.0
     },
     {
+      "index": 145846,
       "num_planes": 25,
       "sats_per_plane": 3,
       "num_sats": 75,
@@ -129,6 +47,7 @@
       "phasing": 20.0
     },
     {
+      "index": 145847,
       "num_planes": 25,
       "sats_per_plane": 3,
       "num_sats": 75,
@@ -136,6 +55,7 @@
       "phasing": 20.0
     },
     {
+      "index": 145848,
       "num_planes": 25,
       "sats_per_plane": 3,
       "num_sats": 75,
@@ -143,6 +63,7 @@
       "phasing": 20.0
     },
     {
+      "index": 145849,
       "num_planes": 25,
       "sats_per_plane": 3,
       "num_sats": 75,
@@ -150,6 +71,7 @@
       "phasing": 20.0
     },
     {
+      "index": 145850,
       "num_planes": 25,
       "sats_per_plane": 3,
       "num_sats": 75,
@@ -157,6 +79,7 @@
       "phasing": 20.0
     },
     {
+      "index": 145851,
       "num_planes": 25,
       "sats_per_plane": 3,
       "num_sats": 75,
@@ -164,6 +87,7 @@
       "phasing": 20.0
     },
     {
+      "index": 145852,
       "num_planes": 25,
       "sats_per_plane": 3,
       "num_sats": 75,
@@ -171,6 +95,7 @@
       "phasing": 20.0
     },
     {
+      "index": 145853,
       "num_planes": 25,
       "sats_per_plane": 3,
       "num_sats": 75,
@@ -181,7 +106,7 @@
   "num_passed_in_total": 9,
   "made_with": {
     "git": {
-      "commit": "8e360bd35da906e7ba73518c291887d852ca4962",
+      "commit": "50e75958167acaff038db528910756570b9d8772",
       "dirty": false
     },
     "versions": {

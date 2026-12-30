@@ -4,10 +4,12 @@
 #include <pybind11/pybind11.h>
 
 #include <memory>
+#include <optional>
 #include <stdexcept>
 #include <vector>
 
 #include "bindings_numpy.hpp"
+#include "first_gap.hpp"
 #include "machinery/thread_pool.hpp"
 #include "simulate.hpp"
 
@@ -41,7 +43,7 @@ std::vector<GroundUser> ground_users(const DoubleArray& latitude_deg, const Doub
   return users;
 }
 
-/// Runs `simulate_coverage` or `simulate_service` while other Python threads can run.
+/// Runs `simulate_coverage`, `simulate_service` or `find_first_gap` while other Python threads can run.
 template <typename Simulate>
 auto run_simulation(Simulate simulate, const Propagator& propagator, const std::vector<GroundUser>& users,
                     const DoubleArray& seconds_since_epoch, double min_elevation_deg, int num_threads,
@@ -67,7 +69,19 @@ py::dict coverage(const Propagator& propagator, const DoubleArray& latitude_deg,
   const std::vector<py::ssize_t> per_ue = {latitude_deg.size()};
   return py::dict("num_covered_steps"_a = to_numpy(std::move(counts.num_covered_steps), per_ue),
                   "sum_visible"_a = to_numpy(std::move(counts.sum_visible), per_ue),
-                  "min_visible"_a = to_numpy(std::move(counts.min_visible), per_ue));
+                  "min_visible"_a = to_numpy(std::move(counts.min_visible), per_ue),
+                  "num_gaps"_a = to_numpy(std::move(counts.num_gaps), per_ue),
+                  "longest_gap_steps"_a = to_numpy(std::move(counts.longest_gap_steps), per_ue));
+}
+
+py::object first_gap(const Propagator& propagator, const DoubleArray& latitude_deg,
+                     const DoubleArray& longitude_deg, const DoubleArray& seconds_since_epoch,
+                     double min_elevation_deg, int num_threads, std::size_t time_steps_per_block) {
+  const std::optional<CoverageGap> gap =
+      run_simulation(find_first_gap, propagator, ground_users(latitude_deg, longitude_deg),
+                     seconds_since_epoch, min_elevation_deg, num_threads, time_steps_per_block);
+  if (!gap) return py::none();
+  return py::make_tuple(gap->time_step, gap->ue, gap->best_elevation_deg);
 }
 
 py::dict service(const Propagator& propagator, const DoubleArray& latitude_deg,
@@ -125,6 +139,10 @@ void register_simulation(py::module_& module) {
   module.def("simulate_coverage", &coverage, "propagator"_a, "latitude_deg"_a, "longitude_deg"_a,
              "seconds_since_epoch"_a, "min_elevation_deg"_a, "num_threads"_a = 1,
              "time_steps_per_block"_a = DEFAULT_TIME_STEPS_PER_BLOCK, "Counts per user, arrays [ue].");
+  module.def("find_first_gap", &first_gap, "propagator"_a, "latitude_deg"_a, "longitude_deg"_a,
+             "seconds_since_epoch"_a, "min_elevation_deg"_a, "num_threads"_a = 1,
+             "time_steps_per_block"_a = DEFAULT_TIME_STEPS_PER_BLOCK,
+             "The first gap in coverage as (time step, user, best elevation in degrees), or None.");
   module.def("simulate_service", &service, "propagator"_a, "latitude_deg"_a, "longitude_deg"_a,
              "seconds_since_epoch"_a, "min_elevation_deg"_a, "num_threads"_a = 1,
              "time_steps_per_block"_a = DEFAULT_TIME_STEPS_PER_BLOCK,

@@ -2,7 +2,6 @@
 
 import json
 from dataclasses import replace
-from datetime import UTC, datetime
 from pathlib import Path
 
 import numpy as np
@@ -20,6 +19,7 @@ from walkersim.plotting.figures.gridsearch_files import (
 )
 from walkersim.synthesis.candidates import candidate_grid
 from walkersim.synthesis.gridsearch import GridsearchResult
+from walkersim.synthesis.rejections import NOT_REJECTED, REJECTION_DTYPE, summarise_size
 from walkersim.synthesis.stages import stages_of
 
 # 2 or 3 planes of 3 or 4 satellites at two inclinations. The search skips 6 satellites and ends after 9.
@@ -42,17 +42,31 @@ def result() -> GridsearchResult:
     evaluated = grid[(grid["num_sats"] >= 8) & (grid["num_sats"] <= 9)]
     columns = ["num_planes", "sats_per_plane", "phasing", "inclination_deg"]
     has_passed = np.array([tuple(row) in PASSING for row in evaluated[columns].tolist()])
-    coverage_pct = np.where(has_passed[:, None], 100.0, [50.0, np.nan, np.nan])
+    rejections = np.zeros(len(evaluated), REJECTION_DTYPE)
+    rejections["stage"] = np.where(has_passed, NOT_REJECTED, 0)
+    rejections["latitude_deg"] = 60
+    num_samples = np.where(has_passed[:, None], 1000, [200, 0, 0])
+    stages = stages_of(CONFIG)
     return GridsearchResult(
         config=CONFIG,
         orbit_height_m=1000e3,
-        stages=stages_of(CONFIG),
+        stages=stages,
         full_grid_size=len(grid),
         reduced_grid_size=int(np.count_nonzero(grid["num_sats"] >= 8)),
         candidates=evaluated,
-        start_times_utc=(datetime(2025, 6, 1, tzinfo=UTC),) * len(evaluated),
-        coverage_pct=coverage_pct,
-        evaluation_time_s=np.where(np.isnan(coverage_pct), np.nan, 0.5),
+        rejections=rejections,
+        coverage_pct=np.where(has_passed[:, None], 100.0, np.nan) * np.ones(3),
+        num_samples=num_samples,
+        evaluation_time_s=np.where(num_samples == 0, np.nan, 0.5),
+        sizes=tuple(
+            summarise_size(
+                evaluated[evaluated["num_sats"] == size],
+                rejections[evaluated["num_sats"] == size],
+                stages,
+                CONFIG.latitude_range_deg,
+            )
+            for size in (8, 9)
+        ),
         wall_time_s=8.0,
     )
 
@@ -85,6 +99,12 @@ def test_the_summary_and_the_tiers_count_the_candidates_per_stage(folder: Path) 
         (10, 3),
         (3, 3),
         (3, 3),
+    ]
+    assert [stage["num_samples"] for stage in summary["stages"]] == [7 * 200 + 3000, 3000, 3000]
+    sizes = json.loads((folder / "sizes.json").read_text(encoding="utf-8"))
+    assert [(size["num_sats"], size["num_passed"], size["num_rejected"]) for size in sizes] == [
+        (8, 1, [3, 0, 0]),
+        (9, 2, [4, 0, 0]),
     ]
     assert [stage["total_evaluation_time_s"] for stage in summary["stages"]] == [5, 1.5, 1.5]
     assert (folder / "tiers.csv").read_text(encoding="utf-8").splitlines() == [

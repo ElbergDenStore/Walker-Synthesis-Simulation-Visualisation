@@ -3,9 +3,11 @@
     result = gridsearch(load_preset("regional_delta"), orbit_height_m=1000e3)
     result.passing        # the constellations that cover the region, the smallest first
     result.num_entered    # how many candidates each stage simulated
+    result.sizes          # per number of satellites: how many were rejected, how soon, and where
 
 Candidates with equally many satellites form a tier. The search takes the tiers from the smallest upwards and
-evaluates each one completely, so the outcome does not depend on the number of threads.
+evaluates each one completely, so the outcome does not depend on the number of threads. What a candidate must
+pass is in evaluation.py.
 """
 
 import csv
@@ -15,18 +17,28 @@ import time
 from collections.abc import Sequence
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
-from datetime import datetime
 from functools import partial
 from pathlib import Path
-from typing import NamedTuple
 
 import numpy as np
 
 from walkersim.config.synthesis import SynthesisConfig
 from walkersim.synthesis.candidates import candidate_grid, tiers
-from walkersim.synthesis.stages import Stage, draw_start_time, stages_of, worst_coverage_pct
+from walkersim.synthesis.evaluation import Evaluation, evaluate_candidate
+from walkersim.synthesis.rejections import (
+    NOT_REJECTED,
+    REJECTION_DTYPE,
+    SizeSummary,
+    describe_size,
+    summarise_size,
+    write_candidate_table,
+)
+from walkersim.synthesis.stages import Stage, stages_of
 
 logger = logging.getLogger(__name__)
+
+CANDIDATES_PER_BATCH = 32
+"""How many candidates one thread takes at a time. Affects only the speed."""
 
 
 @dataclass(frozen=True, eq=False)
@@ -39,65 +51,68 @@ class GridsearchResult:
     full_grid_size: int
     """Candidates in the configured ranges."""
     reduced_grid_size: int
-    """Candidates left after applying `config.min_num_sats`."""
+    """Candidates left to search, after `config.min_num_sats` or the choice of the caller."""
     candidates: np.ndarray
     """The evaluated candidates, `[candidate]` of `CANDIDATE_DTYPE`."""
-    start_times_utc: tuple[datetime, ...]
-    """Start of the simulations of each evaluated candidate, the same for all its stages."""
+    rejections: np.ndarray
+    """Why each candidate was rejected, `[candidate]` of `REJECTION_DTYPE`."""
     coverage_pct: np.ndarray
-    """Coverage of the worst-covered user, `[candidate, stage]`; NaN if the stage was not reached."""
+    """Coverage of the worst-covered user, `[candidate, stage]`; NaN if the stage was not reached, or ended
+    at the first gap."""
+    num_samples: np.ndarray
+    """Users times time steps simulated, `[candidate, stage]`, over all start times."""
     evaluation_time_s: np.ndarray
-    """Time spent on each simulation, `[candidate, stage]`; NaN if the stage was not reached. Threads that
-    compete for a processor make it longer."""
+    """Time spent, `[candidate, stage]`; NaN if the stage was not reached. Threads that compete for a
+    processor make it longer."""
+    sizes: tuple[SizeSummary, ...]
+    """One summary per number of satellites, fewest first."""
     wall_time_s: float
+
+    @property
+    def is_passing(self) -> np.ndarray:
+        """Whether each candidate passed every stage, `[candidate]`."""
+        return self.rejections["stage"] == NOT_REJECTED
 
     @property
     def passed(self) -> np.ndarray:
         """Whether each candidate passed each stage, `[candidate, stage]`."""
-        return np.column_stack(
-            [stage.passes(self.coverage_pct[:, column]) for column, stage in enumerate(self.stages)]
-        )
+        stage_numbers = np.arange(len(self.stages))
+        return self.is_passing[:, None] | (stage_numbers < self.rejections["stage"][:, None])
 
     @property
     def passing(self) -> np.ndarray:
         """The candidates that passed every stage, the smallest first; empty if there are none."""
-        return self.candidates[self.passed[:, -1]]
+        return self.candidates[self.is_passing]
 
     @property
     def num_entered(self) -> np.ndarray:
         """Number of candidates simulated in each stage, `[stage]`."""
-        return np.count_nonzero(~np.isnan(self.coverage_pct), axis=0)
+        return np.count_nonzero(self.num_samples, axis=0)
 
     @property
     def num_passed(self) -> np.ndarray:
         """Number of candidates that passed each stage, `[stage]`."""
         return np.count_nonzero(self.passed, axis=0)
 
-    def to_csv(self, path: Path | str) -> None:
-        """Write one line per evaluated candidate; `nan` stands for a stage that was not reached."""
-        stage_names = [stage.name for stage in self.stages]
-        header = [
-            *self.candidates.dtype.names,
-            "start_time_utc",
-            *[f"coverage_{name}_pct" for name in stage_names],
-            *[f"evaluation_time_{name}_s" for name in stage_names],
-            "is_passing",
-        ]
+    def candidates_to_hdf5(self, path: Path | str) -> None:
+        """Write every simulated candidate and why it was rejected, see `rejections.write_candidate_table`."""
+        write_candidate_table(path, self.candidates, self.rejections, self.stages)
+
+    def passing_to_csv(self, path: Path | str) -> None:
+        """Write one line per passing candidate, with its coverage and the time spent on it per stage."""
+        names = [stage.name for stage in self.stages]
+        header = [*self.candidates.dtype.names, *[f"coverage_{name}_pct" for name in names]]
+        header += [f"evaluation_time_{name}_s" for name in names]
         rows = zip(
-            self.candidates.tolist(),
-            self.start_times_utc,
-            self.coverage_pct.tolist(),
-            self.evaluation_time_s.tolist(),
-            self.passed[:, -1].tolist(),
+            self.passing.tolist(),
+            self.coverage_pct[self.is_passing].tolist(),
+            self.evaluation_time_s[self.is_passing].tolist(),
             strict=True,
         )
         with open(path, "w", newline="", encoding="utf-8") as file:
-            writer = csv.writer(file)
+            writer = csv.writer(file, lineterminator="\n")
             writer.writerow(header)
-            for candidate, start_time_utc, coverage_pct, evaluation_time_s, is_passing in rows:
-                writer.writerow(
-                    [*candidate, start_time_utc.isoformat(), *coverage_pct, *evaluation_time_s, is_passing]
-                )
+            writer.writerows([*candidate, *coverage, *times_s] for candidate, coverage, times_s in rows)
 
 
 def gridsearch(
@@ -105,6 +120,7 @@ def gridsearch(
     orbit_height_m: float,
     stages: Sequence[Stage] | None = None,
     num_threads: int | None = None,
+    candidates: np.ndarray | None = None,
 ) -> GridsearchResult:
     """Search the configured ranges, from the fewest satellites upwards, at one orbit height.
 
@@ -112,40 +128,36 @@ def gridsearch(
     every stage, or at the end of the grid. All candidates of that tier are evaluated, so more than the
     target may be returned.
 
-    Candidates with fewer than `config.min_num_sats` satellites are skipped without a simulation. This
-    saves time if a smaller constellation is known to be impossible, for example because a greater orbit
-    height already needed that many. If the number is too high, the search returns a constellation that is
-    larger than necessary, and nothing in the result shows it.
+    `candidates` are the rows of `candidate_grid(config)` to search, in its order, if the others are known to
+    fail; by default those with at least `config.min_num_sats` satellites. If a constellation is left out that
+    would have passed, the search returns a larger one, and nothing in the result shows it.
 
     `stages` defaults to `stages_of(config)` and `num_threads` to the number of processors.
     """
     begin_s = time.perf_counter()
     stages = tuple(stages_of(config) if stages is None else stages)
-    evaluate = partial(_evaluate_candidate, config, orbit_height_m, stages)
-
+    evaluate = partial(_evaluate_batch, config, orbit_height_m, stages)
     full_grid = candidate_grid(config)
-    grid = full_grid[full_grid["num_sats"] >= config.min_num_sats]
-    evaluations: list[_Evaluation] = []
-    num_found = 0
-    # One thread per candidate. More threads for the last stage would gain little: 4 of them make one
-    # simulation of 0.4 s only 1.8 times as fast, and few tiers have any candidate that gets that far.
+    grid = full_grid[full_grid["num_sats"] >= config.min_num_sats] if candidates is None else candidates
+
+    evaluations: list[Evaluation] = []
+    rejections = np.zeros(0, REJECTION_DTYPE)
+    sizes: list[SizeSummary] = []
+    # Threads share out the candidates, not the inside of a simulation, because most take only 0.2 ms.
     with ThreadPoolExecutor(num_threads or os.cpu_count()) as threads:
         for tier in tiers(grid):
-            tier_begin_s = time.perf_counter()
-            tier_evaluations = list(threads.map(evaluate, grid[tier]))
+            tier_candidates = grid[tier]
+            batches = [
+                tier_candidates[first : first + CANDIDATES_PER_BATCH]
+                for first in range(0, len(tier_candidates), CANDIDATES_PER_BATCH)
+            ]
+            tier_evaluations = [e for batch in threads.map(evaluate, batches) for e in batch]
+            tier_rejections = _rejection_table(tier_evaluations)
             evaluations += tier_evaluations
-
-            stages_passed = np.array([e.num_stages_passed for e in tier_evaluations])
-            num_passed = [np.count_nonzero(stages_passed > column) for column in range(len(stages))]
-            num_found += num_passed[-1]
-            logger.info(
-                "%d satellites: %d candidates, passed per stage: %s, %.1f s",
-                grid["num_sats"][tier.start],
-                len(tier_evaluations),
-                " / ".join(map(str, num_passed)),
-                time.perf_counter() - tier_begin_s,
-            )
-            if num_found >= config.target_num_candidates:
+            rejections = np.concatenate([rejections, tier_rejections])
+            sizes.append(summarise_size(tier_candidates, tier_rejections, stages, config.latitude_range_deg))
+            logger.info(describe_size(sizes[-1], config.latitude_range_deg))
+            if sum(size.num_passed for size in sizes) >= config.target_num_candidates:
                 break
 
     per_stage = (len(evaluations), len(stages))
@@ -156,35 +168,39 @@ def gridsearch(
         full_grid_size=len(full_grid),
         reduced_grid_size=len(grid),
         candidates=grid[: len(evaluations)].copy(),
-        start_times_utc=tuple(e.start_time_utc for e in evaluations),
-        coverage_pct=np.array([e.coverage_pct for e in evaluations]).reshape(per_stage),
-        evaluation_time_s=np.array([e.evaluation_time_s for e in evaluations]).reshape(per_stage),
+        rejections=rejections,
+        coverage_pct=np.array([e.coverage_pct for e in evaluations], dtype=float).reshape(per_stage),
+        num_samples=np.array([e.num_samples for e in evaluations], dtype=np.int64).reshape(per_stage),
+        evaluation_time_s=np.array([e.evaluation_time_s for e in evaluations], dtype=float).reshape(
+            per_stage
+        ),
+        sizes=tuple(sizes),
         wall_time_s=time.perf_counter() - begin_s,
     )
 
 
-class _Evaluation(NamedTuple):
-    """The path of one candidate through the stages; the lists are `[stage]`, NaN where not reached."""
-
-    start_time_utc: datetime
-    coverage_pct: list[float]
-    evaluation_time_s: list[float]
-    num_stages_passed: int
+def _evaluate_batch(
+    config: SynthesisConfig, orbit_height_m: float, stages: tuple[Stage, ...], batch: np.ndarray
+) -> list[Evaluation]:
+    return [evaluate_candidate(config, orbit_height_m, stages, candidate) for candidate in batch]
 
 
-def _evaluate_candidate(
-    config: SynthesisConfig, orbit_height_m: float, stages: tuple[Stage, ...], candidate: np.void
-) -> _Evaluation:
-    """Take a candidate through the stages until it fails one. All its stages start at the same time."""
-    start_time_utc = draw_start_time(config, int(candidate["index"]))
-    coverage_pct = [np.nan] * len(stages)
-    evaluation_time_s = [np.nan] * len(stages)
-    num_stages_passed = 0
-    for column, stage in enumerate(stages):
-        begin_s = time.perf_counter()
-        coverage_pct[column] = worst_coverage_pct(config, orbit_height_m, candidate, stage, start_time_utc)
-        evaluation_time_s[column] = time.perf_counter() - begin_s
-        if not stage.passes(coverage_pct[column]):
-            break
-        num_stages_passed += 1
-    return _Evaluation(start_time_utc, coverage_pct, evaluation_time_s, num_stages_passed)
+def _rejection_table(evaluations: Sequence[Evaluation]) -> np.ndarray:
+    """Return the rejections as `[candidate]` of `REJECTION_DTYPE`."""
+    table = np.zeros(len(evaluations), REJECTION_DTYPE)
+    table["stage"] = NOT_REJECTED
+    for name in ("latitude_deg", "longitude_deg", "best_elevation_deg"):
+        table[name] = np.nan
+    for row, evaluation in enumerate(evaluations):
+        rejection = evaluation.rejection
+        if rejection is not None:
+            table[row] = (
+                rejection.stage,
+                rejection.start_time,
+                rejection.num_samples,
+                rejection.time_utc.replace(tzinfo=None),  # NumPy's dates are UTC and take no time zone
+                rejection.latitude_deg,
+                rejection.longitude_deg,
+                rejection.best_elevation_deg,
+            )
+    return table

@@ -1,11 +1,13 @@
 """The generated tables agree with the numbers typed into the paper."""
 
 import re
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
 
-from walkersim.config import load_preset
+from tests.synthesis.test_sweep import SMALL_SWEEP
+from walkersim.config import EvenlySpaced, load_preset
 from walkersim.plotting.figures import (
     delta_vs_star,
     filter_performance_table,
@@ -14,6 +16,7 @@ from walkersim.plotting.figures import (
 )
 from walkersim.plotting.figures.designs import design_at
 from walkersim.plotting.figures.stored_sweeps import DELTA_SWEEP, PAPER_SWEEP, read_deltas
+from walkersim.synthesis.sweep import sweep
 from walkersim.synthesis.sweep_files import FilterPerformance, StageCount
 
 # Copied from the paper's main.tex.
@@ -95,14 +98,34 @@ def test_filter_performance_has_the_rows_of_the_paper() -> None:
         num_altitudes=71,
         full_grid_size=61_282_656,
         reduced_grid_size=50_265_462,
-        stages=tuple(StageCount(name, entered, 0, entered * time_s) for name, entered, time_s in stages),
+        stages=tuple(StageCount(name, entered, 0, 0, entered * time_s) for name, entered, time_s in stages),
         wall_time_s=0.99 * 3600,
         num_valid_designs=1135,
     )
     paper = cells(PAPER_FILTER_PERFORMANCE)
     assert paper[-1].pop() == "12.0"
     paper[-1].append("12")
-    assert cells(filter_performance_table.table_rows(performance)) == paper
+    assert cells(filter_performance_table.table_rows(performance, shows_samples=False)) == paper
+
+
+def test_filter_performance_shows_the_samples_of_a_search_that_stops_at_gaps(tmp_path: Path) -> None:
+    (path,) = filter_performance_table.make(tmp_path)
+    table = path.read_text(encoding="utf-8")
+    assert r"\textbf{Avg.\ Samples}" in table and "from 3 start times" in table
+    rows = [line for line in table.splitlines() if "Simulated, stage" in line]
+    assert [row.count("&") for row in rows] == [4, 4, 4]
+
+
+def test_filter_performance_of_a_search_with_thresholds_has_the_layout_of_the_paper(tmp_path: Path) -> None:
+    config = replace(
+        SMALL_SWEEP,
+        orbit_heights_km=EvenlySpaced(first=1200, last=1200, count=1),
+        fast=replace(SMALL_SWEEP.fast, min_coverage_pct=99.9),
+    )
+    sweep(config, tmp_path / "sweep")
+    (path,) = filter_performance_table.make(tmp_path, tmp_path / "sweep")
+    table = path.read_text(encoding="utf-8")
+    assert "Samples" not in table and "NUM_" not in table and r"\multicolumn{4}" in table
 
 
 def test_filter_performance_needs_a_sweep_folder(tmp_path: Path) -> None:
