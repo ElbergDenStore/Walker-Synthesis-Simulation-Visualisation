@@ -233,8 +233,8 @@ def _show_edge_of_coverage(axes: plt.Axes, config: SimulationConfig) -> None:
     axes.plot(
         edge_deg * np.cos(around), edge_deg * np.sin(around), "--", color=ORANGE, label="Edge of Coverage"
     )
-    limits_deg = (-edge_deg - MARGIN_DEG, edge_deg + MARGIN_DEG)
-    axes.set(xlim=limits_deg, ylim=limits_deg)
+    range_deg = (-edge_deg - MARGIN_DEG, edge_deg + MARGIN_DEG)
+    axes.set(xlim=range_deg, ylim=range_deg)
 
 
 def _zoom_on_busiest_beam(

@@ -14,19 +14,20 @@ from walkersim.users.types import Users
 
 
 def equal_area_users(
-    latitude_limits_deg: Sequence[float], longitude_limits_deg: Sequence[float], num_ues: int
+    latitude_range_deg: Sequence[float], longitude_range_deg: Sequence[float], num_ues: int
 ) -> Users:
     """Return exactly `num_ues` evenly spread users, row by row from south to north, west to east.
 
-    The first and last row lie on the latitude limits, and each row with two or more users starts and ends
-    on the longitude limits. In a box from -180 to 180 degrees those two ends are the same place.
+    The first and last row lie on the ends of the latitude range, and each row with two or more users
+    starts and ends on the ends of the longitude range. In a box from -180 to 180 degrees those two ends
+    are the same place.
     """
-    south_deg, north_deg = min(latitude_limits_deg), max(latitude_limits_deg)
-    west_deg, east_deg = min(longitude_limits_deg), max(longitude_limits_deg)
+    south_deg, north_deg = min(latitude_range_deg), max(latitude_range_deg)
+    west_deg, east_deg = min(longitude_range_deg), max(longitude_range_deg)
     if num_ues < 1:
         raise ValueError(f"num_ues must be at least 1, got {num_ues}")
     if south_deg == north_deg or west_deg == east_deg:
-        raise ValueError("the latitude and longitude limits must enclose an area")
+        raise ValueError("the latitude and longitude ranges must enclose an area")
 
     num_rows = _number_of_rows(south_deg, north_deg, east_deg - west_deg, num_ues)
     row_latitudes_deg = _evenly_spaced(south_deg, north_deg, num_rows)

@@ -61,8 +61,8 @@ DESIGNS = {
 def with_backend(config: SimulationConfig, backend: str) -> SimulationConfig:
     """Return `config` with the Earth frame and the time grid of MATLAB's backend `fast` or `toolbox`."""
     if backend == "fast":
-        return replace(config, frame="gmst")
-    return replace(config, frame="toolbox", include_stop_time=True)
+        return replace(config, earth_frame="gmst")
+    return replace(config, earth_frame="toolbox", include_stop_time=True)
 
 
 def example_config(backend: str) -> SimulationConfig:

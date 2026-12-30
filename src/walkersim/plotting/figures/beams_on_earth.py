@@ -93,8 +93,8 @@ def footprint_edge(orbit_height_km: float) -> tuple[np.ndarray, np.ndarray]:
     return ground_position_deg(sin_nadir * np.cos(around), sin_nadir * np.sin(around), orbit_height_km)
 
 
-def full_limits_deg(orbit_height_km: float) -> tuple[tuple[float, float], tuple[float, float]]:
-    """Return latitude and longitude limits that hold the whole footprint."""
+def full_ranges_deg(orbit_height_km: float) -> tuple[tuple[float, float], tuple[float, float]]:
+    """Return latitude and longitude ranges that hold the whole footprint."""
     radius_deg = float(earth_central_angle_deg(orbit_height_km * 1000, MIN_ELEVATION_DEG)) + MARGIN_DEG
     half_width_deg = WIDTH_PER_HEIGHT * radius_deg / math.cos(math.radians(SATELLITE_LATITUDE_DEG))
     return (
@@ -109,15 +109,15 @@ def full_limits_deg(orbit_height_km: float) -> tuple[tuple[float, float], tuple[
 def draw(
     orbit_height_km: float,
     tx_gain_dbi: float,
-    limits_deg: tuple[tuple[float, float], tuple[float, float]],
+    ranges_deg: tuple[tuple[float, float], tuple[float, float]],
     coastline_scale: str,
     line_width: float,
 ) -> Figure:
-    """Draw the outlines of all beams within the map limits (latitude, longitude)."""
+    """Draw the outlines of all beams within the map ranges (latitude, longitude)."""
     beams = beam_grid(orbit_height_km, tx_gain_dbi)
 
     apply_style()
-    figure, axes = regional_map(*limits_deg)
+    figure, axes = regional_map(*ranges_deg)
     add_land(axes, coastline_scale, LAND_COLOR, COAST_COLOR)
     outlines = LineCollection(
         beam_outlines(beams, orbit_height_km),
@@ -130,7 +130,7 @@ def draw(
     axes.add_collection(outlines, autolim=False)
     latitude_deg, longitude_deg = footprint_edge(orbit_height_km)
     axes.plot(longitude_deg, latitude_deg, "--", color=ORANGE, transform=PLATE, label="Edge of Coverage")
-    axes.set_extent((*limits_deg[1], *limits_deg[0]), crs=PLATE)
+    axes.set_extent((*ranges_deg[1], *ranges_deg[0]), crs=PLATE)
     parameters = {
         "orbit height": f"{orbit_height_km:g} km",
         "gain": f"{tx_gain_dbi:g} dBi",
@@ -142,15 +142,15 @@ def draw(
 
 def make_full(output_dir: Path, orbit_height_km: float = 550.0, tx_gain_dbi: float = 37.0) -> list[Path]:
     """Write `fullbeams.png`."""
-    figure = draw(orbit_height_km, tx_gain_dbi, full_limits_deg(orbit_height_km), "50m", line_width=0.4)
+    figure = draw(orbit_height_km, tx_gain_dbi, full_ranges_deg(orbit_height_km), "50m", line_width=0.4)
     figure.axes[0].legend(loc="lower left", fontsize=9)
     return _save(figure, output_dir / "fullbeams.png", "beams-on-earth", orbit_height_km, tx_gain_dbi)
 
 
 def make_zoom(output_dir: Path, orbit_height_km: float = 550.0, tx_gain_dbi: float = 37.0) -> list[Path]:
     """Write `zoombeams.png`."""
-    limits_deg = (JUTLAND_LATITUDE_DEG, JUTLAND_LONGITUDE_DEG)
-    figure = draw(orbit_height_km, tx_gain_dbi, limits_deg, "10m", line_width=1.2)
+    ranges_deg = (JUTLAND_LATITUDE_DEG, JUTLAND_LONGITUDE_DEG)
+    figure = draw(orbit_height_km, tx_gain_dbi, ranges_deg, "10m", line_width=1.2)
     return _save(figure, output_dir / "zoombeams.png", "beams-on-earth-zoom", orbit_height_km, tx_gain_dbi)
 
 

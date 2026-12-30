@@ -42,17 +42,17 @@ def orbits_of(reference: SimpleNamespace, design: str, implementation: str) -> l
 
 
 def positions(
-    reference: SimpleNamespace, design: str, epoch: int, implementation: str, frame: str = "gmst"
+    reference: SimpleNamespace, design: str, epoch: int, implementation: str, model: str = "gmst"
 ) -> tuple[np.ndarray, np.ndarray]:
     """Return the port's inertial and Earth-fixed positions for one exported case."""
     orbits = orbits_of(reference, design, implementation)
     seconds = reference.epochs[epoch].time_steps_s
     start = datetime.fromtimestamp(reference.start_times_posix[epoch], UTC)
     if implementation == "numpy twin":
-        twin = {"gmst": earth_frame.inertial_to_ecef_gmst, "toolbox": inertial_to_ecef_toolbox}[frame]
+        twin = {"gmst": earth_frame.inertial_to_ecef_gmst, "toolbox": inertial_to_ecef_toolbox}[model]
         rotations = twin(propagation.utc_epoch(start), seconds)
         return kepler.positions_inertial(orbits, seconds), kepler.positions_ecef(orbits, seconds, rotations)
-    propagator = propagation.kepler_propagator(orbits, start, frame)
+    propagator = propagation.kepler_propagator(orbits, start, model)
     return propagator.positions_inertial(seconds), propagator.positions_ecef(seconds)
 
 
@@ -104,7 +104,7 @@ def test_every_satellite_starts_where_matlab_puts_it(
 def test_ecef_positions_match_the_toolbox(
     reference: SimpleNamespace, design: str, epoch: int, implementation: str
 ) -> None:
-    _, ecef = positions(reference, design, epoch, implementation, frame="toolbox")
+    _, ecef = positions(reference, design, epoch, implementation, model="toolbox")
     exported = getattr(reference.epochs[epoch], f"{design}_kepler_ecef")
     assert largest_distance_m(ecef, exported) < TOOLBOX_ECEF_TOLERANCE_m
 

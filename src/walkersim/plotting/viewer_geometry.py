@@ -35,7 +35,7 @@ class ConstellationMotion:
         self.period_s = 2 * math.pi * math.sqrt(self.orbit_radius_m**3 / EARTH_GRAVITATIONAL_PARAMETER_m3_s2)
         self._sats_per_plane = constellation.sats_per_plane
         self._earth_frame = _core.EarthFrame(
-            _core.EarthFrameModel[config.frame], utc_epoch(config.start_time_utc)
+            _core.EarthFrameModel[config.earth_frame], utc_epoch(config.start_time_utc)
         )
 
     def satellites(self, time_s: float) -> np.ndarray:

@@ -66,8 +66,8 @@ def test_toolbox_frame_equals_pyerfa(seed: int) -> None:
     random = np.random.default_rng(seed)
     epoch = utc_epoch(J2000 + timedelta(days=random.uniform(-3000, 15000)))
     seconds = random.uniform(-86400, 86400, 40)
-    frame = _core.EarthFrame(_core.EarthFrameModel.toolbox, epoch)
-    kernel = np.array([_core.inertial_to_ecef(frame, time) for time in seconds])
+    toolbox = _core.EarthFrame(_core.EarthFrameModel.toolbox, epoch)
+    kernel = np.array([_core.inertial_to_ecef(toolbox, time) for time in seconds])
 
     # The twin uses other series, which agree to a few millionths of an arcsecond.
     np.testing.assert_allclose(kernel, inertial_to_ecef_toolbox(epoch, seconds), rtol=0, atol=1e-9)

@@ -26,7 +26,7 @@ from walkersim.config.checks import (
 
 ConstellationKind = Literal["delta", "star"]
 PropagatorName = Literal["kepler", "sgp4"]
-Frame = Literal["toolbox", "gmst"]
+EarthFrameName = Literal["toolbox", "gmst"]
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -163,9 +163,9 @@ class SimulationConfig:
     users: UserConfig
     link: LinkConfig | None = None
     propagator: PropagatorName = "kepler"
-    frame: Frame = "toolbox"
+    earth_frame: EarthFrameName = "toolbox"
     """Conversion from inertial to Earth-fixed positions: `toolbox` as MATLAB's satellite toolbox does it,
-    `gmst` as the simpler fast_walker_ecef.m does it. SGP4 has its own frame and needs `toolbox`."""
+    `gmst` as the simpler fast_walker_ecef.m does it. SGP4 has its own Earth frame and needs `toolbox`."""
     include_stop_time: bool = False
     """True: a stop time that is not on the time grid is added as one last, shorter step, as MATLAB's toolbox
     does it."""

@@ -42,9 +42,11 @@ def test_satellites_and_rings_lie_at_the_orbit_radius(preset: str) -> None:
 
 
 @pytest.mark.parametrize("preset", PRESETS)
-@pytest.mark.parametrize("frame", ["toolbox", "gmst"])
-def test_each_ring_is_a_closed_circle_through_the_satellites_of_its_plane(preset: str, frame: str) -> None:
-    config = simulation(preset, frame=frame)
+@pytest.mark.parametrize("earth_frame", ["toolbox", "gmst"])
+def test_each_ring_is_a_closed_circle_through_the_satellites_of_its_plane(
+    preset: str, earth_frame: str
+) -> None:
+    config = simulation(preset, earth_frame=earth_frame)
     motion = ConstellationMotion(config)
     satellites_m = motion.satellites(TIME_s).reshape(config.constellation.num_planes, -1, 3)
 

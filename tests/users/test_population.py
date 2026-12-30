@@ -42,9 +42,9 @@ def raster_path(tmp_path):
     return write_raster(tmp_path / "people.tif", PEOPLE)
 
 
-@pytest.mark.parametrize("limits", [((57, 60), (10, 14)), ((-90, 90), (-180, 180))])
-def test_the_whole_raster_is_read_with_gaps_as_zero(raster_path, limits):
-    cells = read_population(raster_path, *limits)
+@pytest.mark.parametrize("box", [((57, 60), (10, 14)), ((-90, 90), (-180, 180))])
+def test_the_whole_raster_is_read_with_gaps_as_zero(raster_path, box):
+    cells = read_population(raster_path, *box)
     np.testing.assert_array_equal(cells.people, PEOPLE_WITHOUT_GAPS)
     np.testing.assert_allclose(cells.latitude_deg, [59.5, 58.5, 57.5], rtol=0, atol=1e-12)
     np.testing.assert_allclose(cells.longitude_deg, [10.5, 11.5, 12.5, 13.5], rtol=0, atol=1e-12)

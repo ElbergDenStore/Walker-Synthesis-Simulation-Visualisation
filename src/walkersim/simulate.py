@@ -107,7 +107,7 @@ def orbits_from_config(config: SimulationConfig) -> list[CircularOrbit]:
 def propagator_from_config(config: SimulationConfig) -> Propagator:
     """Return the propagator of the constellation, with its epoch at the start time."""
     return create_propagator(
-        config.propagator, orbits_from_config(config), config.start_time_utc, config.frame
+        config.propagator, orbits_from_config(config), config.start_time_utc, config.earth_frame
     )
 
 

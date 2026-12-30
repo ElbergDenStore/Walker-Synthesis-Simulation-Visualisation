@@ -108,10 +108,10 @@ def aalborg_study(edition: str) -> SiteStudy:
 
 def draw_map(table: AtmosphereTable, edition: str) -> Figure:
     """Draw the loss over the region. The colour scale is that of the stored table for both editions."""
-    limits_deg = [(axis[0], axis[-1]) for axis in (table.latitude_deg, table.longitude_deg)]
-    projection = map_projection(*limits_deg)
+    ranges_deg = [(axis[0], axis[-1]) for axis in (table.latitude_deg, table.longitude_deg)]
+    projection = map_projection(*ranges_deg)
     plate = ccrs.PlateCarree()
-    longitude_deg, latitude_deg = region_outline(*limits_deg)
+    longitude_deg, latitude_deg = region_outline(*ranges_deg)
     outline = mpath.Path(projection.transform_points(plate, longitude_deg, latitude_deg)[:, :2])
     stored_dB = loss_at_elevation_dB(load_table(MAP_TABLE), MAP_ELEVATION_DEG)
 

@@ -18,11 +18,11 @@ JUTLAND_LONGITUDE_DEG = (7.8, 10.8)
 
 
 def regional_map(
-    latitude_limits_deg: tuple[float, float], longitude_limits_deg: tuple[float, float]
+    latitude_range_deg: tuple[float, float], longitude_range_deg: tuple[float, float]
 ) -> tuple[Figure, GeoAxes]:
     """Return a figure and its map axes, limited to the region, with labelled parallels and meridians."""
     figure, axes = plt.subplots(subplot_kw={"projection": ccrs.Mercator()})
-    axes.set_extent((*longitude_limits_deg, *latitude_limits_deg), crs=PLATE)
+    axes.set_extent((*longitude_range_deg, *latitude_range_deg), crs=PLATE)
     grid = axes.gridlines(
         draw_labels={"bottom": "x", "left": "y"}, linestyle=":", color="gray", linewidth=0.5
     )

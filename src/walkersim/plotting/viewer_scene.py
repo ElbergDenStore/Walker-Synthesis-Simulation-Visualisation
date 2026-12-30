@@ -45,7 +45,7 @@ class ViewOptions:
     """Outline where each satellite is at or above the minimum elevation."""
     users: Literal["none", "covered", "visible_count"] = "none"
     """Show the users, coloured by whether they are covered or by how many satellites they see."""
-    region_limits: bool = False
+    region: bool = False
     """Draw the two latitudes that limit the region of interest."""
     flight_directions: bool = False
     """Draw an arrow at each satellite. Shows the seam of a Walker Star, where the planes move oppositely."""
@@ -110,7 +110,7 @@ class Scene:
             name="globe",
         )
         self._draw_lines("coastlines", coastlines(options.map_resolution), COAST_COLOR, width=3)
-        if options.region_limits:
+        if options.region:
             circles = [latitude_circle(latitude_deg) for latitude_deg in config.latitude_range_deg]
             self._draw_lines("region", circles, REGION_COLOR, width=6)
 
@@ -169,7 +169,7 @@ class Scene:
             entries.append(("Flight Direction", ORBIT_COLOR, "arrow"))
         if self._options.footprints:
             entries.append(("Footprint", FOOTPRINT_COLOR, "line"))
-        if self._options.region_limits:
+        if self._options.region:
             entries.append(("Region Limit", REGION_COLOR, "line"))
         if self._options.users == "covered":
             entries.append(("Covered", COVERED_COLOR, "point"))

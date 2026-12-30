@@ -178,7 +178,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         time_s=arguments.time_s,
         footprints=arguments.footprints,
         users=arguments.users,
-        region_limits=arguments.region,
+        region=arguments.region,
         flight_directions=arguments.directions,
         frame=arguments.frame,
         map_resolution=arguments.map,
@@ -205,7 +205,9 @@ def _parse_arguments(argv: Sequence[str]) -> argparse.Namespace:
         default="none",
         help="how to colour the users",
     )
-    parser.add_argument("--region", action="store_true", help="draw the latitude limits of the region")
+    parser.add_argument(
+        "--region", action="store_true", help="draw the southern and northern edge of the region"
+    )
     parser.add_argument("--directions", action="store_true", help="draw the satellites' flight directions")
     parser.add_argument("--frame", choices=("earth_fixed", "inertial"), default="earth_fixed")
     parser.add_argument("--map", choices=("110m", "50m", "10m"), default="110m", help="map resolution")

@@ -90,8 +90,8 @@ def make(output_dir: Path) -> list[Path]:
         command=figure_command("population-density"),
         config={
             "raster": raster.name,
-            "latitude_limits_deg": JUTLAND_LATITUDE_DEG,
-            "longitude_limits_deg": JUTLAND_LONGITUDE_DEG,
+            "latitude_range_deg": JUTLAND_LATITUDE_DEG,
+            "longitude_range_deg": JUTLAND_LONGITUDE_DEG,
         },
         notes=f"The colours end at the {COLOR_LIMIT_PERCENTILE}th percentile of the inhabited cells. "
         "White: nobody lives there, or no data. "
