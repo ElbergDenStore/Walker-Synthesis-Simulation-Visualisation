@@ -15,7 +15,6 @@ from matplotlib import pyplot as plt
 from matplotlib.figure import Figure
 
 from walkersim.config import ExcludedBox, SimulationConfig, UserConfig, load_preset
-from walkersim.link.setup import LinkSetup
 from walkersim.plotting.figures.population_density import RASTER_NAME, RASTER_VARIABLE, raster_path
 from walkersim.plotting.save import save_figure
 from walkersim.results import SavedRun, load_run
@@ -110,12 +109,10 @@ def add_run_argument(parser: argparse.ArgumentParser) -> None:
     )
 
 
-def run_for_figure(
-    report_config: SimulationConfig, folder: Path | None, link_setup: LinkSetup | None = None
-) -> FigureRun:
+def run_for_figure(report_config: SimulationConfig, folder: Path | None) -> FigureRun:
     """Read the run in `folder` or, without one, simulate the report's settings."""
     if folder is None:
-        return FigureRun(simulated_run(report_config, link_setup), None, has_report_settings=True)
+        return FigureRun(simulated_run(report_config), None, has_report_settings=True)
     if not (folder / "result.h5").is_file():
         raise SystemExit(f"--run {folder}: this is not a run folder, it has no result.h5")
     run = load_run(folder)
@@ -123,9 +120,9 @@ def run_for_figure(
     return FigureRun(run, folder, has_report_settings=is_same)
 
 
-def simulated_run(config: SimulationConfig, link_setup: LinkSetup | None = None) -> SavedRun:
+def simulated_run(config: SimulationConfig) -> SavedRun:
     """Simulate and return the result as if it had been read from a run folder."""
-    result = simulate(config, link_setup=link_setup, store_service=True)
+    result = simulate(config, store_service=True)
     seed = None if config.users.kind == "equal_area" else config.users.seed
     return SavedRun(config, result, {"seed": seed})
 

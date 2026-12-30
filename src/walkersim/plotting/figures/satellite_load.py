@@ -51,8 +51,8 @@ UTILISATION_NOTES = (
 BEAM_NOTES = (
     "The report's beams came from a grid of its own for 40 dBi with 0.9 degrees radius. These are the "
     "beams the simulator uses, so they are larger and hold more users each; --tx-gain-dbi 40 comes close "
-    "to the report's. North is up and east to the right; the report has north to the right and east up. "
-    "Each user's direction is turned by its own meridian, as in MATLAB (docs/findings.md, point 10a)."
+    "to the report's. The beams are fixed to the satellite, so the direction of flight is up and the "
+    "direction across it to the right; the report has north to the right and east up."
 )
 
 
@@ -104,23 +104,23 @@ def peak_beam_load(run: SavedRun) -> BeamLoad:
     return BeamLoad(int(satellite), int(time_step), np.bincount(beams, minlength=num_beams))
 
 
-def steering_angles_deg(u_north: np.ndarray, v_east: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
-    """Return how far a direction is from straight down, in degrees towards the east and towards the north."""
-    sin_nadir = np.hypot(u_north, v_east)
+def steering_angles_deg(u: np.ndarray, v: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    """Return how far a direction is from straight down, in degrees across and along the flight."""
+    sin_nadir = np.hypot(u, v)
     # Straight down has no direction; there, dividing by any number gives 0.
     angle_per_sine = np.degrees(np.arcsin(sin_nadir)) / np.where(sin_nadir > 0, sin_nadir, 1)
-    return v_east * angle_per_sine, u_north * angle_per_sine
+    return v * angle_per_sine, u * angle_per_sine
 
 
 def beam_outlines_deg(beam_grid: BeamGrid) -> np.ndarray:
-    """Return the half-power circle of every beam as steering angles, `[beam, point, (east, north)]`."""
+    """Return the half-power circle of every beam as steering angles, `[beam, point, (across, along)]`."""
     around = np.linspace(0, 2 * np.pi, POINTS_PER_OUTLINE)
     radius = half_power_radius(beam_grid.num_elements_u)
-    east_deg, north_deg = steering_angles_deg(
+    across_deg, along_deg = steering_angles_deg(
         beam_grid.u_center[:, None] + radius * np.cos(around),
         beam_grid.v_center[:, None] + radius * np.sin(around),
     )
-    return np.stack([east_deg, north_deg], axis=-1)
+    return np.stack([across_deg, along_deg], axis=-1)
 
 
 def draw_utilisation(run: SavedRun) -> Figure:
@@ -164,8 +164,8 @@ def draw_beam_load(run: SavedRun, load: BeamLoad, *, zoom: bool) -> Figure:
         _zoom_on_busiest_beam(axes, run.result.link.setup.beam_grid, load, outlines_deg)
     else:
         _show_edge_of_coverage(axes, run.config)
-    axes.set_xlabel(axis_label("steering angle towards east", "deg"), fontsize=11)
-    axes.set_ylabel(axis_label("steering angle towards north", "deg"), fontsize=11)
+    axes.set_xlabel(axis_label("steering angle across the flight", "deg"), fontsize=11)
+    axes.set_ylabel(axis_label("steering angle along the flight", "deg"), fontsize=11)
     colorbar = figure.colorbar(active, ax=axes, pad=0.02, extend="max")
     colorbar.set_label(axis_label("connected users per beam", None), fontsize=11)
     figure.legend(loc="outside left lower", fontsize=8)
@@ -244,17 +244,17 @@ def _zoom_on_busiest_beam(
     axes: plt.Axes, beam_grid: BeamGrid, load: BeamLoad, outlines_deg: np.ndarray
 ) -> None:
     """Frame the beam with the most users and write the number of users on every active beam."""
-    east_deg, north_deg = steering_angles_deg(beam_grid.u_center, beam_grid.v_center)
+    across_deg, along_deg = steering_angles_deg(beam_grid.u_center, beam_grid.v_center)
     busiest = int(load.users_per_beam.argmax())
     axes.plot(*outlines_deg[busiest].T, color=ORANGE, linewidth=3, label="Most Users")
     half_width_deg = ZOOM_IN_BEAM_RADII * np.degrees(half_power_radius(beam_grid.num_elements_u))
-    axes.set_xlim(east_deg[busiest] - half_width_deg, east_deg[busiest] + half_width_deg)
-    axes.set_ylim(north_deg[busiest] - half_width_deg, north_deg[busiest] + half_width_deg)
+    axes.set_xlim(across_deg[busiest] - half_width_deg, across_deg[busiest] + half_width_deg)
+    axes.set_ylim(along_deg[busiest] - half_width_deg, along_deg[busiest] + half_width_deg)
     white_edge = [patheffects.withStroke(linewidth=2.5, foreground="white")]
     for beam in np.flatnonzero(load.users_per_beam):
         axes.text(
-            east_deg[beam],
-            north_deg[beam],
+            across_deg[beam],
+            along_deg[beam],
             f"{load.users_per_beam[beam]}",
             ha="center",
             va="center",

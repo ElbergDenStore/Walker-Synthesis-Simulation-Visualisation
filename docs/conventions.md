@@ -16,8 +16,8 @@ bottom and follow it. The reasons are in `PLAN.md` ("Readable code", D12, D13, D
 - Units and acronyms keep their capitals: `PFD`, `SINR`, `dBm`, `dBW`, `MHz`, `Gbps`.
 - Write words out: `config`, never `cfg`; `num_planes`, not `np`. The allowed short forms are `ue`, `sat`,
   `PFD`, `SINR` and `ecef`.
-- The two Earth radii have separate, explicit names and are never mixed: 6371 km for link geometry and UE
-  grids, 6378.137 km for orbits and beams (D15).
+- There is one Earth: users stand on the WGS84 ellipsoid, and a closed formula that needs a sphere takes the
+  equatorial radius, from which orbit heights are measured (`EARTH_RADIUS_EQUATOR_m`).
 
 - One thing has one name everywhere:
 
@@ -86,14 +86,16 @@ def free_space_path_loss_dB(distance_m: np.ndarray, frequency_Hz: float) -> np.n
 ## Two versions of every kernel
 
 Each C++ kernel has a NumPy twin in `src/walkersim/reference/` (D4). The twin is written to be read, not to be
-fast: it states the formula the way the paper or the MATLAB source does. It is tested against MATLAB's results,
-and the kernel is tested against the twin.
+fast: it states the formula the way the paper or its source does. It is tested against MATLAB's results, and the
+kernel is tested against the twin. Where MATLAB was wrong, the test computes MATLAB's inputs itself
+(`tests/reference/matlab_link.py`) and hands them to the same functions (D35).
 
 ## Adding a propagator backend
 
 A propagator turns orbits and times into Earth-fixed positions. The simulator, the search and the viewer all
 get theirs from `walkersim.propagation.create_propagator`, by name. A new backend touches these places and no
-others:
+others. It gives positions only: the axes of a satellite, to which its beams are fixed, need the direction of
+flight, and `velocities_ecef` (`src/core/propagation/velocity.hpp`) derives that from positions half a second apart.
 
 | Place | What to add |
 |---|---|

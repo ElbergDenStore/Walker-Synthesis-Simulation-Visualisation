@@ -4,8 +4,9 @@ The three points form a triangle with the sides `earth_radius_m`, `earth_radius_
 slant range. Its angles are the nadir angle at the satellite, the Earth central angle, and 90 degrees plus the
 elevation at the UE.
 
-Every function takes the Earth radius as its last argument. It defaults to the 6371 km sphere, which the
-set-up of the link budget uses; `walkersim.constants` lists what uses 6378.137 km instead.
+Every function takes the Earth radius as its last argument. It defaults to the equatorial radius, from which
+orbit heights are measured, so that a satellite stands where the orbits put it. The simulation itself takes
+positions from the orbits and the ellipsoid and uses no sphere.
 
 All functions accept numbers or arrays. Sources: useful_formulas.m, PFD_calc.m, get_adjusted_tx_gain.m and the
 two beam grid functions.
@@ -14,11 +15,11 @@ two beam grid functions.
 import numpy as np
 from numpy.typing import ArrayLike
 
-from walkersim.constants import EARTH_RADIUS_MEAN_m
+from walkersim.constants import EARTH_RADIUS_EQUATOR_m
 
 
 def slant_range_m(
-    orbit_height_m: ArrayLike, elevation_deg: ArrayLike, earth_radius_m: float = EARTH_RADIUS_MEAN_m
+    orbit_height_m: ArrayLike, elevation_deg: ArrayLike, earth_radius_m: float = EARTH_RADIUS_EQUATOR_m
 ) -> np.ndarray:
     """Return the distance from a UE to a satellite that it sees at this elevation.
 
@@ -31,7 +32,7 @@ def slant_range_m(
 
 
 def nadir_angle_deg(
-    orbit_height_m: ArrayLike, elevation_deg: ArrayLike, earth_radius_m: float = EARTH_RADIUS_MEAN_m
+    orbit_height_m: ArrayLike, elevation_deg: ArrayLike, earth_radius_m: float = EARTH_RADIUS_EQUATOR_m
 ) -> np.ndarray:
     """Return the angle at the satellite between straight down and a UE that sees it at this elevation.
 
@@ -42,7 +43,7 @@ def nadir_angle_deg(
 
 
 def earth_central_angle_deg(
-    orbit_height_m: ArrayLike, elevation_deg: ArrayLike, earth_radius_m: float = EARTH_RADIUS_MEAN_m
+    orbit_height_m: ArrayLike, elevation_deg: ArrayLike, earth_radius_m: float = EARTH_RADIUS_EQUATOR_m
 ) -> np.ndarray:
     """Return the angle at the Earth's centre between the UE and the point below the satellite.
 
@@ -52,7 +53,7 @@ def earth_central_angle_deg(
 
 
 def slant_range_in_direction_m(
-    orbit_height_m: float, sin_nadir_angle: ArrayLike, earth_radius_m: float = EARTH_RADIUS_MEAN_m
+    orbit_height_m: float, sin_nadir_angle: ArrayLike, earth_radius_m: float = EARTH_RADIUS_EQUATOR_m
 ) -> np.ndarray:
     """Return the distance from the satellite to the ground in a direction away from straight down.
 
@@ -72,7 +73,7 @@ def slant_range_in_direction_m(
 
 
 def slant_range_to_ground_distance_m(
-    orbit_height_m: ArrayLike, ground_distance_m: ArrayLike, earth_radius_m: float = EARTH_RADIUS_MEAN_m
+    orbit_height_m: ArrayLike, ground_distance_m: ArrayLike, earth_radius_m: float = EARTH_RADIUS_EQUATOR_m
 ) -> np.ndarray:
     """Return the distance from the satellite to a point this far along the ground from the point below it.
 
@@ -89,7 +90,7 @@ def slant_range_to_ground_distance_m(
 
 
 def coverage_radius_m(
-    orbit_height_m: ArrayLike, min_elevation_deg: ArrayLike, earth_radius_m: float = EARTH_RADIUS_MEAN_m
+    orbit_height_m: ArrayLike, min_elevation_deg: ArrayLike, earth_radius_m: float = EARTH_RADIUS_EQUATOR_m
 ) -> np.ndarray:
     """Return the radius of the satellite's footprint along the ground: Re times the Earth central angle.
 
@@ -102,7 +103,7 @@ def coverage_radius_m(
 
 
 def coverage_area_m2(
-    orbit_height_m: ArrayLike, min_elevation_deg: ArrayLike, earth_radius_m: float = EARTH_RADIUS_MEAN_m
+    orbit_height_m: ArrayLike, min_elevation_deg: ArrayLike, earth_radius_m: float = EARTH_RADIUS_EQUATOR_m
 ) -> np.ndarray:
     """Return the area of the satellite's footprint, a spherical cap: 2 pi Re^2 (1 - cos(central angle)).
 
@@ -116,7 +117,7 @@ def beam_footprint_semi_axes_m(
     beamwidth_deg: ArrayLike,
     orbit_height_m: ArrayLike,
     elevation_deg: ArrayLike,
-    earth_radius_m: float = EARTH_RADIUS_MEAN_m,
+    earth_radius_m: float = EARTH_RADIUS_EQUATOR_m,
 ) -> tuple[np.ndarray, np.ndarray]:
     """Return the semi-major and semi-minor axis of the ellipse that one beam covers on the ground.
 
@@ -131,25 +132,25 @@ def beam_footprint_semi_axes_m(
 
 
 def ground_position_deg(
-    u_east: np.ndarray,
-    v_north: np.ndarray,
+    u_north: np.ndarray,
+    v_east: np.ndarray,
     orbit_height_m: float,
     satellite_latitude_deg: float,
     satellite_longitude_deg: float,
-    earth_radius_m: float = EARTH_RADIUS_MEAN_m,
+    earth_radius_m: float = EARTH_RADIUS_EQUATOR_m,
 ) -> tuple[np.ndarray, np.ndarray]:
     """Return latitude and longitude of the ground in directions seen from the satellite; NaN off the Earth.
 
-    A direction (u, v) points east and north at the satellite and has the sine of the nadir angle as its
-    length. The simulator's beams have u north and v east at the user instead (`beam_gain.hpp`). The law of
-    sines gives the central angle from the point below the satellite, and spherical trigonometry the place
-    that far away (plot_beams_on_earth.m). The longitude can lie beyond 180 degrees.
+    The satellite flies due north, so its beam coordinate u points north and v east. The length of (u, v) is
+    the sine of the nadir angle. The law of sines gives the central angle from the point below the satellite,
+    and spherical trigonometry the place that far away (plot_beams_on_earth.m). The longitude can lie beyond
+    180 degrees.
     """
-    sin_nadir = np.hypot(u_east, v_north)
+    sin_nadir = np.hypot(u_north, v_east)
     sin_90_plus_elevation = sin_nadir * (earth_radius_m + orbit_height_m) / earth_radius_m
     is_on_earth = sin_90_plus_elevation <= 1
     central = np.arcsin(np.where(is_on_earth, sin_90_plus_elevation, np.nan)) - np.arcsin(sin_nadir)
-    azimuth = np.arctan2(u_east, v_north)
+    azimuth = np.arctan2(v_east, u_north)
 
     below = np.radians(satellite_latitude_deg)
     sin_latitude = np.sin(below) * np.cos(central) + np.cos(below) * np.sin(central) * np.cos(azimuth)

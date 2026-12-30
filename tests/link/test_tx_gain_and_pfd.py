@@ -50,7 +50,7 @@ def test_max_tx_power_produces_the_target_PFD_at_the_edge():
     tx_gain_dBi, bandwidth_MHz, height_m, min_elevation_deg = 38, 50, 1000e3, 20
     power_dBm = max_tx_power_dBm(-115, tx_gain_dBi, bandwidth_MHz * 1e6, height_m, min_elevation_deg)
     power_dBW_MHz = power_dBm - 30 - 10 * np.log10(bandwidth_MHz)
-    sin_steering_angle = 6371 / 7371 * np.cos(np.radians(min_elevation_deg))
+    sin_steering_angle = 6378.137 / 7378.137 * np.cos(np.radians(min_elevation_deg))
     steering_loss = steering_loss_dB(np.degrees(np.arcsin(sin_steering_angle)))
     EIRP_dBW_MHz = power_dBW_MHz + tx_gain_dBi - steering_loss
     PFD = EIRP_dBW_MHz - spreading_loss_dB_m2(slant_range_m(height_m, min_elevation_deg))

@@ -24,6 +24,7 @@ from walkersim.config.checks import (
     check_region,
     check_utc,
 )
+from walkersim.link.frequency_reuse import cluster_steps
 
 ConstellationKind = Literal["delta", "star"]
 PropagatorName = Literal["kepler", "sgp4"]
@@ -124,12 +125,14 @@ class BeamConfig:
     """`hexagonal`: a flat array whose beams tile the whole footprint. `oneweb`: the 16 fan beams of a OneWeb
     satellite, which have a fixed orbit height, gain and PFD."""
     frequency_reuse_factor: int
-    """Number of channels, each `bandwidth_Hz` wide, dealt out to neighbouring beams; 1 means every beam uses
-    the same."""
+    """Number of equal channels into which the band is divided, one per beam. Beams that are close to each
+    other get different ones; 1 means that every beam uses the whole band. A hexagonal grid allows 1, 3, 4, 7,
+    9, 12, 13 and so on (`walkersim.link.frequency_reuse`)."""
 
     def __post_init__(self) -> None:
         check_choices(self)
-        check_positive(self, "frequency_reuse_factor")
+        is_possible = cluster_steps(self.frequency_reuse_factor) is not None
+        check(self, "frequency_reuse_factor", is_possible, "a number i² + ij + j²: 1, 3, 4, 7, 9, 12, ...")
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -138,14 +141,14 @@ class LinkConfig:
 
     frequency_Hz: float
     bandwidth_Hz: float
-    """Bandwidth of one channel, which is what one beam transmits. The system occupies
-    `frequency_reuse_factor` times as much."""
+    """The band allocated to the system. A beam uses one channel of it, see `beam_bandwidth_Hz`."""
     target_PFD_dBW_m2_MHz: float
     """Power flux density that every beam centre produces on the ground."""
     rx_gain_dBi: float
     noise_figure_dB: float
     rx_steering_loss: bool
-    """True if the user has a flat array facing the zenith, which loses gain away from it."""
+    """True: the user has a flat array facing the zenith, which loses gain away from it. False: a dish that
+    turns towards the satellite."""
     resource_utilisation: float
     """Share of the time and band, from 0 to 1, in which the interfering beams transmit."""
     share_bandwidth: bool
@@ -161,11 +164,19 @@ class LinkConfig:
     `data/p618/` that was made for `frequency_Hz`, to within 1 %."""
     tx_gain_dBi: float | None = None
     """Transmit gain; without it, the gain that keeps the beam size on the ground the same at every height."""
-    ignore_interference: bool = False
+    interference: Literal["all_satellites", "serving_satellite", "none"] = "all_satellites"
+    """Which beams on the user's channel disturb it: those of every satellite above its horizon, only those of
+    the satellite that serves it, or none."""
 
     def __post_init__(self) -> None:
+        check_choices(self)
         check_positive(self, "frequency_Hz", "bandwidth_Hz")
         check(self, "resource_utilisation", 0 <= self.resource_utilisation <= 1, "a share from 0 to 1")
+
+    @property
+    def beam_bandwidth_Hz(self) -> float:
+        """Bandwidth of one channel, which is what one beam transmits."""
+        return self.bandwidth_Hz / self.beams.frequency_reuse_factor
 
 
 @dataclass(frozen=True, kw_only=True)

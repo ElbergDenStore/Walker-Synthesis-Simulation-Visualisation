@@ -5,7 +5,6 @@ from dataclasses import replace
 import pytest
 
 from walkersim.config import SimulationConfig
-from walkersim.link.setup import LinkSetup
 from walkersim.plotting.figures import coverage_gap, report_runs
 from walkersim.results import SavedRun
 
@@ -26,8 +25,8 @@ def shrink_report_runs(monkeypatch: pytest.MonkeyPatch) -> None:
     """Make the figures simulate small runs, and draw the gap on the map that comes with the package."""
     simulate_run = report_runs.simulated_run
 
-    def simulate_small_run(config: SimulationConfig, link_setup: LinkSetup | None = None) -> SavedRun:
-        return simulate_run(small(config), link_setup)
+    def simulate_small_run(config: SimulationConfig) -> SavedRun:
+        return simulate_run(small(config))
 
     monkeypatch.setattr(report_runs, "simulated_run", simulate_small_run)
     monkeypatch.setattr(coverage_gap, "OVERVIEW_MAP", "110m")

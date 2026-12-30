@@ -28,8 +28,8 @@ same names.
 | `ConstellationConfig` | kind (`delta`, `star`), `orbit_height_m`, inclination, `num_planes`, `sats_per_plane`, phasing; `num_sats` follows. A star closes at the region's latitude nearest the equator, unless `seam_latitude_deg` or `seam_ratio` say otherwise |
 | `UserConfig` | how users are placed: `equal_area`, `random` or `population`, and `excluded_boxes` without users |
 | `ExcludedBox` | a latitude and a longitude range |
-| `LinkConfig` | the downlink: frequency and bandwidth (Hz), PFD target (dBW/m²/MHz), receiver, losses, `BeamConfig` |
-| `BeamConfig` | beam layout (`hexagonal`, `oneweb`) and frequency reuse factor |
+| `LinkConfig` | the downlink: frequency and bandwidth of the system (Hz), PFD target (dBW/m²/MHz), receiver, losses, `interference` (`all_satellites`, `serving_satellite`, `none`), `BeamConfig` |
+| `LinkConfig` | the downlink: frequency and bandwidth of the system (Hz), PFD target (dBW/m²/MHz), receiver, losses, `interference` (`all_satellites`, `serving_satellite`, `none`), `BeamConfig` |
 | `SynthesisConfig` | a search: orbit heights (km), region, ranges of planes, satellites and inclination, `min_num_sats`, stages, number of start times, seed |
 | `StageConfig` | one stage of a search: users, duration, and the coverage it asks for (%); 100, the default, allows no gap |
 | `DetailedStageConfig` | the last stage, sized by the certainty it must give |
@@ -49,6 +49,7 @@ From `walkersim.propagation`.
 | `walker_star_orbits_with_seam(orbit_height_m, inclination_deg, num_planes, sats_per_plane, seam_ratio)` | a Star with a known spacing at the seam, as a share of the spacing between the other planes |
 | `create_propagator(name, orbits, epoch, earth_frame)` | the propagator called `name` in `PROPAGATORS` |
 | `sgp4_propagator_from_tle(lines, epoch)` | SGP4 for published satellites |
+| `velocities_ecef(propagator, seconds_since_epoch)` | Earth-fixed velocities `[time, satellite, xyz]` in m/s, of any propagator |
 
 A propagator has `num_sats` and `positions_ecef(seconds_since_epoch)`, Earth-fixed positions `[time, satellite, xyz]`
 in m. How to add one: `docs/conventions.md`.
@@ -117,21 +118,22 @@ From `walkersim.link.setup`.
 
 | Name | What it does |
 |---|---|
-| `link_setup(link, orbit_height_m, min_elevation_deg)` | `LinkSetup`: transmit gain (dBi), power and EIRP (dBm), and the beam grid |
+| `link_setup(link, orbit_height_m, min_elevation_deg)` | `LinkSetup`: transmit gain (dBi), power and EIRP of the strongest beam (dBm), and the beam grid |
 
-From `walkersim.link.beams`. An unused place in a list of beams is `NO_BEAM`.
+From `walkersim.link.beams`. Beams are fixed to the satellite: `u_center` is the direction cosine along its flight,
+`v_center` the one across it. A user without a serving beam has `NO_BEAM`.
 
 | Name | What it does |
 |---|---|
 | `hexagonal_beams(tx_gain_dBi, orbit_height_m, min_elevation_deg, target_PFD_dBW_m2_MHz, frequency_reuse_factor)` | the `BeamGrid` that tiles the footprint |
-| `num_hexagonal_beams(tx_gain_dBi, orbit_height_m, min_elevation_deg)` | only the number of beams, which is faster |
+| `num_hexagonal_beams(tx_gain_dBi, orbit_height_m, min_elevation_deg)` | only the number of beams |
 | `oneweb_beams()` | the 16 fan beams of a OneWeb satellite |
 
 From `walkersim.link.kernels`. The three steps of the link budget, arrays `[ue, time]`.
 
 | Name | What it does |
 |---|---|
-| `beam_signals(beam_grid, link, orbit_height_m, elevation_deg, azimuth_deg)` | serving beam, carrier and interference EIRP density (dBm/Hz) |
+| `beam_signals(propagator, beam_grid, link, latitude_deg, longitude_deg, seconds_since_epoch, serving_satellite, num_threads)` | serving beam, its EIRP density towards the user and that of all interfering beams (dBm/Hz) |
 | `link_budget(link, signals, slant_range_m, elevation_deg, atmospheric_loss_dB, sky_temperature_K)` | losses (dB), PFD, noise, SNR, SIR and SINR (dB) |
 | `throughput(link, SINR_dB, serving_satellite, serving_beam)` | throughput (bit/s) and users per beam |
 

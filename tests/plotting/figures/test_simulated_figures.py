@@ -6,23 +6,20 @@ from pathlib import Path
 
 import numpy as np
 import pytest
-from matplotlib.figure import Figure
 
 from tests.plotting.figures.population_raster import write_population_raster
 from tests.plotting.figures.small_runs import shrink_report_runs, small
 from walkersim.cli import main
 from walkersim.coverage import simulate_service
 from walkersim.link.beams import half_power_radius, hexagonal_beams
-from walkersim.link.setup import all_beams_at_max_EIRP, link_setup
 from walkersim.plotting.figures import (
     coverage_gap,
     interference,
     propagator_table,
     report_coverage,
     satellite_load,
-    user_throughput,
 )
-from walkersim.plotting.figures.report_runs import save_run_figure, simulated_run, star_config
+from walkersim.plotting.figures.report_runs import simulated_run, star_config
 from walkersim.results import save_run
 from walkersim.simulate import propagator_from_config, simulate
 
@@ -99,6 +96,14 @@ def test_the_worst_snapshot_has_the_lowest_SIR_and_its_first_ring() -> None:
     assert np.all(beam_grid.channel[snapshot.beams] == beam_grid.channel[snapshot.beams[0]])
     assert snapshot.gain_dB[0] == snapshot.gain_dB.max()
 
+    # The direction worked out again for the figure is the one that the simulator used.
+    signals = run.result.link.signals
+    carrier_dBm_Hz = beam_grid.EIRP_density_dBm_Hz[snapshot.beams[0]] + snapshot.gain_dB[0]
+    assert signals.serving_beam[snapshot.ue, snapshot.time_step] == snapshot.beams[0]
+    assert signals.carrier_EIRP_density_dBm_Hz[snapshot.ue, snapshot.time_step] == pytest.approx(
+        carrier_dBm_Hz, abs=1e-8
+    )
+
 
 def test_the_half_power_outline_is_a_rounded_square() -> None:
     u, v = interference.half_power_outline(42, num_points=9)  # every 45 degrees, first along u
@@ -122,48 +127,13 @@ def test_peak_beam_load_holds_the_users_of_the_busiest_satellite() -> None:
     assert per_satellite[load.satellite, load.time_step] == per_satellite.max()
 
 
-def test_steering_angles_have_north_up_and_east_to_the_right() -> None:
+def test_steering_angles_have_the_flight_up_and_the_other_axis_to_the_right() -> None:
     sine = np.sin(np.radians(30))
-    east_deg, north_deg = satellite_load.steering_angles_deg(np.array([sine, 0, 0]), np.array([0, -sine, 0]))
-    np.testing.assert_allclose(east_deg, [0, -30, 0], atol=1e-12)
-    np.testing.assert_allclose(north_deg, [30, 0, 0], atol=1e-12)
-
-
-def test_beams_at_max_EIRP_exceed_the_PFD_target_most_below_the_satellite() -> None:
-    link = star_config().link
-    on_target = link_setup(link, 1e6, 20)
-    strong = all_beams_at_max_EIRP(on_target)
-    # MATLAB's stored value in plotting_scripts/figures/ue_distribution/Compare_UE_20260602_151725/
-    np.testing.assert_allclose(strong.beam_grid.EIRP_density_dBm_Hz, -11.966235159621789, atol=1e-9)
-    assert np.array_equal(strong.beam_grid.u_center, on_target.beam_grid.u_center)
-
-    excess_dB = strong.beam_grid.EIRP_density_dBm_Hz - on_target.beam_grid.EIRP_density_dBm_Hz
-    straight_down = np.hypot(on_target.beam_grid.u_center, on_target.beam_grid.v_center).argmin()
-    assert excess_dB.argmax() == straight_down
-    assert user_throughput.excess_over_PFD_target_dB(strong, on_target) == pytest.approx(
-        (2.7, 10.0), abs=0.05
+    across_deg, along_deg = satellite_load.steering_angles_deg(
+        np.array([sine, 0, 0]), np.array([0, -sine, 0])
     )
-
-
-def test_the_strong_beams_are_named_in_title_command_and_notes(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    shrink_report_runs(monkeypatch)
-    titles = []
-
-    def save_and_note_title(figure: Figure, *arguments, **options) -> list[Path]:
-        titles.append(figure.get_suptitle())
-        return save_run_figure(figure, *arguments, **options)
-
-    monkeypatch.setattr(user_throughput, "save_run_figure", save_and_note_title)
-    options = ["--seam-latitude-deg", "0", "--all-beams-at-max-EIRP"]
-    assert main(["figure", "throughput-uniform", *options, "--output", str(tmp_path)]) == 0
-
-    assert "All Beams at Maximum EIRP, 2.7 to 10.0 dB above the PFD Target" in titles[0]
-    sidecar = read_sidecar(tmp_path / "cdf_uniform.json")
-    assert sidecar["command"] == " ".join(["walkersim figure throughput-uniform", *options])
-    assert sidecar["config"]["all_beams_at_max_EIRP"] is True
-    assert "not a system that keeps the PFD limit" in sidecar["notes"]
+    np.testing.assert_allclose(across_deg, [0, -30, 0], atol=1e-12)
+    np.testing.assert_allclose(along_deg, [30, 0, 0], atol=1e-12)
 
 
 def test_a_run_folder_is_drawn_instead_of_simulating(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -177,7 +147,7 @@ def test_a_run_folder_is_drawn_instead_of_simulating(tmp_path: Path, monkeypatch
     assert "not those of the report's figure" in sidecar["notes"]
 
     with pytest.raises(SystemExit, match="cannot change"):
-        main(["figure", "throughput-uniform", "--run", str(folder), "--all-beams-at-max-EIRP"])
+        main(["figure", "throughput-uniform", "--run", str(folder), "--seam-latitude-deg", "0"])
     with pytest.raises(SystemExit, match="another frequency reuse factor"):
         main(["figure", "interference-reuse-1", "--run", str(folder)])
     with pytest.raises(SystemExit, match="not a run folder"):

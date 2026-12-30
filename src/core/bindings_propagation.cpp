@@ -9,6 +9,7 @@
 #include "physics/walker_elements.hpp"
 #include "propagation/kepler_cpu.hpp"
 #include "propagation/sgp4_cpu.hpp"
+#include "propagation/velocity.hpp"
 
 namespace py = pybind11;
 using namespace pybind11::literals;
@@ -71,6 +72,13 @@ void register_propagators(py::module_& module) {
                                  [&](auto times, auto output) { self.positions_ecef(times, output); });
           },
           "seconds_since_epoch"_a, "Earth-fixed positions in metres, [time, satellite, xyz].");
+  module.def(
+      "velocities_ecef",
+      [](const Propagator& propagator, const DoubleArray& seconds) {
+        return new_positions(seconds, propagator.num_sats(),
+                             [&](auto times, auto output) { velocities_ecef(propagator, times, output); });
+      },
+      "propagator"_a, "seconds_since_epoch"_a, "Earth-fixed velocities in m/s, [time, satellite, xyz].");
   py::class_<KeplerCpu, Propagator>(module, "KeplerCpu", "Two-body motion on circular orbits.")
       .def(py::init<const std::vector<CircularOrbit>&, const EarthFrame&>(), "orbits"_a, "earth_frame"_a)
       .def(
