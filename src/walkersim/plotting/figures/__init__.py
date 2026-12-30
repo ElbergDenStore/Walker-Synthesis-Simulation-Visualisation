@@ -39,7 +39,6 @@ class FigureEntry:
         return getattr(self.module(), self.maker.partition(".")[2])
 
 
-ONE_GRIDSEARCH = "a gridsearch at 1000 km with a target of 500 constellations"
 STAR_SWEEP = "a gridsearch over all altitudes for the Walker Star"
 DELTA_SWEEP = "a gridsearch over all altitudes for the Walker Delta that records its stage counts and times"
 COVERAGE_RUN = "a coverage simulation of 48 h and its map (figures of a run)"
@@ -58,13 +57,15 @@ FIGURES = {
         "Paper Fig. 7", "smallest Walker Star against orbit height", "walker_star_analytical.make"
     ),
     "gridsearch-planes": FigureEntry(
-        "Paper Fig. 8a", "planes and satellites per plane of the candidates", waits_for=ONE_GRIDSEARCH
+        "Paper Fig. 8a", "planes and satellites per plane of the candidates", "gridsearch_figures.make_planes"
     ),
     "gridsearch-inclination": FigureEntry(
-        "Paper Fig. 8b", "inclination and satellite count of the candidates", waits_for=ONE_GRIDSEARCH
+        "Paper Fig. 8b",
+        "inclination and satellite count of the candidates",
+        "gridsearch_figures.make_inclination",
     ),
     "gridsearch-phasing": FigureEntry(
-        "Paper Fig. 8c", "phasing and planes of the candidates", waits_for=ONE_GRIDSEARCH
+        "Paper Fig. 8c", "phasing and planes of the candidates", "gridsearch_figures.make_phasing"
     ),
     "delta-vs-star": FigureEntry(
         "Paper Fig. 9", "smallest Walker Delta and Star against orbit height", "delta_vs_star.make_figure"
