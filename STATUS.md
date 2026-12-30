@@ -4,56 +4,43 @@ Last updated: 2026-12-30. Branch: `claude/inspiring-bell-p4sltp`, pull request 1
 
 ## Now
 
-- Milestones M0 (bootstrap) and M1 (geometry) are done. Of M2, the link set-up and P.618 are done.
-- In progress: link kernels (task 14), gridsearch (task 17), 3D viewer (task 22), paper figures that need no
-  sweep (task 20, first part).
-- Waiting: simulator front end (task 16, after 14), altitude sweep (task 18, after 17), the remaining
-  figures, cut-over.
+- The engine, the paper's figures and the report's figures are ported: milestones M0 to M3 and M5 are done.
+- In progress: the last two paper items (Star validation figure, filtering table; task 20).
+- Then: one pass over public names with a propagator factory (task 25), and the cut-over that removes MATLAB
+  (task 24).
 - Target: port finished on 3 January 2027.
 
 ## What works
 
-- `make check`: lint, build of `walkersim._core`, 551 tests (4 skip for missing inputs, 4 are expected
-  failures that document decision D27). CI runs the same on every push.
-- `tests/reference/`: the `matlab_reference` fixture loads any exported file; `docs/reference_data.md` says
-  what each holds.
-- **Propagation** (`walkersim.propagation`): Walker Delta and Star elements; Kepler and SGP4 behind one
-  interface; Earth frames `toolbox` (default; MATLAB's positions to 9.8 mm) and `gmst` (MATLAB's fast code to
-  0.15 mm).
-- **Coverage** (`walkersim.coverage`): visible satellites per user and time, in C++ with a thread pool. Equal
-  to MATLAB in all but 1 of 649 000 cells; 21 460 users by 21 460 steps in about 20 s and 34 MB.
-- **Configuration** (`walkersim.config`): typed, TOML, presets in `src/walkersim/presets/`.
-- **Users** (`walkersim.users`): equal-area grid (bit-identical to MATLAB), random, population.
-- **Analytical Walker Star** (`walkersim.synthesis.analytical`): equal to MATLAB in 1775 of 1775 values; an
-  exact spherical plane spacing as an option.
-- **Link set-up** (`walkersim.link`): transmit gain, PFD power, hexagonal and OneWeb beam grids, P.618 table
-  lookup and generation with ITU-Rpy.
-- **Plotting** (`walkersim.plotting`): the style and `save_figure` with its JSON sidecar.
-- `python3 tools/tasks.py`: lists, claims and closes the port's tasks.
+Four commands: `walkersim simulate`, `walkersim synthesize analytical | numerical`, `walkersim figure`,
+`walkersim view`. `make check` runs lint, the build and 930 tests (5 skip for missing inputs, 6 are expected
+failures that document decisions D27 and D28); CI runs the same on every push.
+
+| Part | Against MATLAB |
+|---|---|
+| Walker elements, Kepler, `gmst` frame | 2e-9 m (Delta), 0.15 mm (Star) |
+| `toolbox` frame (IAU 2006/2000A, the default) | 9.8 mm |
+| SGP4 | 11 mm from two-line elements; 30 m for circular designs (D27) |
+| Visible satellites per user and time | 1 of 649 000 cells differs |
+| Link kernels | 4e-13 dB; serving beam exact |
+| Full simulator with link | 5.5e-4 dB on the example runs; two cells at 1.12e-3 dB (D28) |
+| Gridsearch | the reference ladder with zero difference |
+| Altitude sweep, 71 altitudes | the paper's satellite count at 70 (1060 km: 52 against 50) |
+| UE grids, analytical Walker Star, beam grids, configuration | equal |
+
+- **Results the port made itself** are in `data/sweeps/` (both 71-altitude sweeps) and `data/gridsearch/`
+  (502 designs at 1000 km).
+- **Figures:** `walkersim figure --list` names every figure and table of the paper and the report.
+  `walkersim figure run RUN` draws the maps and statistics of a simulation folder.
+- **What the port found** is in `docs/findings.md`; where it differs from MATLAB, in `docs/deviations.md`.
 
 ## Next tasks
 
 `python3 tools/tasks.py` shows which are free and what each one waits for. Delete a line when its issue is closed.
 
-M2, simulator
-- #15 Beam gain, interference, link budget, throughput
-- #17 Simulator end to end and run folders
-
-M3, synthesis
-- #18 Gridsearch in tiers
-- #19 Altitude sweep
-
-M4, paper figures
-- #21 Tier-1 figures and tables
-
-M5, report figures and viewer
-- #22 Standard figures of a run
-- #23 3D viewer
-- #24 Tier-2 figures
-
-M6, cut-over
+- #21 Tier-1 figures and tables (last part in progress)
 - #26 One pass over public names, and one propagator factory (task 25)
-- #25 README, deviations, remove MATLAB, final report
+- #25 README, deviations, remove MATLAB, final report (task 24)
 
 ## Needs the user
 
@@ -83,6 +70,9 @@ M6, cut-over
 - **Stage counts and timings of the paper's filtering table cannot be checked.** They are only in the
   `plot_data.mat` files of `simulation_output/`, which is on neither machine nor in git. If you have the
   folder, run the export's `sweep_results` section on it (`PLAN.md`, "Reference data").
+- **Six report figures and one test need the WorldPop raster**, which is on the ThinkPad and not in the cloud:
+  `population-density`, `users-population`, `throughput-population`, `satellite-utilisation`, `beam-load`,
+  `beam-load-zoom`. With `WALKERSIM_WORLDPOP_TIF` set to the file, each is one `walkersim figure` command.
 - **The population reader has not seen the real WorldPop file.** It is on the ThinkPad, not in the cloud. Run
   there: `WALKERSIM_WORLDPOP_TIF=functions/data/ppp_2020_1km_Aggregated.tif uv run pytest
   tests/reference/test_population.py`.
