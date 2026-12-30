@@ -1,10 +1,10 @@
 // Python bindings for orbits: walker_elements, geodesy, earth_frame and the propagators.
 
 #include <pybind11/native_enum.h>
-#include <pybind11/numpy.h>
 #include <pybind11/pybind11.h>
 #include <pybind11/stl.h>
 
+#include "bindings_numpy.hpp"
 #include "physics/geodesy.hpp"
 #include "physics/walker_elements.hpp"
 #include "propagation/kepler_cpu.hpp"
@@ -17,16 +17,14 @@ namespace walkersim {
 
 namespace {
 
-using InputArray = py::array_t<double, py::array::c_style | py::array::forcecast>;
-
 /// Creates the [time, satellite, xyz] array and lets `propagate(times, positions)` fill it. Other Python
 /// threads can run meanwhile.
 template <typename Propagate>
-py::array_t<double> new_positions(const InputArray& seconds, std::size_t num_satellites,
+py::array_t<double> new_positions(const DoubleArray& seconds, std::size_t num_satellites,
                                   Propagate propagate) {
   const std::size_t num_times = seconds.size();
   py::array_t<double> positions({num_times, num_satellites, std::size_t{3}});
-  const std::span<const double> times(seconds.data(), num_times);
+  const std::span<const double> times = as_span(seconds);
   const std::span<double> output(positions.mutable_data(), positions.size());
   py::gil_scoped_release release;
   propagate(times, output);
@@ -70,7 +68,7 @@ void register_propagators(py::module_& module) {
       .def_property_readonly("num_satellites", &Propagator::num_satellites)
       .def(
           "positions_ecef",
-          [](const Propagator& self, const InputArray& seconds) {
+          [](const Propagator& self, const DoubleArray& seconds) {
             return new_positions(seconds, self.num_satellites(),
                                  [&](auto times, auto output) { self.positions_ecef(times, output); });
           },
@@ -79,7 +77,7 @@ void register_propagators(py::module_& module) {
       .def(py::init<const std::vector<CircularOrbit>&, const EarthFrame&>(), "orbits"_a, "earth_frame"_a)
       .def(
           "positions_inertial",
-          [](const KeplerCpu& self, const InputArray& seconds) {
+          [](const KeplerCpu& self, const DoubleArray& seconds) {
             return new_positions(seconds, self.num_satellites(),
                                  [&](auto times, auto output) { self.positions_inertial(times, output); });
           },
@@ -107,7 +105,7 @@ void register_sgp4(py::module_& module) {
       .def(py::init<const std::vector<TwoLineElement>&, const UtcEpoch&>(), "elements"_a, "epoch"_a)
       .def(
           "positions_teme",
-          [](const Sgp4Cpu& self, const InputArray& seconds) {
+          [](const Sgp4Cpu& self, const DoubleArray& seconds) {
             return new_positions(seconds, self.num_satellites(),
                                  [&](auto times, auto output) { self.positions_teme(times, output); });
           },
@@ -117,7 +115,7 @@ void register_sgp4(py::module_& module) {
 void register_geodesy(py::module_& module) {
   module.def(
       "geodetic_to_ecef",
-      [](const InputArray& geodetic) {
+      [](const DoubleArray& geodetic) {
         const auto input = geodetic.unchecked<2>();
         py::array_t<double> positions({input.shape(0), py::ssize_t{3}});
         auto output = positions.mutable_unchecked<2>();
@@ -130,7 +128,7 @@ void register_geodesy(py::module_& module) {
       "[point, (latitude_deg, longitude_deg, height_m)] to [point, xyz] in metres.");
   module.def(
       "ecef_to_geodetic",
-      [](const InputArray& positions_m) {
+      [](const DoubleArray& positions_m) {
         const auto input = positions_m.unchecked<2>();
         py::array_t<double> geodetic({input.shape(0), py::ssize_t{3}});
         auto output = geodetic.mutable_unchecked<2>();

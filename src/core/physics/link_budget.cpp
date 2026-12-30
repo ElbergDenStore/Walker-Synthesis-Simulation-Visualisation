@@ -5,6 +5,7 @@
 #include <numbers>
 
 #include "physics/constants.hpp"
+#include "physics/decibels.hpp"
 
 namespace walkersim {
 
@@ -12,19 +13,10 @@ using std::numbers::pi;
 
 namespace {
 
-constexpr double SPEED_OF_LIGHT_m_s = 299792458.0;
-constexpr double BOLTZMANN_J_K =
-    1.38e-23;  // rounded, as in MATLAB; the exact value gives 0.002 dB more noise
-constexpr double NOISE_REFERENCE_TEMPERATURE_K = 290;
-constexpr double STEERING_LOSS_COS_EXPONENT = 1.5;
-
 constexpr double DBM_PER_DBW = 30;
 constexpr double DB_HZ_PER_MHZ = 60;
 
-double from_dB(double value_dB) { return std::pow(10, value_dB / 10); }
-double to_dB(double value) { return 10 * std::log10(value); }
-
-/// (4 pi d / wavelength)^2, ITU-R P.525.
+/// 20 log10(4 pi d / wavelength), ITU-R P.525.
 double free_space_path_loss_dB(double distance_m, double frequency_Hz) {
   return 2 * to_dB(4 * pi * distance_m * frequency_Hz / SPEED_OF_LIGHT_m_s);
 }
@@ -36,7 +28,7 @@ double steering_loss_dB(double elevation_deg) {
   return -STEERING_LOSS_COS_EXPONENT * to_dB(cos_angle_from_zenith);
 }
 
-/// k (T_sky + (F - 1) 290 K), with the noise figure F of the receiver.
+/// k (T_sky + (F - 1) 290 K), with Boltzmann's constant k and the noise figure F of the receiver.
 double thermal_noise_density_dBm_Hz(double sky_temperature_K, double noise_figure_dB) {
   const double receiver_temperature_K = (from_dB(noise_figure_dB) - 1) * NOISE_REFERENCE_TEMPERATURE_K;
   return to_dB(BOLTZMANN_J_K * (sky_temperature_K + receiver_temperature_K)) + DBM_PER_DBW;

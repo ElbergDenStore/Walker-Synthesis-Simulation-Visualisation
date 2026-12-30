@@ -9,22 +9,26 @@
 ///
 /// A satellite is visible at or above the minimum elevation, the angle above the user's horizon. The horizon
 /// is perpendicular to the vertical of the WGS84 ellipsoid, not to the direction from the Earth's centre;
-/// the two differ by up to 0.19 degrees. The nearest visible satellite serves the user.
+/// the two differ by up to 0.19 degrees. The nearest visible satellite serves the user. This is what
+/// `compute_ue_row` in MATLAB's Constellation_simulator.m does.
+///
+/// The rule itself is one function, `is_visible` in visibility.cpp. Its twin is the line that sets
+/// `is_visible` in src/walkersim/reference/visibility.py; change both together.
+/// The viewer has a copy of the rule for drawing footprints, in src/walkersim/plotting/viewer_geometry.py.
 namespace walkersim {
 
 /// A place on the ground and its local axes, all in Earth-fixed coordinates.
 struct GroundUser {
   Vector3 position_m;
-  Vector3 east;  ///< unit vectors
-  Vector3 north;
-  Vector3 up;
+  Vector3 east;   ///< unit vector
+  Vector3 north;  ///< unit vector
+  Vector3 up;     ///< unit vector, along the ellipsoid's vertical
 };
 
 /// A user at height 0 on the ellipsoid. The latitude is geodetic.
 GroundUser ground_user(double latitude_deg, double longitude_deg);
 
-/// Earth-fixed positions of all satellites at one time: one array per coordinate, so that the compiler can
-/// handle several satellites per instruction.
+/// Earth-fixed positions of all satellites at one time, one array per coordinate.
 struct SatellitePositions {
   std::span<const double> x_m;
   std::span<const double> y_m;

@@ -74,7 +74,7 @@ def half_power_radius(num_elements: int) -> float:
     """Return the distance in u or v from a beam's centre to where its power has halved.
 
     The pattern of N elements half a wavelength apart is close to sin(x) / x with x = N pi/2 u, and
-    (sin(x) / x)^2 is one half at x = 1.391.
+    (sin(x) / x)^2 is one half at x = 1.391 (both MATLAB beam grids).
     """
     return SINC_HALF_POWER_ARGUMENT_rad / (num_elements * (math.pi / 2))
 
@@ -130,7 +130,7 @@ def oneweb_beams() -> BeamGrid:
 
     beam = np.arange(ONEWEB_NUM_BEAMS)
     neighbours = np.stack([beam - 1, beam + 1], axis=1)
-    # the beams at both ends have one neighbour
+    # The beams at both ends have one neighbour.
     neighbours[0] = 1, NO_NEIGHBOUR
     neighbours[-1] = ONEWEB_NUM_BEAMS - 2, NO_NEIGHBOUR
     return BeamGrid(
@@ -152,7 +152,8 @@ def _hexagonal_lattice(beam_radius: float, max_distance: float) -> tuple[np.ndar
     """
     num_rings = math.ceil(max_distance / (1.5 * beam_radius))
     steps = np.arange(-num_rings, num_rings + 1)
-    column, row = (axis.ravel() for axis in np.meshgrid(steps, steps, indexing="ij"))
+    columns, rows = np.meshgrid(steps, steps, indexing="ij")
+    column, row = columns.ravel(), rows.ravel()
     u, v = _lattice_to_uv(column, row, beam_radius)
     is_inside = u**2 + v**2 <= max_distance**2
     return column[is_inside], row[is_inside]

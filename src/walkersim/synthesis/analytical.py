@@ -1,7 +1,7 @@
 """The smallest Walker Star from the street-of-coverage method (section II-A of the paper, algorithm 1).
 
 `design_walker_star` designs for one orbit height, `sweep_walker_star` for many. The geometry is in
-plane_spacing.py.
+plane_spacing.py. The MATLAB code is calculate_walker_star.m.
 """
 
 import argparse
@@ -21,6 +21,7 @@ from walkersim.synthesis.plane_spacing import (
 )
 
 MAX_SATS_PER_PLANE = 60
+"""Where the search ends, as in MATLAB."""
 
 PlaneSpacingRule = Literal["paper", "exact_spherical"]
 
@@ -101,17 +102,12 @@ def design_walker_star(
     `plane_spacing` selects the paper's spacing, which reproduces the MATLAB code, or the exact spacing
     on a sphere, which exists for polar orbits only.
     """
-    if not 0 <= min_latitude_deg < 90:
-        raise ValueError(f"min_latitude_deg must be from 0 to below 90, got {min_latitude_deg}")
-    if plane_spacing not in ("paper", "exact_spherical"):
-        raise ValueError(f"unknown plane_spacing {plane_spacing!r}")
-    if plane_spacing == "exact_spherical" and inclination_deg != 90:
-        raise ValueError("exact_spherical is derived for polar orbits only (inclination_deg = 90)")
-
+    _check_design_arguments(min_latitude_deg, inclination_deg, plane_spacing)
     highest_latitude_deg = min(inclination_deg, 180 - inclination_deg)
     if highest_latitude_deg <= min_latitude_deg:
         return None
 
+    # From here on, angles without a unit in their name are in radians, as in plane_spacing.py.
     min_latitude = math.radians(min_latitude_deg)
     gamma = coverage_half_angle(orbit_height_m, min_latitude, math.radians(min_elevation_deg))
 
@@ -126,22 +122,34 @@ def design_walker_star(
             continue
 
         num_planes = planes_needed(spacing)
-        if best is None or num_planes * sats_per_plane < best.total_sats:
-            best = WalkerStarDesign(
-                orbit_height_m=orbit_height_m,
-                min_latitude_deg=min_latitude_deg,
-                min_elevation_deg=min_elevation_deg,
-                inclination_deg=inclination_deg,
-                plane_spacing=plane_spacing,
-                num_planes=num_planes,
-                sats_per_plane=sats_per_plane,
-                coverage_half_angle_deg=math.degrees(gamma),
-                street_half_width_deg=math.degrees(gamma_street),
-                max_co_rotating_spacing_deg=math.degrees(spacing.max_co_rotating),
-                max_counter_rotating_spacing_deg=math.degrees(spacing.max_counter_rotating),
-                seam_ratio=spacing.seam_ratio,
-            )
+        if best is not None and num_planes * sats_per_plane >= best.total_sats:
+            continue
+        best = WalkerStarDesign(
+            orbit_height_m=orbit_height_m,
+            min_latitude_deg=min_latitude_deg,
+            min_elevation_deg=min_elevation_deg,
+            inclination_deg=inclination_deg,
+            plane_spacing=plane_spacing,
+            num_planes=num_planes,
+            sats_per_plane=sats_per_plane,
+            coverage_half_angle_deg=math.degrees(gamma),
+            street_half_width_deg=math.degrees(gamma_street),
+            max_co_rotating_spacing_deg=math.degrees(spacing.max_co_rotating),
+            max_counter_rotating_spacing_deg=math.degrees(spacing.max_counter_rotating),
+            seam_ratio=spacing.seam_ratio,
+        )
     return best
+
+
+def _check_design_arguments(
+    min_latitude_deg: float, inclination_deg: float, plane_spacing: PlaneSpacingRule
+) -> None:
+    if not 0 <= min_latitude_deg < 90:
+        raise ValueError(f"min_latitude_deg must be from 0 to below 90, got {min_latitude_deg}")
+    if plane_spacing not in ("paper", "exact_spherical"):
+        raise ValueError(f"unknown plane_spacing {plane_spacing!r}")
+    if plane_spacing == "exact_spherical" and inclination_deg != 90:
+        raise ValueError("exact_spherical is derived for polar orbits only (inclination_deg = 90)")
 
 
 def planes_needed(spacing: PlaneSpacing) -> int:
@@ -184,6 +192,7 @@ def sweep_walker_star(
     )
 
     def values(name: str) -> np.ndarray:
+        """Return one property of every design, NaN where there is none."""
         return np.array([math.nan if design is None else getattr(design, name) for design in designs])
 
     return WalkerStarSweep(

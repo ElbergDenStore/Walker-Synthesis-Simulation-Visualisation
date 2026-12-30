@@ -1,6 +1,7 @@
 """How far apart the planes of a Walker Star may be: the street-of-coverage geometry.
 
-Symbols, as in section II-A of the paper. All angles in this module are in radians.
+Symbols, as in section II-A of the paper. All angles in this module are in radians. The method is that of
+MATLAB's calculate_walker_star.m, and of SMAD (Larson and Wertz, Space Mission Analysis and Design).
 
 - gamma: central angle from a satellite's ground point to the edge of its footprint
 - gamma_street: half-width of the strip that one orbital plane covers without interruption
@@ -16,7 +17,10 @@ from walkersim.constants import EARTH_RADIUS_EQUATOR_m, EARTH_RADIUS_POLE_m
 
 
 class PlaneSpacing(NamedTuple):
-    """The largest differences in ascending node that leave no gap, and the ratio to place planes with."""
+    """The largest differences in ascending node that leave no gap, and the ratio to place planes with.
+
+    `seam_ratio` is the counter-rotating spacing divided by the co-rotating one.
+    """
 
     max_co_rotating: float
     max_counter_rotating: float
@@ -65,7 +69,8 @@ def paper_spacing(gamma: float, gamma_street: float, min_latitude: float, inclin
     differences in ascending node instead, by the factor R_E / (a cos(phi)), and pi is divided by those.
 
     An inclined track moves arcsin(tan(phi) / tan(i)) in longitude away from its node before it reaches phi.
-    The two planes at the seam move apart, so the seam loses twice that amount (not in the paper).
+    On one side of the Earth the two planes at the seam move apart by that, so the seam loses twice this
+    amount (not in the paper).
     The seam ratio leaves this loss out, because the MATLAB code that places the planes does.
     """
     node_per_ground_angle = earth_radius_at_latitude_m(min_latitude) / (

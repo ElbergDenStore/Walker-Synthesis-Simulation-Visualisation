@@ -1,8 +1,11 @@
 """Losses, noise, SNR, SIR and SINR of the downlink: the readable twin of physics/link_budget.cpp.
 
 Source: link_calc_matrix.m. The report describes the model under "Link budget", after 3GPP TR 38.821 but
-without scintillation loss: SNR = EIRP + G/T - k - path loss - atmospheric loss - B. Here EIRP and noise are
-per Hz, so the bandwidth B drops out. Arrays are `[ue, time]`.
+without scintillation loss:
+
+    SNR = EIRP + G/T - 10 log10(k) - path loss - atmospheric loss - 10 log10(B)
+
+Here EIRP and noise are per Hz, so the bandwidth B drops out. Arrays are `[ue, time]`.
 """
 
 import numpy as np
@@ -100,4 +103,5 @@ def power_flux_density_dBW_m2_MHz(EIRP_density_dBm_Hz: np.ndarray, distance_m: n
 
 
 def _linear(value_dB: np.ndarray | float) -> np.ndarray | float:
+    """Convert decibels to a plain ratio."""
     return 10 ** (value_dB / 10)

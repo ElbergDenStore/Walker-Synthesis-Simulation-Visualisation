@@ -5,7 +5,8 @@
     positions_m = propagator.positions_ecef(np.arange(0, 86400, 60))  # [time, satellite, xyz]
 
 Times are seconds since the epoch, the moment for which the orbits are given. Satellites are numbered plane
-by plane: satellite `plane * sats_per_plane + slot`, both counted from 0.
+by plane: satellite `plane * sats_per_plane + slot`, both counted from 0. The formulas are written out in
+`walkersim.reference.walker_elements` and `walkersim.reference.kepler`.
 """
 
 from collections.abc import Sequence
@@ -19,7 +20,11 @@ from walkersim.constants import J2000_JULIAN_DATE
 def walker_delta_orbits(
     orbit_height_m: float, inclination_deg: float, num_planes: int, sats_per_plane: int, phasing: int
 ) -> list[CircularOrbit]:
-    """Return the orbit of every satellite of a Walker Delta, with ascending nodes over 360 degrees."""
+    """Return the orbit of every satellite of a Walker Delta, with ascending nodes over 360 degrees.
+
+    `phasing` is Walker's F: from one plane to the next, satellites are F * 360/T degrees further along their
+    orbit, with T the total number of satellites.
+    """
     return _core.walker_delta_orbits(
         _core.WalkerDelta(orbit_height_m, inclination_deg, num_planes, sats_per_plane, phasing)
     )
@@ -53,7 +58,7 @@ def kepler_propagator(
     `earth_frame` says how inertial positions become Earth-fixed (`EarthFrameModel` in earth_frame.hpp):
     `toolbox` with precession and nutation, as MATLAB's Satellite Communications Toolbox does it, or `gmst`
     with the Earth's daily turn only, as fast_walker_ecef.m does it. In 2025 the two place a satellite of the
-    same orbit up to 46 km apart.
+    same orbit up to 46 km apart at 1000 km height.
     """
     model = _core.EarthFrameModel[earth_frame]
     return KeplerCpu(orbits, _core.EarthFrame(model, utc_epoch(epoch)))
@@ -80,9 +85,11 @@ def sgp4_propagator_from_tle(lines: Sequence[str], epoch: datetime) -> Sgp4Cpu:
     Lines with satellite names are skipped. Each element holds at the date written in it. `epoch` is where
     the seconds start, and should be within a few days of those dates: the error grows by 1 to 3 km a day.
     """
-    elements = [line.rstrip() for line in lines if line.startswith(("1 ", "2 "))]
-    pairs = zip(elements[::2], elements[1::2], strict=True)
-    return Sgp4Cpu([_core.TwoLineElement(line1, line2) for line1, line2 in pairs], utc_epoch(epoch))
+    element_lines = [line.rstrip() for line in lines if line.startswith(("1 ", "2 "))]
+    # Line 1 and line 2 of each satellite follow each other.
+    first_and_second = zip(element_lines[::2], element_lines[1::2], strict=True)
+    elements = [_core.TwoLineElement(line1, line2) for line1, line2 in first_and_second]
+    return Sgp4Cpu(elements, utc_epoch(epoch))
 
 
 def utc_epoch(date: datetime) -> UtcEpoch:

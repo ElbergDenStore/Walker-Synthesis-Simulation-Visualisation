@@ -10,6 +10,9 @@
 
 /// The simulation loop: move the satellites, and find what every user sees at every time.
 ///
+/// The time steps are handled in blocks: first the positions of all satellites for one block, then what each
+/// user sees during it. The work inside a block is shared between threads.
+///
 /// Neither the number of threads nor the block size changes any result, not even in the last bit.
 namespace walkersim {
 

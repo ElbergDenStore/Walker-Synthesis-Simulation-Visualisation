@@ -29,7 +29,7 @@ class KeplerCpu : public Propagator {
     Vector3 to_ascending_node_m;  ///< from the Earth's centre to where the satellite crosses the equator
     Vector3 to_quarter_orbit_m;   ///< to where it is a quarter of an orbit later
     double start_angle_rad;       ///< from the ascending node, at the epoch
-    double angular_rate_rad_s;
+    double mean_motion_rad_s;     ///< angle covered per second
   };
 
   static OrbitCircle orbit_circle(const CircularOrbit& orbit);
