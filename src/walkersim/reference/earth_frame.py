@@ -1,0 +1,26 @@
+"""From inertial to Earth-fixed coordinates: the readable twin of propagation/earth_frame.cpp."""
+
+import numpy as np
+
+from walkersim._core import UtcEpoch
+from walkersim.constants import J2000_JULIAN_DATE, EARTH_ROTATION_RATE_rad_s
+
+
+def inertial_to_ecef_gmst(epoch: UtcEpoch, seconds_since_epoch: np.ndarray) -> np.ndarray:
+    """Return the matrices `[time, 3, 3]` that turn inertial into Earth-fixed positions, model `gmst`.
+
+    The Earth turns about the inertial z axis: by the Greenwich mean sidereal time at the epoch (linear part
+    of the IAU 1982 formula), then at a constant rate. This is what MATLAB's `fast_walker_ecef` does.
+    """
+    days_since_J2000 = (epoch.julian_day - J2000_JULIAN_DATE) + epoch.day_fraction
+    sidereal_time_deg = np.mod(280.46061837 + 360.98564736629 * days_since_J2000, 360)
+    angle = np.deg2rad(sidereal_time_deg) + EARTH_ROTATION_RATE_rad_s * np.asarray(seconds_since_epoch)
+
+    cosine, sine = np.cos(angle), np.sin(angle)
+    zero, one = np.zeros_like(angle), np.ones_like(angle)
+    rows = [
+        [cosine, sine, zero],
+        [-sine, cosine, zero],
+        [zero, zero, one],
+    ]
+    return np.moveaxis(np.array(rows), -1, 0)
