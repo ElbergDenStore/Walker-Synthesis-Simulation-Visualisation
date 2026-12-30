@@ -11,6 +11,11 @@ function export_matlab_reference()
 %   the rest still run, so one missing toolbox or data file does not stop the export.
 %   Sections that need the WorldPop GeoTIFF or simulation_output/ are skipped when
 %   those are not present.
+%
+%   To run only some sections (for example to repeat one that failed), name them in
+%   the environment variable EXPORT_SECTIONS, separated by commas:
+%       EXPORT_SECTIONS=propagation,p618 matlab -batch "run('port/export_matlab_reference.m')"
+%   The log is then appended to instead of replaced.
 
     repo_root = fileparts(fileparts(mfilename('fullpath')));
     addpath(fullfile(repo_root, 'functions'));
@@ -19,7 +24,11 @@ function export_matlab_reference()
 
     out_dir = fullfile(repo_root, 'port', 'matlab_reference');
     if ~exist(out_dir, 'dir'), mkdir(out_dir); end
-    log_fid = fopen(fullfile(out_dir, 'export_log.txt'), 'w');
+    selected = strtrim(strsplit(getenv('EXPORT_SECTIONS'), ','));
+    selected = selected(~cellfun(@isempty, selected));
+    run_all = isempty(selected);
+    if run_all, log_mode = 'w'; else, log_mode = 'a'; end
+    log_fid = fopen(fullfile(out_dir, 'export_log.txt'), log_mode);
     close_log = onCleanup(@() fclose(log_fid));
 
     sections = { ...
@@ -42,6 +51,7 @@ function export_matlab_reference()
     n_failed = 0;
     for k = 1:size(sections, 1)
         name = sections{k, 1};
+        if ~run_all && ~ismember(name, selected), continue; end
         t_section = tic;
         try
             data = sections{k, 2}(repo_root);
@@ -49,9 +59,13 @@ function export_matlab_reference()
                 log_line(log_fid, 'SKIP %-20s (inputs not available)', name);
                 continue;
             end
-            data = to_plain(data); %#ok<NASGU>
+            data = to_plain(data);
             save(fullfile(out_dir, [name '.mat']), '-struct', 'data', '-v7');
             log_line(log_fid, 'OK   %-20s (%.1f s)', name, toc(t_section));
+            stored_errors = find_stored_errors(data, name);
+            for w = 1:numel(stored_errors)
+                log_line(log_fid, 'WARN %s', stored_errors{w});
+            end
         catch ME
             n_failed = n_failed + 1;
             log_line(log_fid, 'FAIL %-20s %s', name, getReport(ME, 'extended', 'hyperlinks', 'off'));
@@ -528,6 +542,10 @@ function data = export_p618(~)
         data = [];
         return;
     end
+    % From R2026a the toolbox evaluates P.618-14 and needs MathWorks' newer digital maps
+    % (iturp618v14Maps.mat). They are not in the repository; name their folder in P618_MAPS_DIR.
+    maps_dir = getenv('P618_MAPS_DIR');
+    if ~isempty(maps_dir), addpath(maps_dir); end
     % latitude, longitude: Aalborg, Nuuk, Tromso, Longyearbyen, Reykjavik, Madrid, Singapore
     sites = [57.0488,   9.9217;
              64.18,   -51.72;
@@ -543,6 +561,8 @@ function data = export_p618(~)
     At_dB = NaN(sz);  Ag_dB = NaN(sz);  Ac_dB = NaN(sz);  Ar_dB = NaN(sz);  As_dB = NaN(sz);  Tsky_K = NaN(sz);
     warning('off', 'all');
     restore_warnings = onCleanup(@() warning('on', 'all'));
+    num_failed = 0;
+    first_error = '';
     for s = 1:sz(1)
         for f = 1:sz(2)
             cfg = p618Config("Frequency", frequencies_Hz(f), "TotalAnnualExceedance", exceedance_pct);
@@ -558,8 +578,10 @@ function data = export_p618(~)
                     if isfield(pl, 'Ac'), Ac_dB(s, f, e) = pl.Ac; end
                     if isfield(pl, 'Ar'), Ar_dB(s, f, e) = pl.Ar; end
                     if isfield(pl, 'As'), As_dB(s, f, e) = pl.As; end
-                catch
-                    % Left as NaN: the digital maps are undefined at this point.
+                catch point_error
+                    % Left as NaN, for example where the digital maps are undefined.
+                    num_failed = num_failed + 1;
+                    if isempty(first_error), first_error = point_error.message; end
                 end
             end
         end
@@ -568,6 +590,12 @@ function data = export_p618(~)
     data.frequencies_Hz = frequencies_Hz;
     data.elevations_deg = elevations_deg;
     data.exceedance_pct = exceedance_pct;
+    data.num_failed_points = num_failed;
+    data.first_error = first_error;
+    data.digital_maps_file = which('iturp618v14Maps.mat');
+    if num_failed == prod(sz)
+        error('export:p618', 'Every P.618 evaluation failed. First error: %s', first_error);
+    end
     data.At_dB = At_dB;  data.Ag_dB = Ag_dB;  data.Ac_dB = Ac_dB;
     data.Ar_dB = Ar_dB;  data.As_dB = As_dB;  data.Tsky_K = Tsky_K;
 end
@@ -776,6 +804,29 @@ function y = to_plain(x)
         y = x;
     else
         y = sprintf('<%s object not exported>', class(x));
+    end
+end
+
+function found = find_stored_errors(value, where)
+% Lists the errors a section caught and stored (fields named *error), so the log shows them.
+    found = {};
+    if iscell(value)
+        for k = 1:numel(value)
+            found = [found, find_stored_errors(value{k}, sprintf('%s{%d}', where, k))]; %#ok<AGROW>
+        end
+    elseif isstruct(value)
+        for k = 1:numel(value)
+            names = fieldnames(value);
+            for n = 1:numel(names)
+                here = sprintf('%s.%s', where, names{n});
+                item = value(k).(names{n});
+                if endsWith(names{n}, 'error') && ischar(item) && ~isempty(item)
+                    found{end + 1} = sprintf('%s: %s', here, item); %#ok<AGROW>
+                else
+                    found = [found, find_stored_errors(item, here)]; %#ok<AGROW>
+                end
+            end
+        end
     end
 end
 
