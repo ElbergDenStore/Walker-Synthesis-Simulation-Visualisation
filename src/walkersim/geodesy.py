@@ -1,4 +1,7 @@
-"""Geodetic latitude, longitude and height (WGS84) to Earth-fixed positions and back, computed in C++."""
+"""Geodetic latitude, longitude and height (WGS84) to Earth-fixed positions and back, computed in C++.
+
+The formulas are written out in `walkersim.reference.geodesy`.
+"""
 
 import numpy as np
 

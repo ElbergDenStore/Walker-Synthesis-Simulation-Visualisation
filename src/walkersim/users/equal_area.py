@@ -1,7 +1,7 @@
 """Users spread evenly over the area of a latitude and longitude box.
 
 The users stand in rows of constant latitude. Rows are as far apart as users within a row, and a row gets
-users in proportion to its length, which shrinks with the cosine of the latitude.
+users in proportion to its length, which shrinks with the cosine of the latitude (generate_equal_area_ues.m).
 """
 
 import math
@@ -32,12 +32,13 @@ def equal_area_users(
     row_latitudes_deg = _evenly_spaced(south_deg, north_deg, num_rows)
     ues_per_row = _share_out(num_ues, np.cos(np.radians(row_latitudes_deg)))
 
-    row_longitudes_deg = [
-        # a single user stands in the middle of its row
-        np.array([(west_deg + east_deg) / 2]) if count == 1 else _evenly_spaced(west_deg, east_deg, count)
-        for count in ues_per_row
-        if count > 0
-    ]
+    row_longitudes_deg = []
+    for num_ues_in_row in ues_per_row:
+        if num_ues_in_row == 1:
+            middle_deg = (west_deg + east_deg) / 2
+            row_longitudes_deg.append(np.array([middle_deg]))
+        elif num_ues_in_row > 1:
+            row_longitudes_deg.append(_evenly_spaced(west_deg, east_deg, num_ues_in_row))
     return Users(
         latitude_deg=np.repeat(row_latitudes_deg, ues_per_row),
         longitude_deg=np.concatenate(row_longitudes_deg),
