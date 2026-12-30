@@ -11,12 +11,15 @@
 namespace walkersim {
 
 /// Satellite positions for some consecutive time steps, one array per coordinate, each [time, satellite].
+///
+/// The visibility test runs over all satellites at one time. With each coordinate in an array of its own, the
+/// compiler can handle several satellites per instruction.
 struct PositionBlock {
-  IndexRange steps;
+  IndexRange steps;  ///< which time steps, counted from the start of the simulation
   std::size_t num_satellites;
   std::vector<double> x_m, y_m, z_m;
 
-  /// All satellites at one time step, counted from the start of the simulation.
+  /// All satellites at one of these time steps, also counted from the start of the simulation.
   SatellitePositions at(std::size_t step) const;
 };
 

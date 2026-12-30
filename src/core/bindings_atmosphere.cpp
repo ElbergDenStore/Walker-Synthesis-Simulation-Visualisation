@@ -1,10 +1,10 @@
 // Python binding for the atmospheric-loss lookup: physics/atmosphere.
 
-#include <pybind11/numpy.h>
 #include <pybind11/pybind11.h>
 
 #include <stdexcept>
 
+#include "bindings_numpy.hpp"
 #include "physics/atmosphere.hpp"
 
 namespace py = pybind11;
@@ -14,15 +14,9 @@ namespace walkersim {
 
 namespace {
 
-using InputArray = py::array_t<double, py::array::c_style | py::array::forcecast>;
-
-std::span<const double> as_span(const InputArray& array) {
-  return {array.data(), static_cast<std::size_t>(array.size())};
-}
-
 /// The kernel trusts its sizes, so arrays that do not fit together are refused here.
-void check_shapes(const AtmosphereTable& table, const InputArray& ue_latitude_deg,
-                  const InputArray& ue_longitude_deg, const InputArray& elevation_deg) {
+void check_shapes(const AtmosphereTable& table, const DoubleArray& ue_latitude_deg,
+                  const DoubleArray& ue_longitude_deg, const DoubleArray& elevation_deg) {
   const std::size_t num_values =
       table.latitude_deg.size() * table.longitude_deg.size() * table.elevation_deg.size();
   if (table.latitude_deg.size() < 2 || table.longitude_deg.size() < 2 || table.elevation_deg.size() < 2)
@@ -34,10 +28,11 @@ void check_shapes(const AtmosphereTable& table, const InputArray& ue_latitude_de
     throw std::invalid_argument("elevation must be [ue, time], with one latitude and longitude per UE");
 }
 
-py::tuple look_up_atmosphere_arrays(const InputArray& latitude_deg, const InputArray& longitude_deg,
-                                    const InputArray& elevation_deg, const InputArray& attenuation_dB,
-                                    const InputArray& sky_temperature_K, const InputArray& ue_latitude_deg,
-                                    const InputArray& ue_longitude_deg, const InputArray& ue_elevation_deg) {
+py::tuple look_up_atmosphere_arrays(const DoubleArray& latitude_deg, const DoubleArray& longitude_deg,
+                                    const DoubleArray& elevation_deg, const DoubleArray& attenuation_dB,
+                                    const DoubleArray& sky_temperature_K, const DoubleArray& ue_latitude_deg,
+                                    const DoubleArray& ue_longitude_deg,
+                                    const DoubleArray& ue_elevation_deg) {
   const AtmosphereTable table{as_span(latitude_deg), as_span(longitude_deg), as_span(elevation_deg),
                               as_span(attenuation_dB), as_span(sky_temperature_K)};
   check_shapes(table, ue_latitude_deg, ue_longitude_deg, ue_elevation_deg);
