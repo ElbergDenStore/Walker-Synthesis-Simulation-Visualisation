@@ -23,6 +23,7 @@ from matplotlib.collections import PolyCollection
 from matplotlib.figure import Figure
 
 from walkersim.config import SimulationConfig, load_preset
+from walkersim.coverage import NO_SATELLITE
 from walkersim.link.beams import BeamGrid, half_power_radius
 from walkersim.link.geometry import nadir_angle_deg
 from walkersim.plotting.figures.output import figure_command
@@ -76,6 +77,7 @@ def add_arguments(parser: argparse.ArgumentParser) -> None:
     add_run_argument(parser)
     parser.add_argument(
         "--tx-gain-dbi",
+        dest="tx_gain_dBi",
         type=float,
         help="gain of the satellite's array, which sets the size of the beams (without this option: 38.5 "
         "dBi, the simulator's choice for this height)",
@@ -85,7 +87,8 @@ def add_arguments(parser: argparse.ArgumentParser) -> None:
 def users_per_satellite(serving_satellite: np.ndarray, num_sats: int) -> np.ndarray:
     """Return the number of connected users, `[satellite, time]`, from the serving satellites `[ue, time]`."""
     counts = [
-        np.bincount(satellites[satellites >= 0], minlength=num_sats) for satellites in serving_satellite.T
+        np.bincount(satellites[satellites != NO_SATELLITE], minlength=num_sats)
+        for satellites in serving_satellite.T
     ]
     return np.stack(counts, axis=1)
 
@@ -171,57 +174,57 @@ def draw_beam_load(run: SavedRun, load: BeamLoad, *, zoom: bool) -> Figure:
 
 
 def make_utilisation(
-    output_dir: Path, run: Path | None = None, tx_gain_dbi: float | None = None
+    output_dir: Path, run: Path | None = None, tx_gain_dBi: float | None = None
 ) -> list[Path]:
     """Write `satellite_utilization.png`."""
     name = "satellite-utilisation"
-    figure_run = _population_run(name, run, tx_gain_dbi)
+    figure_run = _population_run(name, run, tx_gain_dBi)
     if figure_run.run.result.service is None:
         raise SystemExit(f"--run {run}: no service history; simulate it with --store-service")
     path = output_dir / "satellite_utilization.png"
-    command = figure_command(name, run=run, tx_gain_dbi=tx_gain_dbi)
+    command = figure_command(name, run=run, tx_gain_dBi=tx_gain_dBi)
     return save_run_figure(
         draw_utilisation(figure_run.run), path, figure_run, command=command, about_report=UTILISATION_NOTES
     )
 
 
-def make_beam_load(output_dir: Path, run: Path | None = None, tx_gain_dbi: float | None = None) -> list[Path]:
+def make_beam_load(output_dir: Path, run: Path | None = None, tx_gain_dBi: float | None = None) -> list[Path]:
     """Write `full_fov.png`."""
-    return _make_beam_load(output_dir / "full_fov.png", "beam-load", run, tx_gain_dbi, zoom=False)
+    return _make_beam_load(output_dir / "full_fov.png", "beam-load", run, tx_gain_dBi, zoom=False)
 
 
 def make_beam_load_zoom(
-    output_dir: Path, run: Path | None = None, tx_gain_dbi: float | None = None
+    output_dir: Path, run: Path | None = None, tx_gain_dBi: float | None = None
 ) -> list[Path]:
     """Write `zoom_fov.png`."""
-    return _make_beam_load(output_dir / "zoom_fov.png", "beam-load-zoom", run, tx_gain_dbi, zoom=True)
+    return _make_beam_load(output_dir / "zoom_fov.png", "beam-load-zoom", run, tx_gain_dBi, zoom=True)
 
 
 def _make_beam_load(
-    path: Path, name: str, folder: Path | None, tx_gain_dbi: float | None, *, zoom: bool
+    path: Path, name: str, folder: Path | None, tx_gain_dBi: float | None, *, zoom: bool
 ) -> list[Path]:
-    figure_run = _population_run(name, folder, tx_gain_dbi)
+    figure_run = _population_run(name, folder, tx_gain_dBi)
     require_link(figure_run, name)
     load = peak_beam_load(figure_run.run)
     return save_run_figure(
         draw_beam_load(figure_run.run, load, zoom=zoom),
         path,
         figure_run,
-        command=figure_command(name, run=folder, tx_gain_dbi=tx_gain_dbi),
+        command=figure_command(name, run=folder, tx_gain_dBi=tx_gain_dBi),
         about_report=f"{UTILISATION_NOTES} {BEAM_NOTES}",
     )
 
 
-def _population_run(name: str, folder: Path | None, tx_gain_dbi: float | None) -> FigureRun:
+def _population_run(name: str, folder: Path | None, tx_gain_dBi: float | None) -> FigureRun:
     """Return the run of the report: one hour of the default Walker Delta, with users by population."""
-    if folder is not None and tx_gain_dbi is not None:
+    if folder is not None and tx_gain_dBi is not None:
         raise SystemExit(f"{name}: --run shows a finished run, whose gain --tx-gain-dbi cannot change")
     preset = load_preset("default_walker_delta")
     config = replace(
         preset,
         include_stop_time=True,  # the report's busiest moment is the stop time itself, 12:59:59
         users=population_users_config(name, folder),
-        link=replace(preset.link, tx_gain_dBi=tx_gain_dbi),
+        link=replace(preset.link, tx_gain_dBi=tx_gain_dBi),
     )
     return run_for_figure(config, folder)
 

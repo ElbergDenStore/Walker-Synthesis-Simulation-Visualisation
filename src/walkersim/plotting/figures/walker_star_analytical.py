@@ -9,11 +9,17 @@ from matplotlib.figure import Figure
 from walkersim.config import load_preset
 from walkersim.plotting.figures.output import figure_command
 from walkersim.plotting.save import save_figure
-from walkersim.plotting.style import BLUE, ORANGE, apply_style, axis_label, figure_title
+from walkersim.plotting.style import (
+    BLUE,
+    ORANGE,
+    TICK_LABEL_DISTANCE_PT,
+    apply_style,
+    axis_label,
+    figure_title,
+)
 from walkersim.synthesis.analytical import WalkerStarSweep, sweep_walker_star
 
 HEIGHT_STEP_KM = 0.1
-TICK_LABEL_DISTANCE_PT = 7  # keeps the labels of the two axes apart in the corner
 
 
 def paper_star_sweep(height_step_km: float = HEIGHT_STEP_KM) -> WalkerStarSweep:

@@ -25,9 +25,10 @@ from walkersim.constants import (
 )
 from walkersim.link.geometry import nadir_angle_deg, slant_range_in_direction_m
 from walkersim.link.pfd import EIRP_density_for_PFD_dBm_Hz
-from walkersim.users.rounding import round_half_up
+from walkersim.matlab_numerics import round_half_up
 
-NO_NEIGHBOUR = -1
+NO_BEAM = -1
+"""Marks a user without a serving beam, and an unused place in a list of neighbours. The same in C++."""
 MAX_CO_CHANNEL_NEIGHBOURS = 15
 
 
@@ -45,7 +46,7 @@ class BeamGrid:
     """Part of the band that each beam uses, `[beam]`, from 0 to the reuse factor - 1."""
     co_channel_neighbours: np.ndarray
     """The beams counted as interference to each beam, `[beam, neighbour]`: beam numbers, nearest first.
-    Rows with fewer neighbours are filled up at the end with `NO_NEIGHBOUR` (-1)."""
+    Rows with fewer neighbours are filled up at the end with `NO_BEAM` (-1)."""
 
     num_elements_u: int
     """Elements of the array along u, half a wavelength apart."""
@@ -92,14 +93,9 @@ def hexagonal_beams(
     reaches as far as the half-power radius of the beam in it. Every beam centre gets the target PFD on the
     ground.
     """
-    num_elements = 10 ** ((tx_gain_dBi - ARRAY_ELEMENT_GAIN_dBi) / 10)
-    num_elements_per_side = max(round_half_up(math.sqrt(num_elements)), 1)
+    num_elements_per_side = _num_elements_per_side(tx_gain_dBi)
     beam_radius = half_power_radius(num_elements_per_side)
-
-    # Beams reach one beam radius beyond the footprint, so that a user at its edge is within the half-power
-    # radius of some beam.
-    footprint_radius = math.sin(math.radians(nadir_angle_deg(orbit_height_m, min_elevation_deg)))
-    column, row = _hexagonal_lattice(beam_radius, footprint_radius + beam_radius)
+    column, row = _lattice_over_footprint(beam_radius, orbit_height_m, min_elevation_deg)
     u_center, v_center = _lattice_to_uv(column, row, beam_radius)
 
     channel = _reuse_channels(column, row, frequency_reuse_factor)
@@ -114,6 +110,13 @@ def hexagonal_beams(
         num_elements_v=num_elements_per_side,
         elements_face_beam=False,
     )
+
+
+def num_hexagonal_beams(tx_gain_dBi: float, orbit_height_m: float, min_elevation_deg: float) -> int:
+    """Return how many beams `hexagonal_beams` makes, without the slow search for their neighbours."""
+    beam_radius = half_power_radius(_num_elements_per_side(tx_gain_dBi))
+    column, _ = _lattice_over_footprint(beam_radius, orbit_height_m, min_elevation_deg)
+    return len(column)
 
 
 def oneweb_beams() -> BeamGrid:
@@ -131,8 +134,8 @@ def oneweb_beams() -> BeamGrid:
     beam = np.arange(ONEWEB_NUM_BEAMS)
     neighbours = np.stack([beam - 1, beam + 1], axis=1)
     # The beams at both ends have one neighbour.
-    neighbours[0] = 1, NO_NEIGHBOUR
-    neighbours[-1] = ONEWEB_NUM_BEAMS - 2, NO_NEIGHBOUR
+    neighbours[0] = 1, NO_BEAM
+    neighbours[-1] = ONEWEB_NUM_BEAMS - 2, NO_BEAM
     return BeamGrid(
         u_center=np.zeros(ONEWEB_NUM_BEAMS),
         v_center=v_center,
@@ -143,6 +146,24 @@ def oneweb_beams() -> BeamGrid:
         num_elements_v=ONEWEB_NUM_ELEMENTS_V,
         elements_face_beam=True,
     )
+
+
+def _num_elements_per_side(tx_gain_dBi: float) -> int:
+    """Return the side of the square array that comes nearest to this gain."""
+    num_elements = 10 ** ((tx_gain_dBi - ARRAY_ELEMENT_GAIN_dBi) / 10)
+    return max(round_half_up(math.sqrt(num_elements)), 1)
+
+
+def _lattice_over_footprint(
+    beam_radius: float, orbit_height_m: float, min_elevation_deg: float
+) -> tuple[np.ndarray, np.ndarray]:
+    """Return column and row of the hexagons that cover the footprint of a satellite.
+
+    They reach one beam radius beyond it, so that a user at its edge is within the half-power radius of some
+    beam.
+    """
+    footprint_radius = math.sin(math.radians(nadir_angle_deg(orbit_height_m, min_elevation_deg)))
+    return _hexagonal_lattice(beam_radius, footprint_radius + beam_radius)
 
 
 def _hexagonal_lattice(beam_radius: float, max_distance: float) -> tuple[np.ndarray, np.ndarray]:
@@ -186,7 +207,7 @@ def _nearest_co_channel_beams(u_center: np.ndarray, v_center: np.ndarray, channe
     Many beams are equally far away up to rounding error, and the error decides their order. Matching MATLAB
     therefore takes exactly this expression for the distance (not `hypot`) and a stable sort.
     """
-    neighbours = np.full((len(channel), MAX_CO_CHANNEL_NEIGHBOURS), NO_NEIGHBOUR)
+    neighbours = np.full((len(channel), MAX_CO_CHANNEL_NEIGHBOURS), NO_BEAM)
     for beam in range(len(channel)):
         others = np.flatnonzero(channel == channel[beam])
         others = others[others != beam]

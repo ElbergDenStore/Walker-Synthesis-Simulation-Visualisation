@@ -15,7 +15,7 @@ from matplotlib import pyplot as plt
 from matplotlib.figure import Figure
 
 from walkersim.config import SimulationConfig, UserConfig, load_preset
-from walkersim.link.beams import NO_NEIGHBOUR, BeamGrid, half_power_radius
+from walkersim.link.beams import NO_BEAM, BeamGrid, half_power_radius
 from walkersim.plotting.figures.output import figure_command
 from walkersim.plotting.figures.report_runs import (
     add_run_argument,
@@ -102,7 +102,7 @@ def worst_snapshot(run: SavedRun) -> Snapshot:
 def first_ring(beam_grid: BeamGrid, beam: int) -> np.ndarray:
     """Return the co-channel beams at the smallest distance from a beam: six inside a hexagonal grid."""
     neighbours = beam_grid.co_channel_neighbours[beam]
-    neighbours = neighbours[neighbours != NO_NEIGHBOUR]
+    neighbours = neighbours[neighbours != NO_BEAM]
     distance = np.hypot(
         beam_grid.u_center[neighbours] - beam_grid.u_center[beam],
         beam_grid.v_center[neighbours] - beam_grid.v_center[beam],

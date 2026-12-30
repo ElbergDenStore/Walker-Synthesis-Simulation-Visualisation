@@ -38,8 +38,8 @@ def walker_star_orbits(
     inclination_deg: float,
     num_planes: int,
     sats_per_plane: int,
-    min_elevation_deg: float,
     min_latitude_deg: float,
+    min_elevation_deg: float,
 ) -> list[CircularOrbit]:
     """Return the orbit of every satellite of a Walker Star, with ascending nodes over about 180 degrees.
 
@@ -48,7 +48,7 @@ def walker_star_orbits(
     """
     return _core.walker_star_orbits(
         _core.WalkerStar(
-            orbit_height_m, inclination_deg, num_planes, sats_per_plane, min_elevation_deg, min_latitude_deg
+            orbit_height_m, inclination_deg, num_planes, sats_per_plane, min_latitude_deg, min_elevation_deg
         )
     )
 

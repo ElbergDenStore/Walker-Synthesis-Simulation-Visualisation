@@ -18,6 +18,7 @@ import numpy as np
 from matplotlib import pyplot as plt
 from matplotlib.figure import Figure
 
+from walkersim.coverage import NO_SATELLITE
 from walkersim.plotting.figures import run_maps, run_statistics
 from walkersim.plotting.figures.region_map import land_file
 from walkersim.plotting.save import save_figure
@@ -109,7 +110,7 @@ def _why_not(figure: RunFigure, runs: dict[str, SavedRun]) -> str | None:
             return f"{name} was simulated without a link"
         if figure.needs == "service" and result.service is None:
             return f"{name} has no service history (simulate it with --store-service)"
-        if figure.needs != "coverage" and np.all(result.service.serving_satellite < 0):
+        if figure.needs != "coverage" and np.all(result.service.serving_satellite == NO_SATELLITE):
             return f"no user of {name} ever sees a satellite"
     if figure.is_map:
         try:

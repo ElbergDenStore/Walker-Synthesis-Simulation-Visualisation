@@ -16,7 +16,7 @@ def figure_command(name: str, **options: Any) -> str:
     for option, value in options.items():
         if value is not None:
             words += [
-                f"--{option.replace('_', '-')}",
+                f"--{option.lower().replace('_', '-')}",
                 f"{value:g}" if isinstance(value, float) else str(value),
             ]
     return shlex.join(words)

@@ -8,7 +8,7 @@ import pytest
 
 from tests.plotting.figures.population_raster import write_population_raster
 from walkersim.cli import main
-from walkersim.link.geometry import earth_central_angle_deg
+from walkersim.link.geometry import earth_central_angle_deg, ground_position_deg
 from walkersim.plotting.figures import (
     array_pattern,
     beams_on_earth,
@@ -120,8 +120,8 @@ def test_mean_beam_power_lies_between_centre_and_edge() -> None:
 
 
 def test_directions_of_the_beams_on_the_ground() -> None:
-    latitude_deg, longitude_deg = beams_on_earth.ground_position_deg(
-        np.array([0.0, 0.0, 0.1, 0.99]), np.array([0.0, 0.1, 0.0, 0.0]), 550
+    latitude_deg, longitude_deg = ground_position_deg(
+        np.array([0.0, 0.0, 0.1, 0.99]), np.array([0.0, 0.1, 0.0, 0.0]), 550e3, 57, 9.3
     )
     central_deg = np.degrees(np.arcsin(0.1 * 6921 / 6371) - np.arcsin(0.1))
     assert (latitude_deg[0], longitude_deg[0]) == pytest.approx((57, 9.3))

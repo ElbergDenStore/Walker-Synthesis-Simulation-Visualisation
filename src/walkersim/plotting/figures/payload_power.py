@@ -12,7 +12,7 @@ from matplotlib import pyplot as plt
 from matplotlib.figure import Figure
 
 from walkersim.constants import ARRAY_ELEMENT_GAIN_dBi, EARTH_RADIUS_MEAN_m
-from walkersim.link.beams import hexagonal_beams
+from walkersim.link.beams import num_hexagonal_beams
 from walkersim.link.geometry import (
     earth_central_angle_deg,
     slant_range_to_ground_distance_m,
@@ -112,13 +112,9 @@ def num_beams(gain_linear: np.ndarray, model: PayloadModel) -> np.ndarray:
     elements_per_side = np.round(np.sqrt(gain_linear / 10 ** (ARRAY_ELEMENT_GAIN_dBi / 10)))
     sides, index = np.unique(elements_per_side, return_inverse=True)
     counts = [
-        hexagonal_beams(
-            ARRAY_ELEMENT_GAIN_dBi + 20 * np.log10(side),
-            model.orbit_height_m,
-            model.min_elevation_deg,
-            model.target_PFD_dBW_m2_MHz,
-            frequency_reuse_factor=1,
-        ).num_beams
+        num_hexagonal_beams(
+            ARRAY_ELEMENT_GAIN_dBi + 20 * np.log10(side), model.orbit_height_m, model.min_elevation_deg
+        )
         for side in sides
     ]
     return np.array(counts)[index]
@@ -154,7 +150,7 @@ def draw(power: PayloadPower, model: PayloadModel) -> Figure:
 
 
 def make(output_dir: Path) -> list[Path]:
-    """Write `power_budget.png`. The beam grids take about 10 s."""
+    """Write `power_budget.png`."""
     model = PayloadModel()
     lowest, highest = (10 ** (gain_dBi / 10) for gain_dBi in GAIN_RANGE_dBi)
     power = payload_power(np.linspace(lowest, highest, NUM_ARRAY_SIZES), model)

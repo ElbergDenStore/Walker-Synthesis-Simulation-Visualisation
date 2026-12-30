@@ -25,7 +25,15 @@ from walkersim.plotting.figures.global_constellations import (
 )
 from walkersim.plotting.figures.output import figure_command
 from walkersim.plotting.save import save_figure
-from walkersim.plotting.style import BLUE, GREEN, ORANGE, apply_style, axis_label, figure_title
+from walkersim.plotting.style import (
+    BLUE,
+    GREEN,
+    ORANGE,
+    TICK_LABEL_DISTANCE_PT,
+    apply_style,
+    axis_label,
+    figure_title,
+)
 from walkersim.propagation import CircularOrbit, kepler_propagator, walker_delta_orbits, walker_star_orbits
 from walkersim.synthesis.analytical import WalkerStarDesign
 
@@ -40,7 +48,6 @@ LONGITUDES_DEG = (-135.0, -45.0, 45.0, 135.0)
 SMOOTHING_BANDS = 11
 POPULATION_COLOR = "#C7C7C7"
 LATITUDE_TICKS_DEG = (-90, -60, -30, 0, 30, 60, 90)
-TICK_LABEL_DISTANCE_PT = 7  # keeps the labels of the two axes apart in the corner
 
 
 def add_arguments(parser: argparse.ArgumentParser) -> None:
@@ -184,8 +191,8 @@ def _orbits(design: WalkerDesign | WalkerStarDesign) -> list[CircularOrbit]:
             design.inclination_deg,
             design.num_planes,
             design.sats_per_plane,
-            MIN_ELEVATION_DEG,
             MIN_LATITUDE_DEG,
+            MIN_ELEVATION_DEG,
         )
     return walker_delta_orbits(
         design.orbit_height_km * 1000,

@@ -9,7 +9,7 @@
 namespace walkersim {
 
 /// For each user and time, how many users the same beam of the same satellite serves at that time, the user
-/// included. 0 where the beam or the satellite is negative, which means no link.
+/// included. 0 where the beam or the satellite is negative (NO_BEAM, NO_SATELLITE), which means no link.
 ///
 /// All arrays are [ue, time], the times of one user next to each other.
 void count_users_in_beam(std::span<const std::int32_t> serving_satellite,

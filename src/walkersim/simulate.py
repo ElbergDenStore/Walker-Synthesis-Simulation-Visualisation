@@ -20,7 +20,7 @@ import numpy as np
 from walkersim._core import CircularOrbit, Propagator
 from walkersim.config import LinkConfig, SimulationConfig
 from walkersim.constants import FIXED_LOSS_SKY_TEMPERATURE_K
-from walkersim.coverage import Service, simulate_coverage, simulate_service, time_grid
+from walkersim.coverage import ServiceHistory, simulate_coverage, simulate_service, time_grid
 from walkersim.link.kernels import beam_signals, link_budget, throughput
 from walkersim.link.p618 import AtmosphereTable, atmospheric_loss, load_table, load_table_for_frequency
 from walkersim.link.setup import LinkSetup
@@ -101,7 +101,7 @@ def orbits_from_config(config: SimulationConfig) -> list[CircularOrbit]:
     seam_latitude_deg = constellation.seam_latitude_deg
     if seam_latitude_deg is None:
         seam_latitude_deg = config.latitude_range_deg[0]
-    return walker_star_orbits(*size, config.min_elevation_deg, seam_latitude_deg)
+    return walker_star_orbits(*size, seam_latitude_deg, config.min_elevation_deg)
 
 
 def propagator_from_config(config: SimulationConfig) -> Propagator:
@@ -132,7 +132,7 @@ def _simulate_link(
     setup_is_from_config: bool,
     atmosphere: AtmosphereTable | None,
     users: Users,
-    service: Service,
+    service: ServiceHistory,
 ) -> LinkResult:
     """Return the link budget of every user with its serving satellite."""
     link = config.link

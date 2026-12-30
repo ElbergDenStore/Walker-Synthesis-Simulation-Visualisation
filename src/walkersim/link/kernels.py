@@ -87,8 +87,8 @@ def throughput(
     """Return each user's throughput and the number of users in its beam.
 
     Every beam has the whole of `link.bandwidth_Hz`, whatever the frequency reuse factor. The arrays must hold
-    all users of the simulation, or users in the same beam are missed. A cell without a satellite has -1 for
-    satellite and beam.
+    all users of the simulation, or users in the same beam are missed. A cell without a satellite holds
+    `NO_SATELLITE` and `NO_BEAM`, both -1.
     """
     users_in_beam = _core.users_in_beam(serving_satellite, serving_beam)
     modified = link.use_modified_shannon

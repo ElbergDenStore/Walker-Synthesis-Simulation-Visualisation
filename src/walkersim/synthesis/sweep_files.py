@@ -229,7 +229,7 @@ def _write_json(path: Path, values: dict[str, Any]) -> None:
     write_atomically(path, lambda temporary: temporary.write_text(text, encoding="utf-8"))
 
 
-def main(argv: Sequence[str] | None = None) -> int:
+def main(arguments: Sequence[str] | None = None) -> int:
     """Run `walkersim synthesize table` with the arguments after those words."""
     parser = argparse.ArgumentParser(
         prog="walkersim synthesize table",
@@ -237,7 +237,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         "orbit height. Nothing is searched again.",
     )
     parser.add_argument("folder", type=Path, metavar="DIR", help="folder of a sweep, finished or not")
-    folder = parser.parse_args(argv).folder
+    folder = parser.parse_args(arguments).folder
     if not any((folder / "altitudes").glob("*.json")):
         print(f"walkersim synthesize table: {folder} holds no finished orbit height", file=sys.stderr)
         return 1

@@ -1,5 +1,6 @@
 #pragma once
 
+#include <cstdint>
 #include <limits>
 #include <span>
 
@@ -38,10 +39,13 @@ struct SatellitePositions {
 /// How many satellites the user sees.
 int count_visible(const SatellitePositions& satellites, const GroundUser& user, double min_elevation_deg);
 
+/// Marks a user who sees no satellite.
+constexpr std::int32_t NO_SATELLITE = -1;
+
 /// What a user sees at one time. Without a visible satellite, the last three are NaN.
 struct ServingSatellite {
   int num_visible = 0;
-  int satellite = -1;  ///< index from 0 of the nearest visible one, -1 if there is none
+  int satellite = NO_SATELLITE;  ///< index from 0 of the nearest visible one
   double slant_range_m = std::numeric_limits<double>::quiet_NaN();
   double elevation_deg = std::numeric_limits<double>::quiet_NaN();
   double azimuth_deg = std::numeric_limits<double>::quiet_NaN();  ///< from north over east, 0 to 360

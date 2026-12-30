@@ -21,7 +21,7 @@ class Stage:
     num_ues: int
     duration_s: float
     min_coverage_pct: float
-    """Time coverage that the worst-covered user must reach, in percent."""
+    """Time coverage that the worst-covered user must have, in percent; see `limit_passes`."""
     limit_passes: bool
     """Whether a coverage of exactly `min_coverage_pct` passes, or only one above it."""
     earth_frame: EarthFrameName
@@ -103,8 +103,8 @@ def _orbits(config: SynthesisConfig, orbit_height_m: float, candidate: np.void) 
             inclination_deg,
             num_planes,
             sats_per_plane,
+            config.latitude_range_deg[0],
             config.min_elevation_deg,
-            min_latitude_deg=config.latitude_range_deg[0],
         )
     phasing = int(candidate["phasing"])
     return walker_delta_orbits(orbit_height_m, inclination_deg, num_planes, sats_per_plane, phasing)

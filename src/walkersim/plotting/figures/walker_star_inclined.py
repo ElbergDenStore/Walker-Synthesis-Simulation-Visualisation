@@ -13,9 +13,8 @@ from matplotlib.figure import Figure
 
 from walkersim.config import load_preset
 from walkersim.plotting.figures.output import figure_command
-from walkersim.plotting.figures.walker_star_analytical import TICK_LABEL_DISTANCE_PT
 from walkersim.plotting.save import save_figure
-from walkersim.plotting.style import COLORMAP, apply_style, axis_label, figure_title
+from walkersim.plotting.style import COLORMAP, TICK_LABEL_DISTANCE_PT, apply_style, axis_label, figure_title
 from walkersim.synthesis.analytical import WalkerStarSweep, design_walker_star, sweep_walker_star
 
 INCLINATIONS_DEG = (84, 85, 86, 87, 88, 89, 90)

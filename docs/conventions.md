@@ -9,11 +9,25 @@ bottom and follow it. The reasons are in `PLAN.md` ("Readable code", D12, D13, D
   `UPPER_CASE` for constants.
 - Put the unit in the name wherever it could be mistaken: `orbit_height_m`, `min_elevation_deg`,
   `target_PFD_dBW_m2_MHz`.
+- Quantities in the code and in configuration files are in SI units (angles in degrees): `orbit_height_m`,
+  `frequency_Hz`. What a person reads or types may be in kilometres, and then says `_km`: a list or table of
+  altitudes (`orbit_heights_km` of a search, the column `orbit_height_km` of a sweep), a file name, a plot
+  axis, and a command-line option with the figure function that receives it.
 - Units and acronyms keep their capitals: `PFD`, `SINR`, `dBm`, `dBW`, `MHz`, `Gbps`.
 - Write words out: `config`, never `cfg`; `num_planes`, not `np`. The allowed short forms are `ue`, `sat`,
   `PFD`, `SINR` and `ecef`.
 - The two Earth radii have separate, explicit names and are never mixed: 6371 km for link geometry and UE
   grids, 6378.137 km for orbits and beams (D15).
+
+- One thing has one name everywhere:
+
+| Name | Meaning |
+|---|---|
+| `num_sats` | satellites in a whole constellation |
+| `latitude_range_deg`, `longitude_range_deg` | bounds of a region, `(south, north)` and `(west, east)` |
+| `min_latitude_deg`, `min_elevation_deg` | lowest latitude to cover, lowest elevation that serves; in this order as arguments |
+| `earth_frame` | how inertial positions become Earth-fixed |
+| `NO_SATELLITE`, `NO_BEAM` | -1 in an array of satellite or beam numbers |
 
 ## Files and functions
 
@@ -64,6 +78,9 @@ def free_space_path_loss_dB(distance_m: np.ndarray, frequency_Hz: float) -> np.n
 - `physics/` holds formulas on plain data. Threads, batching, memory management and hardware never appear
   there; they live in `machinery/`. `make lint` checks this (D12).
 - Only `bindings.cpp` and the `bindings_<subject>.cpp` files it calls know about Python.
+  `bindings_numpy.hpp` holds what they share: how a NumPy array becomes a `std::span` for a kernel.
+- A constant that both languages need is written in `constants.hpp` and in `constants.py`, under the same name.
+  `tests/test_constants.py` checks that the values agree.
 - Do not change anything in `third_party/`.
 
 ## Two versions of every kernel

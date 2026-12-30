@@ -44,7 +44,7 @@ void register_walker_elements(py::module_& module) {
            "sats_per_plane"_a, "phasing"_a);
   py::class_<WalkerStar>(module, "WalkerStar")
       .def(py::init<double, double, int, int, double, double>(), "orbit_height_m"_a, "inclination_deg"_a,
-           "num_planes"_a, "sats_per_plane"_a, "min_elevation_deg"_a, "min_latitude_deg"_a);
+           "num_planes"_a, "sats_per_plane"_a, "min_latitude_deg"_a, "min_elevation_deg"_a);
   module.def("walker_delta_orbits", &walker_delta_orbits);
   module.def("walker_star_orbits", &walker_star_orbits);
   module.def("walker_star_seam_ratio", &walker_star_seam_ratio);

@@ -17,6 +17,14 @@ def test_analytical_synthesis_gets_its_options(capsys: pytest.CaptureFixture[str
     assert last_line.split()[:4] == ["1000", "5", "13", "65"]
 
 
+@pytest.mark.parametrize("name", COMMANDS)
+def test_the_help_of_a_command_names_the_command(name: str, capsys: pytest.CaptureFixture[str]) -> None:
+    with pytest.raises(SystemExit) as stopped:
+        main([*name.split(), "--help"])
+    assert stopped.value.code == 0
+    assert capsys.readouterr().out.startswith(f"usage: walkersim {name}")
+
+
 @pytest.mark.parametrize("arguments", [[], ["fly"], ["synthesize"]])
 def test_an_unknown_command_shows_all_commands(
     arguments: list[str], capsys: pytest.CaptureFixture[str]

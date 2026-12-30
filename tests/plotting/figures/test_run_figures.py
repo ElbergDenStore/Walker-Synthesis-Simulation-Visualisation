@@ -13,7 +13,7 @@ from tests.plotting.figures.test_command import skip_without_map_data
 from tests.plotting.test_save import png_size_px
 from walkersim.cli import main
 from walkersim.config import SimulationConfig, UserConfig, default_simulation_config
-from walkersim.coverage import Service
+from walkersim.coverage import NO_SATELLITE, ServiceHistory
 from walkersim.plotting.figures import run_maps, run_statistics
 from walkersim.plotting.figures.run_figures import COMPARISON_FIGURES, RUN_FIGURES
 from walkersim.plotting.figures.run_titles import duration_text
@@ -42,9 +42,9 @@ def hand_made_run(elevation_deg: list[list[float]]) -> SavedRun:
     """Return a run without a link in which the users see one satellite, or none (NaN)."""
     elevation = np.array(elevation_deg)
     is_served = ~np.isnan(elevation)
-    service = Service(
+    service = ServiceHistory(
         num_visible=is_served.astype(int),
-        serving_satellite=np.where(is_served, 0, -1),
+        serving_satellite=np.where(is_served, 0, NO_SATELLITE),
         slant_range_m=elevation,
         elevation_deg=elevation,
         azimuth_deg=elevation,

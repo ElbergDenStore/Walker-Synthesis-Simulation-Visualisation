@@ -4,7 +4,6 @@ import numpy as np
 import pytest
 
 from walkersim.users import equal_area_users
-from walkersim.users.rounding import round_half_up
 
 
 @pytest.mark.parametrize("num_ues", [1, 2, 3, 7, 100, 2146])
@@ -30,10 +29,6 @@ def test_rows_shrink_with_the_cosine_of_the_latitude():
     users_on_the_equator = np.sum(users.latitude_deg == 0)
     users_at_60_degrees = np.sum(users.latitude_deg == 60)
     assert abs(users_at_60_degrees - users_on_the_equator / 2) <= 1
-
-
-def test_halves_are_rounded_up_as_in_matlab():
-    assert [round_half_up(value) for value in (0.4, 0.5, 1.5, 2.5, 3.49)] == [0, 1, 2, 3, 3]
 
 
 @pytest.mark.parametrize("ranges_and_count", [((0, 1), (0, 1), 0), ((5, 5), (0, 1), 3), ((0, 1), (5, 5), 3)])

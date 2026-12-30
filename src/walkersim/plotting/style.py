@@ -40,6 +40,7 @@ PURPLE = "#AA4499"
 SERIES_COLORS = (BLUE, ORANGE, GREEN, PURPLE)
 
 LINE_WIDTH_PT = 2.0
+TICK_LABEL_DISTANCE_PT = 7  # where labels of two axes would touch in the corner: tick_params(pad=...)
 MARKER_SIZE_PT = 6.0
 GRID_COLOR = "#DDDDDD"
 

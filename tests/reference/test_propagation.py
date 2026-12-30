@@ -38,7 +38,7 @@ def orbits_of(reference: SimpleNamespace, design: str, implementation: str) -> l
     )
     if design == "delta":
         return module.walker_delta_orbits(*size, int(exported.Phasing))
-    return module.walker_star_orbits(*size, exported.Min_elevation_UE, exported.Min_latitude_deg)
+    return module.walker_star_orbits(*size, exported.Min_latitude_deg, exported.Min_elevation_UE)
 
 
 def positions(

@@ -4,7 +4,7 @@ from types import SimpleNamespace
 
 import numpy as np
 
-from walkersim.link.beams import NO_NEIGHBOUR, BeamGrid
+from walkersim.link.beams import NO_BEAM, BeamGrid
 
 CENTRE_TOLERANCE = 1e-12
 EIRP_TOLERANCE_dB = 1e-9
@@ -34,5 +34,5 @@ def assert_same_beam_grid(grid: BeamGrid, stored: SimpleNamespace) -> None:
 
 
 def neighbours_from_matlab(neighbor_idx: np.ndarray) -> np.ndarray:
-    """Convert beam numbers from 1, with NaN for no neighbour, to numbers from 0 with NO_NEIGHBOUR."""
-    return np.where(np.isnan(neighbor_idx), NO_NEIGHBOUR, neighbor_idx - 1).astype(int)
+    """Convert beam numbers from 1, with NaN for no neighbour, to numbers from 0 with NO_BEAM."""
+    return np.where(np.isnan(neighbor_idx), NO_BEAM, neighbor_idx - 1).astype(int)

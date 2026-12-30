@@ -208,9 +208,10 @@ def sweep_walker_star(
     )
 
 
-def main(argv: Sequence[str] | None = None) -> int:
+def main(arguments: Sequence[str] | None = None) -> int:
     """Print the design table for the given arguments (default: the paper's Nordic case)."""
     parser = argparse.ArgumentParser(
+        prog="walkersim synthesize analytical",
         description="Smallest Walker Star by the street-of-coverage method",
         formatter_class=argparse.ArgumentDefaultsHelpFormatter,
     )
@@ -230,7 +231,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         default="paper",
         help="rule for the spacing between planes",
     )
-    options = parser.parse_args(argv)
+    options = parser.parse_args(arguments)
 
     sweep = sweep_walker_star(
         [height_km * 1000 for height_km in options.heights_km],

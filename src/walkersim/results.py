@@ -28,7 +28,7 @@ import h5py
 import numpy as np
 
 from walkersim.config import SimulationConfig, load_config, save_config
-from walkersim.coverage import Coverage, Service
+from walkersim.coverage import Coverage, ServiceHistory
 from walkersim.link.result_types import BeamSignals, LinkBudget, Throughput
 from walkersim.link.setup import LinkSetup
 from walkersim.provenance import git_state, package_versions
@@ -78,7 +78,7 @@ class SimulationResult:
     """The time steps `[time]`, in seconds since the start time."""
     coverage: Coverage
     """Coverage of each user over the whole time, `[ue]`."""
-    service: Service | None
+    service: ServiceHistory | None
     """The serving satellite at every time, `[ue, time]`. None for a run that only counted satellites."""
     link: LinkResult | None
     """None for a run without a link."""

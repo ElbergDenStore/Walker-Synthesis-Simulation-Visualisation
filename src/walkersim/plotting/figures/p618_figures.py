@@ -20,9 +20,14 @@ from walkersim.link.p618 import AtmosphereTable, load_table
 from walkersim.link.p618_generation import attenuation_components_dB, generate_table
 from walkersim.plotting.figures.output import figure_command
 from walkersim.plotting.figures.region_map import land_file, map_projection, region_outline
-from walkersim.plotting.figures.walker_star_analytical import TICK_LABEL_DISTANCE_PT
 from walkersim.plotting.save import save_figure
-from walkersim.plotting.style import add_colorbar, apply_style, axis_label, figure_title
+from walkersim.plotting.style import (
+    TICK_LABEL_DISTANCE_PT,
+    add_colorbar,
+    apply_style,
+    axis_label,
+    figure_title,
+)
 
 TABLES = Path(__file__).parents[4] / "data" / "p618"
 MAP_TABLE = TABLES / "arctic_20.0GHz.h5"

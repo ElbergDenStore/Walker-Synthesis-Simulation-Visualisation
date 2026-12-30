@@ -48,14 +48,14 @@ logger = logging.getLogger(__name__)
 
 
 def sweep(
-    config: SynthesisConfig, output_folder: Path | str, *, num_threads: int | None = None, resume: bool = True
+    config: SynthesisConfig, folder: Path | str, *, num_threads: int | None = None, resume: bool = True
 ) -> SweepResult:
-    """Search every orbit height of `config`, highest first, and write the results to `output_folder`.
+    """Search every orbit height of `config`, highest first, and write the results to `folder`.
 
     With `resume`, orbit heights that the folder already holds are not searched again; the folder must then
     have been made with an equal configuration. Without it, the orbit heights in the folder are deleted.
     """
-    folder = Path(output_folder)
+    folder = Path(folder)
     _prepare_folder(config, folder, resume)
     num_threads = num_threads or os.cpu_count()
     made_with = {"git": git_state(), "versions": package_versions(), "num_threads": num_threads}
@@ -177,7 +177,7 @@ def _altitude_result(search: GridsearchResult, **stored_unchanged: Any) -> Altit
     )
 
 
-def main(argv: Sequence[str] | None = None) -> int:
+def main(arguments: Sequence[str] | None = None) -> int:
     """Run `walkersim synthesize numerical` with the arguments after those words."""
     parser = argparse.ArgumentParser(
         prog="walkersim synthesize numerical",
@@ -196,7 +196,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument(
         "--no-resume", action="store_true", help="delete the finished orbit heights in the folder"
     )
-    options = parser.parse_args(argv)
+    options = parser.parse_args(arguments)
 
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(message)s")
     try:

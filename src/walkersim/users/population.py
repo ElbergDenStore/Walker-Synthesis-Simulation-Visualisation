@@ -16,7 +16,7 @@ import numpy as np
 import rasterio
 from rasterio.windows import Window
 
-from walkersim.users.rounding import round_half_up
+from walkersim.matlab_numerics import round_half_up
 from walkersim.users.types import Users
 
 # Users move at random by up to this much in latitude and in longitude, so that users of one cell do not
