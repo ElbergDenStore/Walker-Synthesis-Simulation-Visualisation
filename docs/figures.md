@@ -9,6 +9,28 @@ commits. A script was accepted as the source of an image only if the image's tit
 with what the script writes; differences are noted. No image in either repository is byte-identical to one that
 was ever committed here, so no match is proven by file hash.
 
+## What exists in the port
+
+`walkersim figure --list` prints every figure and table of the paper; `docs/plotting.md` says how to add one.
+
+| Command | Paper | Computed when it runs | Stored MATLAB result |
+|---|---|---|---|
+| `orbit-altitude` | Fig. 5 | everything | |
+| `region-map` | Fig. 6 | everything; coastlines from Natural Earth | |
+| `walker-star-analytical` | Fig. 7 | everything | |
+| `delta-vs-star` | Fig. 9 | Stars | Deltas: `data/paper_delta_sweep.csv`, or `--sweep` |
+| `coverage-vs-population` | Fig. 11 | satellites in view, Star design | Delta designs, population per latitude |
+| `table-search-space` | Table 1 | read from the preset | |
+| `table-filter-stages` | Table 2 | read from the preset | |
+| `table-walker-comparison` | Table 4 | Stars | Deltas: as for `delta-vs-star` |
+| `table-global-constellations` | Table 5 | Stars | Delta designs |
+
+Tables 1, 2, 4 and 5 equal the paper in every cell. `gridsearch-planes`, `gridsearch-inclination`,
+`gridsearch-phasing`, `star-validation` and `table-filter-performance` are listed, but wait for a gridsearch.
+
+The stored results are CSV files made by `tests/reference/paper_inputs.py`: the one named above, and two in
+`src/walkersim/plotting/figures/data/`.
+
 ## Counts
 
 | | Paper | Report |
@@ -30,8 +52,8 @@ of the paper that the report embeds as `paper.pdf`; commented-out figures (liste
 - **PNG written**: the exact name the script uses. The author renamed the files when copying them to the papers.
 - **Tasks**: numbers of the task table in `PLAN.md`. Every plotted figure also needs task 19 (plot style and
   save function), which is not repeated. *Geodetic* means a conversion from Earth-fixed position to geodetic
-  latitude and altitude (MATLAB's `ecef2lla`), which **no task in `PLAN.md` names yet**.
-- **Command**: the proposed `walkersim figure <name>`.
+  latitude and altitude (MATLAB's `ecef2lla`): `walkersim.geodesy`, from task 6.
+- **Command**: the name for `walkersim figure <name>`. Those of the report are proposals.
 - Script paths are relative to `plotting_scripts/` unless they start with `/`, which is the repository root.
 
 ## Paper figures
@@ -87,7 +109,8 @@ sweep with other counts. The run folders' time stamps span about 4.2 hours, so t
 its stage counts, come from a later sweep with the same satellite counts. That later sweep was not identified.
 
 So Fig. 9, the comparison table and the report's Delta plots can be drawn and checked without repeating a
-sweep: `git show 5ac575c:optimal_constellations.mat`.
+sweep. All 71 designs of both types are in `data/paper_delta_sweep.csv`. In the original, `all_delta_sats` is empty
+and the designs are in the MATLAB table `best_delta_sats`, which `tests/reference/paper_inputs.py` decodes.
 
 ## Paper tables
 
