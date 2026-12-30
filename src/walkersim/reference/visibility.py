@@ -1,0 +1,79 @@
+"""Which satellites each user sees, and which one serves it: the readable twin of physics/visibility.cpp.
+
+This is the geometry of MATLAB's `Constellation_simulator` (`compute_ue_row`), which it uses for both of its
+propagators.
+"""
+
+from dataclasses import dataclass
+
+import numpy as np
+
+from walkersim.reference.geodesy import geodetic_to_ecef
+
+
+@dataclass(frozen=True)
+class ServiceHistory:
+    """What every user sees at every time, all arrays `[ue, time]`."""
+
+    num_visible: np.ndarray
+    serving_satellite: np.ndarray
+    """Index from 0 of the nearest visible satellite, -1 if there is none. The rest is then NaN."""
+    slant_range_m: np.ndarray
+    elevation_deg: np.ndarray
+    azimuth_deg: np.ndarray
+
+
+def look_angles(
+    satellites_m: np.ndarray, latitude_deg: np.ndarray, longitude_deg: np.ndarray
+) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """Return elevation (degrees), azimuth (degrees) and slant range (m), each `[ue, time, satellite]`.
+
+    `satellites_m` are Earth-fixed positions `[time, satellite, xyz]`. The users stand at height 0 on the
+    WGS84 ellipsoid. The line of sight is split into its parts along the user's east, north and up:
+
+        elevation = arcsin(up / range)        azimuth = arctan2(east, north), from 0 to 360 degrees
+
+    Up is the vertical of the ellipsoid, which the geodetic latitude describes.
+    """
+    latitude, longitude = np.deg2rad(latitude_deg), np.deg2rad(longitude_deg)
+    sin_lat, cos_lat = np.sin(latitude), np.cos(latitude)
+    sin_lon, cos_lon = np.sin(longitude), np.cos(longitude)
+    east_axis = np.stack([-sin_lon, cos_lon, np.zeros_like(longitude)], axis=-1)
+    north_axis = np.stack([-sin_lat * cos_lon, -sin_lat * sin_lon, cos_lat], axis=-1)
+    up_axis = np.stack([cos_lat * cos_lon, cos_lat * sin_lon, sin_lat], axis=-1)
+
+    users_m = geodetic_to_ecef(latitude_deg, longitude_deg, np.zeros_like(latitude_deg))
+    line_of_sight_m = satellites_m[None, :, :, :] - users_m[:, None, None, :]
+    east_m = np.einsum("utsx,ux->uts", line_of_sight_m, east_axis)
+    north_m = np.einsum("utsx,ux->uts", line_of_sight_m, north_axis)
+    up_m = np.einsum("utsx,ux->uts", line_of_sight_m, up_axis)
+
+    slant_range_m = np.sqrt(east_m**2 + north_m**2 + up_m**2)
+    elevation_deg = np.rad2deg(np.arcsin(up_m / slant_range_m))
+    azimuth_deg = np.rad2deg(np.arctan2(east_m, north_m))
+    azimuth_deg = np.where(azimuth_deg < 0, azimuth_deg + 360, azimuth_deg)
+    return elevation_deg, azimuth_deg, slant_range_m
+
+
+def service_history(
+    satellites_m: np.ndarray, latitude_deg: np.ndarray, longitude_deg: np.ndarray, min_elevation_deg: float
+) -> ServiceHistory:
+    """Return who serves each user. `satellites_m` are Earth-fixed positions `[time, satellite, xyz]`.
+
+    A satellite is visible at or above the minimum elevation. The nearest visible one serves the user.
+    """
+    elevation_deg, azimuth_deg, slant_range_m = look_angles(satellites_m, latitude_deg, longitude_deg)
+    is_visible = elevation_deg >= min_elevation_deg
+    has_service = is_visible.any(axis=-1)
+    nearest = np.where(is_visible, slant_range_m, np.inf).argmin(axis=-1)
+
+    def of_serving_satellite(values: np.ndarray) -> np.ndarray:
+        return np.where(has_service, np.take_along_axis(values, nearest[..., None], axis=-1)[..., 0], np.nan)
+
+    return ServiceHistory(
+        num_visible=is_visible.sum(axis=-1),
+        serving_satellite=np.where(has_service, nearest, -1),
+        slant_range_m=of_serving_satellite(slant_range_m),
+        elevation_deg=of_serving_satellite(elevation_deg),
+        azimuth_deg=of_serving_satellite(azimuth_deg),
+    )
