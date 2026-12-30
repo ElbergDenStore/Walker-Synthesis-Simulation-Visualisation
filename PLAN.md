@@ -208,23 +208,10 @@ Not ported unless the user asks, because neither paper nor report uses them: `co
 `plot_oneweb_tle_altitude.m` and its Python twin, `summarize_sweep.m` (a duplicate of the tables in
 `plot_sweep_delta.m`).
 
-## Known deviations (start of `docs/deviations.md`)
+## Known deviations
 
-| MATLAB today | Port | Effect on results |
-|---|---|---|
-| P.618 lookup searches `functions/link_budget/data`, which does not exist; without an explicit file it falls back to a flat loss with a warning. `plot_star_vs_delta_comparison.m` sets `Use_P618 = true` and so most likely ran on the flat 1 dB. | A missing table is an error. | That figure changes when P.618 is really applied. |
-| `generate_random_ues.m` samples values of the latitude grid and uses them as indices. | Uniform random points in the box. | Only for runs that used it. |
-| `generate_p618_lookup_table.m` saves to `functions/functions/data`. | Saves to `data/p618/`. | None. |
-| Gridsearch start time is random and unseeded. | Seeded (D11). | A borderline candidate can pass in one and fail in the other; both are valid draws. |
-| Stage 1 uses the simple frame, stages 2 and 3 the toolbox's. | One frame for all stages (D7). | Stage-1 coverage values shift slightly. |
-| Speculative evaluation of costlier candidates, later cancelled. | Tier by tier (D10). | Stage counts and timings in the multi-stage table change; the selected constellation does not. |
-| Candidates of equal cost: which are reported depends on worker timing. | All of the winning tier are evaluated. | The candidate list becomes deterministic. |
-| Positions in single precision. | Double (D8). | Cells at the elevation limit, at most 1e-5 of them. |
-| `default_config.m` passes the EIRP density (about -4 dBm/Hz) where `calculate_hexagonal_beams` expects the PFD target (-115 dBW/m2/MHz). `plot_interference.m`, `compare_ue_distribution.m` and `plot_star_vs_delta_comparison.m` make the same call. | The PFD target is passed. | Beam EIRP was about 111 dB too high: SNR of 94 to 124 dB, so SINR equals SIR. Every link result made through these paths changes. The exported `default_*` runs carry the bug; the `example_*` runs do not. |
-| `link_calc_matrix.m` computes `PFD_W_MHz` with `- 10*log10(1e6)` instead of `+`. | Correct sign. | The reported PFD was 120 dB too low. SNR, SINR and throughput do not use it. |
-| P.618: if one UE lies more than 0.1 degrees outside the table, every UE gets the flat loss, with a warning. The tables end at 32.83 E, the region at 33.5 E. | No silent fallback (task 15 decides between clamping with a warning and an error). | Full-region runs used the flat 1 dB loss in MATLAB. |
-| `generate_random_ues.m` uses latitude values as indices and stops with an error for most boxes. Nothing calls it. | Uniform random points over the area. | None on existing results. |
-| `generate_population_ues.m` removes everything west of 55 W (75 W above 75 N) as "Canada", and jitters by 0.006 degrees although a cell is 0.0083 wide. | Kept as the default, so results match; `exclude_canada=False` switches the mask off. | None. |
+Every place where the port does something else than MATLAB is logged in `docs/deviations.md`, with its effect
+on results. What the port found that matters for the paper is in `docs/findings.md`.
 
 ## Milestones
 
