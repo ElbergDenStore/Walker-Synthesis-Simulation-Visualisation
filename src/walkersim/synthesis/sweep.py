@@ -60,7 +60,7 @@ def sweep(
     num_threads = num_threads or os.cpu_count()
     made_with = {"git": git_state(), "versions": package_versions(), "num_threads": num_threads}
 
-    hint_total_sats = config.min_total_sats
+    hint_num_sats = config.min_num_sats
     near_misses: tuple[int, ...] = ()
     for orbit_height_km in sorted(config.orbit_heights_km.values().tolist(), reverse=True):
         path = altitude_path(folder, orbit_height_km)
@@ -69,11 +69,11 @@ def sweep(
         else:
             begin_s = time.perf_counter()
             search, new_near_misses = search_with_hint(
-                config, orbit_height_km * 1e3, hint_total_sats, near_misses, num_threads
+                config, orbit_height_km * 1e3, hint_num_sats, near_misses, num_threads
             )
             altitude = _altitude_result(
                 search,
-                hint_total_sats=hint_total_sats,
+                hint_num_sats=hint_num_sats,
                 num_rechecked=len(near_misses),
                 near_misses=new_near_misses,
                 wall_time_s=time.perf_counter() - begin_s,
@@ -85,7 +85,7 @@ def sweep(
             _log_altitude(altitude)
         near_misses = altitude.near_misses
         if altitude.selected is not None:
-            hint_total_sats = altitude.selected.total_sats
+            hint_num_sats = altitude.selected.num_sats
 
     write_overview(folder)
     return read_sweep(folder)
@@ -94,11 +94,11 @@ def sweep(
 def search_with_hint(
     config: SynthesisConfig,
     orbit_height_m: float,
-    hint_total_sats: int,
+    hint_num_sats: int,
     near_misses: Sequence[int],
     num_threads: int | None = None,
 ) -> tuple[GridsearchResult, tuple[int, ...]]:
-    """Search one orbit height from `hint_total_sats` upwards. Return the result and the new near misses.
+    """Search one orbit height from `hint_num_sats` upwards. Return the result and the new near misses.
 
     The hint is the smallest size that passed at a greater orbit height. A hint that is too large would
     silently give a constellation that is larger than necessary, here and at every orbit height below. That
@@ -117,16 +117,16 @@ def search_with_hint(
     with ThreadPoolExecutor(num_threads or os.cpu_count()) as threads:
         num_stages_passed = np.array(list(threads.map(count_stages, candidates)), dtype=int)
 
-    passing_sizes = candidates["total_sats"][num_stages_passed == len(stages)].tolist()
+    passing_sizes = candidates["num_sats"][num_stages_passed == len(stages)].tolist()
     if passing_sizes:
         logger.info("%d satellites also cover the region: searching from there", min(passing_sizes))
-    first_size = min([hint_total_sats, *passing_sizes])
-    search = gridsearch(replace(config, min_total_sats=first_size), orbit_height_m, stages, num_threads)
+    first_size = min([hint_num_sats, *passing_sizes])
+    search = gridsearch(replace(config, min_num_sats=first_size), orbit_height_m, stages, num_threads)
 
     is_near_miss = search.passed[:, 0] & ~search.passed[:, -1]
     if len(search.passing):
-        is_near_miss &= search.candidates["total_sats"] < search.passing["total_sats"][0]
-    still_near = candidates["index"][(num_stages_passed > 0) & (candidates["total_sats"] < first_size)]
+        is_near_miss &= search.candidates["num_sats"] < search.passing["num_sats"][0]
+    still_near = candidates["index"][(num_stages_passed > 0) & (candidates["num_sats"] < first_size)]
     return search, (*still_near.tolist(), *search.candidates["index"][is_near_miss].tolist())
 
 
@@ -157,7 +157,7 @@ def _prepare_folder(config: SynthesisConfig, folder: Path, resume: bool) -> None
 def _altitude_result(search: GridsearchResult, **stored_unchanged: Any) -> AltitudeResult:
     """Collect what is stored of one search; `stored_unchanged` are the fields that do not come from it."""
     all_passing = search.passing
-    smallest = all_passing[all_passing["total_sats"] == all_passing["total_sats"][:1]]
+    smallest = all_passing[all_passing["num_sats"] == all_passing["num_sats"][:1]]
     passing = tuple(
         PassingDesign(**{name: design[name].item() for name in PassingDesign.__dataclass_fields__})
         for design in smallest
@@ -255,7 +255,7 @@ def format_filter_table(performance: FilterPerformance) -> str:
 
 
 def _log_altitude(altitude: AltitudeResult) -> None:
-    size = "no design" if altitude.selected is None else f"{altitude.selected.total_sats} satellites"
+    size = "no design" if altitude.selected is None else f"{altitude.selected.num_sats} satellites"
     logger.info(
         "%g km: %s, %d passing, %.1f s",
         altitude.orbit_height_km,

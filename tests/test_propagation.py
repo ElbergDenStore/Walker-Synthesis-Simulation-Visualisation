@@ -99,7 +99,7 @@ def test_threads_get_the_same_positions_as_one_call() -> None:
 def test_kepler_is_a_propagator_with_time_first() -> None:
     propagator = kepler_propagator(walker_delta_orbits(1000e3, 75.0, 2, 3, 1), J2000)
     assert isinstance(propagator, Propagator)
-    assert propagator.num_satellites == 6
+    assert propagator.num_sats == 6
     assert propagator.positions_ecef([0.0, 10.0]).shape == (2, 6, 3)
 
 
@@ -128,7 +128,7 @@ def test_every_propagator_keeps_the_promises_of_the_interface(name: str) -> None
     orbits = walker_delta_orbits(1000e3, 75.0, 3, 5, 1)
     propagator = create_propagator(name, orbits, J2000)
     assert isinstance(propagator, Propagator)
-    assert propagator.num_satellites == 15
+    assert propagator.num_sats == 15
 
     times_s = np.arange(0.0, 6000.0, 60.0)
     positions_m = propagator.positions_ecef(times_s)

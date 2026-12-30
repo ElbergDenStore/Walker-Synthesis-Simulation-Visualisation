@@ -10,7 +10,7 @@ class PassingDesign:
 
     num_planes: int
     sats_per_plane: int
-    total_sats: int
+    num_sats: int
     inclination_deg: float
     phasing: float
 

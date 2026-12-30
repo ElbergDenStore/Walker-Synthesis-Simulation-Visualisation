@@ -28,7 +28,7 @@ CONFIG = replace(
     num_planes_range=(2, 3),
     sats_per_plane_range=(3, 4),
     inclination_deg=EvenlySpaced(first=70, last=80, count=2),
-    min_total_sats=8,
+    min_num_sats=8,
     target_num_candidates=2,
 )
 # (planes, satellites per plane, phasing, inclination) of the designs that pass
@@ -39,7 +39,7 @@ PASSING = [(2, 4, 1, 70.0), (3, 3, 2, 70.0), (3, 3, 2, 80.0)]
 def result() -> GridsearchResult:
     """A search made by hand: 4 candidates of 8 satellites and 6 of 9, of which `PASSING` pass."""
     grid = candidate_grid(CONFIG)
-    evaluated = grid[(grid["total_sats"] >= 8) & (grid["total_sats"] <= 9)]
+    evaluated = grid[(grid["num_sats"] >= 8) & (grid["num_sats"] <= 9)]
     columns = ["num_planes", "sats_per_plane", "phasing", "inclination_deg"]
     has_passed = np.array([tuple(row) in PASSING for row in evaluated[columns].tolist()])
     coverage_pct = np.where(has_passed[:, None], 100.0, [50.0, np.nan, np.nan])
@@ -48,7 +48,7 @@ def result() -> GridsearchResult:
         orbit_height_m=1000e3,
         stages=stages_of(CONFIG),
         full_grid_size=len(grid),
-        reduced_grid_size=int(np.count_nonzero(grid["total_sats"] >= 8)),
+        reduced_grid_size=int(np.count_nonzero(grid["num_sats"] >= 8)),
         candidates=evaluated,
         start_times_utc=(datetime(2025, 6, 1, tzinfo=UTC),) * len(evaluated),
         coverage_pct=coverage_pct,
@@ -88,7 +88,7 @@ def test_the_summary_and_the_tiers_count_the_candidates_per_stage(folder: Path) 
     ]
     assert [stage["total_evaluation_time_s"] for stage in summary["stages"]] == [5, 1.5, 1.5]
     assert (folder / "tiers.csv").read_text(encoding="utf-8").splitlines() == [
-        "total_sats,num_evaluated,passed_ultrafast,passed_fast,passed_detailed",
+        "num_sats,num_evaluated,passed_ultrafast,passed_fast,passed_detailed",
         "8,4,1,1,1",
         "9,6,2,2,2",
     ]
@@ -127,7 +127,7 @@ def test_the_figures_take_another_result(folder: Path, tmp_path: Path) -> None:
     assert png_size_px(output / "phasing.png") == (1800, 1200)
     sidecar = json.loads((output / "phasing.json").read_text(encoding="utf-8"))
     assert sidecar["command"] == " ".join(["walkersim", *arguments])
-    assert sidecar["config"]["search"]["min_total_sats"] == 8
+    assert sidecar["config"]["search"]["min_num_sats"] == 8
 
 
 def test_the_stored_search_found_what_its_summary_says() -> None:
@@ -140,5 +140,5 @@ def test_the_stored_search_found_what_its_summary_says() -> None:
         summary["num_passing"],
     )
     # The paper's design at 1000 km (Table 4) is 4 x 14 with phasing 2.
-    smallest = search.passing[search.passing["total_sats"] == search.passing["total_sats"].min()]
+    smallest = search.passing[search.passing["num_sats"] == search.passing["num_sats"].min()]
     assert set(smallest[["num_planes", "sats_per_plane", "phasing"]].tolist()) == {(4, 14, 2)}

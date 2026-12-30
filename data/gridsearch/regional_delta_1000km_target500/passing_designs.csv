@@ -1,4 +1,4 @@
-index,num_planes,sats_per_plane,inclination_deg,phasing,total_sats,start_time_utc,coverage_ultrafast_pct,coverage_fast_pct,coverage_detailed_pct,evaluation_time_ultrafast_s,evaluation_time_fast_s,evaluation_time_detailed_s,is_passing
+index,num_planes,sats_per_plane,inclination_deg,phasing,num_sats,start_time_utc,coverage_ultrafast_pct,coverage_fast_pct,coverage_detailed_pct,evaluation_time_ultrafast_s,evaluation_time_fast_s,evaluation_time_detailed_s,is_passing
 94083,4,14,76.0,2.0,56,2025-06-01T20:09:34.829270+00:00,100.0,100.0,100.0,0.005309856000167201,0.03829058500014071,0.6372575159994085,True
 94084,4,14,76.0909090909091,2.0,56,2025-06-01T03:09:14.601595+00:00,100.0,100.0,100.0,0.005475562999890826,0.050344666999990295,0.763254059999781,True
 94085,4,14,76.18181818181819,2.0,56,2025-06-01T09:56:18.645555+00:00,100.0,100.0,100.0,0.0013811059998261044,0.04669084700071835,0.5656251959999281,True

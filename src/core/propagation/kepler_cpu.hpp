@@ -14,7 +14,7 @@ class KeplerCpu : public Propagator {
   /// `orbits` hold at the epoch of `earth_frame`.
   KeplerCpu(const std::vector<CircularOrbit>& orbits, const EarthFrame& earth_frame);
 
-  std::size_t num_satellites() const override;
+  std::size_t num_sats() const override;
 
   void positions_ecef(std::span<const double> seconds_since_epoch,
                       std::span<double> positions_m) const override;

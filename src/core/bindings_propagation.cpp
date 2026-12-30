@@ -20,10 +20,9 @@ namespace {
 /// Creates the [time, satellite, xyz] array and lets `propagate(times, positions)` fill it. Other Python
 /// threads can run meanwhile.
 template <typename Propagate>
-py::array_t<double> new_positions(const DoubleArray& seconds, std::size_t num_satellites,
-                                  Propagate propagate) {
+py::array_t<double> new_positions(const DoubleArray& seconds, std::size_t num_sats, Propagate propagate) {
   const std::size_t num_times = seconds.size();
-  py::array_t<double> positions({num_times, num_satellites, std::size_t{3}});
+  py::array_t<double> positions({num_times, num_sats, std::size_t{3}});
   const std::span<const double> times = as_span(seconds);
   const std::span<double> output(positions.mutable_data(), positions.size());
   py::gil_scoped_release release;
@@ -65,11 +64,11 @@ void register_propagators(py::module_& module) {
   module.def("inertial_to_ecef", &inertial_to_ecef, "earth_frame"_a, "seconds_since_epoch"_a);
 
   py::class_<Propagator>(module, "Propagator", "Satellite positions at given times.")
-      .def_property_readonly("num_satellites", &Propagator::num_satellites)
+      .def_property_readonly("num_sats", &Propagator::num_sats)
       .def(
           "positions_ecef",
           [](const Propagator& self, const DoubleArray& seconds) {
-            return new_positions(seconds, self.num_satellites(),
+            return new_positions(seconds, self.num_sats(),
                                  [&](auto times, auto output) { self.positions_ecef(times, output); });
           },
           "seconds_since_epoch"_a, "Earth-fixed positions in metres, [time, satellite, xyz].");
@@ -78,7 +77,7 @@ void register_propagators(py::module_& module) {
       .def(
           "positions_inertial",
           [](const KeplerCpu& self, const DoubleArray& seconds) {
-            return new_positions(seconds, self.num_satellites(),
+            return new_positions(seconds, self.num_sats(),
                                  [&](auto times, auto output) { self.positions_inertial(times, output); });
           },
           "seconds_since_epoch"_a, "Inertial positions in metres, [time, satellite, xyz].");
@@ -106,7 +105,7 @@ void register_sgp4(py::module_& module) {
       .def(
           "positions_teme",
           [](const Sgp4Cpu& self, const DoubleArray& seconds) {
-            return new_positions(seconds, self.num_satellites(),
+            return new_positions(seconds, self.num_sats(),
                                  [&](auto times, auto output) { self.positions_teme(times, output); });
           },
           "seconds_since_epoch"_a, "Positions in metres in TEME axes, [time, satellite, xyz].");

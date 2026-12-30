@@ -31,11 +31,11 @@ class Propagator {
  public:
   virtual ~Propagator() = default;
 
-  virtual std::size_t num_satellites() const = 0;
+  virtual std::size_t num_sats() const = 0;
 
   /// Fills `positions_m` with x, y, z of every satellite at every time, in the order
   /// [time, satellite, xyz]: all satellites at the first time, then all at the second, and so on.
-  /// The caller provides room for `seconds_since_epoch.size() * num_satellites() * 3` numbers.
+  /// The caller provides room for `seconds_since_epoch.size() * num_sats() * 3` numbers.
   /// The times can be any, in any order.
   virtual void positions_ecef(std::span<const double> seconds_since_epoch,
                               std::span<double> positions_m) const = 0;

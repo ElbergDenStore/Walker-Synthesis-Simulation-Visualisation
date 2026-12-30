@@ -109,9 +109,9 @@ def smooth(values: np.ndarray, window: int) -> np.ndarray:
 def draw(orbit_height_km: float, designs: GlobalConstellations, visibility: VisibilityByLatitude) -> Figure:
     """Draw the three curves over the population, on a latitude axis where equal widths are equal areas."""
     curves = {
-        f"Walker Star ({designs.star.total_sats} Satellites)": (visibility.star, BLUE),
-        f"Walker Delta ({designs.delta.total_sats})": (visibility.delta, ORANGE),
-        f"Walker Delta Composite ({designs.composite_total_sats})": (visibility.composite, GREEN),
+        f"Walker Star ({designs.star.num_sats} Satellites)": (visibility.star, BLUE),
+        f"Walker Delta ({designs.delta.num_sats})": (visibility.delta, ORANGE),
+        f"Walker Delta Composite ({designs.composite_num_sats})": (visibility.composite, GREEN),
     }
     top = 1.18 * max(average_hemispheres(values).max() for values, _ in curves.values())
     sine_latitude = np.sin(np.radians(visibility.latitude_deg))
@@ -218,5 +218,5 @@ def _show_latitudes(axes: Axes) -> None:
 
 
 def _design_settings(design: WalkerDesign | WalkerStarDesign) -> dict[str, float]:
-    names = ("num_planes", "sats_per_plane", "total_sats", "inclination_deg", "phasing")
+    names = ("num_planes", "sats_per_plane", "num_sats", "inclination_deg", "phasing")
     return {name: getattr(design, name) for name in names}

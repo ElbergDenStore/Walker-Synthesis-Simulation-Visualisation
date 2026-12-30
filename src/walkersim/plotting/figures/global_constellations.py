@@ -28,9 +28,9 @@ class GlobalConstellations:
     high_latitude_delta: WalkerDesign
 
     @property
-    def composite_total_sats(self) -> int:
+    def composite_num_sats(self) -> int:
         """Satellites of the two regional Deltas together."""
-        return self.low_latitude_delta.total_sats + self.high_latitude_delta.total_sats
+        return self.low_latitude_delta.num_sats + self.high_latitude_delta.num_sats
 
 
 def global_constellations(orbit_height_km: float) -> GlobalConstellations:
@@ -65,7 +65,7 @@ def table_row(orbit_height_km: float) -> str:
         f"{orbit_height_km:g}",
         _cell(designs.star),
         _cell(designs.delta),
-        f"{designs.composite_total_sats}",
+        f"{designs.composite_num_sats}",
         _cell(designs.low_latitude_delta),
         _cell(designs.high_latitude_delta),
     ]
@@ -74,7 +74,7 @@ def table_row(orbit_height_km: float) -> str:
 
 def _cell(design: WalkerDesign | WalkerStarDesign) -> str:
     r"""Return total/planes and inclination, for example "112/8 90\textdegree{}"."""
-    return rf"{design.total_sats}/{design.num_planes} {design.inclination_deg:.0f}\textdegree{{}}"
+    return rf"{design.num_sats}/{design.num_planes} {design.inclination_deg:.0f}\textdegree{{}}"
 
 
 TABLE = r"""

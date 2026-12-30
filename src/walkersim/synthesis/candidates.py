@@ -13,7 +13,7 @@ CANDIDATE_DTYPE = np.dtype(
         ("sats_per_plane", np.int64),
         ("inclination_deg", np.float64),
         ("phasing", np.float64),
-        ("total_sats", np.int64),
+        ("num_sats", np.int64),
     ]
 )
 """One candidate. `index` is its place in the full grid and stays the same when candidates are left out."""
@@ -26,20 +26,20 @@ def candidate_grid(config: SynthesisConfig) -> np.ndarray:
     F of a delta runs from 0 to P - 1. A star has only F = P / 2, half a satellite spacing between planes.
 
     Candidates with equally many satellites are in the order of gridsearch.m: by number of planes, then
-    phasing, then inclination. `config.min_total_sats` is not applied here.
+    phasing, then inclination. `config.min_num_sats` is not applied here.
     """
     first_planes, last_planes = config.num_planes_range
     grid = np.concatenate(
         [_candidates_with_planes(config, planes) for planes in range(first_planes, last_planes + 1)]
     )
-    grid = grid[np.argsort(grid["total_sats"], kind="stable")]
+    grid = grid[np.argsort(grid["num_sats"], kind="stable")]
     grid["index"] = np.arange(len(grid))
     return grid
 
 
 def tiers(grid: np.ndarray) -> list[slice]:
     """Return the parts of an ordered grid that have equally many satellites, fewest first."""
-    _, first_rows = np.unique(grid["total_sats"], return_index=True)
+    _, first_rows = np.unique(grid["num_sats"], return_index=True)
     return [slice(first, end) for first, end in pairwise([*first_rows.tolist(), len(grid)])]
 
 
@@ -57,5 +57,5 @@ def _candidates_with_planes(config: SynthesisConfig, num_planes: int) -> np.ndar
     candidates["sats_per_plane"] = sats_per_plane.ravel()
     candidates["inclination_deg"] = inclination_deg.ravel()
     candidates["phasing"] = phasing.ravel()
-    candidates["total_sats"] = num_planes * candidates["sats_per_plane"]
+    candidates["num_sats"] = num_planes * candidates["sats_per_plane"]
     return candidates

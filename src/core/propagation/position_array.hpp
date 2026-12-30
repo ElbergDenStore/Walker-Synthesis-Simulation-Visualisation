@@ -9,11 +9,10 @@
 namespace walkersim {
 
 /// Throws std::invalid_argument unless the array holds exactly that many positions.
-void check_position_array(std::span<const double> positions, std::size_t num_times,
-                          std::size_t num_satellites);
+void check_position_array(std::span<const double> positions, std::size_t num_times, std::size_t num_sats);
 
 /// Replaces the position of each satellite at one time step by `rotation` times that position.
-void rotate_positions(std::span<double> positions, std::size_t num_satellites, std::size_t time_step,
+void rotate_positions(std::span<double> positions, std::size_t num_sats, std::size_t time_step,
                       const Matrix3& rotation);
 
 }  // namespace walkersim

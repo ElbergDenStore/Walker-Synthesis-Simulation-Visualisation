@@ -26,7 +26,7 @@ PACKAGE_DATA = REPOSITORY_ROOT / "src/walkersim/plotting/figures/data"
 GLOBAL_CSV = PACKAGE_DATA / "global_constellations.csv"
 POPULATION_CSV = PACKAGE_DATA / "population_by_latitude.csv"
 
-COLUMNS = "orbit_height_km,constellation_type,num_planes,sats_per_plane,total_sats,inclination_deg,phasing"
+COLUMNS = "orbit_height_km,constellation_type,num_planes,sats_per_plane,num_sats,inclination_deg,phasing"
 DESIGN_FIELDS = ("Num_planes", "Sats_per_plane", "Total_sats", "Inclination", "Phasing")
 
 SWEEP_HEADER = f"""\

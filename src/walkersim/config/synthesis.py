@@ -110,7 +110,7 @@ class SynthesisConfig:
     ultrafast: StageConfig
     fast: StageConfig
     detailed: DetailedStageConfig
-    min_total_sats: int = 0
+    min_num_sats: int = 0
     """Candidates with fewer satellites are not tried."""
     longitude_range_deg: tuple[float, float] = (-180.0, 180.0)
     start_time_utc: datetime = datetime(2025, 6, 1, tzinfo=UTC)

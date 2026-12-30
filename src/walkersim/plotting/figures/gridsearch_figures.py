@@ -46,12 +46,12 @@ class CandidatePoints:
     x: np.ndarray
     """`[design]`, one per design that covers the region."""
     y: np.ndarray
-    total_sats: np.ndarray
+    num_sats: np.ndarray
 
     @property
     def is_smallest(self) -> np.ndarray:
         """Whether a design has the fewest satellites of all that cover the region, `[design]`."""
-        return self.total_sats == self.total_sats.min()
+        return self.num_sats == self.num_sats.min()
 
 
 def architecture_points(search: StoredGridsearch) -> CandidatePoints:
@@ -61,7 +61,7 @@ def architecture_points(search: StoredGridsearch) -> CandidatePoints:
 
 def inclination_points(search: StoredGridsearch) -> CandidatePoints:
     """Return inclination in degrees (x) against satellite count (y)."""
-    return _points(search, lambda designs: (designs["inclination_deg"], designs["total_sats"]))
+    return _points(search, lambda designs: (designs["inclination_deg"], designs["num_sats"]))
 
 
 def phasing_points(search: StoredGridsearch) -> CandidatePoints:
@@ -84,7 +84,7 @@ def _points(
         evaluated_xy=np.unique(np.column_stack(coordinates(search.evaluated)), axis=0),
         x=x,
         y=y,
-        total_sats=search.passing["total_sats"],
+        num_sats=search.passing["num_sats"],
     )
 
 
@@ -107,7 +107,7 @@ def draw(
 ) -> Figure:
     """Draw the crosses and the designs, coloured by satellite count, the smallest on top as diamonds."""
     shift = spread(points, search.config.seed) * [spread_x, spread_y]
-    color_scale = {"vmin": points.total_sats.min(), "vmax": points.total_sats.max()}
+    color_scale = {"vmin": points.num_sats.min(), "vmax": points.num_sats.max()}
 
     apply_style()
     figure, axes = plt.subplots()
@@ -121,7 +121,7 @@ def draw(
         drawn = axes.scatter(
             points.x[order] + shift[order, 0],
             points.y[order] + shift[order, 1],
-            c=points.total_sats[order],
+            c=points.num_sats[order],
             marker=marker,
             s=size,
             edgecolors="black",
@@ -225,7 +225,7 @@ def _save(figure: Figure, path: Path, name: str, search: StoredGridsearch, resul
             },
             seed=search.config.seed,
             notes="A stored grid search of this program, not of MATLAB. Every candidate from "
-            "min_total_sats to the largest satellite count shown was simulated. Points at the same place "
+            "min_num_sats to the largest satellite count shown was simulated. Points at the same place "
             "are spread out at random.",
         )
     ]

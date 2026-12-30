@@ -169,12 +169,12 @@ Sgp4Cpu::Sgp4Cpu(const std::vector<TwoLineElement>& elements, const UtcEpoch& ep
   }
 }
 
-std::size_t Sgp4Cpu::num_satellites() const { return satellites_.size(); }
+std::size_t Sgp4Cpu::num_sats() const { return satellites_.size(); }
 
 void Sgp4Cpu::positions_teme(std::span<const double> seconds_since_epoch,
                              std::span<double> positions_m) const {
-  check_position_array(positions_m, seconds_since_epoch.size(), num_satellites());
-  for (std::size_t sat = 0; sat < num_satellites(); ++sat) {
+  check_position_array(positions_m, seconds_since_epoch.size(), num_sats());
+  for (std::size_t sat = 0; sat < num_sats(); ++sat) {
     // Vallado's code writes into the record at every time step. Each call works on its own copy, so that
     // several threads can propagate at once. The copy is about 1 kB, less work than one time step.
     elsetrec record = satellites_[sat].record;
@@ -186,7 +186,7 @@ void Sgp4Cpu::positions_teme(std::span<const double> seconds_since_epoch,
       SGP4Funcs::sgp4(record, minutes, position_km, velocity_km_s);
       throw_on_error(record, sat);
       for (std::size_t axis = 0; axis < 3; ++axis) {
-        positions_m[(time * num_satellites() + sat) * 3 + axis] = position_km[axis] * METRES_PER_KILOMETRE;
+        positions_m[(time * num_sats() + sat) * 3 + axis] = position_km[axis] * METRES_PER_KILOMETRE;
       }
     }
   }
@@ -196,7 +196,7 @@ void Sgp4Cpu::positions_ecef(std::span<const double> seconds_since_epoch,
                              std::span<double> positions_m) const {
   positions_teme(seconds_since_epoch, positions_m);
   for (std::size_t time = 0; time < seconds_since_epoch.size(); ++time) {
-    rotate_positions(positions_m, num_satellites(), time, teme_to_ecef(epoch_, seconds_since_epoch[time]));
+    rotate_positions(positions_m, num_sats(), time, teme_to_ecef(epoch_, seconds_since_epoch[time]));
   }
 }
 

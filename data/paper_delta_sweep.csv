@@ -2,7 +2,7 @@
 # Source: optimal_constellations.mat at commit 5ac575c of this repository (tables star_sats and best_delta_sats).
 # Region 54.5833 to 83.6667 degrees north, minimum elevation 20 degrees.
 # walker_star: street-of-coverage formula; walker_delta: selected by the MATLAB gridsearch.
-orbit_height_km,constellation_type,num_planes,sats_per_plane,total_sats,inclination_deg,phasing
+orbit_height_km,constellation_type,num_planes,sats_per_plane,num_sats,inclination_deg,phasing
 500,walker_star,8,21,168,90,4
 500,walker_delta,23,7,161,77.27272727272727,16
 510,walker_star,7,23,161,90,3.5

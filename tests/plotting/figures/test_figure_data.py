@@ -53,8 +53,8 @@ def test_star_sweep_has_the_designs_the_paper_names() -> None:
     assert len(sweep.orbit_heights_m) == 71
     # "the number of planes required ranges from 4 to 8", 168 satellites at 500 km and 52 at 1200 km
     assert (sweep.num_planes.min(), sweep.num_planes.max()) == (4, 8)
-    assert (sweep.total_sats[0], sweep.total_sats[-1]) == (168, 52)
-    assert np.all(np.diff(sweep.total_sats) <= 0)
+    assert (sweep.num_sats[0], sweep.num_sats[-1]) == (168, 52)
+    assert np.all(np.diff(sweep.num_sats) <= 0)
 
 
 def test_the_paper_sweep_gives_the_savings_the_paper_states() -> None:
@@ -67,13 +67,13 @@ def test_the_paper_sweep_gives_the_savings_the_paper_states() -> None:
 def test_a_new_sweep_can_replace_the_stored_one(tmp_path: Path) -> None:
     sweep = tmp_path / "sweep.csv"
     sweep.write_text(
-        "orbit_height_km,constellation_type,num_planes,sats_per_plane,total_sats,inclination_deg,phasing\n"
+        "orbit_height_km,constellation_type,num_planes,sats_per_plane,num_sats,inclination_deg,phasing\n"
         "1030,walker_star,4,16,64,90,2\n"
         "1030,walker_delta,4,14,56,75.6,2\n",
         encoding="utf-8",
     )
     (row,) = delta_vs_star.compare(read_designs(sweep, "walker_delta"))
-    assert (row.star.total_sats, row.delta.total_sats, row.sats_saved) == (64, 56, 8)
+    assert (row.star.num_sats, row.delta.num_sats, row.sats_saved) == (64, 56, 8)
     delta_vs_star.make_figure(tmp_path, sweep)
     assert str(sweep) in (tmp_path / "Comparison_Delta_Star.json").read_text(encoding="utf-8")
     with pytest.raises(ValueError, match="no constellation at 500 km"):
@@ -83,7 +83,7 @@ def test_a_new_sweep_can_replace_the_stored_one(tmp_path: Path) -> None:
 def test_designs_come_lowest_first_and_only_of_the_asked_type() -> None:
     deltas = read_designs(PAPER_SWEEP, "walker_delta")
     assert [design.orbit_height_km for design in deltas] == list(range(500, 1201, 10))
-    assert design_at(deltas, 1000).total_sats == 56
+    assert design_at(deltas, 1000).num_sats == 56
     with pytest.raises(ValueError, match="no constellation of type"):
         read_designs(PAPER_SWEEP, "walker_square")
 

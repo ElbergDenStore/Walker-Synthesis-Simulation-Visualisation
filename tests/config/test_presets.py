@@ -100,7 +100,7 @@ def test_single_altitude_search_differs_from_regional_delta_as_in_run_single_gri
         orbit_heights_km=EvenlySpaced(first=1000, last=1000, count=1),
         sats_per_plane_range=(2, 35),
         target_num_candidates=3,
-        min_total_sats=50,
+        min_num_sats=50,
     )
 
 

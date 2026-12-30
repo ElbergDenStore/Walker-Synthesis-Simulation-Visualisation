@@ -36,7 +36,7 @@ CONSTELLATION_COLUMNS = (
     "constellation_type",
     "num_planes",
     "sats_per_plane",
-    "total_sats",
+    "num_sats",
     "inclination_deg",
     "phasing",
 )

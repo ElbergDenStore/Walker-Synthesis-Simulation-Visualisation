@@ -84,7 +84,7 @@ def test_optimal_constellations_equal_the_export(matlab_reference):
     for row, design in ((star, exported.star_sats), (delta, exported.best_delta_sats)):
         assert float(row["num_planes"]) == design.Num_planes
         assert float(row["sats_per_plane"]) == design.Sats_per_plane
-        assert float(row["total_sats"]) == design.Total_sats
+        assert float(row["num_sats"]) == design.Total_sats
         assert float(row["inclination_deg"]) == design.Inclination
         assert float(row["phasing"]) == design.Phasing
 

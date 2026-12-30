@@ -81,7 +81,7 @@ others:
 | Place | What to add |
 |---|---|
 | `src/core/propagation/<name>.hpp` and `.cpp` | The class, derived from `Propagator` (`propagator.hpp` says what it must promise). The build finds the files by itself. |
-| `src/core/bindings_propagation.cpp` | The `#include`, and one `py::class_<NewClass, Propagator>` block with its constructor. `positions_ecef` and `num_satellites` are inherited. |
+| `src/core/bindings_propagation.cpp` | The `#include`, and one `py::class_<NewClass, Propagator>` block with its constructor. `positions_ecef` and `num_sats` are inherited. |
 | `src/walkersim/propagation.py` | The class in the import from `walkersim._core`, a function `(orbits, epoch, earth_frame) -> Propagator` that creates it and raises on an Earth frame it cannot use, and its line in `PROPAGATORS`. |
 | `src/walkersim/config/simulation.py` | The name in `PropagatorName`, which is what a configuration file may say. |
 

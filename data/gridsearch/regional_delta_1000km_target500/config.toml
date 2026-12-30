@@ -16,7 +16,7 @@ sats_per_plane_range = [
 ]
 target_num_candidates = 500
 sample_time_s = 660.0
-min_total_sats = 54
+min_num_sats = 54
 longitude_range_deg = [
     -180.0,
     180.0,

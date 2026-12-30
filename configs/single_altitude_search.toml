@@ -10,7 +10,7 @@ num_planes_range = [2, 25]
 sats_per_plane_range = [2, 35]
 inclination_deg = { first = 70, last = 80, count = 111 }
 target_num_candidates = 3
-min_total_sats = 50
+min_num_sats = 50
 sample_time_s = 660
 
 [ultrafast]

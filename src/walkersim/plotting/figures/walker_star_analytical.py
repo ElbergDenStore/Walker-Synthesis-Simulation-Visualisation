@@ -35,7 +35,7 @@ def draw(sweep: WalkerStarSweep) -> Figure:
     lines = [
         *axes.plot(heights_km, sweep.num_planes, color=ORANGE, linewidth=1.5, label="Planes"),
         *axes.plot(heights_km, sweep.sats_per_plane, color=BLUE, linewidth=1.5, label="Satellites per Plane"),
-        *total_axes.plot(heights_km, sweep.total_sats, color="black", label="Total Satellites"),
+        *total_axes.plot(heights_km, sweep.num_sats, color="black", label="Total Satellites"),
     ]
     axes.set(
         xlim=(heights_km[0], heights_km[-1]),
@@ -43,7 +43,7 @@ def draw(sweep: WalkerStarSweep) -> Figure:
         xlabel=axis_label("orbit height", "km"),
         ylabel=axis_label("planes, satellites per plane", None),
     )
-    total_axes.set(ylim=(0, 1.5 * np.nanmax(sweep.total_sats)), ylabel=axis_label("total satellites", None))
+    total_axes.set(ylim=(0, 1.5 * np.nanmax(sweep.num_sats)), ylabel=axis_label("total satellites", None))
     total_axes.grid(False)
     axes.tick_params(pad=TICK_LABEL_DISTANCE_PT)
     total_axes.legend(handles=lines, loc="upper right")

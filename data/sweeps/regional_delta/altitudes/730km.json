@@ -1,6 +1,6 @@
 {
   "orbit_height_km": 730.0,
-  "hint_total_sats": 92,
+  "hint_num_sats": 92,
   "num_rechecked": 73,
   "near_misses": [
     155474,
@@ -74,70 +74,70 @@
     {
       "num_planes": 23,
       "sats_per_plane": 4,
-      "total_sats": 92,
+      "num_sats": 92,
       "inclination_deg": 75.36363636363636,
       "phasing": 9.0
     },
     {
       "num_planes": 23,
       "sats_per_plane": 4,
-      "total_sats": 92,
+      "num_sats": 92,
       "inclination_deg": 75.45454545454545,
       "phasing": 9.0
     },
     {
       "num_planes": 23,
       "sats_per_plane": 4,
-      "total_sats": 92,
+      "num_sats": 92,
       "inclination_deg": 75.54545454545455,
       "phasing": 9.0
     },
     {
       "num_planes": 23,
       "sats_per_plane": 4,
-      "total_sats": 92,
+      "num_sats": 92,
       "inclination_deg": 75.63636363636364,
       "phasing": 9.0
     },
     {
       "num_planes": 23,
       "sats_per_plane": 4,
-      "total_sats": 92,
+      "num_sats": 92,
       "inclination_deg": 75.72727272727273,
       "phasing": 9.0
     },
     {
       "num_planes": 23,
       "sats_per_plane": 4,
-      "total_sats": 92,
+      "num_sats": 92,
       "inclination_deg": 75.81818181818181,
       "phasing": 9.0
     },
     {
       "num_planes": 23,
       "sats_per_plane": 4,
-      "total_sats": 92,
+      "num_sats": 92,
       "inclination_deg": 75.9090909090909,
       "phasing": 9.0
     },
     {
       "num_planes": 23,
       "sats_per_plane": 4,
-      "total_sats": 92,
+      "num_sats": 92,
       "inclination_deg": 76.0,
       "phasing": 9.0
     },
     {
       "num_planes": 23,
       "sats_per_plane": 4,
-      "total_sats": 92,
+      "num_sats": 92,
       "inclination_deg": 76.0909090909091,
       "phasing": 9.0
     },
     {
       "num_planes": 23,
       "sats_per_plane": 4,
-      "total_sats": 92,
+      "num_sats": 92,
       "inclination_deg": 76.18181818181819,
       "phasing": 9.0
     }

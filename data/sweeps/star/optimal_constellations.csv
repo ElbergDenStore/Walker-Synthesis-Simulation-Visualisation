@@ -1,4 +1,4 @@
-orbit_height_km,constellation_type,num_planes,sats_per_plane,total_sats,inclination_deg,phasing,num_passing,min_passing_inclination_deg,max_passing_inclination_deg
+orbit_height_km,constellation_type,num_planes,sats_per_plane,num_sats,inclination_deg,phasing,num_passing,min_passing_inclination_deg,max_passing_inclination_deg
 500,walker_star,8,21,168,90.0,4.0,,,
 500,walker_star_numerical,7,24,168,90.0,3.5,2,90.0,90.0
 510,walker_star,7,23,161,90.0,3.5,,,

@@ -145,14 +145,14 @@ def test_threads_get_the_same_positions_as_one_call() -> None:
 def test_sgp4_is_a_propagator_with_time_first() -> None:
     propagator = sgp4_propagator(walker_delta_orbits(1000e3, 75.0, 2, 3, 1), EPOCH)
     assert isinstance(propagator, _core.Propagator)
-    assert propagator.num_satellites == 6
+    assert propagator.num_sats == 6
     assert propagator.positions_ecef([0.0, 10.0]).shape == (2, 6, 3)
 
 
 def test_names_in_a_two_line_element_file_are_skipped() -> None:
     line1, line2 = random_tle_lines(np.random.default_rng(0), 1)
     file_lines = ["ONEWEB-0001\n", line1 + "\n", line2 + "\n"]
-    assert sgp4_propagator_from_tle(file_lines, EPOCH).num_satellites == 1
+    assert sgp4_propagator_from_tle(file_lines, EPOCH).num_sats == 1
 
 
 def test_lines_that_are_not_two_line_elements_are_refused() -> None:

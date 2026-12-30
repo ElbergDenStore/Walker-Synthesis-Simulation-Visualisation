@@ -43,7 +43,7 @@ def draw(sweeps: list[WalkerStarSweep]) -> Figure:
     colors = mpl.colormaps[COLORMAP](np.linspace(0, LIGHTEST_COLOR, len(sweeps)))
     for sweep, color in zip(sweeps, colors, strict=True):
         heights_km = sweep.orbit_heights_m / 1000
-        axes.plot(heights_km, sweep.total_sats, color=color, linewidth=1.5, label=f"{sweep.inclination_deg}°")
+        axes.plot(heights_km, sweep.num_sats, color=color, linewidth=1.5, label=f"{sweep.inclination_deg}°")
     axes.set(
         xlim=(heights_km[0], heights_km[-1]),
         ylim=(40, 200),

@@ -85,7 +85,7 @@ def test_polar_tracks_do_not_drift() -> None:
 
 def test_lower_inclination_never_needs_fewer_satellites() -> None:
     sweeps = walker_star_inclined.design_sweeps(height_step_km=50)
-    totals = np.array([sweep.total_sats for sweep in sweeps])  # from 84 up to 90 degrees
+    totals = np.array([sweep.num_sats for sweep in sweeps])  # from 84 up to 90 degrees
     assert np.all(np.diff(totals, axis=0) <= 0)
     assert (totals[-1, 0], totals[-1, -1]) == (168, 52)
 
@@ -197,7 +197,7 @@ def test_phasing_as_an_angle() -> None:
 def test_delta_figures_take_a_new_sweep(tmp_path: Path) -> None:
     sweep = tmp_path / "sweep.csv"
     sweep.write_text(
-        "orbit_height_km,constellation_type,num_planes,sats_per_plane,total_sats,inclination_deg,phasing\n"
+        "orbit_height_km,constellation_type,num_planes,sats_per_plane,num_sats,inclination_deg,phasing\n"
         "1000,walker_delta,4,14,56,75.6,2\n"
         "1200,walker_delta,7,6,42,71.7,2\n",
         encoding="utf-8",
