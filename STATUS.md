@@ -2,6 +2,17 @@
 
 Last updated: 2026-12-30. Branch: `claude/inspiring-bell-p4sltp`, pull request 1 into `dev`.
 
+## Standing instructions from the user
+
+- 2026-12-30, evening: "please just improve things, review and update as you like. Dont stop before 18.00
+  tomorrow, just autonomously continue, plan, think about elegant implementations, uv usage, readme, github
+  whatever so its superb when i look at it tomorrow and especially 3 of january. If you can run things on the
+  thinkpad please just do, dont ask me."
+- So: work on unattended until at least 18:00 on 31 December; never ask; the ThinkPad (clone at
+  `~/Walker-Synthesis-Simulation-Visualisation`, MATLAB R2026b in `~/MATLAB/R2026b`, the WorldPop raster in
+  the clone's `functions/data/`) may be used without asking. Decisions that are the user's still go under
+  "Needs the user" and do not block the rest.
+
 ## Now
 
 - The port's engine and every figure of the paper and the report are done and checked against MATLAB.
