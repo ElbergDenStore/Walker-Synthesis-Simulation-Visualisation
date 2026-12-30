@@ -42,6 +42,11 @@ def test_the_paper_s_1000_km_design_covers_all_year_and_its_worst_place_is_cover
     assert is_confirmed_by_simulation(COVERING, stricter, verdict)
 
 
+def test_a_margin_below_the_tolerance_still_gets_a_verdict():
+    verdict = check_exactly(COVERING, ZONE, tolerance_deg=1.0)
+    assert verdict.is_covered != verdict.has_gap
+
+
 def test_the_earth_s_axis_moves_by_six_thousandths_of_a_degree_in_a_year():
     assert ZONE.axis_motion_deg == pytest.approx(0.006, abs=0.001)
     assert replace(ZONE, earth_frame="sidereal_rotation").axis_motion_deg == 0

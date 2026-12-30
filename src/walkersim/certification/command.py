@@ -1,6 +1,6 @@
 """`walkersim certify`: the checks behind docs/certificate.md, one sub-command each.
 
-    walkersim certify search regional_delta --output data/certificate/exact_delta_iau_2006
+walkersim certify search regional_delta --output data/certificate/exact_delta_iau_2006
 """
 
 import argparse
@@ -9,6 +9,7 @@ from collections.abc import Sequence
 from pathlib import Path
 
 from walkersim.certification.brute_force import compare
+from walkersim.certification.corrected_counts import write_corrected_counts
 from walkersim.certification.exact_check import ZoneRequirement
 from walkersim.certification.exact_search import search_exactly, write_rows
 from walkersim.certification.gap_experiments import run_masks, run_raised_limits, run_selected_with_gaps
@@ -68,10 +69,13 @@ def _parser() -> argparse.ArgumentParser:
     rejected = checks.add_parser("rejected", help="rejected smaller designs from other start times")
     rejected.set_defaults(run=_rejected)
 
+    counts = checks.add_parser("counts", help="table of all satellite counts, from the files of the checks")
+    counts.set_defaults(run=lambda options: write_corrected_counts(options.data, options.output))
+
     brute = checks.add_parser("brute-force", help="the worst-point search against dense grids of users")
     brute.set_defaults(run=lambda options: compare(300, 0, options.output))
 
-    for check in (designs, strict, accepted):
+    for check in (designs, strict, accepted, counts):
         check.add_argument("--data", type=Path, default=Path("data"), help="folder with the stored results")
     for check in checks.choices.values():
         check.add_argument("--output", type=Path, required=True, metavar="FILE", help="CSV file to write")

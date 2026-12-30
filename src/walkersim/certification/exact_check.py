@@ -124,8 +124,12 @@ class ExactVerdict:
 
 
 def check_exactly(design: Design, zone: ZoneRequirement, tolerance_deg: float = 1e-3) -> ExactVerdict:
-    """Return the lowest margin of a design to within `tolerance_deg`."""
-    return _verdict(design, zone, _search(design, zone, tolerance_deg, stop_at_gap=False))
+    """Return the lowest margin of a design to within `tolerance_deg`, or closer if its sign needs it."""
+    worst = _search(design, zone, tolerance_deg, stop_at_gap=False)
+    while worst.lower_bound < 0 <= worst.margin:
+        tolerance_deg /= 10
+        worst = _search(design, zone, tolerance_deg, stop_at_gap=False)
+    return _verdict(design, zone, worst)
 
 
 def find_gap(design: Design, zone: ZoneRequirement) -> ExactVerdict:
