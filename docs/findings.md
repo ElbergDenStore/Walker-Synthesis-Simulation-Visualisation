@@ -59,15 +59,17 @@ has been changed in the paper or the report; these are for the author to decide 
    and -9.5 dB (FR1); mean throughput by 31 % (Ku), 37 % (Ka) and 96 % (FR1). Mean SIR is unchanged at 8.2 to
    8.7 dB. Every link figure in the report made through these paths is noise-free in MATLAB and is not in the
    port.
-   **The report's throughput CDFs were not made with that bug, but with every beam at full power.** The
-   report's uniform-user CDF shows a mean SNR of 8.37 dB, not 120. The port reproduces it (mean throughput
-   59.46 against 59.30 Mbit/s, SNR 8.38 against 8.37 dB, SINR 5.30 against 5.30 dB) when every beam is given
-   the maximum EIRP density, the one needed at the edge of coverage. Beams nearer the sub-satellite point then
-   exceed the PFD target. With the PFD target met by every beam, which is what the current MATLAB code intends
-   and the port does, the same run gives a mean of 27.60 Mbit/s and a mean SNR of 1.05 dB: about half the
-   throughput. So the report's CDF figures overstate throughput for a system that keeps the PFD limit
-   everywhere. Established by running the report's settings both ways; which script version made the image
-   was not traced.
+   **The report's throughput CDFs were not made with that bug, but with every beam at one fixed power.** The
+   bug exists only since commit `ea81309` (2026-06-14). Before it, `calculate_hexagonal_beams.m` treated a
+   target above -50 as an EIRP density and gave it to every beam, and the stored `Config.mat` files confirm
+   that every beam was at -11.966 dBm/Hz. That value counts the steering loss twice, so every beam exceeded the
+   PFD target: by 2.7 dB at the outermost ring and by 10.0 dB straight down. The report's uniform-user CDF is
+   reproduced to 0.01 in every printed number with that set-up (mean throughput 59.31 against 59.30 Mbit/s,
+   command `walkersim figure throughput-uniform --all-beams-at-max-EIRP --seam-latitude-deg 0`). With the PFD
+   target met by every beam, which is the default, the same run gives a mean of 27.60 Mbit/s and a 10th
+   percentile of 5.02 against 11.02 Mbit/s: about half. So the report's CDF figures overstate throughput for a
+   system that keeps the PFD limit. Lowest SIR at Aalborg also moves: -4.02 to -4.85 dB at reuse 1 and 6.23 to
+   5.33 dB at reuse 3.
 8. **The reported PFD is 120 dB too low** (`- 10 log10(1e6)` instead of `+`). Only the reported value; nothing
    else uses it.
 9. **Full-region runs with P.618 used the flat 1 dB loss.** The tables end at 32.83 E, the region at 33.5 E,
@@ -140,6 +142,19 @@ has been changed in the paper or the report; these are for the author to decide 
     inside a band passed 20 of 20. For 56 satellites, 77.18 degrees passes for 7 of 20 seeds; 76.09 to 77.09
     degrees is the safe band. This bears on the reviewers' question about the claimed 99 % confidence: a single
     pass of the detailed stage is not a 99 % statement for a design at the edge.
+
+10m. **Report figures whose content changes, and text to check with them:**
+    - `fig:cdf_uniform`, `fig:cdf_population`: every number; the "10x" and "20x" ratios need a run with the
+      WorldPop raster.
+    - `fig:BeamWorstFRF1`, `fig:BeamWorstFRF3`: other gains, position and time. The report's images do not
+      come from the Delta in `plot_interference.m` (their satellite stands due north of Aalborg; no Delta or
+      Star tried matches). That the worst case is at the beam edge still holds.
+    - `fig:coverage_gap_1` to `_3`: an example gap replaces the unrecorded one; "three seconds" and "gap is
+      closed" no longer fit.
+    - `fig:elevation_hist`: now a probability density, which fits the caption. The caption of `fig:steering`
+      has (a) and (b) swapped.
+    - `tab:propagator`: no numerical-propagator row; two Kepler values change by 0.01 m.
+    - `fig:satellite_utilization`, `fig:full_fov`, `fig:zoom_fov`: to be redone with the raster.
 
 ## Data and reproducibility
 
