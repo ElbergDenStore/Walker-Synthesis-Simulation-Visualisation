@@ -7,7 +7,7 @@ from pathlib import Path
 
 import numpy as np
 
-from walkersim.certification.exact_check import Design, ZoneRequirement
+from walkersim.certification.exact_check import PAPER_FRAME, Design, ZoneRequirement
 from walkersim.certification.exact_search import design_columns, write_rows
 from walkersim.certification.gap_size import measure_gaps
 from walkersim.certification.planted_gaps import (
@@ -74,7 +74,7 @@ def run_masks(config: SynthesisConfig, path: Path) -> None:
 
 def run_raised_limits(config: SynthesisConfig, path: Path, num_processes: int) -> None:
     """Open gaps of known size in covering designs and simulate them in every stage."""
-    zone = _zone_of(config)
+    zone = paper_zone(config)
     cases = [(design, share) for design in DESIGNS_TO_OPEN for share in PLANTED_SHARES]
     with ProcessPoolExecutor(num_processes) as processes:
         rows = [row for rows in processes.map(partial(_raised_rows, config, zone), cases) for row in rows]
@@ -87,7 +87,7 @@ def run_selected_with_gaps(
     """Simulate the paper's designs that have a gap from many start times: how often are they accepted?"""
     paper_designs = [selected for selected in selected_designs(data_folder) if selected.source == "paper"]
     with ProcessPoolExecutor(num_processes) as processes:
-        rows = list(processes.map(partial(_acceptance_row, config, _zone_of(config)), paper_designs))
+        rows = list(processes.map(partial(_acceptance_row, config, paper_zone(config)), paper_designs))
     write_rows(path, [row for row in rows if row is not None])
 
 
@@ -150,7 +150,8 @@ def _acceptance_row(config: SynthesisConfig, zone: ZoneRequirement, selected: Se
     }
 
 
-def _zone_of(config: SynthesisConfig) -> ZoneRequirement:
+def paper_zone(config: SynthesisConfig) -> ZoneRequirement:
+    """Return the region of a configuration with the Earth frame of the paper."""
     return ZoneRequirement(
-        config.latitude_range_deg, config.min_elevation_deg, config.earth_frame, config.start_time_utc
+        config.latitude_range_deg, config.min_elevation_deg, PAPER_FRAME, config.start_time_utc
     )

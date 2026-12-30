@@ -24,7 +24,7 @@ import numpy as np
 
 from walkersim.certification.exact_check import Design, ZoneRequirement, check_exactly
 from walkersim.certification.gap_size import GapSize, measure_gaps
-from walkersim.coverage import simulate_coverage, time_grid
+from walkersim.coverage import find_first_gap, time_grid
 from walkersim.propagation import kepler_propagator
 from walkersim.synthesis.stages import Stage
 from walkersim.users import equal_area_users
@@ -119,7 +119,11 @@ def detection_in_stages(
     num_trials: int,
     seed: int,
 ) -> list[Detection]:
-    """Simulate a design with known gaps in each stage from random start times; one entry per stage."""
+    """Simulate a design with known gaps in each stage from random start times; one entry per stage.
+
+    One uncovered sample counts as a detection. In the paper's stages it lowers the coverage of its user below
+    each of the three thresholds, because a stage has at most 2147 time steps.
+    """
     start_offsets_s = (np.random.default_rng(seed).random(num_trials) - 0.5) * START_TIME_WINDOW_s
     orbits = design.orbits(zone)
     detections = []
@@ -131,10 +135,10 @@ def detection_in_stages(
             propagator = kepler_propagator(
                 orbits, zone.start_time_utc + timedelta(seconds=offset_s), zone.earth_frame
             )
-            coverage = simulate_coverage(
+            gap = find_first_gap(
                 propagator, latitude_deg, longitude_deg, times_s, zone.min_elevation_deg, num_threads=1
             )
-            num_detected += not stage.passes(coverage.worst_coverage_pct)
+            num_detected += gap is not None
         predicted = predicted_detection(area_time_share, stage.num_ues, len(times_s))
         detections.append(Detection(num_trials, num_detected, predicted))
     return detections

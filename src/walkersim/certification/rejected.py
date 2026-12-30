@@ -7,7 +7,6 @@ that passes then is handed to the exact check, which says whether it covers or w
 """
 
 from concurrent.futures import ProcessPoolExecutor
-from dataclasses import replace
 from functools import partial
 
 import numpy as np
@@ -15,8 +14,9 @@ import numpy as np
 from walkersim.certification.exact_check import ZoneRequirement, find_gap
 from walkersim.certification.exact_search import design_of
 from walkersim.config.synthesis import SynthesisConfig
+from walkersim.synthesis.evaluation import evaluate_from
 from walkersim.synthesis.gridsearch import gridsearch
-from walkersim.synthesis.stages import draw_start_time, stages_of, worst_coverage_pct
+from walkersim.synthesis.stages import draw_start_times, stages_of
 
 
 def reexamine_rejected(
@@ -29,15 +29,14 @@ def reexamine_rejected(
     """Return one row: where the smaller candidates failed, and what other start times say about them."""
     search = gridsearch(config, orbit_height_m, num_threads=num_processes)
     sizes = search.candidates["num_planes"] * search.candidates["sats_per_plane"]
-    found_size = int(sizes[search.passed[:, -1]].min())
+    found_size = int(sizes[search.is_passing].min())
     is_smaller = sizes < found_size
-    num_stages_passed = search.passed.sum(axis=1)
-    failed_in = [is_smaller & (num_stages_passed == stage) for stage in range(len(search.stages))]
+    failed_in = [is_smaller & (search.rejections["stage"] == stage) for stage in range(len(search.stages))]
 
     random = np.random.default_rng(config.seed)
     first_stage_failures = np.flatnonzero(failed_in[0])
     from_first_stage = random.choice(first_stage_failures, num_from_first_stage, replace=False)
-    late_failures = np.flatnonzero(is_smaller & (num_stages_passed > 0))
+    late_failures = np.flatnonzero(is_smaller & (search.rejections["stage"] > 0))
 
     count = partial(_num_passing_starts, config, orbit_height_m, num_starts)
     with ProcessPoolExecutor(num_processes) as processes:
@@ -75,15 +74,12 @@ def reexamine_rejected(
 def _num_passing_starts(
     config: SynthesisConfig, orbit_height_m: float, num_starts: int, candidate: np.void
 ) -> int:
-    """Return from how many other start times a candidate passes every stage."""
-    num_passing = 0
-    for number in range(1, num_starts + 1):
-        # Another seed is another start time, drawn as the search draws it.
-        start_time_utc = draw_start_time(
-            replace(config, seed=config.seed + 1000 * number), int(candidate["index"])
-        )
-        num_passing += all(
-            stage.passes(worst_coverage_pct(config, orbit_height_m, candidate, stage, start_time_utc))
-            for stage in stages_of(config)
-        )
-    return num_passing
+    """Return from how many start times, other than those of the search, a candidate passes every stage."""
+    first = config.num_start_times
+    start_times_utc = draw_start_times(config, int(candidate["index"]), first + num_starts)[first:]
+    stages = stages_of(config)
+    evaluations = [
+        evaluate_from(config, orbit_height_m, stages, candidate, [start_time_utc])
+        for start_time_utc in start_times_utc
+    ]
+    return sum(evaluation.rejection is None for evaluation in evaluations)

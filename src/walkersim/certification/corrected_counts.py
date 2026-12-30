@@ -5,17 +5,18 @@ from pathlib import Path
 from walkersim.certification.exact_search import write_rows
 from walkersim.certification.selected_designs import read_rows
 
-PAPER_AXES = "iau_2006"
-EARTH_AXIS = "sidereal_rotation"
+PAPER_AXES = "year_2000_axes"
+EARTH_AXIS = "earth_axis"
+"""How the files of the exact search are named, see data/certificate/README.md."""
 
 
 def write_corrected_counts(data_folder: Path, path: Path) -> None:
     """Join the stored tables by orbit height, lowest first."""
     certificate = data_folder / "certificate"
     exact = {
-        (kind, frame): _counts(certificate / f"exact_{kind}_{frame}.csv", "smallest_num_sats")
+        (kind, axes): _counts(certificate / f"exact_{kind}_{axes}.csv", "smallest_num_sats")
         for kind in ("delta", "star")
-        for frame in (PAPER_AXES, EARTH_AXIS)
+        for axes in (PAPER_AXES, EARTH_AXIS)
     }
     paper_file = data_folder / "paper_delta_sweep.csv"
     paper_star = _counts(paper_file, "num_sats", "walker_star")

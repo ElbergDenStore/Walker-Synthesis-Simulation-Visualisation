@@ -1,6 +1,6 @@
 """`walkersim certify`: the checks behind docs/certificate.md, one sub-command each.
 
-walkersim certify search regional_delta --output data/certificate/exact_delta_iau_2006
+walkersim certify search regional_delta --output data/certificate/exact_delta_year_2000_axes
 """
 
 import argparse
@@ -10,9 +10,14 @@ from pathlib import Path
 
 from walkersim.certification.brute_force import compare
 from walkersim.certification.corrected_counts import write_corrected_counts
-from walkersim.certification.exact_check import ZoneRequirement
+from walkersim.certification.exact_check import EARTH_AXIS_FRAME, PAPER_FRAME
 from walkersim.certification.exact_search import search_exactly, write_rows
-from walkersim.certification.gap_experiments import run_masks, run_raised_limits, run_selected_with_gaps
+from walkersim.certification.gap_experiments import (
+    paper_zone,
+    run_masks,
+    run_raised_limits,
+    run_selected_with_gaps,
+)
 from walkersim.certification.rejected import reexamine_rejected
 from walkersim.certification.selected_designs import (
     TABLE_HEIGHTS_km,
@@ -39,7 +44,7 @@ def _parser() -> argparse.ArgumentParser:
     search = checks.add_parser("search", help="smallest covering design per orbit height, decided exactly")
     search.add_argument("preset", help="regional_delta or star")
     search.add_argument(
-        "--frame", choices=["sidereal_rotation", "iau_2006"], default="iau_2006", help="see exact_check.py"
+        "--frame", choices=[PAPER_FRAME, EARTH_AXIS_FRAME], default=PAPER_FRAME, help="see exact_check.py"
     )
     search.set_defaults(run=_search)
 
@@ -87,23 +92,20 @@ def _delta_search() -> SynthesisConfig:
     return load_preset("regional_delta")
 
 
-def _paper_zone() -> ZoneRequirement:
-    config = _delta_search()
-    return ZoneRequirement(
-        config.latitude_range_deg, config.min_elevation_deg, config.earth_frame, config.start_time_utc
-    )
-
-
 def _search(options: argparse.Namespace) -> None:
     search_exactly(load_preset(options.preset), options.frame, options.output, options.threads)
 
 
 def _designs(options: argparse.Namespace) -> None:
-    check_designs(selected_designs(options.data), _paper_zone(), options.output, options.threads)
+    check_designs(
+        selected_designs(options.data), paper_zone(_delta_search()), options.output, options.threads
+    )
 
 
 def _strict(options: argparse.Namespace) -> None:
-    check_designs_strictly(selected_designs(options.data), _paper_zone(), options.output, options.threads)
+    check_designs_strictly(
+        selected_designs(options.data), paper_zone(_delta_search()), options.output, options.threads
+    )
 
 
 def _rejected(options: argparse.Namespace) -> None:

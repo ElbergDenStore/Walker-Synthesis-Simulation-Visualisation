@@ -27,6 +27,11 @@ from walkersim.constants import EARTH_GRAVITATIONAL_PARAMETER_m3_s2
 from walkersim.coverage import simulate_coverage
 from walkersim.propagation import kepler_propagator, utc_epoch, walker_delta_orbits, walker_star_orbits
 
+PAPER_FRAME = "iau_2006"
+"""The Earth frame of the paper's stages 2 and 3: orbits in the axes of the year 2000."""
+EARTH_AXIS_FRAME = "sidereal_rotation"
+"""An Earth frame in which the orbits are given about the Earth's own axis."""
+
 DAYS_OF_VALIDITY = 365
 """How long after the start time a verdict `is_covered_for_a_year` holds."""
 
@@ -37,7 +42,7 @@ class ZoneRequirement:
 
     latitude_range_deg: tuple[float, float]
     min_elevation_deg: float
-    earth_frame: str = "iau_2006"
+    earth_frame: str = PAPER_FRAME
     start_time_utc: datetime = datetime(2025, 6, 1, tzinfo=UTC)
 
     @cached_property
@@ -161,7 +166,7 @@ def longitudes_to_search(design: Design, zone: ZoneRequirement) -> tuple[float, 
 
     A delta about the Earth's own axis looks the same after a turn by one plane spacing and a change of phase.
     """
-    is_symmetric = design.kind == "delta" and zone.earth_frame == "sidereal_rotation"
+    is_symmetric = design.kind == "delta" and zone.earth_frame == EARTH_AXIS_FRAME
     return 0.0, 2 * np.pi / (design.num_planes if is_symmetric else 1)
 
 

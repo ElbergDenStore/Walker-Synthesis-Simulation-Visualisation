@@ -13,6 +13,7 @@ from functools import partial
 from pathlib import Path
 
 from walkersim.certification.exact_check import (
+    EARTH_AXIS_FRAME,
     Design,
     ZoneRequirement,
     check_exactly,
@@ -28,7 +29,7 @@ logger = logging.getLogger(__name__)
 TABLE_HEIGHTS_km = (500, 700, 1000, 1200)
 """The orbit heights of the paper's comparison table."""
 NUM_STARTS_AT_TABLE_HEIGHTS = 3
-EXACT_SEARCH_DESIGNS = Path("certificate") / "exact_delta_iau_2006_designs.csv"
+EXACT_SEARCH_DESIGNS = Path("certificate") / "exact_delta_year_2000_axes_designs.csv"
 
 
 @dataclass(frozen=True)
@@ -91,9 +92,9 @@ def check_designs(
 
 
 def _exact_row(zone: ZoneRequirement, selected: SelectedDesign) -> dict:
-    """Return the columns of one design; the gap columns belong to the frame `iau_2006`, the paper's."""
+    """Return the columns of one design; the gap columns belong to the paper's frame."""
     verdict = check_exactly(selected.design, zone)
-    about_earth_axis = check_exactly(selected.design, replace(zone, earth_frame="sidereal_rotation"))
+    about_earth_axis = check_exactly(selected.design, replace(zone, earth_frame=EARTH_AXIS_FRAME))
     gaps = measure_gaps(selected.design, zone)
     return {
         "source": selected.source,
