@@ -320,7 +320,7 @@ Caveats:
 
 - **The `default_*` runs transmit about 111 dB too much power.** `default_config.m` passes
   `Max_EIRP_dBm_Hz` (about -4) where `calculate_hexagonal_beams.m` expects the PFD target (-115). The SNR is
-  therefore 100 to 124 dB and `SINR` equals `SIR`. The runs still check the arithmetic, but their link
+  therefore 94 to 124 dB and `SINR` equals `SIR`. The runs still check the arithmetic, but their link
   levels mean nothing physical. The `example_*` runs are correct, with an SNR of -7 to 3 dB.
 - `PFD_W_MHz` is 120 dB too low, as in `link_kernels.mat`.
 - The toolbox run has one time more than the fast run: `StopTime` is 14:59:59, and the toolbox adds it as a
