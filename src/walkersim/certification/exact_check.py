@@ -5,9 +5,9 @@
     verdict.is_covered, verdict.lowest_margin_deg
 
 The proof is in `worst_point.py`. It holds for circular two-body orbits. Two choices of axes exist, as in
-`walkersim.propagation`: with `toolbox` the orbits are given in the inertial axes of the year 2000, against
-which the Earth's axis is tilted by 0.14 degrees in 2025; with `gmst` they are given about the Earth's axis
-itself.
+`walkersim.propagation`: with `iau_2006` the orbits are given in the inertial axes of the year 2000, against
+which the Earth's axis is tilted by 0.14 degrees in 2025; with `sidereal_rotation` they are given about the
+Earth's axis itself.
 
 A design that fails comes with a witness: a place and a time that `simulate_coverage`, the kernel of the grid
 search, also finds uncovered.
@@ -37,7 +37,7 @@ class ZoneRequirement:
 
     latitude_range_deg: tuple[float, float]
     min_elevation_deg: float
-    earth_frame: str = "toolbox"
+    earth_frame: str = "iau_2006"
     start_time_utc: datetime = datetime(2025, 6, 1, tzinfo=UTC)
 
     @cached_property
@@ -83,8 +83,8 @@ class Design:
                 self.inclination_deg,
                 self.num_planes,
                 self.sats_per_plane,
-                zone.min_elevation_deg,
                 min_latitude_deg=zone.latitude_range_deg[0],
+                min_elevation_deg=zone.min_elevation_deg,
             )
         return walker_delta_orbits(
             self.orbit_height_m, self.inclination_deg, self.num_planes, self.sats_per_plane, int(self.phasing)
@@ -157,7 +157,7 @@ def longitudes_to_search(design: Design, zone: ZoneRequirement) -> tuple[float, 
 
     A delta about the Earth's own axis looks the same after a turn by one plane spacing and a change of phase.
     """
-    is_symmetric = design.kind == "delta" and zone.earth_frame == "gmst"
+    is_symmetric = design.kind == "delta" and zone.earth_frame == "sidereal_rotation"
     return 0.0, 2 * np.pi / (design.num_planes if is_symmetric else 1)
 
 

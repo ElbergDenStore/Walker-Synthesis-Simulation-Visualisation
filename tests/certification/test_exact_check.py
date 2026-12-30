@@ -24,7 +24,7 @@ COVERING = Design("delta", 1000e3, 76.818182, 4, 14, 2)
 WITH_GAP = Design("delta", 1000e3, 75.5, 4, 14, 2)
 
 
-@pytest.mark.parametrize("earth_frame", ["toolbox", "gmst"])
+@pytest.mark.parametrize("earth_frame", ["iau_2006", "sidereal_rotation"])
 def test_the_place_of_a_gap_is_uncovered_in_the_simulation(earth_frame):
     zone = replace(ZONE, earth_frame=earth_frame)
     for verdict in (check_exactly(WITH_GAP, zone), find_gap(WITH_GAP, zone)):
@@ -44,7 +44,7 @@ def test_the_paper_s_1000_km_design_covers_all_year_and_its_worst_place_is_cover
 
 def test_the_earth_s_axis_moves_by_six_thousandths_of_a_degree_in_a_year():
     assert ZONE.axis_motion_deg == pytest.approx(0.006, abs=0.001)
-    assert replace(ZONE, earth_frame="gmst").axis_motion_deg == 0
+    assert replace(ZONE, earth_frame="sidereal_rotation").axis_motion_deg == 0
 
 
 def test_the_measured_gap_is_what_random_users_at_random_times_find():
@@ -75,7 +75,7 @@ def test_the_exact_search_finds_the_smallest_design_of_a_small_grid(tmp_path):
         sats_per_plane_range=(6, 7),
         inclination_deg=EvenlySpaced(first=71, last=73, count=5),
     )
-    search_exactly(config, "gmst", tmp_path / "small", num_processes=2)
+    search_exactly(config, "sidereal_rotation", tmp_path / "small", num_processes=2)
     lines = (tmp_path / "small.csv").read_text().splitlines()
     # 36 satellites (6 x 6) fail everywhere: 30 candidates. 42 satellites are 6 x 7 and 7 x 6.
     assert lines[1].startswith("1200.0,42,") and ",30,30," in lines[1]

@@ -1,4 +1,4 @@
-orbit_height_km,num_satellites,num_planes,sats_per_plane,phasing,inclination_deg,lowest_margin_deg
+orbit_height_km,num_sats,num_planes,sats_per_plane,phasing,inclination_deg,lowest_margin_deg
 1200,42,7,6,2,71.727273,0.0679
 1200,42,7,6,2,71.818182,0.1439
 1200,42,7,6,2,71.909091,0.2123

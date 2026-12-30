@@ -45,7 +45,7 @@ def reexamine_rejected(
         late = np.array(list(processes.map(count, search.candidates[late_failures])), dtype=int)
 
     zone = ZoneRequirement(
-        config.latitude_range_deg, config.min_elevation_deg, config.frame, config.start_time_utc
+        config.latitude_range_deg, config.min_elevation_deg, config.earth_frame, config.start_time_utc
     )
     accepted = [
         *search.candidates[from_first_stage[early > 0]],

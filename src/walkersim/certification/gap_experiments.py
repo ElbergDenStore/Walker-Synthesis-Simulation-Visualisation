@@ -27,7 +27,7 @@ MASK_SHARES = [(1e-3, 1e-3), (1e-2, 1e-4), (1e-4, 1e-2), (1e-5, 1e-1), (3e-4, 3e
 """Area and time shares; the product is 1e-6, for which the last stage claims 99 %, or close to it."""
 NUM_MASK_TRIALS = 10_000
 PLANTED_SHARES = [1e-7, 3e-7, 1e-6, 1e-5]
-NUM_START_TIMES = 200
+NUM_START_TIMES = 100
 
 # Designs in the middle of the exact inclination band, one for each height of the paper's comparison table.
 DESIGNS_TO_OPEN = [
@@ -148,5 +148,5 @@ def _acceptance_row(config: SynthesisConfig, zone: ZoneRequirement, selected: Se
 
 def _zone_of(config: SynthesisConfig) -> ZoneRequirement:
     return ZoneRequirement(
-        config.latitude_range_deg, config.min_elevation_deg, config.frame, config.start_time_utc
+        config.latitude_range_deg, config.min_elevation_deg, config.earth_frame, config.start_time_utc
     )

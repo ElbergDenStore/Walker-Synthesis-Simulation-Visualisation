@@ -42,7 +42,7 @@ class HeightSummary:
     """What the exact search found at one orbit height."""
 
     orbit_height_km: float
-    smallest_num_satellites: int
+    smallest_num_sats: int
     num_covering: int
     """Designs of that size that cover, with the Earth's axis of the start time."""
     num_covering_for_a_year: int
@@ -76,7 +76,7 @@ def search_exactly(config: SynthesisConfig, earth_frame: str, name: Path, num_pr
             summaries.append(summary)
             covering_rows += covering
             logger.info(
-                "%g km: %d satellites, %d covering", height_km, summary.smallest_num_satellites, len(covering)
+                "%g km: %d satellites, %d covering", height_km, summary.smallest_num_sats, len(covering)
             )
             write_rows(name.with_suffix(".csv"), [asdict(s) for s in summaries])
             write_rows(name.with_name(name.stem + "_designs.csv"), covering_rows)
@@ -107,10 +107,10 @@ def _search_height(
         raise ValueError(f"no candidate covers the zone at {height_km} km")
 
     verdicts = list(processes.map(partial(check_exactly, zone=zone), covering))
-    num_satellites = covering[0].num_planes * covering[0].sats_per_plane
+    num_sats = covering[0].num_planes * covering[0].sats_per_plane
     summary = HeightSummary(
         orbit_height_km=height_km,
-        smallest_num_satellites=num_satellites,
+        smallest_num_sats=num_sats,
         num_covering=len(covering),
         num_covering_for_a_year=sum(verdict.is_covered_for_a_year for verdict in verdicts),
         num_with_gap=num_with_gap,
@@ -153,7 +153,7 @@ def design_columns(design: Design) -> dict:
     """Return the columns that name a design in every file of `data/certificate`."""
     return {
         "orbit_height_km": f"{design.orbit_height_m / 1e3:g}",
-        "num_satellites": design.num_planes * design.sats_per_plane,
+        "num_sats": design.num_planes * design.sats_per_plane,
         "num_planes": design.num_planes,
         "sats_per_plane": design.sats_per_plane,
         "phasing": f"{design.phasing:g}",

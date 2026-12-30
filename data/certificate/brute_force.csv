@@ -1,4 +1,4 @@
-orbit_height_km,num_satellites,num_planes,sats_per_plane,phasing,inclination_deg,south_deg,north_deg,seconds_since_start,worst_elevation_exact_deg,worst_elevation_grid_deg,grid_minus_exact_deg
+orbit_height_km,num_sats,num_planes,sats_per_plane,phasing,inclination_deg,south_deg,north_deg,seconds_since_start,worst_elevation_exact_deg,worst_elevation_grid_deg,grid_minus_exact_deg
 688.851,110,11,10,0,51.638941,37.592,63.586,3647.5,12.282952,12.282835,-0.000116
 880.537,68,4,17,3,87.402897,-59.671,-34.951,3648.3,0.000000,0.000000,0.000000
 1104.23,55,11,5,0,71.658449,-9.278,-3.626,3353.1,20.195171,20.195099,-0.000073

@@ -1,4 +1,4 @@
-orbit_height_km,smallest_num_satellites,num_covering,num_covering_for_a_year,num_with_gap,num_smaller,num_smaller_checked_here,num_gaps_confirmed
+orbit_height_km,smallest_num_sats,num_covering,num_covering_for_a_year,num_with_gap,num_smaller,num_smaller_checked_here,num_gaps_confirmed
 1200.0,42,15,15,5868,53613,53613,59481
 1190.0,42,12,12,5871,53613,0,5871
 1180.0,42,10,10,5873,53613,0,5873

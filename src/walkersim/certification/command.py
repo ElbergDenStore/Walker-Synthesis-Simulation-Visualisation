@@ -1,6 +1,6 @@
 """`walkersim certify`: the checks behind docs/certificate.md, one sub-command each.
 
-walkersim certify search regional_delta --frame gmst --output data/certificate/exact_delta_gmst
+    walkersim certify search regional_delta --output data/certificate/exact_delta_iau_2006
 """
 
 import argparse
@@ -37,7 +37,9 @@ def _parser() -> argparse.ArgumentParser:
 
     search = checks.add_parser("search", help="smallest covering design per orbit height, decided exactly")
     search.add_argument("preset", help="regional_delta or star")
-    search.add_argument("--frame", choices=["gmst", "toolbox"], default="toolbox", help="see exact_check.py")
+    search.add_argument(
+        "--frame", choices=["sidereal_rotation", "iau_2006"], default="iau_2006", help="see exact_check.py"
+    )
     search.set_defaults(run=_search)
 
     designs = checks.add_parser("designs", help="exact verdict for the paper's designs and the stored sweeps")
@@ -84,7 +86,7 @@ def _delta_search() -> SynthesisConfig:
 def _paper_zone() -> ZoneRequirement:
     config = _delta_search()
     return ZoneRequirement(
-        config.latitude_range_deg, config.min_elevation_deg, config.frame, config.start_time_utc
+        config.latitude_range_deg, config.min_elevation_deg, config.earth_frame, config.start_time_utc
     )
 
 

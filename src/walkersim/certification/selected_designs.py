@@ -28,7 +28,7 @@ logger = logging.getLogger(__name__)
 TABLE_HEIGHTS_km = (500, 700, 1000, 1200)
 """The orbit heights of the paper's comparison table."""
 NUM_STARTS_AT_TABLE_HEIGHTS = 3
-EXACT_SEARCH_DESIGNS = Path("certificate") / "exact_delta_toolbox_designs.csv"
+EXACT_SEARCH_DESIGNS = Path("certificate") / "exact_delta_iau_2006_designs.csv"
 
 
 @dataclass(frozen=True)
@@ -91,9 +91,9 @@ def check_designs(
 
 
 def _exact_row(zone: ZoneRequirement, selected: SelectedDesign) -> dict:
-    """Return the columns of one design; the gap columns belong to the frame `toolbox`, the paper's."""
+    """Return the columns of one design; the gap columns belong to the frame `iau_2006`, the paper's."""
     verdict = check_exactly(selected.design, zone)
-    about_earth_axis = check_exactly(selected.design, replace(zone, earth_frame="gmst"))
+    about_earth_axis = check_exactly(selected.design, replace(zone, earth_frame="sidereal_rotation"))
     gaps = measure_gaps(selected.design, zone)
     return {
         "source": selected.source,
@@ -126,8 +126,8 @@ def check_designs_strictly(
     """Run the sampled strict check and add one row per simulation to the file; rows that exist are kept.
 
     The table heights come first. There, every design is simulated with the paper's step, and the shown ones
-    also from more start times and with the short step. At the other heights the shown Deltas of the paper and
-    of the stored sweep are simulated once.
+    also from more start times and with the short step. At the other heights the paper's designs are simulated
+    once.
     """
     rows = read_rows(path)
     done = {_run_key(row) for row in rows}
@@ -151,11 +151,7 @@ def _strict_runs(selected: list[SelectedDesign]) -> list[tuple[SelectedDesign, s
     """Return design, time grid and number of the start time of every strict simulation, in order."""
     at_table_heights = [one for one in selected if one.design.orbit_height_m / 1e3 in TABLE_HEIGHTS_km]
     shown = [one for one in at_table_heights if one.is_shown]
-    elsewhere = [
-        one
-        for one in selected
-        if one.is_shown and one.source in ("paper", "regional_delta") and one not in at_table_heights
-    ]
+    elsewhere = [one for one in selected if one.source == "paper" and one not in at_table_heights]
     return [
         *((one, "paper_step", number) for one in shown for number in range(NUM_STARTS_AT_TABLE_HEIGHTS)),
         *((one, "short_step", 0) for one in shown),
