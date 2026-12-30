@@ -4,8 +4,7 @@
 #include <cstdint>
 #include <span>
 
-/// Throughput of each user from the SINR and the number of users that share the beam, as in MATLAB's
-/// calculate_throughput_matrix.m.
+/// Throughput of each user from the SINR and the number of users that share the beam.
 namespace walkersim {
 
 /// For each user and time, how many users the same beam of the same satellite serves at that time, the user
@@ -26,9 +25,9 @@ struct SpectralEfficiency {
 };
 
 /// Throughput of each user: an equal share of the beam's bandwidth times the spectral efficiency. 0 where the
-/// SINR is NaN, which means no link. `bandwidth_Hz` is what one beam transmits, whatever the reuse factor.
+/// SINR is NaN, which means no link. `beam_bandwidth_Hz` is the band of one beam, not of the whole system.
 void compute_throughput(std::span<const double> SINR_dB, std::span<const std::int32_t> users_sharing,
-                        double bandwidth_Hz, const SpectralEfficiency& efficiency,
+                        double beam_bandwidth_Hz, const SpectralEfficiency& efficiency,
                         std::span<double> throughput_bit_s);
 
 }  // namespace walkersim

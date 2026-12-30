@@ -7,8 +7,9 @@ namespace walkersim {
 
 /// Answers one question: where are the satellites at these times?
 ///
-/// This is all the simulator knows about orbits. Each way of computing them (two-body motion, SGP4, later
-/// the same on a GPU) is one class that implements these two functions.
+/// This is all the simulator knows about orbits; velocity.hpp derives velocities from it. Each way of
+/// computing them (two-body motion, SGP4, later the same on a GPU) is one class that implements these two
+/// functions.
 ///
 /// To add one, touch these places and no others (docs/conventions.md, "Adding a propagator backend"):
 ///   1. src/core/propagation/<name>.hpp and .cpp: the class. The build finds the files by itself.

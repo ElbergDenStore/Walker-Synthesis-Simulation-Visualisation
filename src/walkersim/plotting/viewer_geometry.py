@@ -16,7 +16,7 @@ from walkersim.constants import (
     EARTH_RADIUS_EQUATOR_m,
 )
 from walkersim.geodesy import geodetic_to_ecef
-from walkersim.propagation import utc_epoch
+from walkersim.propagation import earth_frame_at
 from walkersim.simulate import propagator_from_config
 
 POINTS_PER_ORBIT = 241
@@ -34,9 +34,7 @@ class ConstellationMotion:
         self.orbit_radius_m = EARTH_RADIUS_EQUATOR_m + constellation.orbit_height_m
         self.period_s = 2 * math.pi * math.sqrt(self.orbit_radius_m**3 / EARTH_GRAVITATIONAL_PARAMETER_m3_s2)
         self._sats_per_plane = constellation.sats_per_plane
-        self._earth_frame = _core.EarthFrame(
-            _core.EarthFrameModel[config.earth_frame], utc_epoch(config.start_time_utc)
-        )
+        self._earth_frame = earth_frame_at(config.start_time_utc, config.earth_frame)
 
     def satellites(self, time_s: float) -> np.ndarray:
         """Return the satellite positions `[satellite, xyz]`."""

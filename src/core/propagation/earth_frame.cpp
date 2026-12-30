@@ -3,8 +3,6 @@
 #include <erfa.h>
 
 #include <array>
-#include <cmath>
-#include <stdexcept>
 
 #include "physics/constants.hpp"
 
@@ -12,35 +10,30 @@ namespace walkersim {
 
 namespace {
 
-/// Greenwich mean sidereal time at a date: the angle from the inertial x axis to the Greenwich meridian.
-/// The linear part of the IAU 1982 formula, as in MATLAB's fast_walker_ecef.
-double greenwich_mean_sidereal_time_rad(const UtcEpoch& date) {
-  const double days_since_J2000 = (date.julian_day - J2000_JULIAN_DATE) + date.day_fraction;
-  return std::fmod(GMST_AT_J2000_deg + GMST_RATE_deg_per_day * days_since_J2000, 360.0) * RADIANS_PER_DEGREE;
-}
-
-/// The sidereal time is evaluated at the epoch only; from there the Earth turns at EARTH_ROTATION_RATE_rad_s.
-/// That rate is lower than the formula's by 8.5e-12 rad/s, about 5 m in a day at orbit height, so the same
-/// instant counted from epochs a day apart gives positions about 5 m apart. MATLAB does the same.
-Matrix3 sidereal_rotation(const UtcEpoch& epoch, double seconds_since_epoch) {
-  return turn_axes_about_z(greenwich_mean_sidereal_time_rad(epoch) +
-                           EARTH_ROTATION_RATE_rad_s * seconds_since_epoch);
-}
-
 /// Terrestrial Time minus UTC: 32.184 s plus the 37 leap seconds that apply since 2017. Terrestrial Time only
 /// drives precession and nutation, which turn a low orbit by less than 0.1 mm per second of time, so
 /// dates before 2017 and leap seconds still to come need no table.
 constexpr double TERRESTRIAL_TIME_MINUS_UTC_s = 69.184;
+
+}  // namespace
+
+UniformRotation equator_of_date(const UtcEpoch& epoch) {
+  return {eraEra00(epoch.julian_day, epoch.day_fraction), EARTH_ROTATION_RATE_rad_s};
+}
+
+Matrix3 inertial_to_ecef(const UniformRotation& earth, double seconds_since_epoch) {
+  return turn_axes_about_z(earth.angle_at_epoch_rad + earth.rate_rad_s * seconds_since_epoch);
+}
 
 /// The IAU 2006/2000A transformation from GCRS to ITRS, based on the celestial intermediate origin, as in the
 /// IERS Conventions (2010), chapter 5. The series are ERFA's (third_party/erfa).
 ///
 /// It uses no measured Earth orientation data, like the toolbox: UT1 is taken equal to UTC, and polar motion
 /// (the 10 m or so that the Earth's crust wanders about the axis) is zero.
-Matrix3 iau_2006_rotation(const UtcEpoch& epoch, double seconds_since_epoch) {
+Matrix3 inertial_to_ecef(const Iau2006& earth, double seconds_since_epoch) {
   constexpr double SECONDS_PER_DAY = 86400;
-  const double day = epoch.julian_day;
-  const double universal_time = epoch.day_fraction + seconds_since_epoch / SECONDS_PER_DAY;
+  const double day = earth.epoch.julian_day;
+  const double universal_time = earth.epoch.day_fraction + seconds_since_epoch / SECONDS_PER_DAY;
   const double terrestrial_time = universal_time + TERRESTRIAL_TIME_MINUS_UTC_s / SECONDS_PER_DAY;
 
   // Precession and nutation: from axes fixed to the stars to axes with z along the Earth's axis of rotation.
@@ -64,16 +57,8 @@ Matrix3 iau_2006_rotation(const UtcEpoch& epoch, double seconds_since_epoch) {
   };
 }
 
-}  // namespace
-
-Matrix3 inertial_to_ecef(const EarthFrame& frame, double seconds_since_epoch) {
-  switch (frame.model) {
-    case EarthFrameModel::sidereal_rotation:
-      return sidereal_rotation(frame.epoch, seconds_since_epoch);
-    case EarthFrameModel::iau_2006:
-      return iau_2006_rotation(frame.epoch, seconds_since_epoch);
-  }
-  throw std::invalid_argument("unknown Earth frame model");
+Matrix3 inertial_to_ecef(const EarthFrame& earth, double seconds_since_epoch) {
+  return std::visit([&](const auto& model) { return inertial_to_ecef(model, seconds_since_epoch); }, earth);
 }
 
 }  // namespace walkersim

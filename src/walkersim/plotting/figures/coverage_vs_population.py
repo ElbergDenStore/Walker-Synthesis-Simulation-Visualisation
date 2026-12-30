@@ -19,7 +19,6 @@ from walkersim.plotting.figures.designs import WalkerDesign
 from walkersim.plotting.figures.global_constellations import (
     HEIGHTS_KM,
     MIN_ELEVATION_DEG,
-    MIN_LATITUDE_DEG,
     GlobalConstellations,
     global_constellations,
 )
@@ -34,7 +33,7 @@ from walkersim.plotting.style import (
     axis_label,
     figure_title,
 )
-from walkersim.propagation import CircularOrbit, kepler_propagator, walker_delta_orbits, walker_star_orbits
+from walkersim.propagation import CircularOrbit, kepler_propagator, walker_delta_orbits
 from walkersim.synthesis.analytical import WalkerStarDesign
 
 STORED_POPULATION = Path(__file__).parent / "data" / "population_by_latitude.csv"
@@ -184,16 +183,9 @@ def make(output_dir: Path, orbit_height_km: int = 1000) -> list[Path]:
 
 
 def _orbits(design: WalkerDesign | WalkerStarDesign) -> list[CircularOrbit]:
-    """Return the orbits of a constellation. The planes of a Star are placed to cover from the equator up."""
+    """Return the orbits of a constellation."""
     if isinstance(design, WalkerStarDesign):
-        return walker_star_orbits(
-            design.orbit_height_m,
-            design.inclination_deg,
-            design.num_planes,
-            design.sats_per_plane,
-            MIN_LATITUDE_DEG,
-            MIN_ELEVATION_DEG,
-        )
+        return design.orbits()
     return walker_delta_orbits(
         design.orbit_height_km * 1000,
         design.inclination_deg,

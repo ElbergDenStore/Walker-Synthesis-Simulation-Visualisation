@@ -6,11 +6,12 @@ behind the paper is `data/paper_delta_sweep.csv`.
 
 | Folder | What was searched | Wall time |
 |---|---|---|
-| `star` | polar Walker Stars, preset `star` | 41 s |
-| `regional_delta` | Walker Deltas, preset `regional_delta` | 548 s |
+| `star` | polar Walker Stars, preset `star` | 16 s |
+| `regional_delta` | Walker Deltas, preset `regional_delta` | 198 s |
 
 A design is accepted if no user is ever without a satellite, in three stages of ever more users and time steps, from
-three random start times. It is rejected at the first gap that is found.
+three random start times. It is rejected at the first gap that is found. Inclinations count from the Earth's own equator
+(`earth_frame = "equator_of_date"`).
 
 Each folder holds:
 
@@ -26,7 +27,7 @@ The program also writes a table of every simulated candidate per orbit height, w
 about one design, no table is needed. This says where and when it has a gap, and draws it:
 
     walkersim synthesize explain data/sweeps/regional_delta --orbit-height-km 1060 --planes 10 --sats-per-plane 5 \
-        --phasing 6 --inclination-deg 73.36 --draw gap.png
+        --phasing 6 --inclination-deg 73.55 --draw gap.png
 
 ## optimal_constellations.csv
 
@@ -54,23 +55,47 @@ On 2026-12-30 with 3 threads on a shared four-core Intel Xeon at 2.10 GHz, from 
     walkersim synthesize numerical regional_delta --threads 3 --output runs/regional_delta
 
 A sweep that was stopped continues when the same command is given again. Other programs used the same processors,
-so the times are upper limits. The paper's filtering table for a sweep folder comes from
+so the times are upper limits. In the axes of the year 2000 the same two searches took 38 and 500 s. The paper's filtering table for a sweep folder comes from
 `walkersim figure table-filter-performance --sweep DIR`.
 
-## Where the result depends on chance
+## Where the result is too small
 
-A gap that was found is real. That none was found is evidence, not proof: a design at the edge of what covers the region
-has rare, short gaps, which three start times can miss. The heights at which only one or two designs pass are the
-doubtful ones; `num_passing` shows them.
+A gap that was found is real. That none was found is evidence, not proof, and for the Walker Deltas it is weak evidence.
+The exact check (`docs/certificate.md`) looks at every place and time. It finds a gap in the design shown at 29 of the 71
+heights. At 22 of them every design that passed has one, so the smallest Delta that covers has more satellites than the
+table says:
 
-At four heights the paper's sweep has fewer satellites, because its design passed from its one start time:
+| Height (km) | 520 | 560 | 570 | 580 | 640 | 650 | 660 | 680 | 690 | 700 | 740 |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| Found here | 153 | 144 | 140 | 132 | 110 | 110 | 110 | 100 | 100 | 96 | 90 |
+| Smallest that covers | 161 | 147 | 144 | 138 | 119 | 119 | 119 | 110 | 108 | 100 | 92 |
 
-| Height | Paper | Here | The paper's size passes from | Its gap |
-|---|---|---|---|---|
-| 570 km | 140 (20 x 7) | 144 | 14 of 20 start times | the best satellite stands 0.013° below the limit |
-| 640 km | 110 (22 x 5) | 120 | 10 of 20 | 0.004° below |
-| 1060 km | 50 (10 x 5) | 52 | 5 of 20 | 0.02° below |
-| 1150 km | 42 (7 x 6) | 48 | 13 of 20 | 0.001° below |
+| Height (km) | 750 | 780 | 840 | 850 | 890 | 980 | 1050 | 1060 | 1120 | 1150 | 1160 |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| Found here | 90 | 80 | 75 | 75 | 68 | 56 | 52 | 50 | 48 | 42 | 42 |
+| Smallest that covers | 92 | 90 | 76 | 76 | 72 | 60 | 54 | 54 | 50 | 48 | 46 |
+
+In these gaps the best satellite stands up to 0.8° below the limit. More start times hardly help: 24 of the 29 designs
+pass from each of 20. The users of the last stage stand on 22 parallels, 1.4° apart, and the gaps of a constellation lie
+at fixed latitudes, in narrow bands (0.2° wide at 520 km). If no parallel runs through a band, no user ever sees the gap.
+
+For the Walker Stars the formula is the better guide. At 520 km (154 satellites) and 720 km (100) the search accepts a design
+whose best satellite is 0.0006° and 0.002° too low at the southern edge of the region. The formula's 160 and 102 cover.
+
+## Against the paper's sweep
+
+The Star sweep equals the exact formula at the other 69 heights. The Delta sweep has the paper's size at 64 heights and a
+smaller one at 7:
+
+| Height | Paper | Here | Why |
+|---|---|---|---|
+| 920 km | 68 (4 x 17) | 64 (8 x 8) | It covers, with 0.005° of elevation to spare at the southern edge. In the axes of the year 2000, which the paper used, its best satellite is 0.15° too low there. |
+| 520 km | 161 (23 x 7) | 153 (17 x 9) | It has a gap of 0.23° (degrees of elevation missing) that the samples miss. |
+| 740 km | 92 (23 x 4) | 90 (18 x 5) | The same, 0.53°. |
+| 780 km | 90 (15 x 6) | 80 (10 x 8) | The same, 0.30°. |
+| 840 km | 76 (19 x 4) | 75 (25 x 3) | The same, 0.37°. |
+| 1050 km | 54 (9 x 6) | 52 (4 x 13) | The same, 0.41°. |
+| 1120 km | 50 (10 x 5) | 48 (16 x 3) | The same, 0.35°. |
 
 ## The rule of the paper
 
@@ -80,5 +105,5 @@ from one start time. That search, and the paper's filtering table in its origina
     walkersim synthesize numerical configs/delta_sweep_coverage_threshold.toml --output runs/threshold
     walkersim figure table-filter-performance --sweep runs/threshold
 
-The paper's first stage also used a simpler Earth frame. That can be set from Python, see `stages_of` in
-`src/walkersim/synthesis/stages.py`.
+That file also gives the orbits in the axes of the year 2000, as the paper did. The paper's first stage did not; that can
+be set from Python, see `stages_of` in `src/walkersim/synthesis/stages.py`.

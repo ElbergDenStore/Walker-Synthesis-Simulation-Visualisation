@@ -3,39 +3,39 @@
   "seed": 0,
   "full_grid_size": 863136,
   "reduced_grid_size": 775113,
-  "num_evaluated": 43623,
-  "num_passing": 664,
+  "num_evaluated": 39627,
+  "num_passing": 567,
   "stages": [
     {
       "name": "ultrafast",
-      "num_entered": 43623,
-      "num_passed": 1243,
-      "num_samples": 25641600,
-      "total_evaluation_time_s": 26.5
+      "num_entered": 39627,
+      "num_passed": 968,
+      "num_samples": 21003800,
+      "total_evaluation_time_s": 8.1
     },
     {
       "name": "fast",
-      "num_entered": 1243,
-      "num_passed": 776,
-      "num_samples": 539340800,
-      "total_evaluation_time_s": 85.3
+      "num_entered": 968,
+      "num_passed": 629,
+      "num_samples": 426710400,
+      "total_evaluation_time_s": 8.1
     },
     {
       "name": "detailed",
-      "num_entered": 776,
-      "num_passed": 664,
-      "num_samples": 9352403198,
-      "total_evaluation_time_s": 607.4
+      "num_entered": 629,
+      "num_passed": 567,
+      "num_samples": 7890161718,
+      "total_evaluation_time_s": 85.4
     }
   ],
-  "wall_time_s": 272.3,
+  "wall_time_s": 42.7,
   "num_threads": 3,
   "machine": {
     "platform": "Linux-6.18.44-fc-v5796-x86_64-with-glibc2.39",
     "num_processors": 4
   },
   "git": {
-    "commit": "50e75958167acaff038db528910756570b9d8772",
+    "commit": "7f9dfb403e1d6f4fc75e4e560ec52c27bec98dc5",
     "dirty": false
   },
   "versions": {

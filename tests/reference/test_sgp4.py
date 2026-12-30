@@ -75,15 +75,19 @@ def test_two_line_elements_equal_python_sgp4(reference: SimpleNamespace) -> None
 def walker_distances_m(
     reference: SimpleNamespace, design: str, epoch: int, perigee_from_satellite_rad: float | None = None
 ) -> tuple[np.ndarray, np.ndarray]:
-    """Compare one exported constellation with the port's, optionally with every perigee moved."""
+    """Compare one exported constellation with the port's, optionally with every perigee moved.
+
+    The toolbox reads the orbits in axes fixed to the stars.
+    """
     start = datetime.fromtimestamp(reference.start_times_posix[epoch], UTC)
     orbits = orbits_of(reference, design, "C++ kernel")
-    propagator = sgp4_propagator(orbits, start)
+    propagator = sgp4_propagator(orbits, start, "iau_2006")
     if perigee_from_satellite_rad is not None:
-        elements = _core.sgp4_mean_elements(orbits, utc_epoch(start))
+        date = utc_epoch(start)
+        elements = _core.sgp4_mean_elements(orbits, date, _core.Iau2006(date))
         propagator = Sgp4Cpu(
             [with_perigee_moved(satellite, perigee_from_satellite_rad) for satellite in elements],
-            utc_epoch(start),
+            date,
         )
     exported = reference.epochs[epoch]
     return distances_m(

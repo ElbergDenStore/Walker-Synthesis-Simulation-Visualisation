@@ -1,6 +1,6 @@
 """Losses, noise, SNR, SIR and SINR of the downlink: the readable twin of physics/link_budget.cpp.
 
-Source: link_calc_matrix.m. The report describes the model under "Link budget", after 3GPP TR 38.821 but
+The report describes the model under "Link budget", after 3GPP TR 38.821 but
 without scintillation loss:
 
     SNR = EIRP + G/T - 10 log10(k) - path loss - atmospheric loss - 10 log10(B)
@@ -30,8 +30,9 @@ def link_budget(
 ) -> LinkBudget:
     """Return the link budget of each user and time.
 
-    The interference comes from the same satellite as the carrier, so both have the same losses and the same
-    receive gain, and the SIR does not depend on either.
+    The interference is given as if the serving satellite sent it, so it has the losses and the receive gain
+    of the carrier, and the SIR does not depend on either. Without interference (minus infinity) the SIR is
+    infinite and the SINR equals the SNR.
     """
     path_loss_dB = free_space_path_loss_dB(slant_range_m, link.frequency_Hz)
     rx_steering_loss_dB = (
@@ -44,15 +45,8 @@ def link_budget(
     noise_dBm_Hz = thermal_noise_density_dBm_Hz(sky_temperature_K, link.noise_figure_dB)
 
     SNR_dB = carrier_dBm_Hz - noise_dBm_Hz
-    if link.ignore_interference:
-        interference_dBm_Hz = np.full_like(carrier_dBm_Hz, -np.inf)
-        SIR_dB = np.full_like(carrier_dBm_Hz, np.nan)
-        SINR_dB = SNR_dB
-    else:
-        SIR_dB = carrier_dBm_Hz - interference_dBm_Hz
-        SINR_dB = 10 * np.log10(
-            _linear(carrier_dBm_Hz) / (_linear(interference_dBm_Hz) + _linear(noise_dBm_Hz))
-        )
+    SIR_dB = carrier_dBm_Hz - interference_dBm_Hz
+    SINR_dB = 10 * np.log10(_linear(carrier_dBm_Hz) / (_linear(interference_dBm_Hz) + _linear(noise_dBm_Hz)))
 
     return LinkBudget(
         path_loss_dB=path_loss_dB,
@@ -96,8 +90,7 @@ def thermal_noise_density_dBm_Hz(sky_temperature_K: np.ndarray, noise_figure_dB:
 def power_flux_density_dBW_m2_MHz(EIRP_density_dBm_Hz: np.ndarray, distance_m: np.ndarray) -> np.ndarray:
     """Return the PFD on the ground, EIRP / (4 pi d^2), without atmospheric loss.
 
-    The conversion from dBm/Hz to dBW/MHz subtracts 30 dB and adds 60 dB. MATLAB subtracts the 60 dB too, so
-    its value is 120 dB lower (docs/deviations.md).
+    The conversion from dBm/Hz to dBW/MHz subtracts 30 dB and adds 60 dB.
     """
     return EIRP_density_dBm_Hz - 30 + 60 - 10 * np.log10(4 * np.pi * distance_m**2)
 

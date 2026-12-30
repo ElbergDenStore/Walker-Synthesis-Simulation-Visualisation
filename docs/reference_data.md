@@ -252,8 +252,9 @@ Each entry of `epochs`, with 52 satellites for `delta` and 154 for `star`:
 
 Caveats:
 
-- Fast and toolbox Earth-fixed positions are up to 43 to 47 km apart at every time step because the two
-  frame conversions differ (D7 in `PLAN.md`). Satellites near the rotation axis move less, down to 3 km.
+- Fast and toolbox Earth-fixed positions are up to 43 to 47 km apart at every time step because they
+  read the orbits in other axes: fast about the Earth's own axis, the toolbox about that of the year 2000 (D39 in
+  `PLAN.md`), and the x axes are 0.33 degrees apart. Satellites near the rotation axis move less, down to 3 km.
 - SGP4 and Kepler start 15 km apart and end 375 km (`delta`) and 472 km (`star`) apart after a day.
 
 ## simulator_geometry.mat
@@ -278,8 +279,9 @@ from 2025-06-01 12:00 UTC, every 60 s, minimum elevation 20 degrees.
 
 Caveats:
 
-- The two backends disagree in 4.4 to 4.6 % of the cells for `star` and 2.4 to 2.5 % for `delta`, because of
-  the frame difference (D7). Compare the port with the backend whose frame it uses.
+- The two backends disagree in 4.4 to 4.6 % of the cells for `star` and 2.4 to 2.5 % for `delta`, because
+  they read the orbits in other axes. Compare the toolbox with the port's `iau_2006`, and the fast backend with a
+  uniform rotation by the angle and rate of MATLAB's code (`tests/reference/matlab_inputs.py`).
 - Positions were held in single precision, so a satellite within about 0.001 degrees of the limit can fall
   on the other side (D8).
 

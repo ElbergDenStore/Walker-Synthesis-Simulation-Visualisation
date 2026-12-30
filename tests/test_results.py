@@ -9,17 +9,17 @@ import h5py
 import numpy as np
 import pytest
 
-from walkersim.config import SimulationConfig, default_simulation_config
+from walkersim.config import SimulationConfig, load_preset
 from walkersim.results import RESULT_GROUPS, load_run, save_run
 from walkersim.simulate import simulate
 
-WITH_LINK = default_simulation_config(kind="star")
+WITH_LINK = load_preset("default_walker_star")
 # Few satellites, so that some cells have no link and hold NaN.
 WITH_GAPS = replace(WITH_LINK, constellation=replace(WITH_LINK.constellation, num_planes=2))
-NO_INTERFERENCE = replace(WITH_LINK, link=replace(WITH_LINK.link, ignore_interference=True))
+NO_INTERFERENCE = replace(WITH_LINK, link=replace(WITH_LINK.link, interference="none"))
 COVERAGE_ONLY = replace(WITH_LINK, link=None)
-WITH_P618 = default_simulation_config(band="ka")
-WITH_P618 = replace(WITH_P618, link=replace(WITH_P618.link, use_P618=True))
+WITH_P618 = load_preset("default_walker_delta")
+WITH_P618 = replace(WITH_P618, link=replace(WITH_P618.link, frequency_Hz=20e9, use_P618=True))
 
 
 def assert_equal(loaded: object, saved: object, name: str) -> None:
@@ -105,3 +105,12 @@ def test_a_run_is_only_replaced_on_request(tmp_path: Path) -> None:
     save_run(simulate(longer), longer, tmp_path, overwrite=True)
     assert len(load_run(tmp_path).result.times_s) == 121
     assert (tmp_path / "figure.png").exists()
+
+
+def test_a_run_of_another_version_is_refused_with_a_way_out(tmp_path: Path) -> None:
+    folder = save_run(simulate(COVERAGE_ONLY), COVERAGE_ONLY, tmp_path)
+    details = json.loads((folder / "summary.json").read_text(encoding="utf-8"))
+    del details["result_version"]  # as before the version was written
+    (folder / "summary.json").write_text(json.dumps(details), encoding="utf-8")
+    with pytest.raises(ValueError, match="another version of walkersim.*Simulate .*config.toml again"):
+        load_run(folder)

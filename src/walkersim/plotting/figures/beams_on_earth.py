@@ -34,8 +34,9 @@ WIDTH_PER_HEIGHT = 1.45
 
 NOTES = (
     "Each outline is a circle in the satellite's u/v plane with the half-power radius of the array, the "
-    "circle that the beam grid is built from, projected on a sphere of 6371 km. As in the MATLAB script, "
-    "u points east and v north; the simulator itself takes u as north and v as east."
+    "circle that the beam grid is built from, projected on a sphere. The "
+    "satellite flies due north; on another course the pattern is turned with it. The report's image is "
+    "mirrored, with u to the east."
 )
 
 

@@ -42,6 +42,8 @@ def link_parameters(run: SavedRun) -> dict[str, str]:
     }
     if link.beams.layout == "hexagonal":  # OneWeb beams have a PFD of their own
         parameters["PFD"] = f"{link.target_PFD_dBW_m2_MHz:g} dBW/m²/MHz"
+    if link.interference != "all_satellites":
+        parameters["interference"] = link.interference.replace("_", " ")
     return parameters
 
 
@@ -53,7 +55,7 @@ def users_text(run: SavedRun) -> str:
 
 def bandwidth_text(bandwidth_Hz: float) -> str:
     """Return the bandwidth in MHz, or in kHz below 1 MHz."""
-    return f"{bandwidth_Hz / 1e6:g} MHz" if bandwidth_Hz >= 1e6 else f"{bandwidth_Hz / 1e3:g} kHz"
+    return f"{bandwidth_Hz / 1e6:.4g} MHz" if bandwidth_Hz >= 1e6 else f"{bandwidth_Hz / 1e3:.4g} kHz"
 
 
 def duration_text(duration_s: float) -> str:

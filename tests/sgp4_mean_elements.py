@@ -9,7 +9,6 @@ import erfa
 import numpy as np
 from walkersim._core import CircularOrbit, UtcEpoch
 
-from tests.iau_2006_rotation import inertial_to_ecef_iau_2006
 from walkersim.constants import EARTH_GRAVITATIONAL_PARAMETER_m3_s2
 
 
@@ -22,14 +21,16 @@ def teme_to_ecef(epoch: UtcEpoch, seconds_since_epoch: np.ndarray) -> np.ndarray
     return erfa.rz(erfa.gmst82(epoch.julian_day, universal_time), np.eye(3))
 
 
-def mean_elements(orbits: Sequence[CircularOrbit], epoch: UtcEpoch) -> np.ndarray:
+def mean_elements(
+    orbits: Sequence[CircularOrbit], epoch: UtcEpoch, inertial_to_ecef: np.ndarray
+) -> np.ndarray:
     """Return `[orbit, element]` in the order of the fields of `Sgp4MeanElements`.
 
-    The satellite's position and velocity direction are turned from GCRF to TEME, and the angles are read off
-    them. Eccentricity 0, perigee at the satellite, mean motion from Kepler's third law.
+    `inertial_to_ecef` is the matrix `[3, 3]` at the epoch, from the axes in which the orbits are given. The
+    satellite's position and velocity direction are turned from those axes to TEME, and the angles are read
+    off them. Eccentricity 0, perigee at the satellite, mean motion from Kepler's third law.
     """
-    start = np.zeros(1)
-    rotation = teme_to_ecef(epoch, start)[0].T @ inertial_to_ecef_iau_2006(epoch, start)[0]
+    rotation = teme_to_ecef(epoch, np.zeros(1))[0].T @ inertial_to_ecef
     elements = []
     for orbit in orbits:
         # The orbit's own axes: x to the node, z along the orbit normal.

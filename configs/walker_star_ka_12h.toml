@@ -1,5 +1,5 @@
 # A Ka-band downlink over 12 hours.
-# MATLAB: default_config(1000, "walkerstar", "medium", "medium", "ka").
+# The preset default_walker_star with 69 users, another band and a longer run.
 task = "simulate"
 start_time_utc = 2025-06-01T12:00:00Z
 duration_s = 43199  # 12 hours less a second: 720 time steps
@@ -7,7 +7,7 @@ sample_time_s = 60
 min_elevation_deg = 20
 latitude_range_deg = [54.583333333333336, 83.66666666666667]  # 54°35' N to 83°40' N
 propagator = "kepler"
-earth_frame = "iau_2006"
+earth_frame = "equator_of_date"
 
 [constellation]
 kind = "star"

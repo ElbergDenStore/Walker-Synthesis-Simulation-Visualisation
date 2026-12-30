@@ -6,6 +6,7 @@
 #include <vector>
 
 #include "physics/walker_elements.hpp"
+#include "propagation/earth_frame.hpp"
 #include "propagation/propagator.hpp"
 #include "propagation/utc_epoch.hpp"
 
@@ -29,18 +30,22 @@ struct TwoLineElement {
   std::string line2;
 };
 
-/// Reads designed orbits as SGP4 mean elements at `epoch`, the way MATLAB's Satellite Communications Toolbox
-/// does for a Walker constellation:
-/// - The orbits are given in axes fixed to the stars (GCRF). They are turned into TEME.
+/// Reads designed orbits as SGP4 mean elements at `epoch`:
+/// - The orbits are given in the inertial axes of `earth_frame`, which has the same epoch. They are turned
+/// into
+///   TEME, so that every satellite starts over the same place on the Earth as with `KeplerCpu`. From
+///   `equator_of_date` that shifts the nodes only, all by the same angle. From `Iau2006` it changes the
+///   inclinations too, by up to 0.14 degrees in 2025, because the Earth's axis has moved.
 /// - The mean motion is Kepler's third law for the orbit radius.
 /// - The eccentricity is 0 and the perigee is put at the satellite.
 ///
-/// SGP4 raises any eccentricity below 1e-6 to 1e-6, so even a circular orbit has a perigee. Where it is put
-/// changes the positions by at most 4e-6 orbit radii, 30 m at 1000 km. In the toolbox it is at the satellite
-/// for two in three satellites, and a quarter or half an orbit away for the others. The pattern looks like
-/// the rounding error of an eccentricity that should be zero, so it is not copied here.
+/// With `Iau2006` this is what MATLAB's Satellite Communications Toolbox does for a Walker constellation, up
+/// to the perigee. SGP4 raises any eccentricity below 1e-6 to 1e-6, so even a circular orbit has a perigee.
+/// Where it is put changes the positions by at most 4e-6 orbit radii, 30 m at 1000 km. In the toolbox it is
+/// at the satellite for two in three satellites, and a quarter or half an orbit away for the others. The
+/// pattern looks like the rounding error of an eccentricity that should be zero, so it is not copied here.
 std::vector<Sgp4MeanElements> sgp4_mean_elements(const std::vector<CircularOrbit>& orbits,
-                                                 const UtcEpoch& epoch);
+                                                 const UtcEpoch& epoch, const EarthFrame& earth_frame);
 
 /// SGP4, the orbit model behind two-line elements: the flattened Earth, air drag from two-line elements, and
 /// for orbits longer than 225 minutes the Moon and the Sun. Computed by Vallado's code (third_party/sgp4)

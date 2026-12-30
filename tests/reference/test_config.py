@@ -13,13 +13,13 @@ from types import SimpleNamespace
 import numpy as np
 import pytest
 
+from tests.reference.matlab_inputs import default_config
 from walkersim.config import (
     ConstellationConfig,
     DetailedStageConfig,
     SimulationConfig,
     SynthesisConfig,
     UserConfig,
-    default_simulation_config,
     load_config,
     load_preset,
 )
@@ -113,9 +113,9 @@ def assert_same_link_simulation(
 
 @pytest.mark.parametrize("band", ["ku", "ka", "fr1"])
 @pytest.mark.parametrize("kind", ["delta", "star"])
-def test_default_simulation_config(matlab_reference: LoadReference, kind: str, band: str) -> None:
+def test_default_config(matlab_reference: LoadReference, kind: str, band: str) -> None:
     run = getattr(matlab_reference("simulator_link"), f"default_walker{kind}_{band}_fast")
-    assert_same_link_simulation(run.Cfg, default_simulation_config(1000e3, kind, "medium", "short", band))
+    assert_same_link_simulation(run.Cfg, default_config(kind, band))
 
 
 @pytest.mark.parametrize("backend", ["toolbox", "fast"])

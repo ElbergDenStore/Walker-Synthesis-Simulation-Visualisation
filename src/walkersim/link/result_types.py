@@ -7,23 +7,25 @@ import numpy as np
 
 @dataclass(frozen=True, eq=False)
 class BeamSignals:
-    """What the serving satellite radiates towards each user, as EIRP density before any loss on the way."""
+    """What the beams send to each user, as EIRP density of the serving satellite before any loss on the
+    way."""
 
     serving_beam: np.ndarray
     """Beam number from 0, as int32; `NO_BEAM` (-1) without a link."""
     carrier_EIRP_density_dBm_Hz: np.ndarray
     """From the serving beam; NaN without a link."""
     interference_EIRP_density_dBm_Hz: np.ndarray
-    """Sum of the co-channel neighbours of the serving beam; NaN without a link, minus infinity if
-    interference is ignored."""
+    """Sum of all interfering beams. Those of other satellites count with the EIRP density that the serving
+    satellite would need to arrive as strong, so the distance and the user's antenna are taken into account.
+    NaN without a link, minus infinity without interference."""
 
 
 @dataclass(frozen=True, eq=False)
 class LinkBudget:
     """The link budget, per Hz of bandwidth. NaN without a link, except where noted.
 
-    With interference ignored, the interference density is minus infinity everywhere, the SIR is NaN and the
-    SINR equals the SNR.
+    Without interference, the interference density is minus infinity, the SIR infinity, and the SINR equals
+    the SNR.
     """
 
     path_loss_dB: np.ndarray
@@ -37,7 +39,7 @@ class LinkBudget:
     carrier_density_dBm_Hz: np.ndarray
     """Received from the serving beam, behind the antenna."""
     interference_density_dBm_Hz: np.ndarray
-    """Received from the co-channel neighbours, behind the antenna."""
+    """Received from all interfering beams, behind the antenna. Atmospheric loss as for the serving beam."""
     noise_density_dBm_Hz: np.ndarray
     """Thermal noise of sky and receiver. A number even without a link, if the sky temperature is one."""
     SNR_dB: np.ndarray

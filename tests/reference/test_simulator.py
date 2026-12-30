@@ -1,7 +1,8 @@
-"""The whole simulator, from a configuration to its results, against runs of Constellation_simulator.m.
+"""Whole runs, from a configuration to the results, against runs of Constellation_simulator.m.
 
 Nothing is taken from MATLAB but the expected results: users, orbits, beams and powers all come from the
-configuration.
+configuration. The link is put together as MATLAB does it (matlab_link.py), because the simulator itself no
+longer makes MATLAB's mistakes.
 """
 
 from dataclasses import replace
@@ -11,8 +12,16 @@ from types import SimpleNamespace
 import numpy as np
 import pytest
 
-from tests.reference.default_config_beams import default_config_beam_grid
+from tests.reference import matlab_inputs
 from tests.reference.link_kernel_inputs import index_from_matlab
+from tests.reference.matlab_inputs import with_matlab_seam
+from tests.reference.matlab_link import (
+    link_result_of_matlab,
+    link_setup_of_default_config,
+    link_setup_of_matlab,
+    simulate_as_matlab,
+    with_whole_band_per_beam,
+)
 from tests.reference.single_precision import service_in_single_precision
 from tests.reference.test_link_kernels import (
     SINGLE_PRECISION_THROUGHPUT_TOLERANCE,
@@ -30,12 +39,11 @@ from walkersim.config import (
     ConstellationConfig,
     SimulationConfig,
     UserConfig,
-    default_simulation_config,
     load_config,
+    load_preset,
 )
 from walkersim.coverage import ServiceHistory
-from walkersim.link.kernels import beam_signals, link_budget, throughput
-from walkersim.link.setup import LinkSetup, link_setup
+from walkersim.link.kernels import throughput
 from walkersim.results import SimulationResult, load_run, save_run
 from walkersim.simulate import propagator_from_config, simulate
 
@@ -58,29 +66,37 @@ DESIGNS = {
 }
 
 
+@pytest.fixture(autouse=True)
+def earth_turned_as_in_matlab(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Hand every simulation in this file the two numbers of MATLAB's fast code (matlab_inputs.py)."""
+    monkeypatch.setattr("walkersim.simulate.create_propagator", matlab_inputs.create_propagator)
+
+
 def with_backend(config: SimulationConfig, backend: str) -> SimulationConfig:
     """Return `config` with the Earth frame and the time grid of MATLAB's backend `fast` or `toolbox`."""
     if backend == "fast":
-        return replace(config, earth_frame="sidereal_rotation")
+        return replace(config, earth_frame="equator_of_date")
     return replace(config, earth_frame="iau_2006", include_stop_time=True)
 
 
 def example_config(backend: str) -> SimulationConfig:
     """Return the example, with the plane spacing for latitude 0 that MATLAB used without a stored range."""
     config = load_config(EXAMPLE_CONFIG)
-    constellation = replace(config.constellation, seam_latitude_deg=0.0)
-    return with_backend(replace(config, constellation=constellation), backend)
+    return with_backend(with_matlab_seam(config, seam_latitude_deg=0.0), backend)
 
 
 def default_config(kind: str, band: str) -> SimulationConfig:
-    return with_backend(default_simulation_config(1000e3, kind, "medium", "short", band), "fast")
+    return with_backend(matlab_inputs.default_config(kind, band), "fast")
 
 
-def link_setup_of_default_config(config: SimulationConfig) -> LinkSetup:
-    """Return the set-up of default_config.m, whose beams are about 111 dB too strong (docs/deviations.md)."""
-    orbit = (config.constellation.orbit_height_m, config.min_elevation_deg)
-    correct = link_setup(config.link, *orbit)
-    return replace(correct, beam_grid=default_config_beam_grid(correct, config.link, *orbit))
+def orbit_of(config: SimulationConfig) -> tuple[float, float]:
+    """Return orbit height and minimum elevation, which the link set-up depends on."""
+    return config.constellation.orbit_height_m, config.min_elevation_deg
+
+
+def simulate_default_run(config: SimulationConfig) -> SimulationResult:
+    """Return the run with the set-up of default_config.m, whose beams are about 111 dB too strong."""
+    return simulate_as_matlab(config, link_setup_of_default_config(config.link, *orbit_of(config)))
 
 
 def assert_same_run(result: SimulationResult, stored: SimpleNamespace, config: SimulationConfig) -> None:
@@ -141,7 +157,10 @@ def with_satellites_of_matlab(
     """
     link = result.link
     shared = throughput(
-        config.link, link.budget.SINR_dB, index_from_matlab(stored.SatID), link.signals.serving_beam
+        with_whole_band_per_beam(config.link),
+        link.budget.SINR_dB,
+        index_from_matlab(stored.SatID),
+        link.signals.serving_beam,
     )
     return replace(result, link=replace(link, throughput=shared))
 
@@ -165,7 +184,7 @@ def test_example_run_with_link(matlab_reference, backend: str, tmp_path: Path) -
     """The run equals MATLAB's, and still does after it was written to disk and read back."""
     stored = getattr(matlab_reference("simulator_link"), f"example_star_{backend}")
     config = example_config(backend)
-    result = simulate(config)
+    result = simulate_as_matlab(config, link_setup_of_matlab(config.link, *orbit_of(config)))
     assert_same_run(result, stored, config)
 
     run = load_run(save_run(result, config, tmp_path / "run"))
@@ -185,7 +204,7 @@ def test_example_run_with_link(matlab_reference, backend: str, tmp_path: Path) -
 def test_default_run_with_the_beams_of_default_config(matlab_reference, kind: str, band: str) -> None:
     stored = getattr(matlab_reference("simulator_link"), f"default_walker{kind}_{band}_fast")
     config = default_config(kind, band)
-    result = simulate(config, link_setup=link_setup_of_default_config(config))
+    result = simulate_default_run(config)
     assert_same_run(result, stored, config)
     assert result.summary["mean_SNR_dB"] > 90
 
@@ -200,7 +219,7 @@ def test_ka_run_misses_the_tolerance_in_one_cell_only(
     the direction in the narrow beam, reacts most to the rounding."""
     stored = getattr(matlab_reference("simulator_link"), f"default_walker{kind}_ka_fast")
     config = default_config(kind, "ka")
-    result = simulate(config, link_setup=link_setup_of_default_config(config))
+    result = simulate_default_run(config)
     assert_same_service(result.service, stored)
     result = with_satellites_of_matlab(result, stored, config)
 
@@ -229,38 +248,22 @@ def test_default_run_with_matlabs_rounding_has_no_exceptions(matlab_reference, k
     both Ka-band runs within the tolerances. So all exceptions above are MATLAB's rounding."""
     stored = getattr(matlab_reference("simulator_link"), f"default_walker{kind}_{band}_fast")
     config = default_config(kind, band)
-    in_double = simulate(config, link_setup=link_setup_of_default_config(config))
+    in_double = simulate_default_run(config)
     service = service_in_single_precision(config, in_double.users, in_double.times_s)
     np.testing.assert_array_equal(service.serving_satellite, index_from_matlab(stored.SatID))
 
-    link = config.link
-    signals = beam_signals(
-        in_double.link.setup.beam_grid,
-        link,
-        config.constellation.orbit_height_m,
-        service.elevation_deg,
-        service.azimuth_deg,
-    )
-    budget = link_budget(
-        link,
-        signals,
-        service.slant_range_m,
-        service.elevation_deg,
-        in_double.link.atmospheric_loss_dB,
-        in_double.link.sky_temperature_K,
-    )
-    assert_same_link_budget(signals, budget, stored, SINGLE_PRECISION_TOLERANCE_dB)
-    shared = throughput(link, budget.SINR_dB, service.serving_satellite, signals.serving_beam)
+    link = link_result_of_matlab(config, in_double.link.setup, service)
+    assert_same_link_budget(link.signals, link.budget, stored, SINGLE_PRECISION_TOLERANCE_dB)
     np.testing.assert_allclose(
-        shared.throughput_bit_s, stored.Throughput, rtol=SINGLE_PRECISION_THROUGHPUT_TOLERANCE
+        link.throughput.throughput_bit_s, stored.Throughput, rtol=SINGLE_PRECISION_THROUGHPUT_TOLERANCE
     )
 
 
 @pytest.mark.parametrize(("kind", "band"), DEFAULT_RUNS)
 def test_default_run_with_the_correct_beams_has_about_111_dB_less(kind: str, band: str) -> None:
     config = default_config(kind, band)
-    correct = simulate(config).summary
-    bugged = simulate(config, link_setup=link_setup_of_default_config(config)).summary
+    correct = simulate_as_matlab(config, link_setup_of_matlab(config.link, *orbit_of(config))).summary
+    bugged = simulate_default_run(config).summary
     assert 105 < bugged["mean_SNR_dB"] - correct["mean_SNR_dB"] < 117
     assert bugged["mean_SIR_dB"] == pytest.approx(correct["mean_SIR_dB"], abs=1e-9)
     assert correct["mean_throughput_bit_s"] < bugged["mean_throughput_bit_s"]
@@ -269,9 +272,10 @@ def test_default_run_with_the_correct_beams_has_about_111_dB_less(kind: str, ban
 @pytest.mark.parametrize("backend", ["fast", "toolbox"])
 @pytest.mark.parametrize("hours", [3, 24])
 @pytest.mark.parametrize("kind", ["delta", "star"])
-def test_coverage_run(matlab_reference, kind: str, hours: int, backend: str) -> None:
+def test_coverage_run(matlab_reference, monkeypatch, kind: str, hours: int, backend: str) -> None:
+    monkeypatch.setattr("walkersim.simulate.equal_area_users", matlab_inputs.equal_area_users)
     stored = getattr(matlab_reference("simulator_geometry"), f"{kind}_{hours}h_{backend}")
-    default = default_simulation_config()
+    default = load_preset("default_walker_delta")
     config = with_backend(
         SimulationConfig(
             start_time_utc=default.start_time_utc,
@@ -284,6 +288,7 @@ def test_coverage_run(matlab_reference, kind: str, hours: int, backend: str) -> 
         ),
         backend,
     )
+    config = with_matlab_seam(config, default.latitude_range_deg[0])
     full = simulate(config, store_service=True)
     different_cells = np.argwhere(full.service.num_visible != stored.Num_visible)
     users = full.users

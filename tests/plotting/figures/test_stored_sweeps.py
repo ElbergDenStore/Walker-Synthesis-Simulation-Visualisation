@@ -20,30 +20,41 @@ def architecture(design: WalkerDesign) -> tuple[int, int, float]:
     return design.num_planes, design.sats_per_plane, design.phasing
 
 
-def test_the_delta_sweep_finds_the_paper_s_satellite_counts_except_at_four_heights() -> None:
-    """There the paper's size rests on designs that this program has seen fail: from three start times it met
-    a gap of less than 0.1 degrees, which one start time can miss."""
+def test_the_delta_sweep_finds_the_paper_s_satellite_counts_except_at_seven_heights() -> None:
+    """At 920 km because the inclinations count from the Earth's own equator: the 8 x 8 found here covers
+    there, and leaves a gap at the southern edge in the axes of the year 2000, which the paper used. At the
+    other six the size found here is too small. The one or two designs that pass have a gap at latitudes
+    between the rows of users (data/sweeps/README.md)."""
     differences = {
         paper.orbit_height_km: (paper.num_sats, ours.num_sats)
         for paper, ours in zip(read_deltas(PAPER_SWEEP), read_deltas(DELTA_SWEEP), strict=True)
         if paper.num_sats != ours.num_sats
     }
-    assert differences == {570: (140, 144), 640: (110, 120), 1060: (50, 52), 1150: (42, 48)}
+    assert differences == {
+        520: (161, 153),
+        740: (92, 90),
+        780: (90, 80),
+        840: (76, 75),
+        920: (68, 64),
+        1050: (54, 52),
+        1120: (50, 48),
+    }
 
 
-def test_the_representative_has_the_paper_s_architecture_at_60_heights() -> None:
-    """From 1090 to 1120 km only the phasing differs. At 570, 640, 670, 1060 and 1150 km the paper's design
-    fails here. At 770 and 940 km it passes, but not at the next inclination, so another one is shown."""
+def test_the_representative_has_the_paper_s_architecture_at_59_heights() -> None:
+    """Of the others, seven have another size. At 670 and 940 km the paper's design passes, but only in
+    bands of two neighbouring inclinations, so another one is shown. From 1090 to 1110 km only the phasing
+    differs."""
     differ = [
         paper.orbit_height_km
         for paper, ours in zip(read_deltas(PAPER_SWEEP), read_deltas(DELTA_SWEEP), strict=True)
         if architecture(paper) != architecture(ours)
     ]
-    assert differ == [570, 640, 670, 770, 940, 1060, 1090, 1100, 1110, 1120, 1150]
+    assert differ == [520, 670, 740, 780, 840, 920, 940, 1050, 1090, 1100, 1110, 1120]
 
 
 def test_the_sweep_gives_the_savings_the_paper_states() -> None:
-    savings_pct = [row.saving_pct for row in delta_vs_star.compare(read_deltas(DELTA_SWEEP))]
+    savings_pct = [row.saving_pct for row in delta_vs_star.compare(read_deltas(DELTA_SWEEP), "linearised")]
     assert (round(min(savings_pct), 1), round(max(savings_pct), 1)) == (-2.9, 19.2)
 
 
@@ -53,14 +64,14 @@ def test_the_stars_in_the_sweep_are_those_computed_for_the_figure() -> None:
     assert [architecture(star) for star in stored] == [architecture(star) for star in computed]
 
 
-def test_the_star_search_never_needs_more_satellites_than_the_formula() -> None:
+def test_the_star_search_equals_the_formula_except_at_two_heights() -> None:
+    """At 520 and 720 km the best satellite of the design it accepts is 0.0006 and 0.002 degrees too low for
+    a user at the southern edge at the worst moment, which the samples miss."""
     pairs = star_validation.read_star_pairs(STAR_SWEEP_FOLDER)
-    saved = [analytical.num_sats - numerical.num_sats for analytical, numerical in pairs]
-    assert (len(saved), min(saved), max(saved)) == (71, 0, 6)
-    assert sum(number > 0 for number in saved) == 13
-    assert "at 13 of 71 orbit heights (by 1 to 6), and more at 0" in star_validation.describe_difference(
-        pairs
-    )
+    saved = {numerical.orbit_height_km: star.num_sats - numerical.num_sats for star, numerical in pairs}
+    assert len(saved) == 71
+    assert {height_km: number for height_km, number in saved.items() if number != 0} == {520: 6, 720: 2}
+    assert "at 2 of 71 orbit heights (by 2 to 6), and more at 0" in star_validation.describe_difference(pairs)
 
 
 def test_the_sidecar_names_the_sweep_its_seed_and_its_commit(tmp_path: Path) -> None:

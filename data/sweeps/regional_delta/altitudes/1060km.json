@@ -1,66 +1,64 @@
 {
   "orbit_height_km": 1060.0,
   "full_grid_size": 863136,
-  "reduced_grid_size": 779224,
+  "reduced_grid_size": 779226,
   "stages": [
     {
       "name": "ultrafast",
-      "num_entered": 4111,
-      "num_passed": 43,
-      "num_samples": 1481800,
-      "evaluation_time_s": 1.9777120390281198
+      "num_entered": 6,
+      "num_passed": 6,
+      "num_samples": 64800,
+      "evaluation_time_s": 0.0021204730019235285
     },
     {
       "name": "fast",
-      "num_entered": 43,
-      "num_passed": 15,
-      "num_samples": 11602400,
-      "evaluation_time_s": 1.386863412004459
+      "num_entered": 6,
+      "num_passed": 5,
+      "num_samples": 3436800,
+      "evaluation_time_s": 0.03252233199964394
     },
     {
       "name": "detailed",
-      "num_entered": 15,
+      "num_entered": 5,
       "num_passed": 3,
-      "num_samples": 57740276,
-      "evaluation_time_s": 1.5394612460004282
+      "num_samples": 42134564,
+      "evaluation_time_s": 0.2508487299983244
     }
   ],
   "sizes": [
-    {"num_sats": 50, "num_passed": 0, "num_rejected": [0, 2, 2], "median_samples_to_rejection": 640723.0, "gaps_per_latitude_band": [2, 0, 0, 0, 0, 2], "closest": {"num_planes": 10, "sats_per_plane": 5, "inclination_deg": 73.36363636363636, "phasing": 6.0, "stage": "detailed", "start_time": 0, "num_samples": 2988226, "time_utc": "2025-06-08T20:34:34.177Z", "latitude_deg": 55.96825396825397, "longitude_deg": 154.28571428571428, "best_elevation_deg": 19.98009976130789}},
-    {"num_sats": 51, "num_passed": 0, "num_rejected": [2220, 0, 0], "median_samples_to_rejection": 200.0, "gaps_per_latitude_band": [1534, 169, 4, 0, 74, 439], "closest": {"num_planes": 17, "sats_per_plane": 3, "inclination_deg": 71.81818181818181, "phasing": 6.0, "stage": "ultrafast", "start_time": 0, "num_samples": 600, "time_utc": "2025-05-31T11:23:27.984Z", "latitude_deg": 83.66666666666667, "longitude_deg": 0.0, "best_elevation_deg": 18.281243928957128}},
-    {"num_sats": 52, "num_passed": 3, "num_rejected": [1848, 26, 10], "median_samples_to_rejection": 200.0, "gaps_per_latitude_band": [1264, 141, 205, 33, 0, 241], "closest": {"num_planes": 4, "sats_per_plane": 13, "inclination_deg": 76.81818181818181, "phasing": 2.0, "stage": "detailed", "start_time": 2, "num_samples": 11181654, "time_utc": "2025-06-05T09:25:43.807Z", "latitude_deg": 54.583333333333336, "longitude_deg": 2.25, "best_elevation_deg": 19.997307199263833}}
+    {"num_sats": 50, "num_passed": 3, "num_rejected": [0, 1, 2], "median_samples_to_rejection": 715612.0, "gaps_per_latitude_band": [1, 0, 0, 0, 0, 2], "closest": {"num_planes": 10, "sats_per_plane": 5, "inclination_deg": 73.18181818181819, "phasing": 6.0, "stage": "detailed", "start_time": 0, "num_samples": 1288594, "time_utc": "2025-06-03T11:19:27.154Z", "latitude_deg": 83.66666666666667, "longitude_deg": 98.70967741935485, "best_elevation_deg": 19.981738378800024}}
   ],
-  "wall_time_s": 3.2472322459998395,
+  "wall_time_s": 0.36513964899859275,
   "passing": [
     {
-      "index": 86430,
-      "num_planes": 4,
-      "sats_per_plane": 13,
-      "num_sats": 52,
-      "inclination_deg": 76.54545454545455,
-      "phasing": 2.0
+      "index": 80733,
+      "num_planes": 10,
+      "sats_per_plane": 5,
+      "num_sats": 50,
+      "inclination_deg": 73.27272727272727,
+      "phasing": 6.0
     },
     {
-      "index": 86431,
-      "num_planes": 4,
-      "sats_per_plane": 13,
-      "num_sats": 52,
-      "inclination_deg": 76.63636363636364,
-      "phasing": 2.0
+      "index": 80734,
+      "num_planes": 10,
+      "sats_per_plane": 5,
+      "num_sats": 50,
+      "inclination_deg": 73.36363636363636,
+      "phasing": 6.0
     },
     {
-      "index": 86432,
-      "num_planes": 4,
-      "sats_per_plane": 13,
-      "num_sats": 52,
-      "inclination_deg": 76.72727272727273,
-      "phasing": 2.0
+      "index": 80735,
+      "num_planes": 10,
+      "sats_per_plane": 5,
+      "num_sats": 50,
+      "inclination_deg": 73.45454545454545,
+      "phasing": 6.0
     }
   ],
   "num_passed_in_total": 3,
   "made_with": {
     "git": {
-      "commit": "50e75958167acaff038db528910756570b9d8772",
+      "commit": "7f9dfb403e1d6f4fc75e4e560ec52c27bec98dc5",
       "dirty": false
     },
     "versions": {

@@ -5,6 +5,7 @@ import pytest
 
 from walkersim import propagation
 from walkersim.reference import walker_elements
+from walkersim.synthesis.plane_spacing import designed_seam_ratio
 
 SEEDS = range(20)
 
@@ -34,8 +35,8 @@ def test_kernel_equals_twin_for_walker_delta(seed: int) -> None:
 @pytest.mark.parametrize("seed", SEEDS)
 def test_kernel_equals_twin_for_walker_star(seed: int) -> None:
     random = np.random.default_rng(seed)
-    arguments = (*random_size(random), random.uniform(-90, 90), random.uniform(0, 60))
-    kernel = propagation.walker_star_orbits(*arguments)
+    arguments = (*random_size(random), random.uniform(0, 1.5))
+    kernel = propagation.walker_star_orbits_with_seam(*arguments)
     twin = walker_elements.walker_star_orbits(*arguments)
     np.testing.assert_allclose(as_array(kernel), as_array(twin), rtol=1e-12)
 
@@ -54,7 +55,7 @@ def test_satellites_are_numbered_plane_by_plane() -> None:
 def test_walker_star_nodes_and_seam_fill_180_degrees() -> None:
     orbits = as_array(propagation.walker_star_orbits(510e3, 90.0, 7, 22, 54.0, 20.0))
     nodes_deg = np.rad2deg(orbits[::22, 2])
-    seam_ratio = walker_elements.walker_star_seam_ratio(510e3, 22, 54.0, 20.0)
+    seam_ratio = designed_seam_ratio(510e3, 90.0, 22, 54.0, 20.0)
     assert 0 < seam_ratio < 1
     assert nodes_deg[-1] + seam_ratio * nodes_deg[1] == pytest.approx(180)
 

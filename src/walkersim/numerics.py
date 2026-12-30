@@ -1,4 +1,4 @@
-"""Rounding and evenly spaced values as MATLAB makes them, where a result depends on the last bit."""
+"""Rounding and evenly spaced values that are symmetric and repeatable to the last bit."""
 
 import math
 

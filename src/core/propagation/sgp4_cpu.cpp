@@ -7,7 +7,6 @@
 #include <cmath>
 #include <stdexcept>
 
-#include "propagation/earth_frame.hpp"
 #include "propagation/position_array.hpp"
 
 namespace walkersim {
@@ -25,11 +24,10 @@ constexpr char OPERATION_MODE = 'i';
 
 /// From TEME to Earth-fixed axes: one turn about z by Greenwich mean sidereal time.
 ///
-/// SGP4 has its own rotation because it has its own axes. TEME ("true equator, mean equinox") has z along the
-/// Earth's axis of the day and x near the equinox of the day, at the point from which Greenwich mean sidereal
-/// time is counted. So precession and nutation are already in SGP4's positions, and the matrices in
-/// earth_frame.hpp would be wrong here: `iau_2006` starts from axes fixed to the stars, and
-/// `sidereal_rotation` keeps only the linear part of the sidereal time.
+/// TEME ("true equator, mean equinox") has z along the Earth's axis of the day, like `equator_of_date`, so
+/// precession and nutation are already in SGP4's positions. Its x axis lies elsewhere on the equator, near
+/// the equinox of the day, from which Greenwich mean sidereal time is counted; the Earth rotation angle
+/// counts from a point 0.33 degrees away in 2025.
 ///
 /// The sidereal time is the full IAU 1982 formula, the one SGP4 is defined with (Vallado et al., AIAA
 /// 2006-6753, appendix C). As in the toolbox, UT1 is taken equal to UTC and polar motion, about 10 m, is left
@@ -39,12 +37,11 @@ Matrix3 teme_to_ecef(const UtcEpoch& epoch, double seconds_since_epoch) {
       eraGmst82(epoch.julian_day, epoch.day_fraction + seconds_since_epoch / SECONDS_PER_DAY));
 }
 
-/// From axes fixed to the stars (GCRF) to TEME, by way of the Earth-fixed axes. The transpose of a rotation
-/// turns the other way.
-Matrix3 gcrf_to_teme(const UtcEpoch& epoch) {
-  const Matrix3 gcrf_to_ecef = inertial_to_ecef({EarthFrameModel::iau_2006, epoch}, 0);
+/// From the inertial axes of an Earth frame to TEME, both at the epoch, by way of the Earth-fixed axes that
+/// they share. The transpose of a rotation turns the other way.
+Matrix3 inertial_to_teme(const EarthFrame& earth_frame, const UtcEpoch& epoch) {
   const Matrix3 ecef_to_teme = transpose(teme_to_ecef(epoch, 0));
-  return multiply(ecef_to_teme, gcrf_to_ecef);
+  return multiply(ecef_to_teme, inertial_to_ecef(earth_frame, 0));
 }
 
 /// One orbit of `sgp4_mean_elements`: turned by `rotation`, then written as mean elements.
@@ -145,8 +142,8 @@ void throw_on_error(const elsetrec& record, std::size_t satellite) {
 }  // namespace
 
 std::vector<Sgp4MeanElements> sgp4_mean_elements(const std::vector<CircularOrbit>& orbits,
-                                                 const UtcEpoch& epoch) {
-  const Matrix3 rotation = gcrf_to_teme(epoch);
+                                                 const UtcEpoch& epoch, const EarthFrame& earth_frame) {
+  const Matrix3 rotation = inertial_to_teme(earth_frame, epoch);
   std::vector<Sgp4MeanElements> elements;
   for (const CircularOrbit& orbit : orbits) elements.push_back(turned_mean_elements(orbit, rotation));
   return elements;

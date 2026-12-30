@@ -1,6 +1,7 @@
 // Python bindings for the visibility kernel and the simulation loop.
 
 #include <pybind11/functional.h>
+#include <pybind11/native_enum.h>
 #include <pybind11/pybind11.h>
 
 #include <memory>
@@ -12,6 +13,7 @@
 #include "first_gap.hpp"
 #include "machinery/thread_pool.hpp"
 #include "simulate.hpp"
+#include "simulate_link.hpp"
 
 namespace py = pybind11;
 using namespace pybind11::literals;
@@ -98,6 +100,53 @@ py::dict service(const Propagator& propagator, const DoubleArray& latitude_deg,
                   "azimuth_deg"_a = to_numpy(std::move(history.azimuth_deg), ue_time));
 }
 
+py::dict beam_signals(const Propagator& propagator, const BeamPattern& beams, const DoubleArray& latitude_deg,
+                      const DoubleArray& longitude_deg, const DoubleArray& seconds_since_epoch,
+                      const IndexArray& serving_satellite, InterferenceSources interference,
+                      double resource_utilisation, double rx_gain_dBi, bool rx_antenna_faces_zenith,
+                      int num_threads, std::size_t time_steps_per_block) {
+  const std::vector<GroundUser> users = ground_users(latitude_deg, longitude_deg);
+  if (serving_satellite.ndim() != 2 || serving_satellite.shape(0) != latitude_deg.size() ||
+      serving_satellite.shape(1) != seconds_since_epoch.size()) {
+    throw std::invalid_argument("serving_satellite must be [ue, time]");
+  }
+  const LinkSimulation simulation = {
+      .propagator = propagator,
+      .users = users,
+      .seconds_since_epoch = as_span(seconds_since_epoch),
+      .serving_satellite = as_span(serving_satellite),
+      .beams = beams,
+      .interference = {.sources = interference, .resource_utilisation = resource_utilisation},
+      .antenna = {.gain_dBi = rx_gain_dBi, .faces_zenith = rx_antenna_faces_zenith},
+      .num_threads = num_threads,
+      .time_steps_per_block = time_steps_per_block,
+  };
+  BeamSignalHistory history;
+  {
+    const py::gil_scoped_release release;
+    history = simulate_link(simulation);
+  }
+  const std::vector<py::ssize_t> ue_time = {latitude_deg.size(), seconds_since_epoch.size()};
+  return py::dict(
+      "serving_beam"_a = to_numpy(std::move(history.serving_beam), ue_time),
+      "carrier_EIRP_density_dBm_Hz"_a = to_numpy(std::move(history.carrier_EIRP_density_dBm_Hz), ue_time),
+      "interference_EIRP_density_dBm_Hz"_a =
+          to_numpy(std::move(history.interference_EIRP_density_dBm_Hz), ue_time));
+}
+
+void register_beam_signals(py::module_& module) {
+  py::native_enum<InterferenceSources>(module, "InterferenceSources", "enum.Enum")
+      .value("none", InterferenceSources::none)
+      .value("serving_satellite", InterferenceSources::serving_satellite)
+      .value("all_satellites", InterferenceSources::all_satellites)
+      .finalize();
+  module.def("beam_signals", &beam_signals, "propagator"_a, "beams"_a, "latitude_deg"_a, "longitude_deg"_a,
+             "seconds_since_epoch"_a, "serving_satellite"_a, py::kw_only(), "interference"_a,
+             "resource_utilisation"_a, "rx_gain_dBi"_a, "rx_antenna_faces_zenith"_a, "num_threads"_a = 1,
+             "time_steps_per_block"_a = DEFAULT_TIME_STEPS_PER_BLOCK,
+             "Serving beam, carrier and interference of each user at each time, arrays [ue, time].");
+}
+
 /// The kernels for one user and one time, for the tests.
 void register_kernels(py::module_& module) {
   module.def(
@@ -147,6 +196,7 @@ void register_simulation(py::module_& module) {
              "seconds_since_epoch"_a, "min_elevation_deg"_a, "num_threads"_a = 1,
              "time_steps_per_block"_a = DEFAULT_TIME_STEPS_PER_BLOCK,
              "The serving satellite of each user at each time, arrays [ue, time].");
+  register_beam_signals(module);
   register_kernels(module);
 }
 
