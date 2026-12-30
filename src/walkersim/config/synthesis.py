@@ -1,0 +1,141 @@
+"""Configuration of the numerical synthesis: the search for the smallest constellation that covers a region.
+
+At each orbit height the search simulates candidates from the smallest number of satellites upwards. Each
+candidate passes through three stages, from a quick look to a statistically sound check, and is dropped at
+the first stage it fails. Defaults are the values that MATLAB's gridsearch.m has fixed in its code.
+"""
+
+import math
+from dataclasses import dataclass
+from datetime import UTC, datetime
+
+import numpy as np
+
+from walkersim.config.checks import (
+    check,
+    check_choices,
+    check_longitudes,
+    check_positive,
+    check_region,
+    check_utc,
+)
+from walkersim.config.simulation import ConstellationKind, Frame, Propagator
+
+
+@dataclass(frozen=True, kw_only=True)
+class EvenlySpaced:
+    """`count` values from `first` to `last`, both included; a single value has `count` 1."""
+
+    first: float
+    last: float
+    count: int
+
+    def __post_init__(self) -> None:
+        check_positive(self, "count")
+        if self.count == 1:
+            check(self, "last", self.last == self.first, "the same value as first, because count is 1")
+
+    def values(self) -> np.ndarray:
+        """Return the values as an array of length `count`.
+
+        Multiplying before dividing gives MATLAB's `linspace` to the last bit; `np.linspace` does not.
+        """
+        num_steps = max(self.count - 1, 1)
+        return self.first + np.arange(self.count) * (self.last - self.first) / num_steps
+
+
+@dataclass(frozen=True, kw_only=True)
+class StageConfig:
+    """One stage of the search: a simulation on an equal-area grid of users."""
+
+    num_ues: int
+    duration_s: float
+    min_coverage_pct: float
+    """Time coverage that the worst-covered user must reach, in percent."""
+
+    def __post_init__(self) -> None:
+        check_positive(self, "num_ues", "duration_s")
+
+
+@dataclass(frozen=True, kw_only=True)
+class DetailedStageConfig:
+    """The last stage, sized by the statistical certainty it must give.
+
+    If a fraction `uncovered_area_fraction` of the region were uncovered for a fraction
+    `uncovered_time_fraction` of the time, one random sample would miss it with probability 1 - f_A f_T. To
+    hit it at least once with probability `certainty` takes N = ln(1 - certainty) / ln(1 - f_A f_T) samples
+    (synthesis_preset.m). They are split evenly: sqrt(N) users by sqrt(N) time steps, rounded up.
+    """
+
+    certainty: float
+    uncovered_area_fraction: float
+    uncovered_time_fraction: float
+    min_coverage_pct: float = 99.999
+    """The worst-covered user must be above this, not just at it."""
+
+    def __post_init__(self) -> None:
+        for field in ("certainty", "uncovered_area_fraction", "uncovered_time_fraction"):
+            check(self, field, 0 < getattr(self, field) < 1, "a value between 0 and 1")
+
+    def samples_per_axis(self) -> int:
+        """Return the number of users, which is also the number of time steps."""
+        gap_probability = self.uncovered_area_fraction * self.uncovered_time_fraction
+        return math.ceil(math.sqrt(math.log(1 - self.certainty) / math.log(1 - gap_probability)))
+
+
+@dataclass(frozen=True, kw_only=True)
+class SynthesisConfig:
+    """A numerical synthesis over one or more orbit heights.
+
+    The candidates are all combinations of planes, satellites per plane and inclination and, for a delta,
+    every phasing factor from 0 to the number of planes minus 1.
+    """
+
+    run_name: str
+    kind: ConstellationKind
+    orbit_heights_km: EvenlySpaced
+    latitude_range_deg: tuple[float, float]
+    """Region to cover, south to north."""
+    min_elevation_deg: float
+    num_planes_range: tuple[int, int]
+    """Smallest and largest number of planes, both included."""
+    sats_per_plane_range: tuple[int, int]
+    """Smallest and largest number of satellites per plane, both included."""
+    inclination_deg: EvenlySpaced
+    target_num_candidates: int
+    """The search stops once this many constellations have passed the last stage."""
+    sample_time_s: float
+    ultrafast: StageConfig
+    fast: StageConfig
+    detailed: DetailedStageConfig
+    min_total_sats: int = 0
+    """Candidates with fewer satellites are not tried."""
+    longitude_range_deg: tuple[float, float] = (-180.0, 180.0)
+    start_time_utc: datetime = datetime(2025, 6, 1, tzinfo=UTC)
+    """Middle of the window from which each candidate's start time is drawn at random."""
+    start_time_window_s: float = 172_800.0
+    """Length of that window, 48 h; 0 starts every candidate at `start_time_utc`."""
+    seed: int = 0
+    propagator: Propagator = "kepler"
+    frame: Frame = "toolbox"
+
+    def __post_init__(self) -> None:
+        check_choices(self)
+        check_region(self)
+        check_longitudes(self)
+        check_utc(self, "start_time_utc")
+        for field in ("num_planes_range", "sats_per_plane_range"):
+            smallest, largest = getattr(self, field)
+            check(self, field, 1 <= smallest <= largest, "[smallest, largest], at least 1")
+        check_positive(self, "target_num_candidates", "sample_time_s")
+        check(self, "start_time_window_s", self.start_time_window_s >= 0, "a value of 0 or more")
+
+    def stages(self) -> tuple[StageConfig, StageConfig, StageConfig]:
+        """Return the three stages in order, the last with its computed users and duration."""
+        num_samples = self.detailed.samples_per_axis()
+        detailed = StageConfig(
+            num_ues=num_samples,
+            duration_s=num_samples * self.sample_time_s,
+            min_coverage_pct=self.detailed.min_coverage_pct,
+        )
+        return self.ultrafast, self.fast, detailed
