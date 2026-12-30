@@ -220,6 +220,11 @@ Not ported unless the user asks, because neither paper nor report uses them: `co
 | Speculative evaluation of costlier candidates, later cancelled. | Tier by tier (D10). | Stage counts and timings in the multi-stage table change; the selected constellation does not. |
 | Candidates of equal cost: which are reported depends on worker timing. | All of the winning tier are evaluated. | The candidate list becomes deterministic. |
 | Positions in single precision. | Double (D8). | Cells at the elevation limit, at most 1e-5 of them. |
+| `default_config.m` passes the EIRP density (about -4 dBm/Hz) where `calculate_hexagonal_beams` expects the PFD target (-115 dBW/m2/MHz). `plot_interference.m`, `compare_ue_distribution.m` and `plot_star_vs_delta_comparison.m` make the same call. | The PFD target is passed. | Beam EIRP was about 111 dB too high: SNR of 94 to 124 dB, so SINR equals SIR. Every link result made through these paths changes. The exported `default_*` runs carry the bug; the `example_*` runs do not. |
+| `link_calc_matrix.m` computes `PFD_W_MHz` with `- 10*log10(1e6)` instead of `+`. | Correct sign. | The reported PFD was 120 dB too low. SNR, SINR and throughput do not use it. |
+| P.618: if one UE lies more than 0.1 degrees outside the table, every UE gets the flat loss, with a warning. The tables end at 32.83 E, the region at 33.5 E. | No silent fallback (task 15 decides between clamping with a warning and an error). | Full-region runs used the flat 1 dB loss in MATLAB. |
+| `generate_random_ues.m` uses latitude values as indices and stops with an error for most boxes. Nothing calls it. | Uniform random points over the area. | None on existing results. |
+| `generate_population_ues.m` removes everything west of 55 W (75 W above 75 N) as "Canada", and jitters by 0.006 degrees although a cell is 0.0083 wide. | Kept as the default, so results match; `exclude_canada=False` switches the mask off. | None. |
 
 ## Milestones
 
@@ -248,7 +253,7 @@ run in parallel.
 | 3 | Reference loader and inventory; convert the P.618 tables and `optimal_constellations` | M0 | | `tests/reference/` loads every export file or reports it missing by name |
 | 4 | Confirm the figure inventory against both paper repositories | M0 | | tier 1 and tier 2 tables in this file are corrected |
 | 5 | Constants, typed configuration, presets as TOML | M1 | 2 | every MATLAB preset loads and round-trips |
-| 6 | Walker elements, Delta and Star | M1 | 2 | twin and kernel agree with the export's initial positions |
+| 6 | Walker elements, Delta and Star; WGS84 geodetic conversion | M1 | 2 | twin and kernel agree with the export's initial positions |
 | 7 | Kepler propagator, the propagator interface, the `gmst` frame | M1 | 6 | 0.05 m against fast-math positions |
 | 8 | The `toolbox` frame: find and reproduce what `states()` returns | M1 | 7 | 10 m against toolbox positions at both epochs, or a decision row |
 | 9 | SGP4 from two-line and from mean elements | M1 | 7 | tolerance table rows for SGP4 |
@@ -262,7 +267,7 @@ run in parallel.
 | 17 | Gridsearch in tiers with seeded start times | M3 | 12 | ladder, brute force, thread-count tests |
 | 18 | Altitude sweep with checkpoint and resume; `optimal_constellations.csv` | M3 | 17 | killed and resumed sweep equals an uninterrupted one |
 | 19 | Plot style, the save function, sidecars | M4 | 2 | a test fails on a `savefig` anywhere else |
-| 20 | Tier-1 figures and tables | M4 | 11, 18, 19 | one command per figure; tables as `.tex` |
+| 20 | Tier-1 figures and tables | M4 | 3, 11, 18, 19 | one command per figure; tables as `.tex` |
 | 21 | Standard figures of a run (`plot_simulation`) | M5 | 16, 19 | maps and statistics from a run folder |
 | 22 | 3D viewer | M5 | 7, 19 | interactive locally, PNG off screen |
 | 23 | Tier-2 figures | M5 | 16, 19 | each listed figure, or a line saying why not |
@@ -305,10 +310,12 @@ every section; `environment.mat` records the versions.
 - The engine needs the **Aerospace Toolbox** as well (`lla2ecef`, `walkerDelta`); the README does not list it.
 - **P.618** was evaluated with MathWorks' P.618-14 digital maps, which R2026a and later require and which
   are not in the repository (see D17).
-- **Skipped:** `sweep_results`. The folder `simulation_output/` with the paper's 71-altitude sweeps was not on
-  the machine. `optimal_constellations.mat` in the repository holds one altitude only (1030 km), so the
-  paper's sweep numbers exist nowhere in git; the tier-1 sweep figures can only be checked against the
-  paper's own tables and PNGs.
+- **Skipped:** `sweep_results`. The folder `simulation_output/` with the sweeps' run folders was not on the
+  machine, so stage counts and timings of the paper's filtering table cannot be checked.
+- **The paper's Walker Delta sweep is in git history:** `git show 5ac575c:optimal_constellations.mat` holds
+  the selected Delta and Star design for all 71 altitudes (`docs/figures.md`, note 3). Python reads all of it
+  except the `best_delta_sats` table. The export has a section `historic_sweep` that flattens it; its output
+  exists on the machine that ran MATLAB but is not committed yet (see `STATUS.md`, "Needs the user").
 - To repeat one section: `EXPORT_SECTIONS=<name> matlab -batch "run('port/export_matlab_reference.m')"`.
 
 To start the port, use the prompt in `port/KICKOFF.md`.
