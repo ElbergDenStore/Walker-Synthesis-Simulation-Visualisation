@@ -7,8 +7,8 @@
 #include <cmath>
 #include <stdexcept>
 
-#include "physics/constants.hpp"
 #include "propagation/earth_frame.hpp"
+#include "propagation/position_array.hpp"
 
 namespace walkersim {
 
@@ -35,50 +35,38 @@ constexpr char OPERATION_MODE = 'i';
 /// 2006-6753, appendix C). As in the toolbox, UT1 is taken equal to UTC and polar motion, about 10 m, is left
 /// out.
 Matrix3 teme_to_ecef(const UtcEpoch& epoch, double seconds_since_epoch) {
-  const double angle =
-      eraGmst82(epoch.julian_day, epoch.day_fraction + seconds_since_epoch / SECONDS_PER_DAY);
-  const double cosine = std::cos(angle);
-  const double sine = std::sin(angle);
-  return {{
-      {cosine, sine, 0},
-      {-sine, cosine, 0},
-      {0, 0, 1},
-  }};
+  return turn_axes_about_z(
+      eraGmst82(epoch.julian_day, epoch.day_fraction + seconds_since_epoch / SECONDS_PER_DAY));
 }
 
-/// From axes fixed to the stars (GCRF) to TEME, by way of the Earth-fixed axes: the product of the transposed
-/// `teme_to_ecef`, which turns the other way, and the `toolbox` matrix.
+/// From axes fixed to the stars (GCRF) to TEME, by way of the Earth-fixed axes. The transpose of a rotation
+/// turns the other way.
 Matrix3 gcrf_to_teme(const UtcEpoch& epoch) {
   const Matrix3 gcrf_to_ecef = inertial_to_ecef({EarthFrameModel::toolbox, epoch}, 0);
-  const Matrix3 from_teme = teme_to_ecef(epoch, 0);
-  Matrix3 product{};
-  for (int row = 0; row < 3; ++row) {
-    for (int column = 0; column < 3; ++column) {
-      for (int k = 0; k < 3; ++k) product[row][column] += from_teme[k][row] * gcrf_to_ecef[k][column];
-    }
-  }
-  return product;
+  const Matrix3 ecef_to_teme = transpose(teme_to_ecef(epoch, 0));
+  return multiply(ecef_to_teme, gcrf_to_ecef);
 }
 
 /// One orbit of `sgp4_mean_elements`: turned by `rotation`, then written as mean elements.
 Sgp4MeanElements turned_mean_elements(const CircularOrbit& orbit, const Matrix3& rotation) {
-  // Two directions describe the orbit and the satellite's place on it. Turn both.
+  // Two unit vectors describe the orbit and the satellite's place on it: from the Earth's centre to the
+  // satellite, and the normal of the orbital plane. Turn both.
   const double cos_node = std::cos(orbit.ascending_node_rad);
   const double sin_node = std::sin(orbit.ascending_node_rad);
   const double cos_inclination = std::cos(orbit.inclination_rad);
   const double sin_inclination = std::sin(orbit.inclination_rad);
-  const double cos_latitude = std::cos(orbit.argument_of_latitude_rad);
-  const double sin_latitude = std::sin(orbit.argument_of_latitude_rad);
+  const double cos_along_orbit = std::cos(orbit.argument_of_latitude_rad);
+  const double sin_along_orbit = std::sin(orbit.argument_of_latitude_rad);
   const Vector3 to_satellite = {
-      cos_node * cos_latitude - sin_node * cos_inclination * sin_latitude,
-      sin_node * cos_latitude + cos_node * cos_inclination * sin_latitude,
-      sin_inclination * sin_latitude,
+      cos_node * cos_along_orbit - sin_node * cos_inclination * sin_along_orbit,
+      sin_node * cos_along_orbit + cos_node * cos_inclination * sin_along_orbit,
+      sin_inclination * sin_along_orbit,
   };
   const Vector3 orbit_normal = {sin_node * sin_inclination, -cos_node * sin_inclination, cos_inclination};
   const Vector3 satellite = multiply(rotation, to_satellite);
   const Vector3 normal = multiply(rotation, orbit_normal);
 
-  // Read the angles off the turned directions.
+  // Read the angles off the turned vectors.
   const double inclination = std::atan2(std::hypot(normal[0], normal[1]), normal[2]);
   const double node = std::atan2(normal[0], -normal[1]);
   const Vector3 to_node = {std::cos(node), std::sin(node), 0};
@@ -89,10 +77,8 @@ Sgp4MeanElements turned_mean_elements(const CircularOrbit& orbit, const Matrix3&
   };
   const double argument_of_latitude = std::atan2(dot(satellite, to_quarter_orbit), dot(satellite, to_node));
 
-  const double r = orbit.radius_m;
   return {
-      // Kepler's third law
-      .mean_motion_rad_s = std::sqrt(EARTH_GRAVITATIONAL_PARAMETER_m3_s2 / (r * r * r)),
+      .mean_motion_rad_s = mean_motion_rad_s(orbit),
       .eccentricity = 0,
       .inclination_rad = inclination,
       .ascending_node_rad = node,
@@ -187,9 +173,7 @@ std::size_t Sgp4Cpu::num_satellites() const { return satellites_.size(); }
 
 void Sgp4Cpu::positions_teme(std::span<const double> seconds_since_epoch,
                              std::span<double> positions_m) const {
-  if (positions_m.size() != seconds_since_epoch.size() * num_satellites() * 3) {
-    throw std::invalid_argument("positions_m must have room for [time, satellite, xyz]");
-  }
+  check_position_array(positions_m, seconds_since_epoch.size(), num_satellites());
   for (std::size_t sat = 0; sat < num_satellites(); ++sat) {
     // Vallado's code writes into the record at every time step. Each call works on its own copy, so that
     // several threads can propagate at once. The copy is about 1 kB, less work than one time step.
@@ -211,15 +195,8 @@ void Sgp4Cpu::positions_teme(std::span<const double> seconds_since_epoch,
 void Sgp4Cpu::positions_ecef(std::span<const double> seconds_since_epoch,
                              std::span<double> positions_m) const {
   positions_teme(seconds_since_epoch, positions_m);
-
-  // Turn the positions in place, with one rotation for all satellites at the same time.
-  auto position = positions_m.begin();
-  for (const double seconds : seconds_since_epoch) {
-    const Matrix3 rotation = teme_to_ecef(epoch_, seconds);
-    for (std::size_t sat = 0; sat < num_satellites(); ++sat) {
-      const Vector3 teme = {position[0], position[1], position[2]};
-      position = std::ranges::copy(multiply(rotation, teme), position).out;
-    }
+  for (std::size_t time = 0; time < seconds_since_epoch.size(); ++time) {
+    rotate_positions(positions_m, num_satellites(), time, teme_to_ecef(epoch_, seconds_since_epoch[time]));
   }
 }
 
