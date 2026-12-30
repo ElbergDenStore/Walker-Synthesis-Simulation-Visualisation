@@ -1,7 +1,8 @@
 """The smallest Walker Star against orbit height for inclinations from 90 down to 84 degrees (report).
 
-What is drawn is the number of satellites the design equations give. They subtract the drift of the tracks
-from the seam; the simulator, like MATLAB, places the planes with a seam that ignores it.
+The further an orbit leans from the pole, the further apart the two planes at the seam drift on their way
+north, so the closer their nodes must be. Fewer degrees are then left for the seam, and more satellites or
+planes are needed.
 """
 
 from pathlib import Path
@@ -15,7 +16,7 @@ from walkersim.config import load_preset
 from walkersim.plotting.figures.output import figure_command
 from walkersim.plotting.save import save_figure
 from walkersim.plotting.style import COLORMAP, TICK_LABEL_DISTANCE_PT, apply_style, axis_label, figure_title
-from walkersim.synthesis.analytical import WalkerStarSweep, design_walker_star, sweep_walker_star
+from walkersim.synthesis.analytical import WalkerStarSweep, sweep_walker_star
 
 INCLINATIONS_DEG = (84, 85, 86, 87, 88, 89, 90)
 HEIGHT_STEP_KM = 0.5
@@ -59,23 +60,6 @@ def draw(sweeps: list[WalkerStarSweep]) -> Figure:
     return figure
 
 
-def seam_note(
-    sweep: WalkerStarSweep, orbit_height_m: float = 1_000_000.0, inclination_deg: float = 87.0
-) -> str:
-    """Say what is drawn, and how the placed seam differs from the designed one in one example."""
-    design = design_walker_star(
-        orbit_height_m, sweep.min_latitude_deg, sweep.min_elevation_deg, inclination_deg
-    )
-    return (
-        "Drawn: the satellite counts of the design equations, which subtract the drift of the tracks from "
-        "the seam. The simulator places the planes with a seam that ignores the drift. "
-        f"At {orbit_height_m / 1000:g} km and {inclination_deg:g} degrees the design allows a seam of "
-        f"{design.max_counter_rotating_spacing_deg:.1f} degrees and the simulator places "
-        f"{design.counter_rotating_spacing_deg:.1f} degrees, so simulating an inclined design can show gaps "
-        "at the seam."
-    )
-
-
 def make(output_dir: Path) -> list[Path]:
     """Write `inclined_walker_star.png`."""
     sweeps = design_sweeps()
@@ -91,6 +75,5 @@ def make(output_dir: Path) -> list[Path]:
             "min_elevation_deg": sweeps[0].min_elevation_deg,
             "plane_spacing": sweeps[0].plane_spacing,
         },
-        notes=seam_note(sweeps[0]),
     )
     return [path]

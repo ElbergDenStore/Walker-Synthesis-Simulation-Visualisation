@@ -25,7 +25,7 @@ from walkersim.constants import (
 )
 from walkersim.link.geometry import nadir_angle_deg, slant_range_in_direction_m
 from walkersim.link.pfd import EIRP_density_for_PFD_dBm_Hz
-from walkersim.matlab_numerics import round_half_up
+from walkersim.numerics import round_half_up
 
 NO_BEAM = -1
 """Marks a user without a serving beam, and an unused place in a list of neighbours. The same in C++."""

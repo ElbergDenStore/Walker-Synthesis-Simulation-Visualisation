@@ -5,11 +5,10 @@ import pytest
 import rasterio
 from rasterio.transform import from_origin
 
+from walkersim.config import ExcludedBox
 from walkersim.users.population import (
-    MAX_OFFSET_FROM_CELL_CENTER_DEG,
     population_users,
     read_population,
-    without_canada,
 )
 
 NODATA = -99999.0
@@ -104,11 +103,15 @@ def test_users_are_drawn_in_proportion_to_the_people(raster_path):
     assert np.all(np.abs(users_per_cell - expected) <= 4 * np.sqrt(expected))
 
 
-def test_users_stand_near_the_centre_of_their_cell(raster_path):
-    users = population_users(raster_path, (57, 60), (10, 14), people_per_ue=1, seed=1).users
-    for coordinate_deg in (users.latitude_deg, users.longitude_deg):
-        offset_deg = np.abs(coordinate_deg % 1 - 0.5)
-        assert 0.9 * MAX_OFFSET_FROM_CELL_CENTER_DEG < offset_deg.max() <= MAX_OFFSET_FROM_CELL_CENTER_DEG
+def test_users_fill_their_cell_and_stay_in_it(tmp_path):
+    """One cell, 0.5 degrees high and 2 wide."""
+    people = np.array([[5000]], dtype=np.float32)
+    path = write_raster(tmp_path / "one.tif", people, from_origin(10, 60, 2, 0.5))
+    users = population_users(path, (59.5, 60), (10, 12), people_per_ue=1, seed=1).users
+    assert (users.latitude_deg.min(), users.latitude_deg.max()) == pytest.approx((59.5, 60), abs=0.005)
+    assert (users.longitude_deg.min(), users.longitude_deg.max()) == pytest.approx((10, 12), abs=0.02)
+    assert users.latitude_deg.min() >= 59.5 and users.latitude_deg.max() <= 60
+    assert users.longitude_deg.min() >= 10 and users.longitude_deg.max() <= 12
 
 
 def test_the_seed_decides_the_positions(raster_path):
@@ -126,14 +129,15 @@ def test_a_box_without_people_is_refused(raster_path):
         population_users(raster_path, (59.2, 59.8), (10.2, 10.8), people_per_ue=1, seed=1)
 
 
-def test_canada_is_left_out_unless_asked_for(tmp_path):
+def test_nobody_lives_in_an_excluded_box(tmp_path):
     """Two rows of 10-degree cells centred on 80 and 70 degrees north, 80 to 50 degrees west."""
     people = np.array([[1, 2, 4, 8], [16, 32, 64, 128]], dtype=np.float32)
     path = write_raster(tmp_path / "north.tif", people, from_origin(-85, 85, 10, 10))
     box = (65, 85), (-85, -45)
-
-    cells = without_canada(read_population(path, *box))
-    np.testing.assert_array_equal(cells.people, [[0, 2, 4, 8], [0, 0, 0, 128]])
-    assert population_users(path, *box, people_per_ue=1, seed=1).total_population == 142
-    everyone = population_users(path, *box, people_per_ue=1, seed=1, exclude_canada=False)
-    assert everyone.total_population == 255
+    excluded = (
+        ExcludedBox(latitude_range_deg=(0, 75), longitude_range_deg=(-180, -55)),
+        ExcludedBox(latitude_range_deg=(75, 90), longitude_range_deg=(-180, -75)),
+    )
+    assert population_users(path, *box, people_per_ue=1, seed=1).total_population == 255
+    fewer = population_users(path, *box, people_per_ue=1, seed=1, excluded_boxes=excluded)
+    assert fewer.total_population == 2 + 4 + 8 + 128

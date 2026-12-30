@@ -35,24 +35,15 @@ struct WalkerStar {
   double inclination_deg;
   int num_planes;
   int sats_per_plane;
-  double min_latitude_deg;   ///< latitude at which the coverage must close; sets the Earth radius used
-  double min_elevation_deg;  ///< lowest elevation at which a user is served; sets the width of the seam
+  double seam_ratio;  ///< plane spacing at the seam divided by the spacing between the other planes
 };
 
 /// The orbit of every satellite, as MATLAB's walkerDelta gives them.
 std::vector<CircularOrbit> walker_delta_orbits(const WalkerDelta& constellation);
 
-/// The orbit of every satellite, as MATLAB's generate_walker_star_scenario.m gives them. Each plane is
-/// shifted by half the spacing between satellites against the one before, like bricks in a wall.
+/// The orbit of every satellite. Each plane is shifted by half the spacing between satellites against the one
+/// before, like bricks in a wall. How wide the seam may be is a matter of design:
+/// src/walkersim/synthesis/plane_spacing.py.
 std::vector<CircularOrbit> walker_star_orbits(const WalkerStar& constellation);
-
-/// Plane spacing at the seam divided by the spacing between the other planes.
-///
-/// One satellite covers the ground out to `reach`, and the satellites of a plane together an unbroken street
-/// of half-width `street`, both as angles at the Earth's centre. In section II-A of the paper these are gamma
-/// and gamma_street, equations (1) and (2), and the ratio is equation (4) divided by equation (3). Planes
-/// that move together keep their satellites staggered, so a bulge meets a gap and they can be `street +
-/// reach` apart. At the seam the stagger is not kept, and only `2 * street` is safe.
-double walker_star_seam_ratio(const WalkerStar& constellation);
 
 }  // namespace walkersim

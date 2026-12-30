@@ -87,12 +87,7 @@ def test_lower_inclination_never_needs_fewer_satellites() -> None:
     sweeps = walker_star_inclined.design_sweeps(height_step_km=50)
     totals = np.array([sweep.num_sats for sweep in sweeps])  # from 84 up to 90 degrees
     assert np.all(np.diff(totals, axis=0) <= 0)
-    assert (totals[-1, 0], totals[-1, -1]) == (168, 52)
-
-
-def test_the_note_on_inclined_stars_has_both_seams() -> None:
-    note = walker_star_inclined.seam_note(walker_star_inclined.design_sweeps(height_step_km=700)[0])
-    assert "18.4 degrees" in note and "25.5 degrees" in note
+    assert (totals[-1, 0], totals[-1, -1]) == (168, 48)
 
 
 def test_payload_power_of_one_array() -> None:
@@ -229,12 +224,12 @@ def test_polar_orbit_is_higher_over_the_south_pole_under_sgp4() -> None:
     ("kind", "orbit_height_km", "design"),
     [
         ("delta", 1000, (4, 14, 2)),
-        ("star", 1000, (5, 13, 2.5)),
+        ("star", 1000, (4, 16, 2)),
         ("delta", 700, (12, 8, 7)),
         ("star", 700, (6, 17, 3)),
     ],
 )
-def test_the_views_show_the_designs_of_the_report_s_table(
+def test_the_views_show_the_smallest_designs(
     kind: str, orbit_height_km: float, design: tuple[int, int, float]
 ) -> None:
     constellation = constellation_views.view_config(kind, orbit_height_km).constellation

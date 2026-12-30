@@ -6,7 +6,8 @@ needs rasterio, which is only installed with the `population` extra.
 """
 
 from walkersim.users.equal_area import equal_area_users
+from walkersim.users.excluded import users_outside
 from walkersim.users.random import random_users
 from walkersim.users.types import Users
 
-__all__ = ["Users", "equal_area_users", "random_users"]
+__all__ = ["Users", "equal_area_users", "random_users", "users_outside"]

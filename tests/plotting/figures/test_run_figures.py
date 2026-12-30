@@ -12,7 +12,7 @@ import pytest
 from tests.plotting.figures.test_command import skip_without_map_data
 from tests.plotting.test_save import png_size_px
 from walkersim.cli import main
-from walkersim.config import SimulationConfig, UserConfig, default_simulation_config
+from walkersim.config import SimulationConfig, UserConfig, load_preset
 from walkersim.coverage import NO_SATELLITE, ServiceHistory
 from walkersim.plotting.figures import run_maps, run_statistics
 from walkersim.plotting.figures.run_figures import COMPARISON_FIGURES, RUN_FIGURES
@@ -28,7 +28,7 @@ WHOLE_CIRCLE_DEG = (-180.0, 180.0)
 
 def small_config(kind: str = "delta") -> SimulationConfig:
     """Return a run with a link, a few users and times, and too few satellites to cover them always."""
-    config = default_simulation_config(kind=kind)
+    config = load_preset(f"default_walker_{kind}")
     return replace(
         config,
         duration_s=3600,

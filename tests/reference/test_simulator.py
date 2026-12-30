@@ -11,8 +11,10 @@ from types import SimpleNamespace
 import numpy as np
 import pytest
 
+from tests.reference import matlab_inputs
 from tests.reference.default_config_beams import default_config_beam_grid
 from tests.reference.link_kernel_inputs import index_from_matlab
+from tests.reference.matlab_inputs import with_matlab_seam
 from tests.reference.single_precision import service_in_single_precision
 from tests.reference.test_link_kernels import (
     SINGLE_PRECISION_THROUGHPUT_TOLERANCE,
@@ -30,8 +32,8 @@ from walkersim.config import (
     ConstellationConfig,
     SimulationConfig,
     UserConfig,
-    default_simulation_config,
     load_config,
+    load_preset,
 )
 from walkersim.coverage import ServiceHistory
 from walkersim.link.kernels import beam_signals, link_budget, throughput
@@ -68,12 +70,11 @@ def with_backend(config: SimulationConfig, backend: str) -> SimulationConfig:
 def example_config(backend: str) -> SimulationConfig:
     """Return the example, with the plane spacing for latitude 0 that MATLAB used without a stored range."""
     config = load_config(EXAMPLE_CONFIG)
-    constellation = replace(config.constellation, seam_latitude_deg=0.0)
-    return with_backend(replace(config, constellation=constellation), backend)
+    return with_backend(with_matlab_seam(config, seam_latitude_deg=0.0), backend)
 
 
 def default_config(kind: str, band: str) -> SimulationConfig:
-    return with_backend(default_simulation_config(1000e3, kind, "medium", "short", band), "fast")
+    return with_backend(matlab_inputs.default_config(kind, band), "fast")
 
 
 def link_setup_of_default_config(config: SimulationConfig) -> LinkSetup:
@@ -269,9 +270,10 @@ def test_default_run_with_the_correct_beams_has_about_111_dB_less(kind: str, ban
 @pytest.mark.parametrize("backend", ["fast", "toolbox"])
 @pytest.mark.parametrize("hours", [3, 24])
 @pytest.mark.parametrize("kind", ["delta", "star"])
-def test_coverage_run(matlab_reference, kind: str, hours: int, backend: str) -> None:
+def test_coverage_run(matlab_reference, monkeypatch, kind: str, hours: int, backend: str) -> None:
+    monkeypatch.setattr("walkersim.simulate.equal_area_users", matlab_inputs.equal_area_users)
     stored = getattr(matlab_reference("simulator_geometry"), f"{kind}_{hours}h_{backend}")
-    default = default_simulation_config()
+    default = load_preset("default_walker_delta")
     config = with_backend(
         SimulationConfig(
             start_time_utc=default.start_time_utc,
@@ -284,6 +286,7 @@ def test_coverage_run(matlab_reference, kind: str, hours: int, backend: str) -> 
         ),
         backend,
     )
+    config = with_matlab_seam(config, default.latitude_range_deg[0])
     full = simulate(config, store_service=True)
     different_cells = np.argwhere(full.service.num_visible != stored.Num_visible)
     users = full.users

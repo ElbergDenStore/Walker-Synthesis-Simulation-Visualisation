@@ -4,8 +4,8 @@ import numpy as np
 import pytest
 
 from tests.reference import paper_inputs
+from tests.reference.matlab_inputs import walker_star_design
 from walkersim.plotting.figures.coverage_vs_population import visibility_by_latitude
-from walkersim.plotting.figures.delta_vs_star import compare
 from walkersim.plotting.figures.designs import read_designs
 from walkersim.plotting.figures.global_constellations import HEIGHTS_KM, global_constellations
 from walkersim.plotting.figures.stored_sweeps import PAPER_SWEEP
@@ -19,7 +19,7 @@ def test_the_paper_sweep_equals_the_file_in_git_history() -> None:
 
 def test_the_paper_sweep_has_the_analytical_stars_of_the_port() -> None:
     stored = read_designs(PAPER_SWEEP, "walker_star")
-    computed = [row.star for row in compare(read_designs(PAPER_SWEEP, "walker_delta"))]
+    computed = [walker_star_design(star.orbit_height_km * 1000, 54 + 35 / 60, 20) for star in stored]
     assert len(stored) == 71
     assert [(star.num_planes, star.sats_per_plane) for star in stored] == [
         (star.num_planes, star.sats_per_plane) for star in computed

@@ -7,8 +7,8 @@ are not here, so that they cannot disagree with the choices:
 - stop time: start time plus duration
 - user positions and their number: `walkersim.users`
 - transmit gain (unless given), maximum transmit power and EIRP, beam grid: `walkersim.link`
-- plane spacing (seam ratio) of a Walker Star: the walker elements, from `min_elevation_deg` and the
-  latitude at which the seam must close (`ConstellationConfig.seam_latitude_deg`)
+- plane spacing of a Walker Star, unless given: `walkersim.synthesis.plane_spacing`, from `min_elevation_deg`
+  and the lowest latitude to cover
 """
 
 from dataclasses import dataclass
@@ -18,6 +18,7 @@ from typing import Literal
 from walkersim.config.checks import (
     check,
     check_choices,
+    check_latitudes,
     check_longitudes,
     check_positive,
     check_region,
@@ -47,9 +48,13 @@ class ConstellationConfig:
     """Walker phasing factor F of a delta: a whole number from 0 to num_planes - 1. Not used for a star,
     whose neighbouring planes are always shifted by half a satellite spacing; MATLAB stores num_planes / 2."""
     seam_latitude_deg: float | None = None
-    """Latitude at which the coverage of a star must close across its seam. It sets the plane spacing,
-    through the Earth's radius there. Without it, the lower limit of the simulation's `latitude_range_deg`.
-    MATLAB used latitude 0 in scripts that did not store their range. Not used for a delta."""
+    """Latitude at which the coverage of a star must close across its seam, which sets the plane spacing.
+    Without it, the latitude nearest the equator in the simulation's `latitude_range_deg`. Not used for a
+    delta."""
+    seam_ratio: float | None = None
+    """Plane spacing of a star at its seam divided by the spacing between the other planes, for a
+    constellation whose spacing is known; Iridium has 22 / 31.6. Without it, the ratio that its design gives
+    for the seam latitude. Not used for a delta."""
 
     def __post_init__(self) -> None:
         check_choices(self)
@@ -57,6 +62,9 @@ class ConstellationConfig:
         check(self, "inclination_deg", 0 <= self.inclination_deg <= 180, "an angle from 0 to 180")
         if self.seam_latitude_deg is not None:
             check(self, "seam_latitude_deg", -90 <= self.seam_latitude_deg <= 90, "a latitude")
+        if self.seam_ratio is not None:
+            check(self, "seam_ratio", self.seam_ratio >= 0, "a value of 0 or more")
+            check(self, "seam_latitude_deg", self.seam_latitude_deg is None, "none, as seam_ratio is given")
         if self.kind == "delta":
             is_valid = self.phasing == int(self.phasing) and 0 <= self.phasing < self.num_planes
             check(self, "phasing", is_valid, f"a whole number from 0 to {self.num_planes - 1}")
@@ -65,6 +73,18 @@ class ConstellationConfig:
     def num_sats(self) -> int:
         """Satellites in the whole constellation."""
         return self.num_planes * self.sats_per_plane
+
+
+@dataclass(frozen=True, kw_only=True)
+class ExcludedBox:
+    """A part of the region without users, limited by two latitudes and two longitudes."""
+
+    latitude_range_deg: tuple[float, float]
+    longitude_range_deg: tuple[float, float]
+
+    def __post_init__(self) -> None:
+        check_latitudes(self)
+        check_longitudes(self)
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -83,6 +103,9 @@ class UserConfig:
     """WorldPop GeoTIFF, for `population`."""
     seed: int = 0
     """Seed of the random draw, for `random` and `population`."""
+    excluded_boxes: tuple[ExcludedBox, ...] = ()
+    """Parts of the region without users. For `population`, nobody lives there. For the other kinds, the
+    users who would stand there are left out, so there are fewer than `num_ues`."""
 
     def __post_init__(self) -> None:
         check_choices(self)
@@ -157,8 +180,8 @@ class SimulationConfig:
     min_elevation_deg: float
     """A satellite serves a user only at or above this elevation."""
     latitude_range_deg: tuple[float, float]
-    """Region to cover, south to north. The lower limit also sets the plane spacing of a Walker Star, unless
-    the constellation has its own `seam_latitude_deg`."""
+    """Region to cover, south to north. Its latitude nearest the equator also sets the plane spacing of a
+    Walker Star, unless the constellation has its own `seam_latitude_deg` or `seam_ratio`."""
     constellation: ConstellationConfig
     users: UserConfig
     link: LinkConfig | None = None

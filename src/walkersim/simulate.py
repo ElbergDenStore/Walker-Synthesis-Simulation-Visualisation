@@ -25,9 +25,15 @@ from walkersim.link.kernels import beam_signals, link_budget, throughput
 from walkersim.link.p618 import AtmosphereTable, atmospheric_loss, load_table, load_table_for_frequency
 from walkersim.link.setup import LinkSetup
 from walkersim.link.setup import link_setup as link_setup_from_config
-from walkersim.propagation import create_propagator, walker_delta_orbits, walker_star_orbits
+from walkersim.propagation import (
+    create_propagator,
+    walker_delta_orbits,
+    walker_star_orbits,
+    walker_star_orbits_with_seam,
+)
 from walkersim.results import LinkResult, SimulationResult
-from walkersim.users import Users, equal_area_users, random_users
+from walkersim.synthesis.plane_spacing import latitude_nearest_equator_deg
+from walkersim.users import Users, equal_area_users, random_users, users_outside
 
 P618_TABLE_FOLDER = Path(__file__).parents[2] / "data/p618"
 """The tables that come with the repository. An installed package has none."""
@@ -98,9 +104,11 @@ def orbits_from_config(config: SimulationConfig) -> list[CircularOrbit]:
     if constellation.kind == "delta":
         return walker_delta_orbits(*size, int(constellation.phasing))
 
+    if constellation.seam_ratio is not None:
+        return walker_star_orbits_with_seam(*size, constellation.seam_ratio)
     seam_latitude_deg = constellation.seam_latitude_deg
     if seam_latitude_deg is None:
-        seam_latitude_deg = config.latitude_range_deg[0]
+        seam_latitude_deg = latitude_nearest_equator_deg(config.latitude_range_deg)
     return walker_star_orbits(*size, seam_latitude_deg, config.min_elevation_deg)
 
 
@@ -116,14 +124,16 @@ def users_from_config(config: SimulationConfig) -> Users:
     users = config.users
     region = (config.latitude_range_deg, users.longitude_range_deg)
     if users.kind == "equal_area":
-        return equal_area_users(*region, users.num_ues)
+        return users_outside(users.excluded_boxes, equal_area_users(*region, users.num_ues))
     if users.kind == "random":
-        return random_users(*region, users.num_ues, users.seed)
+        return users_outside(users.excluded_boxes, random_users(*region, users.num_ues, users.seed))
 
     # needs rasterio, which is only installed with the extra `population`
     from walkersim.users.population import population_users
 
-    return population_users(users.population_file, *region, users.people_per_ue, users.seed).users
+    return population_users(
+        users.population_file, *region, users.people_per_ue, users.seed, users.excluded_boxes
+    ).users
 
 
 def _simulate_link(

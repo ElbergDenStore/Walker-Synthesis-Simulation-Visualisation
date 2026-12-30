@@ -1,5 +1,5 @@
-# Coverage and Ku-band downlink of the best Walker Delta for 1030 km, flown at 1000 km.
-# MATLAB: default_config(1000, "walkerdelta"). default_simulation_config() offers its other options.
+# Coverage and Ku-band downlink of the smallest Walker Delta for the paper's latitudes at 1000 km.
+# stored_design() has the smallest ones for other orbit heights.
 task = "simulate"
 start_time_utc = 2025-06-01T12:00:00Z
 duration_s = 3599  # 1 hour less a second: 60 time steps
@@ -12,7 +12,7 @@ earth_frame = "iau_2006"
 [constellation]
 kind = "delta"
 orbit_height_m = 1_000_000
-inclination_deg = 75.63636363636364
+inclination_deg = 76.54545454545455
 num_planes = 4
 sats_per_plane = 14
 phasing = 2

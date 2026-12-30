@@ -10,6 +10,7 @@ import pytest
 from walkersim.config import (
     ConstellationConfig,
     EvenlySpaced,
+    ExcludedBox,
     UserConfig,
     load_config,
     load_preset,
@@ -71,6 +72,10 @@ def test_optional_values_and_awkward_numbers_survive(tmp_path: Path) -> None:
             people_per_ue=3000,
             population_file="a folder/population.tif",
             seed=7,
+            excluded_boxes=(
+                ExcludedBox(latitude_range_deg=(50.0, 70.0), longitude_range_deg=(-180.0, -55.5)),
+                ExcludedBox(latitude_range_deg=(70.0, 75.0), longitude_range_deg=(-180.0, -60.0)),
+            ),
         ),
         link=replace(preset.link, P618_table_file="table.h5", tx_gain_dBi=0.1 + 0.2),
     )

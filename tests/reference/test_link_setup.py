@@ -7,7 +7,8 @@ import pytest
 
 from tests.reference.beam_grid_comparison import assert_same_beam_grid
 from tests.reference.default_config_beams import default_config_beam_grid
-from walkersim.config import default_simulation_config
+from tests.reference.matlab_inputs import default_config
+from walkersim.config import load_preset
 from walkersim.link.setup import link_setup
 
 TOLERANCE_dB = 1e-9
@@ -17,7 +18,7 @@ TOLERANCE_dB = 1e-9
 @pytest.mark.parametrize("kind", ["delta", "star"])
 def test_setup_of_the_default_runs(matlab_reference, kind, band):
     stored = getattr(matlab_reference("simulator_link"), f"default_walker{kind}_{band}_fast").Cfg.DL
-    config = default_simulation_config(1000e3, kind, "medium", "short", band)
+    config = default_config(kind, band)
     link, height_m, elevation_deg = config.link, config.constellation.orbit_height_m, config.min_elevation_deg
     setup = link_setup(link, height_m, elevation_deg)
 
@@ -37,7 +38,7 @@ def test_setup_of_the_example_runs(matlab_reference, backend):
     """run_constellation_simulation_example.m passes the target PFD, as the port does."""
     stored = getattr(matlab_reference("simulator_link"), f"example_star_{backend}").Cfg
     link = dataclasses.replace(
-        default_simulation_config(1000e3, "star").link,
+        load_preset("default_walker_star").link,
         bandwidth_Hz=stored.DL.B,
         target_PFD_dBW_m2_MHz=stored.Target_PFD_MHz,
     )

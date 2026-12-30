@@ -211,7 +211,7 @@ def test_the_table_of_constellations(tmp_path: Path) -> None:
         altitude.selected.num_sats for altitude in reversed(result.altitudes)
     ]
     stars = read_designs(tmp_path / "optimal_constellations.csv", "walker_star")
-    assert (stars[-1].num_planes, stars[-1].sats_per_plane) == (4, 13)  # Table 4 of the paper, 1200 km
+    assert (stars[-1].num_planes, stars[-1].sats_per_plane) == (4, 12)
 
 
 @pytest.mark.parametrize("name", ["star", "regional_delta"])

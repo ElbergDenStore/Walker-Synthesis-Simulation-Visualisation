@@ -25,8 +25,9 @@ same names.
 | Name | What it is |
 |---|---|
 | `SimulationConfig` | one simulation: time, region, constellation, users, optional link, `propagator` (`kepler`, `sgp4`) and `earth_frame` (`iau_2006`, `sidereal_rotation`) |
-| `ConstellationConfig` | kind (`delta`, `star`), `orbit_height_m`, inclination, `num_planes`, `sats_per_plane`, phasing; `num_sats` follows |
-| `UserConfig` | how users are placed: `equal_area`, `random` or `population` |
+| `ConstellationConfig` | kind (`delta`, `star`), `orbit_height_m`, inclination, `num_planes`, `sats_per_plane`, phasing; `num_sats` follows. A star closes at the region's latitude nearest the equator, unless `seam_latitude_deg` or `seam_ratio` say otherwise |
+| `UserConfig` | how users are placed: `equal_area`, `random` or `population`, and `excluded_boxes` without users |
+| `ExcludedBox` | a latitude and a longitude range |
 | `LinkConfig` | the downlink: frequency and bandwidth (Hz), PFD target (dBW/m²/MHz), receiver, losses, `BeamConfig` |
 | `BeamConfig` | beam layout (`hexagonal`, `oneweb`) and frequency reuse factor |
 | `SynthesisConfig` | a search: orbit heights (km), region, ranges of planes, satellites and inclination, `min_num_sats`, stages, number of start times, seed |
@@ -36,7 +37,6 @@ same names.
 | `load_config(path)` | read a TOML file |
 | `save_config(config, path)` | write one |
 | `load_preset(name)` | a configuration that comes with the package; `preset_names()` lists them |
-| `default_simulation_config(orbit_height_m, kind, grid, duration, band)` | the Arctic link simulation of MATLAB's `default_config.m` |
 
 ## Orbits and propagation
 
@@ -45,7 +45,8 @@ From `walkersim.propagation`.
 | Name | What it does |
 |---|---|
 | `walker_delta_orbits(orbit_height_m, inclination_deg, num_planes, sats_per_plane, phasing)` | list of `CircularOrbit`, plane by plane |
-| `walker_star_orbits(orbit_height_m, inclination_deg, num_planes, sats_per_plane, min_latitude_deg, min_elevation_deg)` | the same for a Star; the last two set the width of its seam |
+| `walker_star_orbits(orbit_height_m, inclination_deg, num_planes, sats_per_plane, min_latitude_deg, min_elevation_deg)` | the same for a Star; the last two set its plane spacing, as in its design |
+| `walker_star_orbits_with_seam(orbit_height_m, inclination_deg, num_planes, sats_per_plane, seam_ratio)` | a Star with a known spacing at the seam, as a share of the spacing between the other planes |
 | `create_propagator(name, orbits, epoch, earth_frame)` | the propagator called `name` in `PROPAGATORS` |
 | `sgp4_propagator_from_tle(lines, epoch)` | SGP4 for published satellites |
 
@@ -72,7 +73,7 @@ From `walkersim.users.population`, with the extra `population`.
 
 | Name | What it does |
 |---|---|
-| `population_users(raster_path, latitude_range_deg, longitude_range_deg, people_per_ue, seed, exclude_canada)` | users where people live, as `PopulationUsers` |
+| `population_users(raster_path, latitude_range_deg, longitude_range_deg, people_per_ue, seed, excluded_boxes)` | users where people live, as `PopulationUsers` |
 
 ## Coverage
 
@@ -146,11 +147,12 @@ Closed formulas are in `walkersim.link.geometry` (slant range, nadir angle, foot
 
 ## Synthesis
 
-From `walkersim.synthesis.analytical`. The street-of-coverage method.
+From `walkersim.synthesis.analytical`. The street-of-coverage method. `plane_spacing` is `ellipsoidal` (default, never
+leaves a gap), `spherical`, `spherical_geocentric` or `linearised` (the published paper); `docs/baseline.md` compares them.
 
 | Name | What it does |
 |---|---|
-| `design_walker_star(orbit_height_m, min_latitude_deg, min_elevation_deg, inclination_deg, plane_spacing)` | the smallest `WalkerStarDesign` at one height, or None |
+| `design_walker_star(orbit_height_m, min_latitude_deg, min_elevation_deg, inclination_deg, plane_spacing, min_sats_per_plane)` | the smallest `WalkerStarDesign` at one height, or None; its `orbits()` places it |
 | `sweep_walker_star(orbit_heights_m, min_latitude_deg, min_elevation_deg, inclination_deg, plane_spacing)` | the same at many heights |
 
 From `walkersim.synthesis.gridsearch`.
@@ -180,6 +182,12 @@ From `walkersim.synthesis.sweep_files`.
 |---|---|
 | `read_sweep(folder)` | a `SweepResult`: per height (km) all passing designs of the smallest size, and `selected`, the one shown |
 | `filter_performance(folder)` | candidates, samples and times (s) per stage, over all heights |
+
+From `walkersim.synthesis.stored_designs`.
+
+| Name | What it does |
+|---|---|
+| `stored_design(kind, orbit_height_km)` | the smallest Delta or Star found for the paper's region, 500 to 1200 km in steps of 10, as a `ConstellationConfig` |
 
 From `walkersim.synthesis.stages`.
 

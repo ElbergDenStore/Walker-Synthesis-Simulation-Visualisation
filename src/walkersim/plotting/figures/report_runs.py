@@ -14,7 +14,7 @@ from typing import Any
 from matplotlib import pyplot as plt
 from matplotlib.figure import Figure
 
-from walkersim.config import SimulationConfig, UserConfig, load_preset
+from walkersim.config import ExcludedBox, SimulationConfig, UserConfig, load_preset
 from walkersim.link.setup import LinkSetup
 from walkersim.plotting.figures.population_density import RASTER_NAME, RASTER_VARIABLE, raster_path
 from walkersim.plotting.save import save_figure
@@ -27,6 +27,14 @@ HOUR_S = 3600
 PEOPLE_PER_UE = 3000
 NUM_POPULATION_UES = 18_332
 """One user per 3000 of the 55 million people in the region. The uniform users are as many."""
+
+CANADA = (
+    ExcludedBox(latitude_range_deg=(50, 70), longitude_range_deg=(-180, -55)),
+    ExcludedBox(latitude_range_deg=(70, 75), longitude_range_deg=(-180, -60)),
+)
+"""The part of Canada within the region, which the project does not serve. The border lies in Baffin Bay: the
+coast of Greenland reaches 55 degrees west at 70 north and 58 at 75 north. North of that, the region ends at
+73 degrees west, where hardly anybody lives."""
 
 
 @dataclass(frozen=True)
@@ -81,6 +89,7 @@ def population_users_config(figure_name: str, folder: Path | None) -> UserConfig
         people_per_ue=PEOPLE_PER_UE,
         population_file=str(raster),
         longitude_range_deg=(WEST_DEG, EAST_DEG),
+        excluded_boxes=CANADA,
     )
 
 

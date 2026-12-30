@@ -9,9 +9,10 @@ from types import SimpleNamespace
 import numpy as np
 import pytest
 
+from tests.reference.matlab_inputs import walker_star_orbits
 from walkersim import _core
 from walkersim.coverage import Coverage, ServiceHistory, simulate_coverage, simulate_service, time_grid
-from walkersim.propagation import kepler_propagator, walker_delta_orbits, walker_star_orbits
+from walkersim.propagation import kepler_propagator, walker_delta_orbits
 from walkersim.reference.visibility import look_angles, service_history
 
 # Tolerance table of PLAN.md

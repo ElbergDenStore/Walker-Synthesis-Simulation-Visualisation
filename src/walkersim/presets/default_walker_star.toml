@@ -1,5 +1,5 @@
-# Coverage and Ku-band downlink of the best Walker Star for 1030 km, flown at 1000 km.
-# MATLAB: default_config(1000, "walkerstar"). default_simulation_config() offers its other options.
+# Coverage and Ku-band downlink of the smallest Walker Star for the paper's latitudes at 1000 km.
+# stored_design() has the smallest ones for other orbit heights.
 task = "simulate"
 start_time_utc = 2025-06-01T12:00:00Z
 duration_s = 3599  # 1 hour less a second: 60 time steps
