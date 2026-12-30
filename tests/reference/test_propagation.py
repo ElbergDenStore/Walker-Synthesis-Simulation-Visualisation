@@ -1,4 +1,4 @@
-"""Walker elements, Kepler propagation and the `gmst` frame against propagation.mat (PLAN.md tolerances)."""
+"""Walker elements, Kepler propagation and both Earth frames against propagation.mat (PLAN.md tolerances)."""
 
 from collections.abc import Callable
 from datetime import UTC, datetime
@@ -7,11 +7,14 @@ from types import SimpleNamespace
 import numpy as np
 import pytest
 
-from walkersim import propagation
+from tests.iau_2006_rotation import inertial_to_ecef_toolbox
+from walkersim import _core, propagation
 from walkersim.reference import earth_frame, kepler, walker_elements
 
 FAST_ECEF_TOLERANCE_m = 0.05
 TOOLBOX_INERTIAL_TOLERANCE_m = 1.0
+# The plan allows 10 m. Measured: 9.8 mm, of which all but 2 mm is MATLAB's rounding of the date (last test).
+TOOLBOX_ECEF_TOLERANCE_m = 0.02
 
 IMPLEMENTATIONS = ["numpy twin", "C++ kernel"]
 DESIGNS = ["delta", "star"]
@@ -39,16 +42,17 @@ def orbits_of(reference: SimpleNamespace, design: str, implementation: str) -> l
 
 
 def positions(
-    reference: SimpleNamespace, design: str, epoch: int, implementation: str
+    reference: SimpleNamespace, design: str, epoch: int, implementation: str, frame: str = "gmst"
 ) -> tuple[np.ndarray, np.ndarray]:
     """Return the port's inertial and Earth-fixed positions for one exported case."""
     orbits = orbits_of(reference, design, implementation)
     seconds = reference.epochs[epoch].time_steps_s
     start = datetime.fromtimestamp(reference.start_times_posix[epoch], UTC)
     if implementation == "numpy twin":
-        rotations = earth_frame.inertial_to_ecef_gmst(propagation.utc_epoch(start), seconds)
+        twin = {"gmst": earth_frame.inertial_to_ecef_gmst, "toolbox": inertial_to_ecef_toolbox}[frame]
+        rotations = twin(propagation.utc_epoch(start), seconds)
         return kepler.positions_inertial(orbits, seconds), kepler.positions_ecef(orbits, seconds, rotations)
-    propagator = propagation.kepler_propagator(orbits, start)
+    propagator = propagation.kepler_propagator(orbits, start, frame)
     return propagator.positions_inertial(seconds), propagator.positions_ecef(seconds)
 
 
@@ -92,3 +96,33 @@ def test_every_satellite_starts_where_matlab_puts_it(
     toolbox_inertial = getattr(exported, f"{design}_kepler_inertial")[:, :, :1]
     assert largest_distance_m(ecef[:1], fast_ecef) < FAST_ECEF_TOLERANCE_m
     assert largest_distance_m(inertial[:1], toolbox_inertial) < TOOLBOX_INERTIAL_TOLERANCE_m
+
+
+@pytest.mark.parametrize("implementation", IMPLEMENTATIONS)
+@pytest.mark.parametrize("design", DESIGNS)
+@pytest.mark.parametrize("epoch", EPOCHS)
+def test_ecef_positions_match_the_toolbox(
+    reference: SimpleNamespace, design: str, epoch: int, implementation: str
+) -> None:
+    _, ecef = positions(reference, design, epoch, implementation, frame="toolbox")
+    exported = getattr(reference.epochs[epoch], f"{design}_kepler_ecef")
+    assert largest_distance_m(ecef, exported) < TOOLBOX_ECEF_TOLERANCE_m
+
+
+@pytest.mark.parametrize("design", DESIGNS)
+@pytest.mark.parametrize("epoch", EPOCHS)
+def test_the_toolbox_rounds_dates_to_one_number(reference: SimpleNamespace, design: str, epoch: int) -> None:
+    """A Julian date in one double is good to 20 microseconds, in which the Earth turns a satellite by 1 cm.
+
+    Rounded the same way, the port's positions are within 2 mm of the toolbox's.
+    """
+    inertial, _ = positions(reference, design, epoch, "C++ kernel")
+    exported = reference.epochs[epoch]
+    rounded_dates = reference.start_times_juliandate[epoch] + exported.time_steps_s / 86400
+    model = _core.EarthFrameModel.toolbox
+    rotations = [
+        _core.inertial_to_ecef(_core.EarthFrame(model, _core.UtcEpoch(date, 0.0)), 0.0)
+        for date in rounded_dates
+    ]
+    ecef = np.einsum("tij,tsj->tsi", rotations, inertial)
+    assert largest_distance_m(ecef, getattr(exported, f"{design}_kepler_ecef")) < 0.002

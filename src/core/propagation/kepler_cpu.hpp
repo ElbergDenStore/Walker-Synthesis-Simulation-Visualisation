@@ -19,8 +19,8 @@ class KeplerCpu : public Propagator {
   void positions_ecef(std::span<const double> seconds_since_epoch,
                       std::span<double> positions_m) const override;
 
-  /// The same positions before the Earth's rotation is applied: axes fixed relative to the stars, z along
-  /// the Earth's axis. Same layout as `positions_ecef`.
+  /// The same positions before the Earth's rotation is applied: in the inertial axes of the
+  /// Earth frame model (see EarthFrameModel). Same layout as `positions_ecef`.
   void positions_inertial(std::span<const double> seconds_since_epoch, std::span<double> positions_m) const;
 
  private:
