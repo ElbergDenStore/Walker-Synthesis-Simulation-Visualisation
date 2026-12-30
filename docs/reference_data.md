@@ -408,9 +408,12 @@ Caveats:
 | `num_failed_points`, `first_error` | | | 0 and empty: every point was evaluated |
 | `digital_maps_file` | | | path of the maps on the machine that ran the export |
 
+Caveat: `Ag_dB` and `Ac_dB` are the losses exceeded in 1 % of the year, but `At_dB` and `Tsky_K` are made from
+those exceeded in 5 %, as P.618-14 has it. The four parts therefore do not add up to `At_dB`.
+
 Caveat: R2026b evaluates P.618-14 with MathWorks' new digital maps. The tables in the repository are older
 and higher: at Aalborg, 20 degrees and 12 GHz this file has 0.82 dB and the older study 1.16 dB; at 20 GHz it
-is 2.79 against 3.97 dB (D17). Do not mix the two.
+is 2.79 against 3.97 dB (D17). Do not mix the two; `docs/p618_comparison.md` explains the difference.
 
 ## population.mat
 
