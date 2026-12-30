@@ -6,10 +6,12 @@
 
 namespace walkersim {
 void register_propagation(pybind11::module_& module);  // bindings_propagation.cpp
-}
+void register_simulation(pybind11::module_& module);   // bindings_simulation.cpp
+}  // namespace walkersim
 
 PYBIND11_MODULE(_core, module) {
   module.doc() = "C++ core of walkersim";
   module.def("version", &walkersim::version, "Version of the package this core was compiled for.");
   walkersim::register_propagation(module);
+  walkersim::register_simulation(module);
 }
