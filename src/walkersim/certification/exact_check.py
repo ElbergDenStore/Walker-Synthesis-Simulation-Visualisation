@@ -1,0 +1,199 @@
+"""Does a design cover a latitude zone at all times? The exact check of one design.
+
+    design = Design("delta", 1000e3, 76.9, num_planes=4, sats_per_plane=14, phasing=2)
+    verdict = check_exactly(design, ZoneRequirement((54.6, 83.7), 20.0))
+    verdict.is_covered, verdict.lowest_margin_deg
+
+The proof is in `worst_point.py`. It holds for circular two-body orbits. Two choices of axes exist, as in
+`walkersim.propagation`: with `toolbox` the orbits are given in the inertial axes of the year 2000, against
+which the Earth's axis is tilted by 0.14 degrees in 2025; with `gmst` they are given about the Earth's axis
+itself.
+
+A design that fails comes with a witness: a place and a time that `simulate_coverage`, the kernel of the grid
+search, also finds uncovered.
+"""
+
+from dataclasses import dataclass
+from datetime import UTC, datetime
+from functools import cached_property
+
+import numpy as np
+
+from walkersim import _core
+from walkersim._core import CircularOrbit
+from walkersim.certification.margin import MarginGeometry
+from walkersim.certification.worst_point import Pattern, WorstPoint, find_worst_point
+from walkersim.constants import EARTH_GRAVITATIONAL_PARAMETER_m3_s2
+from walkersim.coverage import simulate_coverage
+from walkersim.propagation import kepler_propagator, utc_epoch, walker_delta_orbits, walker_star_orbits
+
+DAYS_OF_VALIDITY = 365
+"""How long after the start time a verdict `is_covered_for_a_year` holds."""
+
+
+@dataclass(frozen=True)
+class ZoneRequirement:
+    """What must be covered: every point between two latitudes, at all times."""
+
+    latitude_range_deg: tuple[float, float]
+    min_elevation_deg: float
+    earth_frame: str = "toolbox"
+    start_time_utc: datetime = datetime(2025, 6, 1, tzinfo=UTC)
+
+    @cached_property
+    def inertial_to_earth(self) -> np.ndarray:
+        """Rotation `[3, 3]` to Earth-fixed axes at the start time."""
+        return self.rotation_at(0.0)
+
+    def rotation_at(self, seconds_since_start: float) -> np.ndarray:
+        """Return the rotation `[3, 3]` to Earth-fixed axes at a time after the start."""
+        frame = _core.EarthFrame(_core.EarthFrameModel[self.earth_frame], utc_epoch(self.start_time_utc))
+        return np.array(_core.inertial_to_ecef(frame, seconds_since_start)).reshape(3, 3)
+
+    @cached_property
+    def axis_motion_deg(self) -> float:
+        """Largest angle between the Earth's axis at the start and on any day of the following year.
+
+        The third row of the rotation is the axis. It is taken once a day; the fastest nutation term has a
+        period of days and moves the axis by less than 0.0001 degrees within one.
+        """
+        axis = self.inertial_to_earth[2]
+        distances = [
+            np.linalg.norm(self.rotation_at(86400.0 * day)[2] - axis) for day in range(DAYS_OF_VALIDITY + 1)
+        ]
+        return float(np.degrees(max(distances)))
+
+
+@dataclass(frozen=True)
+class Design:
+    """One Walker constellation. A star closes its seam at the southern edge of the zone."""
+
+    kind: str
+    orbit_height_m: float
+    inclination_deg: float
+    num_planes: int
+    sats_per_plane: int
+    phasing: float
+
+    def orbits(self, zone: ZoneRequirement) -> list[CircularOrbit]:
+        """Return the orbit of every satellite, as the grid search makes them."""
+        if self.kind == "star":
+            return walker_star_orbits(
+                self.orbit_height_m,
+                self.inclination_deg,
+                self.num_planes,
+                self.sats_per_plane,
+                zone.min_elevation_deg,
+                min_latitude_deg=zone.latitude_range_deg[0],
+            )
+        return walker_delta_orbits(
+            self.orbit_height_m, self.inclination_deg, self.num_planes, self.sats_per_plane, int(self.phasing)
+        )
+
+
+@dataclass(frozen=True)
+class ExactVerdict:
+    """The lowest margin of a design over the zone and all time, and where and when it occurs."""
+
+    lowest_margin_deg: float
+    """Central angle, see `margin.py`; negative: the angular radius of the largest uncovered cap."""
+    margin_lower_bound_deg: float
+    """Proven for every point and time (with the Earth's axis of the start time)."""
+    allowance_deg: float
+    """What the motion of the Earth's axis within a year can take away."""
+    latitude_deg: float
+    longitude_deg: float
+    seconds_since_start: float
+    """The worst place, and the first time after the start at which it is reached."""
+    num_points: int
+
+    @property
+    def is_covered(self) -> bool:
+        """Whether every point is proven covered at all times, with the axis of the start time."""
+        return self.margin_lower_bound_deg >= 0
+
+    @property
+    def is_covered_for_a_year(self) -> bool:
+        """Whether that also holds for every start and duration within a year of the start time."""
+        return self.margin_lower_bound_deg >= self.allowance_deg
+
+    @property
+    def has_gap(self) -> bool:
+        """Whether an uncovered point was found."""
+        return self.lowest_margin_deg < 0
+
+
+def check_exactly(design: Design, zone: ZoneRequirement, tolerance_deg: float = 1e-3) -> ExactVerdict:
+    """Return the lowest margin of a design to within `tolerance_deg`."""
+    return _verdict(design, zone, _search(design, zone, tolerance_deg, stop_at_gap=False))
+
+
+def find_gap(design: Design, zone: ZoneRequirement) -> ExactVerdict:
+    """Return a verdict that only answers whether the design covers: much faster if it does not."""
+    return _verdict(design, zone, _search(design, zone, 0.0, stop_at_gap=True))
+
+
+def is_confirmed_by_simulation(design: Design, zone: ZoneRequirement, verdict: ExactVerdict) -> bool:
+    """Return whether the kernel of the grid search also finds the place of a verdict uncovered."""
+    propagator = kepler_propagator(design.orbits(zone), zone.start_time_utc, zone.earth_frame)
+    coverage = simulate_coverage(
+        propagator,
+        np.array([verdict.latitude_deg]),
+        np.array([verdict.longitude_deg]),
+        np.array([verdict.seconds_since_start]),
+        zone.min_elevation_deg,
+        num_threads=1,
+    )
+    return coverage.worst_coverage_pct == 0
+
+
+def mean_motion_rad_s(orbit_radius_m: float) -> float:
+    """Return the angular rate on a circular orbit (Kepler's third law)."""
+    return float(np.sqrt(EARTH_GRAVITATIONAL_PARAMETER_m3_s2 / orbit_radius_m**3))
+
+
+def longitudes_to_search(design: Design, zone: ZoneRequirement) -> tuple[float, float]:
+    """Return the longitudes that stand for all others, in radians.
+
+    A delta about the Earth's own axis looks the same after a turn by one plane spacing and a change of phase.
+    """
+    is_symmetric = design.kind == "delta" and zone.earth_frame == "gmst"
+    return 0.0, 2 * np.pi / (design.num_planes if is_symmetric else 1)
+
+
+def _search(design: Design, zone: ZoneRequirement, tolerance_deg: float, stop_at_gap: bool) -> WorstPoint:
+    pattern = Pattern(design.orbits(zone), zone.inertial_to_earth)
+    south_deg, north_deg = zone.latitude_range_deg
+    return find_worst_point(
+        pattern,
+        MarginGeometry(pattern.orbit_radius_m, zone.min_elevation_deg, zone.latitude_range_deg),
+        latitude_range=(np.radians(south_deg), np.radians(north_deg)),
+        longitude_range=longitudes_to_search(design, zone),
+        phase_range=(0.0, 2 * np.pi / design.sats_per_plane),
+        tolerance=np.radians(tolerance_deg),
+        stop_at_gap=stop_at_gap,
+    )
+
+
+def _verdict(design: Design, zone: ZoneRequirement, worst: WorstPoint) -> ExactVerdict:
+    """Express a worst point as a place on the turning Earth and a time."""
+    orbit_radius_m = design.orbits(zone)[0].radius_m
+    seconds = worst.phase / mean_motion_rad_s(orbit_radius_m)
+    longitude_rad = worst.longitude + _turn_of_the_earth(zone, seconds)
+    geometry = MarginGeometry(orbit_radius_m, zone.min_elevation_deg, zone.latitude_range_deg)
+    return ExactVerdict(
+        lowest_margin_deg=float(np.degrees(worst.margin)),
+        margin_lower_bound_deg=float(np.degrees(worst.lower_bound)),
+        allowance_deg=geometry.rate_per_ground_angle * zone.axis_motion_deg,
+        latitude_deg=float(np.degrees(worst.latitude)),
+        longitude_deg=float((np.degrees(longitude_rad) + 180) % 360 - 180),
+        seconds_since_start=seconds,
+        num_points=worst.num_points,
+    )
+
+
+def _turn_of_the_earth(zone: ZoneRequirement, seconds: float) -> float:
+    """Return by how much the longitude of a point at rest among the orbits changes, in radians."""
+    # Within the first orbit the axis moves by less than 1e-6 degrees, so this is a turn about the third axis.
+    turn = zone.rotation_at(seconds) @ zone.inertial_to_earth.T
+    return float(np.arctan2(turn[1, 0], turn[0, 0]))
