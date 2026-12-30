@@ -1,5 +1,10 @@
-"""The parameters of the smallest Walker Delta at each orbit height (report, the four `Delta_*` figures)."""
+"""The parameters of the smallest Walker Delta at each orbit height (report, the four `Delta_*` figures).
 
+At most orbit heights several designs of the smallest size pass. A sweep of this program shows the one that
+`walkersim.synthesis.passing_designs.representative_design` picks.
+"""
+
+from dataclasses import asdict
 from pathlib import Path
 
 import numpy as np
@@ -8,9 +13,15 @@ from matplotlib.figure import Figure
 from matplotlib.ticker import MaxNLocator
 
 from walkersim.config import load_preset
-from walkersim.plotting.figures.delta_vs_star import PAPER_SWEEP, add_arguments
-from walkersim.plotting.figures.designs import WalkerDesign, read_designs
+from walkersim.plotting.figures.designs import WalkerDesign
 from walkersim.plotting.figures.output import figure_command
+from walkersim.plotting.figures.stored_sweeps import (
+    DELTA_SWEEP,
+    add_arguments,
+    option_unless_default,
+    read_deltas,
+    sweep_origin,
+)
 from walkersim.plotting.save import save_figure
 from walkersim.plotting.style import add_colorbar, apply_style, axis_label, figure_title
 
@@ -49,9 +60,9 @@ def draw(
     return figure
 
 
-def make_inclination(output_dir: Path, sweep: Path = PAPER_SWEEP) -> list[Path]:
+def make_inclination(output_dir: Path, sweep: Path = DELTA_SWEEP) -> list[Path]:
     """Write `Delta_Inclination_vs_Altitude.png`."""
-    designs = read_designs(sweep, "walker_delta")
+    designs = read_deltas(sweep)
     figure = draw(
         designs,
         [design.inclination_deg for design in designs],
@@ -63,9 +74,9 @@ def make_inclination(output_dir: Path, sweep: Path = PAPER_SWEEP) -> list[Path]:
     return _save(figure, output_dir / "Delta_Inclination_vs_Altitude.png", "delta-inclination", sweep)
 
 
-def make_planes(output_dir: Path, sweep: Path = PAPER_SWEEP) -> list[Path]:
+def make_planes(output_dir: Path, sweep: Path = DELTA_SWEEP) -> list[Path]:
     """Write `Delta_Planes_vs_Altitude.png`."""
-    designs = read_designs(sweep, "walker_delta")
+    designs = read_deltas(sweep)
     figure = draw(
         designs,
         [design.num_planes for design in designs],
@@ -78,9 +89,9 @@ def make_planes(output_dir: Path, sweep: Path = PAPER_SWEEP) -> list[Path]:
     return _save(figure, output_dir / "Delta_Planes_vs_Altitude.png", "delta-planes", sweep)
 
 
-def make_architecture(output_dir: Path, sweep: Path = PAPER_SWEEP) -> list[Path]:
+def make_architecture(output_dir: Path, sweep: Path = DELTA_SWEEP) -> list[Path]:
     """Write `Delta_Architecture_Map.png`."""
-    designs = read_designs(sweep, "walker_delta")
+    designs = read_deltas(sweep)
     figure = draw(
         designs,
         [design.num_planes for design in designs],
@@ -93,9 +104,9 @@ def make_architecture(output_dir: Path, sweep: Path = PAPER_SWEEP) -> list[Path]
     return _save(figure, output_dir / "Delta_Architecture_Map.png", "delta-architecture", sweep)
 
 
-def make_phasing(output_dir: Path, sweep: Path = PAPER_SWEEP) -> list[Path]:
+def make_phasing(output_dir: Path, sweep: Path = DELTA_SWEEP) -> list[Path]:
     """Write `Delta_Phasing_vs_Altitude.png`."""
-    designs = read_designs(sweep, "walker_delta")
+    designs = read_deltas(sweep)
     figure = draw(
         designs,
         [phasing_angle_deg(design) for design in designs],
@@ -109,20 +120,20 @@ def make_phasing(output_dir: Path, sweep: Path = PAPER_SWEEP) -> list[Path]:
 
 
 def _save(figure: Figure, path: Path, name: str, sweep: Path) -> list[Path]:
-    is_paper_sweep = sweep == PAPER_SWEEP
-    source = "stored result of the MATLAB sweep of 2026-05-22" if is_paper_sweep else "result of a sweep"
     region = load_preset("regional_delta")
+    origin = sweep_origin(sweep)
     return [
         save_figure(
             figure,
             path,
-            command=figure_command(name, sweep=None if is_paper_sweep else sweep),
+            command=figure_command(name, sweep=option_unless_default(sweep, DELTA_SWEEP)),
             config={
-                "sweep": sweep.name,
+                "sweep": asdict(origin),
                 "latitude_range_deg": region.latitude_range_deg,
                 "min_elevation_deg": region.min_elevation_deg,
             },
-            notes=f"Walker Deltas: {source}, read from {sweep.name}. One point per orbit height; where "
-            "several heights have the same parameters, the highest one is visible.",
+            seed=origin.seed,
+            notes=f"Walker Deltas: {origin.sentence()}. One point per orbit height; where several heights "
+            "have the same parameters, the highest one is visible.",
         )
     ]

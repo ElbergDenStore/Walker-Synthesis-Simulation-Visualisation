@@ -11,8 +11,7 @@ was ever committed here, so no match is proven by file hash.
 
 ## What exists in the port
 
-`walkersim figure --list` prints every figure and table of the paper and the report, and for those that cannot be made
-yet, what they need. `docs/plotting.md` says how to add one.
+`walkersim figure --list` prints every figure and table of the paper and the report. `docs/plotting.md` says how to add one.
 
 ### Paper
 
@@ -22,17 +21,25 @@ yet, what they need. `docs/plotting.md` says how to add one.
 | `region-map` | Fig. 6 | everything; coastlines from Natural Earth | |
 | `walker-star-analytical` | Fig. 7 | everything | |
 | `gridsearch-planes`, `gridsearch-inclination`, `gridsearch-phasing` | Fig. 8a, 8b, 8c | drawing only | none; a stored search of the port: `data/gridsearch/regional_delta_1000km_target500/`, or `--result` |
-| `delta-vs-star` | Fig. 9 | Stars | Deltas: `data/paper_delta_sweep.csv`, or `--sweep` |
+| `delta-vs-star` | Fig. 9 | Stars | none; Deltas from a stored sweep of the port, or `--sweep CSV` |
+| `star-validation` | Fig. 10 | drawing only | none; a stored sweep of the port: `data/sweeps/star/`, or `--sweep DIR` |
 | `coverage-vs-population` | Fig. 11 | satellites in view, Star design | Delta designs, population per latitude |
 | `table-search-space` | Table 1 | read from the preset | |
 | `table-filter-stages` | Table 2 | read from the preset | |
-| `table-walker-comparison` | Table 4 | Stars | Deltas: as for `delta-vs-star` |
+| `table-filter-performance` | Table 3 | the sums | none; counts and times of `data/sweeps/regional_delta/`, or `--sweep DIR` |
+| `table-walker-comparison` | Table 4 | Stars | none; Deltas as for `delta-vs-star` |
 | `table-global-constellations` | Table 5 | Stars | Delta designs |
 
-Tables 1, 2, 4 and 5 equal the paper in every cell. `star-validation` and `table-filter-performance` are listed, but
-wait for a gridsearch.
+Tables 1, 2 and 5 equal the paper in every cell. Table 4 differs in the inclination of three Deltas, Table 3 in every
+number that comes from the search (`docs/findings.md`, 10p).
 
-The stored results are CSV files made by `tests/reference/paper_inputs.py`: the one named above, and two in
+**Which sweep a figure shows.** `delta-vs-star`, `table-walker-comparison`, the four `delta-*` figures and the
+`constellation-delta-*` views read `data/sweeps/regional_delta/optimal_constellations.csv`, a sweep of the port. With
+`--sweep data/paper_delta_sweep.csv` they show MATLAB's sweep behind the published paper; Table 4 then equals the paper
+in every cell. The sidecar names the sweep, its seed and its commit. These files are in the repository only, so an
+installed package needs `--sweep`.
+
+MATLAB's stored results are CSV files made by `tests/reference/paper_inputs.py`: `data/paper_delta_sweep.csv`, and two in
 `src/walkersim/plotting/figures/data/`.
 
 ### Report
@@ -42,8 +49,8 @@ can be read.
 
 | Command | Options | Against the report's image |
 |---|---|---|
-| `delta-inclination`, `delta-architecture`, `delta-planes`, `delta-phasing` | `--sweep` | same 71 designs |
-| `constellation-delta-1000`, `-star-1000`, `-delta-700`, `-star-700` | `--sweep` | same constellations at the same instant and from the same side; drawn map instead of satellite photo |
+| `delta-inclination`, `delta-architecture`, `delta-planes`, `delta-phasing` | `--sweep` | the port's sweep: other planes or phasing at 17 of 71 heights, other inclinations at most. With `--sweep data/paper_delta_sweep.csv`: same 71 designs |
+| `constellation-delta-1000`, `-star-1000`, `-delta-700`, `-star-700` | `--sweep` | same constellations at the same instant and from the same side, but the Delta at 1000 km is at 76.55 instead of 76.91 degrees; drawn map instead of satellite photo |
 | `seam-tracks`, `seam-gap` | | same |
 | `walker-star-inclined` | | same satellite counts. They are what the design equations give; simulating these designs places a wider seam (`docs/findings.md`, point 4) |
 | `steering-loss` | `--orbit-height-km` | same |
@@ -118,7 +125,7 @@ All in `main.tex`; images in `figures/`.
 | 8b | 522 `fig:inclination` | `inclination.png` | `sweeps/plot_gridsearch.m` | `Inclinations_NumSats.png` | the same gridsearch | 17 | `gridsearch-inclination` |
 | 8c | 526 `fig:phasing` | `phasing.png` | `sweeps/plot_gridsearch.m` | `NumPlanes_Phasing.png` | the same gridsearch | 17 | `gridsearch-phasing` |
 | 9 | 585 `fig:Comparison_Delta_Star` | `Comparison_Delta_Star.png` | `sweeps/plot_sweep_delta.m` | `Star_vs_Delta_Comparison.png` | Walker Delta altitude sweep (note 3) | 11, 18 | `delta-vs-star` |
-| 10 | 618 `fig:WalkerStarValidation` | `WalkerStarValidation.png` | `sweeps/plot_sweep_star.m` | `Star_Analytical_vs_Numerical.png` | Walker Star altitude sweep (missing) | 11, 18 | `star-validation` |
+| 10 | 618 `fig:WalkerStarValidation` | `WalkerStarValidation.png` | `sweeps/plot_sweep_star.m` | `Star_Analytical_vs_Numerical.png` | Walker Star altitude sweep (MATLAB's is missing) | 11, 18 | `star-validation` |
 | 11 | 659 `fig:Coverage_vs_Population_1000km` | `Coverage_vs_Population_1000km.png` | `coverage_population_comparison/compare_constellation_population_coverage.m` | `Coverage_vs_Population_1000km.png` | four coverage simulations of 12 h and the population per latitude; both are stored in `results_avg_visible.mat`. WorldPop raster only to start from scratch | from stored data: 3; from scratch: 10, 16 | `coverage-vs-population` |
 | 12 | 680 `fig:flowdiagram` | `flowdiagram.png` | hand-drawn block diagram | | | | |
 

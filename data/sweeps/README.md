@@ -30,9 +30,15 @@ The first seven columns are those of `data/optimal_constellations.csv` and `data
 - `walker_delta`: the result of the search for Deltas;
 - `walker_star_numerical`: the result of the search for Stars.
 
-A search usually finds several designs of the smallest size. The row shows the one whose inclination is nearest
-the middle of their inclination band. `num_passing`, `min_passing_inclination_deg` and
-`max_passing_inclination_deg` describe all of them together, also where they differ in planes or phasing.
+A search usually finds several designs of the smallest size. The row shows one of them: of the architecture (planes,
+satellites per plane, phasing) with the widest band of passing inclinations, the design nearest the middle of that
+band. It has the most margin against the effect of the start time described below. `num_passing`,
+`min_passing_inclination_deg` and `max_passing_inclination_deg` describe all passing designs together, also where they
+differ in planes or phasing.
+
+The table follows from the files in `altitudes/`. To write it again without a search:
+
+    walkersim synthesize table data/sweeps/regional_delta
 
 ## How they were made
 
@@ -44,7 +50,7 @@ version had no command line yet and was started through `walkersim.synthesis.swe
 
 A sweep that was stopped continues when the same command is given again. Other programs used the same processors,
 so the times are upper limits. The paper's filtering table for a sweep folder comes from
-`walkersim.synthesis.sweep_files.filter_performance`.
+`walkersim figure table-filter-performance --sweep DIR`.
 
 ## Where the result depends on chance
 

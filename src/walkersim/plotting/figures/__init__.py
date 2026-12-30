@@ -25,10 +25,8 @@ class FigureEntry:
 
     used_in: str
     description: str
-    maker: str | None = None
-    """Module in this folder and function in it, "module.function"; None if it cannot be made yet."""
-    waits_for: str | None = None
-    """What is missing, for a figure that cannot be made yet."""
+    maker: str
+    """Module in this folder and function in it, "module.function"."""
 
     def module(self) -> ModuleType:
         """Import the module that makes this figure."""
@@ -38,9 +36,6 @@ class FigureEntry:
         """Return the function that writes the files into a folder and returns their paths."""
         return getattr(self.module(), self.maker.partition(".")[2])
 
-
-STAR_SWEEP = "a gridsearch over all altitudes for the Walker Star"
-DELTA_SWEEP = "a gridsearch over all altitudes for the Walker Delta that records its stage counts and times"
 
 FIGURES = {
     "orbit-altitude": FigureEntry(
@@ -67,7 +62,7 @@ FIGURES = {
         "Paper Fig. 9", "smallest Walker Delta and Star against orbit height", "delta_vs_star.make_figure"
     ),
     "star-validation": FigureEntry(
-        "Paper Fig. 10", "Walker Star from the formula and from the gridsearch", waits_for=STAR_SWEEP
+        "Paper Fig. 10", "Walker Star from the formula and from the gridsearch", "star_validation.make"
     ),
     "coverage-vs-population": FigureEntry(
         "Paper Fig. 11", "satellites in view and population by latitude", "coverage_vs_population.make"
@@ -79,7 +74,7 @@ FIGURES = {
         "Paper Table 2", "settings of the three filter stages", "settings_tables.make_filter_stages"
     ),
     "table-filter-performance": FigureEntry(
-        "Paper Table 3", "candidates and time per filter stage", waits_for=DELTA_SWEEP
+        "Paper Table 3", "candidates and time per filter stage", "filter_performance_table.make"
     ),
     "table-walker-comparison": FigureEntry(
         "Paper Table 4, Report tab:walker_comparison",

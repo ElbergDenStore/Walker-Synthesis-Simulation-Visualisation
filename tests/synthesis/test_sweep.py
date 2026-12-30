@@ -14,14 +14,15 @@ from pathlib import Path
 import numpy as np
 import pytest
 
+from walkersim.cli import main as walkersim_main
 from walkersim.config.presets import load_preset
 from walkersim.config.synthesis import DetailedStageConfig, EvenlySpaced, StageConfig
 from walkersim.config.toml_files import load_config, save_config
 from walkersim.plotting.figures.designs import read_designs
 from walkersim.synthesis import sweep as sweep_module
 from walkersim.synthesis.gridsearch import gridsearch
-from walkersim.synthesis.sweep import main, parse_heights, representative_design, search_with_hint, sweep
-from walkersim.synthesis.sweep_files import PassingDesign, filter_performance, read_sweep, write_overview
+from walkersim.synthesis.sweep import main, parse_heights, search_with_hint, sweep
+from walkersim.synthesis.sweep_files import filter_performance, read_sweep
 
 # 54 candidates of 48 to 70 satellites per orbit height, with the real limits but fewer users and time steps.
 SMALL_SWEEP = replace(
@@ -175,18 +176,6 @@ def test_nothing_passes(tmp_path: Path) -> None:
         assert {row["constellation_type"] for row in csv.DictReader(file)} == {"walker_star"}
 
 
-def design(inclination_deg: float, phasing: float = 2) -> PassingDesign:
-    return PassingDesign(4, 14, 56, inclination_deg, phasing)
-
-
-def test_the_representative_is_nearest_the_middle_of_the_band() -> None:
-    assert representative_design([design(70), design(76), design(76.5), design(80)]) == design(76)
-    assert representative_design([design(76)]) == design(76)
-    # 75.1 and 75.2 are equally near the middle, and so are the two phasings.
-    in_grid_order = [design(75, 1), design(75.1, 1), design(75.2, 1), design(75.3, 1), design(75.1, 2)]
-    assert representative_design(in_grid_order) == design(75.1, 1)
-
-
 def test_the_table_of_constellations(tmp_path: Path) -> None:
     result = sweep(SMALL_SWEEP, tmp_path)
     deltas = read_designs(tmp_path / "optimal_constellations.csv", "walker_delta")
@@ -204,11 +193,17 @@ def test_the_stored_sweeps_are_complete_and_their_tables_fit_their_orbit_heights
 ) -> None:
     stored = Path(__file__).parents[2] / "data" / "sweeps" / name
     shutil.copytree(stored, tmp_path / name)
-    write_overview(tmp_path / name)
+    (tmp_path / name / "optimal_constellations.csv").unlink()
+    assert walkersim_main(["synthesize", "table", str(tmp_path / name)]) == 0
     assert contents_of(tmp_path / name) == contents_of(stored)
     result = read_sweep(stored)
     assert result.config == load_preset(name)
     assert len(result.altitudes) == 71
+
+
+def test_the_table_command_needs_a_sweep(tmp_path: Path, capsys) -> None:
+    assert walkersim_main(["synthesize", "table", str(tmp_path)]) == 1
+    assert "holds no finished orbit height" in capsys.readouterr().err
 
 
 def test_the_filter_table_adds_up_the_candidate_tables(tmp_path: Path) -> None:

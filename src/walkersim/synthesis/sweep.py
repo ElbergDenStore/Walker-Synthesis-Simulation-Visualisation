@@ -141,23 +141,6 @@ def _num_stages_passed(
     return len(stages)
 
 
-def representative_design(passing: Sequence[PassingDesign]) -> PassingDesign:
-    """Return the design whose inclination is nearest the middle of the passing band.
-
-    The band goes from the lowest to the highest inclination in `passing`, which holds designs of equal size.
-    They are equally good by the criterion of the search, and the middle of the band is farthest from failing.
-    Of two designs equally near, the first in the order of the grid is taken: fewer planes, then lower
-    phasing, then lower inclination. MATLAB stores whichever design a worker finished first.
-
-    If the designs differ in planes or phasing, their inclinations need not form one unbroken band. The rule
-    is applied to all of them together nevertheless.
-    """
-    inclinations_deg = [design.inclination_deg for design in passing]
-    middle_deg = (min(inclinations_deg) + max(inclinations_deg)) / 2
-    # Rounded, so that equal distances compare as equal.
-    return min(passing, key=lambda design: round(abs(design.inclination_deg - middle_deg), 9))
-
-
 def _prepare_folder(config: SynthesisConfig, folder: Path, resume: bool) -> None:
     """Create the folder with its configuration, or check that an existing one belongs to this sweep."""
     config_path = folder / "config.toml"
@@ -188,7 +171,6 @@ def _altitude_result(search: GridsearchResult, **stored_unchanged: Any) -> Altit
         full_grid_size=search.full_grid_size,
         reduced_grid_size=search.reduced_grid_size,
         stages=tuple(StageCount(stage.name, *numbers) for stage, *numbers in stages),
-        selected=representative_design(passing) if passing else None,
         passing=passing,
         num_passed_in_total=len(all_passing),
         **stored_unchanged,

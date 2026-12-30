@@ -39,6 +39,7 @@ AVAILABLE_FIGURES = {
     "gridsearch-inclination": "inclination",
     "gridsearch-phasing": "phasing",
     "delta-vs-star": "Comparison_Delta_Star",
+    "star-validation": "WalkerStarValidation",
     "coverage-vs-population": "Coverage_vs_Population_1000km",
     "delta-inclination": "Delta_Inclination_vs_Altitude",
     "delta-architecture": "Delta_Architecture_Map",
@@ -104,6 +105,7 @@ NEEDS_WORLDPOP = [
 AVAILABLE_TABLES = [
     "table-search-space",
     "table-filter-stages",
+    "table-filter-performance",
     "table-walker-comparison",
     "table-global-constellations",
     "table-propagators",
@@ -131,26 +133,13 @@ def test_the_list_has_every_figure_of_the_report(capsys: pytest.CaptureFixture[s
     assert [label for label in REPORT_LABELS if label not in listed] == []
 
 
-def test_the_list_says_what_an_unavailable_figure_needs(capsys: pytest.CaptureFixture[str]) -> None:
-    main(["figure", "--list"])
-    listed = capsys.readouterr().out
-    assert all(entry.waits_for in listed for entry in FIGURES.values() if entry.maker is None)
-
-
-def test_every_available_figure_has_a_smoke_test() -> None:
+def test_every_figure_has_a_smoke_test() -> None:
     # `run` draws the figures of a simulation folder; its smoke tests are in test_run_figures.py.
-    available = {name for name, entry in FIGURES.items() if entry.maker} - {"run"}
-    assert available == {*AVAILABLE_FIGURES, *AVAILABLE_TABLES}
+    assert FIGURES.keys() - {"run"} == {*AVAILABLE_FIGURES, *AVAILABLE_TABLES}
 
 
-@pytest.mark.parametrize("name", [name for name, entry in FIGURES.items() if entry.maker is None])
-def test_a_figure_without_data_says_what_it_waits_for(name: str, capsys: pytest.CaptureFixture[str]) -> None:
-    assert main(["figure", name]) == 1
-    assert capsys.readouterr().err == f"{name} is not available yet: it needs {FIGURES[name].waits_for}\n"
-
-
-def test_every_available_entry_names_a_function() -> None:
-    assert all(callable(entry.make_function()) for entry in FIGURES.values() if entry.maker)
+def test_every_entry_names_a_function() -> None:
+    assert all(callable(entry.make_function()) for entry in FIGURES.values())
 
 
 @pytest.mark.parametrize(("name", "file_name"), AVAILABLE_FIGURES.items())
@@ -188,7 +177,8 @@ def test_command_writes_a_table(name: str, tmp_path: Path) -> None:
     assert main(["figure", name, "--output", str(tmp_path)]) == 0
     text = (tmp_path / f"{name}.tex").read_text(encoding="utf-8")
     assert text.startswith(f"% Made by: walkersim figure {name}\n")
-    assert "ROWS" not in text and "TIME_STEP" not in text
+    placeholders = ("ROWS", "TIME_STEP", "NUM_ALTITUDES", "HARDWARE", "WALL_TIME", "NUM_VALID")
+    assert not any(placeholder in text for placeholder in placeholders)
 
 
 def test_output_goes_to_the_folder_figures_by_default(
