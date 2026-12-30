@@ -1,7 +1,6 @@
 """The command `walkersim figure`: list the figures of the paper and the report, or make one."""
 
 import argparse
-import sys
 from collections.abc import Sequence
 from pathlib import Path
 
@@ -33,10 +32,6 @@ def main(argv: Sequence[str]) -> int:
 def make_figure(name: str, argv: Sequence[str]) -> int:
     """Make one figure with the options in `argv` and print the files it wrote."""
     entry = FIGURES[name]
-    if entry.maker is None:
-        print(f"{name} is not available yet: it needs {entry.waits_for}", file=sys.stderr)
-        return 1
-
     parser = argparse.ArgumentParser(
         prog=f"walkersim figure {name}",
         description=f"{entry.used_in}: {entry.description}",
@@ -54,15 +49,11 @@ def make_figure(name: str, argv: Sequence[str]) -> int:
 
 
 def format_list() -> str:
-    """Return one line per figure: name, place in the paper or the report, description.
-
-    Below a figure that cannot be made yet stands what it needs.
-    """
+    """Return one line per figure: name, place in the paper or the report, description."""
     name_width = max(map(len, FIGURES)) + 1
     place_width = max(len(entry.used_in) for entry in FIGURES.values()) + 1
-    lines = []
-    for name, entry in FIGURES.items():
-        lines.append(f"{name:{name_width}} {entry.used_in:{place_width}} {entry.description}")
-        if entry.waits_for:
-            lines.append(f"{'':{name_width}} [not available yet: it needs {entry.waits_for}]")
+    lines = [
+        f"{name:{name_width}} {entry.used_in:{place_width}} {entry.description}"
+        for name, entry in FIGURES.items()
+    ]
     return "\n".join([*lines, "", NOT_MADE_HERE])

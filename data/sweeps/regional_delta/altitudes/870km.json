@@ -113,13 +113,6 @@
     }
   ],
   "wall_time_s": 7.84432212899992,
-  "selected": {
-    "num_planes": 25,
-    "sats_per_plane": 3,
-    "total_sats": 75,
-    "inclination_deg": 79.63636363636364,
-    "phasing": 20.0
-  },
   "passing": [
     {
       "num_planes": 25,

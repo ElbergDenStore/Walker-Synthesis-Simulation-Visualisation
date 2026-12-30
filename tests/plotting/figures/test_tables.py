@@ -1,9 +1,20 @@
 """The generated tables agree with the numbers typed into the paper."""
 
 import re
+from pathlib import Path
+
+import pytest
 
 from walkersim.config import load_preset
-from walkersim.plotting.figures import delta_vs_star, global_constellations, settings_tables
+from walkersim.plotting.figures import (
+    delta_vs_star,
+    filter_performance_table,
+    global_constellations,
+    settings_tables,
+)
+from walkersim.plotting.figures.designs import design_at
+from walkersim.plotting.figures.stored_sweeps import DELTA_SWEEP, PAPER_SWEEP, read_deltas
+from walkersim.synthesis.sweep_files import FilterPerformance, StageCount
 
 # Copied from the paper's main.tex.
 PAPER_SEARCH_SPACE = r"""
@@ -23,6 +34,13 @@ PAPER_WALKER_COMPARISON = r"""
     700 & 102 & 6 & 17 & 90 & 96 & 12 & 8 & 7 & 76.09 & 6 & 5.9\% \\
     1000 & 65 & 5 & 13 & 90 & 56 & 4 & 14 & 2 & 76.91 & 9 & 13.8\% \\
     1200 & 52 & 4 & 13 & 90 & 42 & 7 & 6 & 2 & 71.73 & 10 & 19.2\% \\
+"""
+PAPER_FILTER_PERFORMANCE = r"""
+        Full grid                        & 61,282,656 & --     & --    \\
+        Reduced grid$^{\mathrm{a}}$      & 50,265,462 & 82.0\% & --    \\
+        Simulated, stage 1                & 807,391    & 1.6\%  & 0.014 \\
+        Simulated, stage 2                & 6,587      & 0.8\%  & 0.80  \\
+        Simulated, stage 3                & 1,974      & 30.0\% & 12.0  \\
 """
 PAPER_GLOBAL_CONSTELLATIONS = r"""
     500 & 299/13 90\textdegree{} & 500/25 79\textdegree{} & 507 & 300/25 49\textdegree{} & 207/23 80\textdegree{} \\
@@ -51,12 +69,45 @@ def test_filter_stages() -> None:
     assert cells(settings_tables.filter_stage_rows(config)) == cells(PAPER_FILTER_STAGES)
 
 
-def test_walker_comparison() -> None:
-    deltas = delta_vs_star.read_designs(delta_vs_star.PAPER_SWEEP, "walker_delta")
-    rows = delta_vs_star.compare(
-        [delta_vs_star.design_at(deltas, height_km) for height_km in delta_vs_star.TABLE_HEIGHTS_KM]
+def walker_comparison_cells(sweep: Path) -> list[list[str]]:
+    deltas = read_deltas(sweep)
+    rows = delta_vs_star.compare([design_at(deltas, height_km) for height_km in (500, 700, 1000, 1200)])
+    return cells("\n".join(map(delta_vs_star.table_row, rows)))
+
+
+def test_walker_comparison_of_the_paper_s_sweep() -> None:
+    assert walker_comparison_cells(PAPER_SWEEP) == cells(PAPER_WALKER_COMPARISON)
+
+
+def test_walker_comparison_of_this_program_differs_from_the_paper_only_in_the_inclination() -> None:
+    inclination_column = 9
+    computed, paper = walker_comparison_cells(DELTA_SWEEP), cells(PAPER_WALKER_COMPARISON)
+    assert [row.pop(inclination_column) for row in computed] == ["77.36", "76.09", "76.55", "72.27"]
+    for row in paper:
+        row.pop(inclination_column)
+    assert computed == paper
+
+
+def test_filter_performance_has_the_rows_of_the_paper() -> None:
+    """The paper's counts, given as a result, become the paper's rows, except that 12.0 s loses a digit."""
+    stages = [("1", 807_391, 0.014), ("2", 6_587, 0.80), ("3", 1_974, 12.0)]
+    performance = FilterPerformance(
+        num_altitudes=71,
+        full_grid_size=61_282_656,
+        reduced_grid_size=50_265_462,
+        stages=tuple(StageCount(name, entered, 0, entered * time_s) for name, entered, time_s in stages),
+        wall_time_s=0.99 * 3600,
+        num_valid_designs=1135,
     )
-    assert cells("\n".join(map(delta_vs_star.table_row, rows))) == cells(PAPER_WALKER_COMPARISON)
+    paper = cells(PAPER_FILTER_PERFORMANCE)
+    assert paper[-1].pop() == "12.0"
+    paper[-1].append("12")
+    assert cells(filter_performance_table.table_rows(performance)) == paper
+
+
+def test_filter_performance_needs_a_sweep_folder(tmp_path: Path) -> None:
+    with pytest.raises(SystemExit, match="not the folder of a sweep"):
+        filter_performance_table.make(tmp_path, tmp_path)
 
 
 def test_global_constellations() -> None:

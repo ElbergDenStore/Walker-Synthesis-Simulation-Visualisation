@@ -8,15 +8,19 @@ A sweep writes one folder:
     optimal_constellations.csv   the smallest constellations, one row per orbit height and design kind
     summary.json                 seed, software, times and the totals over all orbit heights
 
-The last two follow from the others and are written again after each orbit height. The JSON file of an orbit
-height is written last, so an orbit height is finished exactly if that file exists.
+The last two follow from the others and are written again after each orbit height. `walkersim synthesize
+table` writes them again without a search, for example after a change of the rule that picks one design per
+orbit height. The JSON file of an orbit height is written last, so an orbit height is finished exactly if that
+file exists.
 """
 
+import argparse
 import csv
 import io
 import json
 import os
-from collections.abc import Callable
+import sys
+from collections.abc import Callable, Sequence
 from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Any
@@ -24,17 +28,7 @@ from typing import Any
 from walkersim.config.synthesis import SynthesisConfig
 from walkersim.config.toml_files import load_config
 from walkersim.synthesis.analytical import sweep_walker_star
-
-
-@dataclass(frozen=True)
-class PassingDesign:
-    """One constellation that covers the region."""
-
-    num_planes: int
-    sats_per_plane: int
-    total_sats: int
-    inclination_deg: float
-    phasing: float
+from walkersim.synthesis.passing_designs import PassingDesign, representative_design
 
 
 @dataclass(frozen=True)
@@ -69,14 +63,17 @@ class AltitudeResult:
     """Candidates of the size where the search started, and larger."""
     stages: tuple[StageCount, ...]
     wall_time_s: float
-    selected: PassingDesign | None
-    """The design that stands for this orbit height, see `sweep.representative_design`."""
     passing: tuple[PassingDesign, ...]
     """All passing designs of the smallest size that has any; empty if nothing in the grid passes."""
     num_passed_in_total: int
     """Passing designs of all sizes evaluated; more than `passing` only if the target needed several sizes."""
     made_with: dict[str, Any]
     """Commit, package versions and number of threads."""
+
+    @property
+    def selected(self) -> PassingDesign | None:
+        """The design that stands for this orbit height, or None if nothing passes."""
+        return representative_design(self.passing) if self.passing else None
 
 
 @dataclass(frozen=True)
@@ -124,7 +121,6 @@ def read_altitude(path: Path) -> AltitudeResult:
     values["near_misses"] = tuple(values["near_misses"])
     values["stages"] = tuple(StageCount(**stage) for stage in values["stages"])
     values["passing"] = tuple(PassingDesign(**design) for design in values["passing"])
-    values["selected"] = PassingDesign(**values["selected"]) if values["selected"] else None
     return AltitudeResult(**values)
 
 
@@ -185,8 +181,9 @@ def _optimal_constellations(sweep: SweepResult) -> str:
 
     The first seven columns are those of data/optimal_constellations.csv. `constellation_type` is
     `walker_star` for the street-of-coverage formula, as in that file, and `walker_delta` or
-    `walker_star_numerical` for the result of the search. The last three columns describe all designs of
-    that size that passed: their number, and their lowest and highest inclination.
+    `walker_star_numerical` for the result of the search, of which `representative_design` picks one. The last
+    three columns describe all designs of that size that passed, whatever their planes and phasing: their
+    number, and their lowest and highest inclination.
     """
     file = io.StringIO()
     writer = csv.writer(file, lineterminator="\n")
@@ -230,3 +227,20 @@ def _columns(design: Any) -> list[float]:
 def _write_json(path: Path, values: dict[str, Any]) -> None:
     text = json.dumps(values, indent=2, allow_nan=False) + "\n"
     write_atomically(path, lambda temporary: temporary.write_text(text, encoding="utf-8"))
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    """Run `walkersim synthesize table` with the arguments after those words."""
+    parser = argparse.ArgumentParser(
+        prog="walkersim synthesize table",
+        description="Write optimal_constellations.csv and summary.json of a sweep again, from its files per "
+        "orbit height. Nothing is searched again.",
+    )
+    parser.add_argument("folder", type=Path, metavar="DIR", help="folder of a sweep, finished or not")
+    folder = parser.parse_args(argv).folder
+    if not any((folder / "altitudes").glob("*.json")):
+        print(f"walkersim synthesize table: {folder} holds no finished orbit height", file=sys.stderr)
+        return 1
+    write_overview(folder)
+    print(f"Wrote {folder / 'optimal_constellations.csv'} and {folder / 'summary.json'}")
+    return 0

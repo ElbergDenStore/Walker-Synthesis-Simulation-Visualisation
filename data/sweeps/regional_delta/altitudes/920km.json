@@ -134,13 +134,6 @@
     }
   ],
   "wall_time_s": 19.853744135000852,
-  "selected": {
-    "num_planes": 4,
-    "sats_per_plane": 17,
-    "total_sats": 68,
-    "inclination_deg": 77.0,
-    "phasing": 1.0
-  },
   "passing": [
     {
       "num_planes": 4,

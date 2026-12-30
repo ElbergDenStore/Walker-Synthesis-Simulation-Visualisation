@@ -89,8 +89,7 @@ To add a figure:
    `command` for `save_figure` from `figure_command`, and use `write_table` for a table.
 2. If the figure has its own options, add `add_arguments(parser)` to the module. Their names must be the
    arguments of `make`.
-3. Add one line to `FIGURES` in `src/walkersim/plotting/figures/__init__.py`. A figure whose data does not exist
-   yet gets `waits_for` instead of a module, so that the list stays complete. Name a figure of the report by its
+3. Add one line to `FIGURES` in `src/walkersim/plotting/figures/__init__.py`. Name a figure of the report by its
    LaTeX label.
 4. Add its name and file to `AVAILABLE_FIGURES` in `tests/plotting/figures/test_command.py`, and a test of its numbers.
 

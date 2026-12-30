@@ -5,9 +5,10 @@ import pytest
 
 from tests.reference import paper_inputs
 from walkersim.plotting.figures.coverage_vs_population import visibility_by_latitude
-from walkersim.plotting.figures.delta_vs_star import PAPER_SWEEP, compare
+from walkersim.plotting.figures.delta_vs_star import compare
 from walkersim.plotting.figures.designs import read_designs
 from walkersim.plotting.figures.global_constellations import HEIGHTS_KM, global_constellations
+from walkersim.plotting.figures.stored_sweeps import PAPER_SWEEP
 
 
 def test_the_paper_sweep_equals_the_file_in_git_history() -> None:

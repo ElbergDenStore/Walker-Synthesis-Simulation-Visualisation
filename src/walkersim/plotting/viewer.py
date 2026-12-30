@@ -71,11 +71,12 @@ def render_constellation(
     options: ViewOptions | None = None,
     camera: Camera | None = None,
     users: Users | None = None,
+    notes: str | None = None,
 ) -> Path:
     """Write the scene as a PNG with its sidecar, without a display, and return the path of the PNG.
 
     The camera is over the region of interest unless given. `command` is the command that makes the image
-    again.
+    again, and `notes` is written to the sidecar.
     """
     options = options or ViewOptions()
     camera = camera or Camera.over_region(config)
@@ -96,13 +97,14 @@ def render_constellation(
     if users is not None:
         settings["users"] = dataclasses.asdict(users)
     shows_drawn_users = options.users != "none" and users is None and config.users.kind != "equal_area"
+    renderer = f"rendered with PyVista {pv.__version__}, VTK {pv.vtk_version_info}"
     save_figure(
         figure,
         path,
         command=command,
         config=settings,
         seed=config.users.seed if shows_drawn_users else None,
-        notes=f"rendered with PyVista {pv.__version__}, VTK {pv.vtk_version_info}",
+        notes=f"{notes} {renderer}" if notes else renderer,
     )
     plt.close(figure)
     return Path(path)

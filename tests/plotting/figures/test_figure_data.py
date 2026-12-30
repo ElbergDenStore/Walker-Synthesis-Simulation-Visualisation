@@ -9,6 +9,7 @@ from walkersim.constants import EARTH_RADIUS_EQUATOR_m, EARTH_RADIUS_POLE_m
 from walkersim.plotting.figures import coverage_vs_population, delta_vs_star, region_map
 from walkersim.plotting.figures.designs import design_at, read_designs
 from walkersim.plotting.figures.orbit_altitude import altitude_over_latitude
+from walkersim.plotting.figures.stored_sweeps import PAPER_SWEEP
 from walkersim.plotting.figures.walker_star_analytical import paper_star_sweep
 
 
@@ -57,7 +58,7 @@ def test_star_sweep_has_the_designs_the_paper_names() -> None:
 
 
 def test_the_paper_sweep_gives_the_savings_the_paper_states() -> None:
-    comparisons = delta_vs_star.compare(read_designs(delta_vs_star.PAPER_SWEEP, "walker_delta"))
+    comparisons = delta_vs_star.compare(read_designs(PAPER_SWEEP, "walker_delta"))
     savings_pct = [row.saving_pct for row in comparisons]
     # "between 3% more and 19% fewer satellites than the Walker-Star baseline"
     assert (round(min(savings_pct)), round(max(savings_pct))) == (-3, 19)
@@ -80,11 +81,11 @@ def test_a_new_sweep_can_replace_the_stored_one(tmp_path: Path) -> None:
 
 
 def test_designs_come_lowest_first_and_only_of_the_asked_type() -> None:
-    deltas = read_designs(delta_vs_star.PAPER_SWEEP, "walker_delta")
+    deltas = read_designs(PAPER_SWEEP, "walker_delta")
     assert [design.orbit_height_km for design in deltas] == list(range(500, 1201, 10))
     assert design_at(deltas, 1000).total_sats == 56
     with pytest.raises(ValueError, match="no constellation of type"):
-        read_designs(delta_vs_star.PAPER_SWEEP, "walker_square")
+        read_designs(PAPER_SWEEP, "walker_square")
 
 
 def test_smoothing_keeps_a_constant_and_spreads_a_spike() -> None:

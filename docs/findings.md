@@ -168,7 +168,8 @@ has been changed in the paper or the report; these are for the author to decide 
 10o. **The numerical Walker Star search needs fewer satellites than the formula at 17 of 71 altitudes** (by 1
     to 6) and never more, as the paper says. At 1200 km it finds 4 x 12 = 48, reviewer 1's number, now
     supported by simulation at the search's confidence level (see point 3 for why it is marginal). Results:
-    `data/sweeps/star/`.
+    `data/sweeps/star/`. Read off the paper's Fig. 10, MATLAB's search was lower at 16 altitudes. The two searches
+    differ at three: 720 km (paper 100, port 102), 990 km (65, 64) and 1070 km (60, 56).
 10p. **The paper's filtering table, port against paper:** full grid 61 282 656 in both; candidates entering
     stage 1: 706 737 against 807 391; stage 2: 5 300 against 6 587; stage 3: 1 868 against 1 974; valid designs
     1 111 against 1 135; wall time 0.35 h on 3 threads of a shared 2.1 GHz Xeon against 0.99 h on 16 workers of

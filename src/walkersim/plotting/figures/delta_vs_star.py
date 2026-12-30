@@ -1,12 +1,11 @@
 """The smallest Walker Delta against the smallest Walker Star (paper Fig. 9 and Table 4).
 
-The Deltas come from a file with the result of an altitude sweep, the Stars from the street-of-coverage
-formula. The default file is the sweep behind the paper; `--sweep` takes any other file with the same
-columns, for example data/optimal_constellations.csv.
+The Deltas come from the table of an altitude sweep, the Stars from the street-of-coverage formula. The
+default is the sweep of this program; `--sweep data/paper_delta_sweep.csv` shows the one behind the published
+paper.
 """
 
-import argparse
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
 from pathlib import Path
 
 import numpy as np
@@ -14,30 +13,22 @@ from matplotlib import pyplot as plt
 from matplotlib.figure import Figure
 
 from walkersim.config import load_preset
-from walkersim.plotting.figures.designs import WalkerDesign, design_at, read_designs
+from walkersim.plotting.figures.designs import WalkerDesign, design_at
 from walkersim.plotting.figures.output import figure_command, write_table
+from walkersim.plotting.figures.stored_sweeps import (
+    DELTA_SWEEP,
+    add_arguments,
+    option_unless_default,
+    read_deltas,
+    sweep_origin,
+)
 from walkersim.plotting.save import save_figure
 from walkersim.plotting.style import BLUE, ORANGE, apply_style, axis_label, figure_title
 from walkersim.synthesis.analytical import WalkerStarDesign, design_walker_star
 
-PAPER_SWEEP = Path(__file__).parents[4] / "data" / "paper_delta_sweep.csv"
+__all__ = ["Comparison", "add_arguments", "compare", "draw", "make_figure", "make_table", "table_row"]
+
 TABLE_HEIGHTS_KM = (500, 700, 1000, 1200)
-
-PAPER_SWEEP_NOTES = (
-    "Walker Deltas: stored result of the MATLAB sweep of 2026-05-22 (data/paper_delta_sweep.csv). "
-    "Walker Stars: computed now."
-)
-
-
-def add_arguments(parser: argparse.ArgumentParser) -> None:
-    """Add the options of this figure and this table."""
-    parser.add_argument(
-        "--sweep",
-        type=Path,
-        default=PAPER_SWEEP,
-        metavar="CSV",
-        help="Walker Deltas of an altitude sweep for the region of the preset regional_delta",
-    )
 
 
 @dataclass(frozen=True)
@@ -103,26 +94,27 @@ def draw(comparisons: list[Comparison]) -> Figure:
     return figure
 
 
-def make_figure(output_dir: Path, sweep: Path = PAPER_SWEEP) -> list[Path]:
+def make_figure(output_dir: Path, sweep: Path = DELTA_SWEEP) -> list[Path]:
     """Write `Comparison_Delta_Star.png`."""
     region = load_preset("regional_delta")
     path = save_figure(
-        draw(compare(read_designs(sweep, "walker_delta"))),
+        draw(compare(read_deltas(sweep))),
         output_dir / "Comparison_Delta_Star.png",
         command=_command("delta-vs-star", sweep),
         config={
-            "sweep": sweep.name,
+            "sweep": asdict(sweep_origin(sweep)),
             "latitude_range_deg": region.latitude_range_deg,
             "min_elevation_deg": region.min_elevation_deg,
         },
+        seed=sweep_origin(sweep).seed,
         notes=_notes(sweep),
     )
     return [path]
 
 
-def make_table(output_dir: Path, sweep: Path = PAPER_SWEEP) -> list[Path]:
+def make_table(output_dir: Path, sweep: Path = DELTA_SWEEP) -> list[Path]:
     """Write `table-walker-comparison.tex`."""
-    deltas = read_designs(sweep, "walker_delta")
+    deltas = read_deltas(sweep)
     comparisons = compare([design_at(deltas, height_km) for height_km in TABLE_HEIGHTS_KM])
     path = write_table(
         output_dir / "table-walker-comparison.tex",
@@ -154,13 +146,11 @@ def table_row(comparison: Comparison) -> str:
 
 
 def _command(name: str, sweep: Path) -> str:
-    return figure_command(name, sweep=None if sweep == PAPER_SWEEP else sweep)
+    return figure_command(name, sweep=option_unless_default(sweep, DELTA_SWEEP))
 
 
 def _notes(sweep: Path) -> str:
-    if sweep == PAPER_SWEEP:
-        return PAPER_SWEEP_NOTES
-    return f"Walker Deltas: read from {sweep}. Walker Stars: computed now."
+    return f"Walker Deltas: {sweep_origin(sweep).sentence()}. Walker Stars: computed now."
 
 
 TABLE = r"""

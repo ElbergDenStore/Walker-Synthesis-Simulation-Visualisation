@@ -1,0 +1,99 @@
+"""The smallest Walker Star from the street-of-coverage formula and from the search (paper Fig. 10).
+
+Both come from the folder of one altitude sweep over Walker Stars. The search may find fewer satellites than
+the formula: its simulation then missed coverage gaps that are smaller than what it can detect.
+"""
+
+import argparse
+from dataclasses import asdict
+from pathlib import Path
+
+import numpy as np
+from matplotlib import pyplot as plt
+from matplotlib.figure import Figure
+
+from walkersim.config import SynthesisConfig, load_config
+from walkersim.plotting.figures.designs import WalkerDesign, design_at, read_designs
+from walkersim.plotting.figures.output import figure_command
+from walkersim.plotting.figures.stored_sweeps import (
+    STAR_SWEEP_FOLDER,
+    check_sweep_folder,
+    option_unless_default,
+    sweep_origin,
+)
+from walkersim.plotting.save import save_figure
+from walkersim.plotting.style import BLUE, ORANGE, apply_style, axis_label, figure_title
+
+
+def add_arguments(parser: argparse.ArgumentParser) -> None:
+    """Add the option of this figure."""
+    parser.add_argument(
+        "--sweep",
+        type=Path,
+        default=STAR_SWEEP_FOLDER,
+        metavar="DIR",
+        help="folder of an altitude sweep over Walker Stars",
+    )
+
+
+def read_star_pairs(sweep: Path) -> list[tuple[WalkerDesign, WalkerDesign]]:
+    """Return the Star of the formula and that of the search, at each orbit height where one was found."""
+    table = sweep / "optimal_constellations.csv"
+    analytical = read_designs(table, "walker_star")
+    numerical = read_designs(table, "walker_star_numerical")
+    return [(design_at(analytical, design.orbit_height_km), design) for design in numerical]
+
+
+def draw(pairs: list[tuple[WalkerDesign, WalkerDesign]], config: SynthesisConfig) -> Figure:
+    """Draw both satellite counts. The search is on top, so the formula shows only where they differ."""
+    heights_km = [numerical.orbit_height_km for _, numerical in pairs]
+    apply_style()
+    figure, axes = plt.subplots()
+    axes.plot(
+        heights_km,
+        [star.total_sats for star, _ in pairs],
+        "o",
+        color=ORANGE,
+        markersize=4.5,
+        label="Analytical",
+    )
+    axes.plot(
+        heights_km, [star.total_sats for _, star in pairs], "o", color=BLUE, markersize=4.5, label="Numerical"
+    )
+    axes.set(xlabel=axis_label("orbit height", "km"), ylabel=axis_label("total satellites", None))
+    axes.legend(loc="upper right")
+    south_deg, north_deg = config.latitude_range_deg
+    parameters = {
+        "latitude": f"{south_deg:.1f}° to {north_deg:.1f}°",
+        "min. elevation": f"{config.min_elevation_deg:g}°",
+    }
+    axes.set_title(figure_title("walker star: analytical and numerical", parameters))
+    return figure
+
+
+def describe_difference(pairs: list[tuple[WalkerDesign, WalkerDesign]]) -> str:
+    """Return a sentence that says how often, and by how much, the two satellite counts differ."""
+    saved = np.array([analytical.total_sats - numerical.total_sats for analytical, numerical in pairs])
+    fewer = saved[saved > 0]
+    by = f" (by {fewer.min()} to {fewer.max()})" if len(fewer) else ""
+    return (
+        f"The search needs fewer satellites than the formula at {len(fewer)} of {len(saved)} orbit "
+        f"heights{by}, and more at {np.count_nonzero(saved < 0)}."
+    )
+
+
+def make(output_dir: Path, sweep: Path = STAR_SWEEP_FOLDER) -> list[Path]:
+    """Write `WalkerStarValidation.png`."""
+    check_sweep_folder(sweep)
+    pairs = read_star_pairs(sweep)
+    config = load_config(sweep / "config.toml")
+    origin = sweep_origin(sweep)
+    path = save_figure(
+        draw(pairs, config),
+        output_dir / "WalkerStarValidation.png",
+        command=figure_command("star-validation", sweep=option_unless_default(sweep, STAR_SWEEP_FOLDER)),
+        config={"sweep": asdict(origin), "search": asdict(config)},
+        seed=origin.seed,
+        notes=f"Both from {origin.sentence()}. {describe_difference(pairs)}",
+    )
+    return [path]
