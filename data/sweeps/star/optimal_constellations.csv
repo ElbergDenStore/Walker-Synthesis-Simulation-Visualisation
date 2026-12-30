@@ -4,7 +4,7 @@ orbit_height_km,constellation_type,num_planes,sats_per_plane,num_sats,inclinatio
 510,walker_star,7,23,161,90.0,3.5,,,
 510,walker_star_numerical,7,23,161,90.0,3.5,1,90.0,90.0
 520,walker_star,8,20,160,90.0,4.0,,,
-520,walker_star_numerical,8,20,160,90.0,4.0,1,90.0,90.0
+520,walker_star_numerical,7,22,154,90.0,3.5,1,90.0,90.0
 530,walker_star,7,22,154,90.0,3.5,,,
 530,walker_star_numerical,7,22,154,90.0,3.5,1,90.0,90.0
 540,walker_star,7,21,147,90.0,3.5,,,
@@ -38,13 +38,13 @@ orbit_height_km,constellation_type,num_planes,sats_per_plane,num_sats,inclinatio
 680,walker_star,6,18,108,90.0,3.0,,,
 680,walker_star_numerical,6,18,108,90.0,3.0,1,90.0,90.0
 690,walker_star,6,17,102,90.0,3.0,,,
-690,walker_star_numerical,6,18,108,90.0,3.0,1,90.0,90.0
+690,walker_star_numerical,6,17,102,90.0,3.0,1,90.0,90.0
 700,walker_star,6,17,102,90.0,3.0,,,
 700,walker_star_numerical,6,17,102,90.0,3.0,1,90.0,90.0
 710,walker_star,6,17,102,90.0,3.0,,,
 710,walker_star_numerical,6,17,102,90.0,3.0,1,90.0,90.0
 720,walker_star,6,17,102,90.0,3.0,,,
-720,walker_star_numerical,6,17,102,90.0,3.0,1,90.0,90.0
+720,walker_star_numerical,5,20,100,90.0,2.5,1,90.0,90.0
 730,walker_star,6,16,96,90.0,3.0,,,
 730,walker_star_numerical,6,16,96,90.0,3.0,1,90.0,90.0
 740,walker_star,5,19,95,90.0,2.5,,,

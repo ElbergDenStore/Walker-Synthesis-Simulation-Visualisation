@@ -24,7 +24,7 @@ same names.
 
 | Name | What it is |
 |---|---|
-| `SimulationConfig` | one simulation: time, region, constellation, users, optional link, `propagator` (`kepler`, `sgp4`) and `earth_frame` (`iau_2006`, `sidereal_rotation`) |
+| `SimulationConfig` | one simulation: time, region, constellation, users, optional link, `propagator` (`kepler`, `sgp4`) and `earth_frame` (`equator_of_date`, `iau_2006`) |
 | `ConstellationConfig` | kind (`delta`, `star`), `orbit_height_m`, inclination, `num_planes`, `sats_per_plane`, phasing; `num_sats` follows. A star closes at the region's latitude nearest the equator, unless `seam_latitude_deg` or `seam_ratio` say otherwise |
 | `UserConfig` | how users are placed: `equal_area`, `random` or `population`, and `excluded_boxes` without users |
 | `ExcludedBox` | a latitude and a longitude range |
@@ -47,12 +47,20 @@ From `walkersim.propagation`.
 | `walker_delta_orbits(orbit_height_m, inclination_deg, num_planes, sats_per_plane, phasing)` | list of `CircularOrbit`, plane by plane |
 | `walker_star_orbits(orbit_height_m, inclination_deg, num_planes, sats_per_plane, min_latitude_deg, min_elevation_deg)` | the same for a Star; the last two set its plane spacing, as in its design |
 | `walker_star_orbits_with_seam(orbit_height_m, inclination_deg, num_planes, sats_per_plane, seam_ratio)` | a Star with a known spacing at the seam, as a share of the spacing between the other planes |
-| `create_propagator(name, orbits, epoch, earth_frame)` | the propagator called `name` in `PROPAGATORS` |
+| `create_propagator(name, orbits, epoch, earth_frame)` | the propagator called `name` in `PROPAGATORS`, for orbits given in the axes called `earth_frame` in `EARTH_FRAMES` |
+| `earth_frame_at(epoch, name)` | the Earth frame itself, for `_core.inertial_to_ecef(earth_frame, seconds_since_epoch)` |
 | `sgp4_propagator_from_tle(lines, epoch)` | SGP4 for published satellites |
 | `velocities_ecef(propagator, seconds_since_epoch)` | Earth-fixed velocities `[time, satellite, xyz]` in m/s, of any propagator |
 
 A propagator has `num_sats` and `positions_ecef(seconds_since_epoch)`, Earth-fixed positions `[time, satellite, xyz]`
 in m. How to add one: `docs/conventions.md`.
+
+The inclination and nodes of an orbit are angles in the axes of an Earth frame:
+
+- `equator_of_date`, the default: the Earth's own equator and axis at the epoch, about which it then turns at a constant
+  rate. 90 degrees passes over the poles.
+- `iau_2006`: axes fixed to the stars (GCRF, the equator and equinox of 2000), in which the Earth's axis moves by
+  precession and nutation, 0.14 degrees until 2025.
 
 From `walkersim.geodesy`.
 

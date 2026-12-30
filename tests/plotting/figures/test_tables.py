@@ -86,7 +86,7 @@ def test_walker_comparison_of_the_paper_s_sweep() -> None:
 def test_walker_comparison_of_this_program_differs_from_the_paper_only_in_the_inclination() -> None:
     inclination_column = 9
     computed, paper = walker_comparison_cells(DELTA_SWEEP, "linearised"), cells(PAPER_WALKER_COMPARISON)
-    assert [row.pop(inclination_column) for row in computed] == ["77.36", "76.09", "76.55", "72.27"]
+    assert [row.pop(inclination_column) for row in computed] == ["77.45", "76.09", "76.64", "72.36"]
     for row in paper:
         row.pop(inclination_column)
     assert computed == paper

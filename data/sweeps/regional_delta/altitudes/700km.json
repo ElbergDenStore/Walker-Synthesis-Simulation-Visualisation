@@ -1,35 +1,43 @@
 {
   "orbit_height_km": 700.0,
   "full_grid_size": 863136,
-  "reduced_grid_size": 665006,
+  "reduced_grid_size": 665010,
   "stages": [
     {
       "name": "ultrafast",
-      "num_entered": 5,
-      "num_passed": 3,
-      "num_samples": 38800,
-      "evaluation_time_s": 0.012298604002353386
+      "num_entered": 9,
+      "num_passed": 9,
+      "num_samples": 97200,
+      "evaluation_time_s": 0.006217801999810035
     },
     {
       "name": "fast",
-      "num_entered": 3,
-      "num_passed": 2,
-      "num_samples": 1521600,
-      "evaluation_time_s": 0.12856385899976885
+      "num_entered": 9,
+      "num_passed": 5,
+      "num_samples": 3740800,
+      "evaluation_time_s": 0.08633688600093592
     },
     {
       "name": "detailed",
-      "num_entered": 2,
-      "num_passed": 2,
-      "num_samples": 27644772,
-      "evaluation_time_s": 0.8767829759999586
+      "num_entered": 5,
+      "num_passed": 4,
+      "num_samples": 55486976,
+      "evaluation_time_s": 0.717041331998189
     }
   ],
   "sizes": [
-    {"num_sats": 96, "num_passed": 2, "num_rejected": [2, 1, 0], "median_samples_to_rejection": 5000.0, "gaps_per_latitude_band": [3, 0, 0, 0, 0, 0], "closest": {"num_planes": 12, "sats_per_plane": 8, "inclination_deg": 76.27272727272727, "phasing": 7.0, "stage": "fast", "start_time": 0, "num_samples": 217200, "time_utc": "2025-06-02T07:55:04.669Z", "latitude_deg": 54.583333333333336, "longitude_deg": 5.806451612903226, "best_elevation_deg": 19.9426796344412}}
+    {"num_sats": 96, "num_passed": 4, "num_rejected": [0, 4, 1], "median_samples_to_rejection": 130800.0, "gaps_per_latitude_band": [4, 0, 0, 0, 0, 1], "closest": {"num_planes": 12, "sats_per_plane": 8, "inclination_deg": 75.9090909090909, "phasing": 7.0, "stage": "detailed", "start_time": 0, "num_samples": 865832, "time_utc": "2025-06-01T16:49:06.083Z", "latitude_deg": 54.583333333333336, "longitude_deg": 65.96273291925465, "best_elevation_deg": 19.975785940694713}}
   ],
-  "wall_time_s": 1.102676218999477,
+  "wall_time_s": 0.885261804000038,
   "passing": [
+    {
+      "index": 193206,
+      "num_planes": 12,
+      "sats_per_plane": 8,
+      "num_sats": 96,
+      "inclination_deg": 76.0,
+      "phasing": 7.0
+    },
     {
       "index": 193207,
       "num_planes": 12,
@@ -45,12 +53,20 @@
       "num_sats": 96,
       "inclination_deg": 76.18181818181819,
       "phasing": 7.0
+    },
+    {
+      "index": 193209,
+      "num_planes": 12,
+      "sats_per_plane": 8,
+      "num_sats": 96,
+      "inclination_deg": 76.27272727272727,
+      "phasing": 7.0
     }
   ],
-  "num_passed_in_total": 2,
+  "num_passed_in_total": 4,
   "made_with": {
     "git": {
-      "commit": "50e75958167acaff038db528910756570b9d8772",
+      "commit": "7f9dfb403e1d6f4fc75e4e560ec52c27bec98dc5",
       "dirty": false
     },
     "versions": {

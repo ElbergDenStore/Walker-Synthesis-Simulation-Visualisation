@@ -26,7 +26,7 @@ bottom and follow it. The reasons are in `PLAN.md` ("Readable code", D12, D13, D
 | `num_sats` | satellites in a whole constellation |
 | `latitude_range_deg`, `longitude_range_deg` | bounds of a region, `(south, north)` and `(west, east)` |
 | `min_latitude_deg`, `min_elevation_deg` | lowest latitude to cover, lowest elevation that serves; in this order as arguments |
-| `earth_frame` | how inertial positions become Earth-fixed |
+| `earth_frame` | the inertial axes in which orbits are given, and how the Earth turns in them |
 | `NO_SATELLITE`, `NO_BEAM` | -1 in an array of satellite or beam numbers |
 
 ## Files and functions
@@ -101,8 +101,12 @@ flight, and `velocities_ecef` (`src/core/propagation/velocity.hpp`) derives that
 |---|---|
 | `src/core/propagation/<name>.hpp` and `.cpp` | The class, derived from `Propagator` (`propagator.hpp` says what it must promise). The build finds the files by itself. |
 | `src/core/bindings_propagation.cpp` | The `#include`, and one `py::class_<NewClass, Propagator>` block with its constructor. `positions_ecef` and `num_sats` are inherited. |
-| `src/walkersim/propagation.py` | The class in the import from `walkersim._core`, a function `(orbits, epoch, earth_frame) -> Propagator` that creates it and raises on an Earth frame it cannot use, and its line in `PROPAGATORS`. |
+| `src/walkersim/propagation.py` | The class in the import from `walkersim._core`, a function `(orbits, epoch, earth_frame) -> Propagator` that creates it, and its line in `PROPAGATORS`. |
 | `src/walkersim/config/simulation.py` | The name in `PropagatorName`, which is what a configuration file may say. |
+
+`earth_frame` is a name in `EARTH_FRAMES`. `earth_frame_at(epoch, earth_frame)` returns what the C++ class takes, an
+`EarthFrame` (`earth_frame.hpp`): either an angle at the epoch and a rate, which is all a backend needs for
+`equator_of_date`, or `Iau2006`. A backend that cannot use one of them raises a ValueError.
 
 `tests/test_propagation.py` checks every name in `PROPAGATORS` against the promises of the interface, and that
 the registry and the configuration know the same names. Accuracy needs a test of its own. A backend that needs

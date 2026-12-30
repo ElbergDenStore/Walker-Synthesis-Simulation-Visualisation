@@ -82,8 +82,9 @@ that covers. *Δ*: Walker Delta. All designs and margins: `data/baseline/walker_
 | 780 | 90 | 90 | 90 | 85 | 90 | | 1200 | 52 | 48 | 48 | 48 | 42 |
 | 790 | 90 | 85 | 85 | 85 | 80 | | | | | | | |
 
-The stored search over Stars (`data/sweeps/star/`) equals *Ell* except at 520 (154), 990 (64) and 1070 km (56), because
-it spaces the planes by the formula and varies only their number. To find *Min*, the spacing must vary too.
+The stored search over Stars (`data/sweeps/star/`) equals *Ell* except at 520 (154) and 720 km (100). It spaces the planes
+by the formula and varies only their number, and with that spacing both designs leave a gap that its samples missed: the
+best satellite stands 0.0006 and 0.002 degrees below the limit. To find *Min*, the spacing must vary too.
 
 ## For the reply to reviewer 1
 
@@ -99,10 +100,10 @@ should go. Whoever quotes 48 at 1200 km should know that it leaves 2 km to spare
 
 ## What this rests on
 
-- **Polar means over the Earth's pole.** The simulator's default Earth frame, `iau_2006`, takes orbits in the axes of the
-  year 2000, from which the Earth's axis has moved 0.142 degrees by June 2025. There the `ellipsoidal` designs at 690,
-  740, 820, 1030, 1130 and 1200 km leave gaps of 0.003 to 0.019 degrees. Designing for a latitude 0.142 degrees lower closes
-  all of them, for 1 to 6 satellites more.
+- **Polar means over the Earth's pole**, as everywhere in this program (`equator_of_date`). MATLAB's toolbox takes orbits
+  in the axes of the year 2000 (`iau_2006`), from which the Earth's axis has moved 0.142 degrees by June 2025. There the
+  `ellipsoidal` designs at 690, 740, 820, 1030, 1130 and 1200 km leave gaps of 0.003 to 0.019 degrees. Designing for a
+  latitude 0.142 degrees lower closes all of them, for 1 to 6 satellites more.
 - *Min* assumes equal spacing of the co-rotating planes and a stagger of half a satellite spacing. A design that covers
   only within 0.01 degrees of one plane spacing is missed. The Deltas come from a sampled search (`docs/findings.md`, 10l, 10n).
 - Circular two-body orbits. Real planes drift apart and need a margin on top, Star and Delta alike.

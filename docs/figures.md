@@ -49,8 +49,8 @@ can be read.
 
 | Command | Options | Against the report's image |
 |---|---|---|
-| `delta-inclination`, `delta-architecture`, `delta-planes`, `delta-phasing` | `--sweep` | the port's sweep: another size at 570, 640, 1060 and 1150 km, other planes or phasing at more heights, other inclinations at most. With `--sweep data/paper_delta_sweep.csv`: same 71 designs |
-| `constellation-delta-1000`, `-star-1000`, `-delta-700`, `-star-700` | `--sweep` | same constellations at the same instant and from the same side, but the Delta at 1000 km is at 76.55 instead of 76.91 degrees; drawn map instead of satellite photo |
+| `delta-inclination`, `delta-architecture`, `delta-planes`, `delta-phasing` | `--sweep` | the port's sweep: another size at 520, 740, 780, 840, 920, 1050 and 1120 km (`data/sweeps/README.md` says why), other planes or phasing at more heights, other inclinations at most. With `--sweep data/paper_delta_sweep.csv`: same 71 designs |
+| `constellation-delta-1000`, `-star-1000`, `-delta-700`, `-star-700` | `--sweep` | same constellations at the same instant and from the same side, but the Delta at 1000 km is at 76.64 instead of 76.91 degrees; drawn map instead of satellite photo |
 | `seam-tracks`, `seam-gap` | | same |
 | `walker-star-inclined` | | same satellite counts. Stars from the ellipsoidal plane spacing instead of the linearised one (`docs/baseline.md`) |
 | `steering-loss` | `--orbit-height-km` | same |

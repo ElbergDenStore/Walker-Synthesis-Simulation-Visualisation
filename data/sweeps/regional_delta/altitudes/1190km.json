@@ -1,34 +1,34 @@
 {
   "orbit_height_km": 1190.0,
   "full_grid_size": 863136,
-  "reduced_grid_size": 803654,
+  "reduced_grid_size": 803655,
   "stages": [
     {
       "name": "ultrafast",
-      "num_entered": 14,
-      "num_passed": 13,
-      "num_samples": 150600,
-      "evaluation_time_s": 0.03384558799734805
+      "num_entered": 15,
+      "num_passed": 14,
+      "num_samples": 154800,
+      "evaluation_time_s": 0.005885954002224025
     },
     {
       "name": "fast",
-      "num_entered": 13,
+      "num_entered": 14,
       "num_passed": 13,
-      "num_samples": 8548800,
-      "evaluation_time_s": 0.5047334339997178
+      "num_samples": 9068800,
+      "evaluation_time_s": 0.09917781999865838
     },
     {
       "name": "detailed",
       "num_entered": 13,
       "num_passed": 12,
-      "num_samples": 166342898,
-      "evaluation_time_s": 3.7466155700039963
+      "num_samples": 169619840,
+      "evaluation_time_s": 1.1383027770025365
     }
   ],
   "sizes": [
-    {"num_sats": 42, "num_passed": 12, "num_rejected": [1, 0, 1], "median_samples_to_rejection": 576433.0, "gaps_per_latitude_band": [1, 0, 0, 0, 0, 1], "closest": {"num_planes": 7, "sats_per_plane": 6, "inclination_deg": 71.72727272727273, "phasing": 2.0, "stage": "detailed", "start_time": 0, "num_samples": 1142666, "time_utc": "2025-06-02T15:31:34.629Z", "latitude_deg": 83.66666666666667, "longitude_deg": 0.0, "best_elevation_deg": 19.960948738148325}}
+    {"num_sats": 42, "num_passed": 12, "num_rejected": [1, 1, 1], "median_samples_to_rejection": 530800.0, "gaps_per_latitude_band": [2, 0, 0, 0, 0, 1], "closest": {"num_planes": 7, "sats_per_plane": 6, "inclination_deg": 72.9090909090909, "phasing": 2.0, "stage": "detailed", "start_time": 0, "num_samples": 4419608, "time_utc": "2025-06-14T01:33:48.427Z", "latitude_deg": 54.583333333333336, "longitude_deg": -103.9751552795031, "best_elevation_deg": 19.992968251566914}}
   ],
-  "wall_time_s": 4.375236482999753,
+  "wall_time_s": 1.3374832249992323,
   "passing": [
     {
       "index": 55076,
@@ -130,7 +130,7 @@
   "num_passed_in_total": 12,
   "made_with": {
     "git": {
-      "commit": "50e75958167acaff038db528910756570b9d8772",
+      "commit": "7f9dfb403e1d6f4fc75e4e560ec52c27bec98dc5",
       "dirty": false
     },
     "versions": {

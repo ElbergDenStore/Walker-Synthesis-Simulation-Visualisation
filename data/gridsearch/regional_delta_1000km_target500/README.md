@@ -7,14 +7,14 @@ Fig. 8 is lost, and this search repeats it. The figures `gridsearch-planes`, `gr
 The search uses the preset `regional_delta` (54.6° to 83.7° N, minimum elevation 20°) and its three stages. Two
 settings differ:
 
-- It goes on until 500 designs are found, not one. 485 were found with up to 69 satellites, so it went on to 70 and has 664.
+- It goes on until 500 designs are found, not one. With up to 69 satellites it found 567.
 - It starts at 54 satellites, as the paper's figures do. An earlier search without this minimum found no
   design with fewer than 56 (`docs/findings.md`, 10d).
 
 | File | Content |
 |---|---|
 | `config.toml` | all settings, with the seed |
-| `passing_designs.csv` | the 664 designs, with the coverage of the worst-covered user (100 %) and the time taken per stage |
+| `passing_designs.csv` | the 567 designs, with the coverage of the worst-covered user (100 %) and the time taken per stage |
 | `tiers.csv` | per satellite count: candidates simulated, and how many passed each stage |
 | `sizes.json` | per satellite count: after how many samples and at which latitudes the rejected candidates had a gap |
 | `summary.json` | stage counts, times, commit, versions, machine |
@@ -22,10 +22,11 @@ settings differ:
 `evaluation_time_*_s` and the times in `summary.json` were measured while other programs used the same processors.
 The candidates that failed are not stored; `gridsearch_files.py` lists them again from `config.toml` and `tiers.csv`.
 
-Every design passed without a gap from three start times. At the ends of an inclination band a design can still have a
-rare gap that they missed, so another seed can move an end by a step (0.09°).
+Every design passed without a gap from three start times. A design can still have a short gap at a latitude where none of
+the search's users stands (`data/sweeps/README.md`), above all at the ends of an inclination band. Inclinations count from
+the Earth's own equator (`earth_frame = "equator_of_date"`).
 
-To repeat the search (about 5 minutes with 3 threads), run this in the root of the repository:
+To repeat the search (43 s with 3 threads on a shared four-core Intel Xeon at 2.10 GHz), run this in the root of the repository:
 
 ```python
 from dataclasses import replace
