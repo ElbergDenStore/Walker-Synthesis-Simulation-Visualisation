@@ -29,18 +29,14 @@ def test_the_delta_sweep_finds_the_paper_s_satellite_counts_except_at_1060_km() 
     assert differences == {1060: (50, 52)}
 
 
-def test_the_representative_has_the_paper_s_architecture_at_54_heights() -> None:
-    """At the others several architectures pass, and MATLAB stored the one that was finished first."""
+def test_the_representative_has_the_paper_s_architecture_at_65_heights() -> None:
+    """From 1090 to 1120 km only the phasing differs. At 670 and 1060 km the paper's design fails here."""
     differ = [
         paper.orbit_height_km
         for paper, ours in zip(read_deltas(PAPER_SWEEP), read_deltas(DELTA_SWEEP), strict=True)
         if architecture(paper) != architecture(ours)
     ]
-    # fmt: off
-    assert differ == [
-        670, 770, 780, 830, 910, 920, 940, 950, 960, 970, 1060, 1090, 1100, 1110, 1120, 1130, 1140,
-    ]
-    # fmt: on
+    assert differ == [670, 1060, 1090, 1100, 1110, 1120]
 
 
 def test_the_sweep_gives_the_savings_the_paper_states() -> None:
