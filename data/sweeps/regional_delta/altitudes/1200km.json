@@ -1,0 +1,162 @@
+{
+  "orbit_height_km": 1200.0,
+  "hint_total_sats": 0,
+  "num_rechecked": 0,
+  "near_misses": [
+    52779,
+    52781,
+    52782,
+    52784,
+    52785,
+    52786,
+    52787,
+    52788,
+    52789,
+    52790
+  ],
+  "full_grid_size": 863136,
+  "reduced_grid_size": 863136,
+  "stages": [
+    {
+      "name": "ultrafast",
+      "num_entered": 59496,
+      "num_passed": 43,
+      "evaluation_time_s": 99.42564740304806
+    },
+    {
+      "name": "fast",
+      "num_entered": 43,
+      "num_passed": 17,
+      "evaluation_time_s": 0.9828149079976356
+    },
+    {
+      "name": "detailed",
+      "num_entered": 17,
+      "num_passed": 14,
+      "evaluation_time_s": 5.095709994999197
+    }
+  ],
+  "wall_time_s": 37.386670302999846,
+  "selected": {
+    "num_planes": 7,
+    "sats_per_plane": 6,
+    "total_sats": 42,
+    "inclination_deg": 72.27272727272727,
+    "phasing": 2.0
+  },
+  "passing": [
+    {
+      "num_planes": 7,
+      "sats_per_plane": 6,
+      "total_sats": 42,
+      "inclination_deg": 71.72727272727273,
+      "phasing": 2.0
+    },
+    {
+      "num_planes": 7,
+      "sats_per_plane": 6,
+      "total_sats": 42,
+      "inclination_deg": 71.81818181818181,
+      "phasing": 2.0
+    },
+    {
+      "num_planes": 7,
+      "sats_per_plane": 6,
+      "total_sats": 42,
+      "inclination_deg": 71.9090909090909,
+      "phasing": 2.0
+    },
+    {
+      "num_planes": 7,
+      "sats_per_plane": 6,
+      "total_sats": 42,
+      "inclination_deg": 72.0,
+      "phasing": 2.0
+    },
+    {
+      "num_planes": 7,
+      "sats_per_plane": 6,
+      "total_sats": 42,
+      "inclination_deg": 72.0909090909091,
+      "phasing": 2.0
+    },
+    {
+      "num_planes": 7,
+      "sats_per_plane": 6,
+      "total_sats": 42,
+      "inclination_deg": 72.18181818181819,
+      "phasing": 2.0
+    },
+    {
+      "num_planes": 7,
+      "sats_per_plane": 6,
+      "total_sats": 42,
+      "inclination_deg": 72.27272727272727,
+      "phasing": 2.0
+    },
+    {
+      "num_planes": 7,
+      "sats_per_plane": 6,
+      "total_sats": 42,
+      "inclination_deg": 72.36363636363636,
+      "phasing": 2.0
+    },
+    {
+      "num_planes": 7,
+      "sats_per_plane": 6,
+      "total_sats": 42,
+      "inclination_deg": 72.45454545454545,
+      "phasing": 2.0
+    },
+    {
+      "num_planes": 7,
+      "sats_per_plane": 6,
+      "total_sats": 42,
+      "inclination_deg": 72.54545454545455,
+      "phasing": 2.0
+    },
+    {
+      "num_planes": 7,
+      "sats_per_plane": 6,
+      "total_sats": 42,
+      "inclination_deg": 72.63636363636364,
+      "phasing": 2.0
+    },
+    {
+      "num_planes": 7,
+      "sats_per_plane": 6,
+      "total_sats": 42,
+      "inclination_deg": 72.72727272727273,
+      "phasing": 2.0
+    },
+    {
+      "num_planes": 7,
+      "sats_per_plane": 6,
+      "total_sats": 42,
+      "inclination_deg": 72.81818181818181,
+      "phasing": 2.0
+    },
+    {
+      "num_planes": 7,
+      "sats_per_plane": 6,
+      "total_sats": 42,
+      "inclination_deg": 72.9090909090909,
+      "phasing": 2.0
+    }
+  ],
+  "num_passed_in_total": 14,
+  "made_with": {
+    "git": {
+      "commit": "8e360bd35da906e7ba73518c291887d852ca4962",
+      "dirty": false
+    },
+    "versions": {
+      "python": "3.13.18",
+      "walkersim": "0.1.0",
+      "numpy": "2.6.0",
+      "scipy": "1.18.1",
+      "matplotlib": "3.11.2"
+    },
+    "num_threads": 3
+  }
+}

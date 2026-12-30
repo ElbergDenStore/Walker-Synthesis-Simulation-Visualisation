@@ -1,0 +1,98 @@
+{
+  "orbit_height_km": 500.0,
+  "hint_total_sats": 161,
+  "num_rechecked": 18,
+  "near_misses": [
+    325749,
+    325750,
+    325751,
+    325752,
+    325753,
+    325754,
+    331874,
+    331875,
+    331876
+  ],
+  "full_grid_size": 863136,
+  "reduced_grid_size": 521811,
+  "stages": [
+    {
+      "name": "ultrafast",
+      "num_entered": 3330,
+      "num_passed": 18,
+      "evaluation_time_s": 7.4293059999699835
+    },
+    {
+      "name": "fast",
+      "num_entered": 18,
+      "num_passed": 10,
+      "evaluation_time_s": 1.0256066780020774
+    },
+    {
+      "name": "detailed",
+      "num_entered": 10,
+      "num_passed": 5,
+      "evaluation_time_s": 9.775259479001761
+    }
+  ],
+  "wall_time_s": 6.503946897999413,
+  "selected": {
+    "num_planes": 23,
+    "sats_per_plane": 7,
+    "total_sats": 161,
+    "inclination_deg": 77.36363636363636,
+    "phasing": 16.0
+  },
+  "passing": [
+    {
+      "num_planes": 23,
+      "sats_per_plane": 7,
+      "total_sats": 161,
+      "inclination_deg": 77.18181818181819,
+      "phasing": 16.0
+    },
+    {
+      "num_planes": 23,
+      "sats_per_plane": 7,
+      "total_sats": 161,
+      "inclination_deg": 77.27272727272727,
+      "phasing": 16.0
+    },
+    {
+      "num_planes": 23,
+      "sats_per_plane": 7,
+      "total_sats": 161,
+      "inclination_deg": 77.36363636363636,
+      "phasing": 16.0
+    },
+    {
+      "num_planes": 23,
+      "sats_per_plane": 7,
+      "total_sats": 161,
+      "inclination_deg": 77.45454545454545,
+      "phasing": 16.0
+    },
+    {
+      "num_planes": 23,
+      "sats_per_plane": 7,
+      "total_sats": 161,
+      "inclination_deg": 77.54545454545455,
+      "phasing": 16.0
+    }
+  ],
+  "num_passed_in_total": 5,
+  "made_with": {
+    "git": {
+      "commit": "8e360bd35da906e7ba73518c291887d852ca4962",
+      "dirty": false
+    },
+    "versions": {
+      "python": "3.13.18",
+      "walkersim": "0.1.0",
+      "numpy": "2.6.0",
+      "scipy": "1.18.1",
+      "matplotlib": "3.11.2"
+    },
+    "num_threads": 3
+  }
+}

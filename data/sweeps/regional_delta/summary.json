@@ -1,0 +1,49 @@
+{
+  "run_name": "Master_Sweep",
+  "kind": "delta",
+  "seed": 0,
+  "num_altitudes_in_config": 71,
+  "filter_performance": {
+    "num_altitudes": 71,
+    "full_grid_size": 61282656,
+    "reduced_grid_size": 50258580,
+    "stages": [
+      {
+        "name": "ultrafast",
+        "num_entered": 706737,
+        "num_passed": 5300,
+        "evaluation_time_s": 1967.01454971133
+      },
+      {
+        "name": "fast",
+        "num_entered": 5300,
+        "num_passed": 1868,
+        "evaluation_time_s": 244.65733671704766
+      },
+      {
+        "name": "detailed",
+        "num_entered": 1868,
+        "num_passed": 1111,
+        "evaluation_time_s": 1319.5352984480005
+      }
+    ],
+    "wall_time_s": 1243.8454050250039,
+    "num_valid_designs": 1111
+  },
+  "made_with": [
+    {
+      "git": {
+        "commit": "8e360bd35da906e7ba73518c291887d852ca4962",
+        "dirty": false
+      },
+      "versions": {
+        "python": "3.13.18",
+        "walkersim": "0.1.0",
+        "numpy": "2.6.0",
+        "scipy": "1.18.1",
+        "matplotlib": "3.11.2"
+      },
+      "num_threads": 3
+    }
+  ]
+}

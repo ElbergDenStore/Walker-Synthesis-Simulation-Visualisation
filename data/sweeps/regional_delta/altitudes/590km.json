@@ -1,0 +1,106 @@
+{
+  "orbit_height_km": 590.0,
+  "hint_total_sats": 130,
+  "num_rechecked": 22,
+  "near_misses": [
+    256836,
+    256838,
+    267256,
+    267258,
+    274895,
+    274896,
+    274897,
+    274898,
+    274899,
+    274900,
+    274901,
+    274902,
+    274903,
+    274904,
+    274905,
+    274906,
+    274907
+  ],
+  "full_grid_size": 863136,
+  "reduced_grid_size": 590187,
+  "stages": [
+    {
+      "name": "ultrafast",
+      "num_entered": 8214,
+      "num_passed": 48,
+      "evaluation_time_s": 25.67051872895445
+    },
+    {
+      "name": "fast",
+      "num_entered": 48,
+      "num_passed": 14,
+      "evaluation_time_s": 2.671571523998864
+    },
+    {
+      "name": "detailed",
+      "num_entered": 14,
+      "num_passed": 5,
+      "evaluation_time_s": 15.914711095998427
+    }
+  ],
+  "wall_time_s": 16.0235630570005,
+  "selected": {
+    "num_planes": 22,
+    "sats_per_plane": 6,
+    "total_sats": 132,
+    "inclination_deg": 76.0,
+    "phasing": 15.0
+  },
+  "passing": [
+    {
+      "num_planes": 22,
+      "sats_per_plane": 6,
+      "total_sats": 132,
+      "inclination_deg": 75.81818181818181,
+      "phasing": 15.0
+    },
+    {
+      "num_planes": 22,
+      "sats_per_plane": 6,
+      "total_sats": 132,
+      "inclination_deg": 75.9090909090909,
+      "phasing": 15.0
+    },
+    {
+      "num_planes": 22,
+      "sats_per_plane": 6,
+      "total_sats": 132,
+      "inclination_deg": 76.0,
+      "phasing": 15.0
+    },
+    {
+      "num_planes": 22,
+      "sats_per_plane": 6,
+      "total_sats": 132,
+      "inclination_deg": 76.0909090909091,
+      "phasing": 15.0
+    },
+    {
+      "num_planes": 22,
+      "sats_per_plane": 6,
+      "total_sats": 132,
+      "inclination_deg": 76.18181818181819,
+      "phasing": 15.0
+    }
+  ],
+  "num_passed_in_total": 5,
+  "made_with": {
+    "git": {
+      "commit": "8e360bd35da906e7ba73518c291887d852ca4962",
+      "dirty": false
+    },
+    "versions": {
+      "python": "3.13.18",
+      "walkersim": "0.1.0",
+      "numpy": "2.6.0",
+      "scipy": "1.18.1",
+      "matplotlib": "3.11.2"
+    },
+    "num_threads": 3
+  }
+}

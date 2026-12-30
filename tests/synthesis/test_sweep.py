@@ -3,6 +3,7 @@
 import csv
 import json
 import os
+import shutil
 import signal
 import subprocess
 import sys
@@ -20,7 +21,7 @@ from walkersim.plotting.figures.designs import read_designs
 from walkersim.synthesis import sweep as sweep_module
 from walkersim.synthesis.gridsearch import gridsearch
 from walkersim.synthesis.sweep import main, parse_heights, representative_design, search_with_hint, sweep
-from walkersim.synthesis.sweep_files import PassingDesign, filter_performance, read_sweep
+from walkersim.synthesis.sweep_files import PassingDesign, filter_performance, read_sweep, write_overview
 
 # 54 candidates of 48 to 70 satellites per orbit height, with the real limits but fewer users and time steps.
 SMALL_SWEEP = replace(
@@ -197,6 +198,19 @@ def test_the_table_of_constellations(tmp_path: Path) -> None:
     assert (stars[-1].num_planes, stars[-1].sats_per_plane) == (4, 13)  # Table 4 of the paper, 1200 km
 
 
+@pytest.mark.parametrize("name", ["star", "regional_delta"])
+def test_the_stored_sweeps_are_complete_and_their_tables_fit_their_orbit_heights(
+    tmp_path: Path, name
+) -> None:
+    stored = Path(__file__).parents[2] / "data" / "sweeps" / name
+    shutil.copytree(stored, tmp_path / name)
+    write_overview(tmp_path / name)
+    assert contents_of(tmp_path / name) == contents_of(stored)
+    result = read_sweep(stored)
+    assert result.config == load_preset(name)
+    assert len(result.altitudes) == 71
+
+
 def test_the_filter_table_adds_up_the_candidate_tables(tmp_path: Path) -> None:
     config = replace(SMALL_SWEEP, target_num_candidates=5)
     result = sweep(config, tmp_path)
@@ -240,6 +254,11 @@ def test_command_line(tmp_path: Path, monkeypatch, capsys) -> None:
     assert options == {"num_threads": 2, "resume": True}
     assert len(read_sweep(tmp_path).altitudes) == 3
     assert "3 orbit heights" in capsys.readouterr().out
+
+
+def test_command_line_reports_a_wrong_configuration(capsys) -> None:
+    assert main(["default_walker_star"]) == 1
+    assert "describes a simulation" in capsys.readouterr().err
 
 
 def test_heights_as_text() -> None:

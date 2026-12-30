@@ -11,6 +11,7 @@ continues where it was. The files are described in sweep_files.py.
 import argparse
 import logging
 import os
+import sys
 import time
 from collections.abc import Sequence
 from concurrent.futures import ThreadPoolExecutor
@@ -24,7 +25,7 @@ import numpy as np
 from walkersim.config.presets import load_preset, preset_names
 from walkersim.config.synthesis import EvenlySpaced, SynthesisConfig
 from walkersim.config.toml_files import load_config, save_config
-from walkersim.plotting.save import git_state, package_versions
+from walkersim.provenance import git_state, package_versions
 from walkersim.synthesis.candidates import candidate_grid
 from walkersim.synthesis.gridsearch import GridsearchResult, gridsearch
 from walkersim.synthesis.stages import Stage, draw_start_time, stages_of, worst_coverage_pct
@@ -215,18 +216,27 @@ def main(argv: Sequence[str] | None = None) -> int:
     )
     options = parser.parse_args(argv)
 
-    config = load_config(options.config) if options.config.endswith(".toml") else load_preset(options.config)
-    if not isinstance(config, SynthesisConfig):
-        parser.error(f"{options.config} configures a simulation, not a synthesis")
-    if options.heights_km is not None:
-        config = replace(config, orbit_heights_km=options.heights_km)
-
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(message)s")
-    folder = options.output or Path("runs") / config.run_name
-    sweep(config, folder, num_threads=options.threads, resume=not options.no_resume)
+    try:
+        config = _load(options.config)
+        if options.heights_km is not None:
+            config = replace(config, orbit_heights_km=options.heights_km)
+        folder = options.output or Path("runs") / config.run_name
+        sweep(config, folder, num_threads=options.threads, resume=not options.no_resume)
+    except (ValueError, OSError) as error:
+        print(f"walkersim synthesize numerical: {error}", file=sys.stderr)
+        return 1
     print(format_filter_table(filter_performance(folder)))
     print(f"Wrote {folder / 'optimal_constellations.csv'}")
     return 0
+
+
+def _load(name_or_path: str) -> SynthesisConfig:
+    """Load a TOML file or, without the ending .toml, a preset."""
+    config = load_config(name_or_path) if name_or_path.endswith(".toml") else load_preset(name_or_path)
+    if not isinstance(config, SynthesisConfig):
+        raise ValueError(f"{name_or_path} describes a simulation, not a search: use walkersim simulate")
+    return config
 
 
 def parse_heights(text: str) -> EvenlySpaced:

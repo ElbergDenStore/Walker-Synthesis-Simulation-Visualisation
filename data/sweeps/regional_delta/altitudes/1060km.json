@@ -1,0 +1,124 @@
+{
+  "orbit_height_km": 1060.0,
+  "hint_total_sats": 50,
+  "num_rechecked": 0,
+  "near_misses": [
+    80280,
+    80281,
+    80282,
+    80284,
+    80285,
+    80289,
+    80290,
+    80291,
+    80299,
+    80300,
+    80302,
+    80303,
+    80308,
+    80729,
+    80730,
+    80731,
+    80732,
+    80733,
+    80734,
+    80735,
+    80736,
+    80737,
+    80738,
+    80739,
+    80740,
+    80741,
+    80742,
+    81992,
+    81995,
+    81996,
+    81997,
+    82000,
+    82002,
+    82005,
+    82009,
+    82010,
+    82012,
+    82013,
+    82016,
+    82017,
+    82022,
+    82025
+  ],
+  "full_grid_size": 863136,
+  "reduced_grid_size": 783882,
+  "stages": [
+    {
+      "name": "ultrafast",
+      "num_entered": 8769,
+      "num_passed": 100,
+      "evaluation_time_s": 14.072609337978975
+    },
+    {
+      "name": "fast",
+      "num_entered": 100,
+      "num_passed": 24,
+      "evaluation_time_s": 2.724754257999848
+    },
+    {
+      "name": "detailed",
+      "num_entered": 24,
+      "num_passed": 4,
+      "evaluation_time_s": 10.188196788998539
+    }
+  ],
+  "wall_time_s": 9.436591125000632,
+  "selected": {
+    "num_planes": 4,
+    "sats_per_plane": 13,
+    "total_sats": 52,
+    "inclination_deg": 76.63636363636364,
+    "phasing": 2.0
+  },
+  "passing": [
+    {
+      "num_planes": 4,
+      "sats_per_plane": 13,
+      "total_sats": 52,
+      "inclination_deg": 76.54545454545455,
+      "phasing": 2.0
+    },
+    {
+      "num_planes": 4,
+      "sats_per_plane": 13,
+      "total_sats": 52,
+      "inclination_deg": 76.63636363636364,
+      "phasing": 2.0
+    },
+    {
+      "num_planes": 4,
+      "sats_per_plane": 13,
+      "total_sats": 52,
+      "inclination_deg": 76.72727272727273,
+      "phasing": 2.0
+    },
+    {
+      "num_planes": 4,
+      "sats_per_plane": 13,
+      "total_sats": 52,
+      "inclination_deg": 76.81818181818181,
+      "phasing": 2.0
+    }
+  ],
+  "num_passed_in_total": 4,
+  "made_with": {
+    "git": {
+      "commit": "8e360bd35da906e7ba73518c291887d852ca4962",
+      "dirty": false
+    },
+    "versions": {
+      "python": "3.13.18",
+      "walkersim": "0.1.0",
+      "numpy": "2.6.0",
+      "scipy": "1.18.1",
+      "matplotlib": "3.11.2"
+    },
+    "num_threads": 3
+  }
+}

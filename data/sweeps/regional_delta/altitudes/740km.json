@@ -1,0 +1,225 @@
+{
+  "orbit_height_km": 740.0,
+  "hint_total_sats": 90,
+  "num_rechecked": 12,
+  "near_misses": [
+    155474,
+    155476,
+    176151,
+    176153,
+    176154,
+    176155,
+    176156,
+    179321,
+    179763,
+    179764,
+    179765,
+    179766,
+    179767,
+    179768,
+    179769,
+    179770,
+    179771,
+    179772,
+    179773,
+    179774,
+    179775,
+    179776,
+    179777,
+    179778,
+    181214,
+    181215,
+    181216,
+    181217,
+    181218,
+    181219,
+    181220,
+    181221,
+    181222,
+    181223,
+    181224,
+    181225,
+    181226,
+    181227,
+    181228,
+    181229,
+    181230,
+    181231,
+    181232,
+    181233,
+    181235,
+    181237,
+    181238,
+    181897,
+    181899,
+    181901,
+    181902,
+    181904,
+    181905,
+    181906,
+    181907,
+    181908,
+    181909,
+    181910,
+    181911,
+    181912,
+    181913,
+    181914,
+    181915,
+    181916,
+    181917,
+    181918,
+    181919,
+    181920,
+    181921,
+    181922,
+    181923,
+    181924,
+    181925
+  ],
+  "full_grid_size": 863136,
+  "reduced_grid_size": 687645,
+  "stages": [
+    {
+      "name": "ultrafast",
+      "num_entered": 12210,
+      "num_passed": 125,
+      "evaluation_time_s": 48.61915803602005
+    },
+    {
+      "name": "fast",
+      "num_entered": 125,
+      "num_passed": 25,
+      "evaluation_time_s": 10.333127306003007
+    },
+    {
+      "name": "detailed",
+      "num_entered": 25,
+      "num_passed": 14,
+      "evaluation_time_s": 36.41727738799818
+    }
+  ],
+  "wall_time_s": 32.710642838999775,
+  "selected": {
+    "num_planes": 23,
+    "sats_per_plane": 4,
+    "total_sats": 92,
+    "inclination_deg": 75.81818181818181,
+    "phasing": 9.0
+  },
+  "passing": [
+    {
+      "num_planes": 23,
+      "sats_per_plane": 4,
+      "total_sats": 92,
+      "inclination_deg": 75.27272727272727,
+      "phasing": 9.0
+    },
+    {
+      "num_planes": 23,
+      "sats_per_plane": 4,
+      "total_sats": 92,
+      "inclination_deg": 75.36363636363636,
+      "phasing": 9.0
+    },
+    {
+      "num_planes": 23,
+      "sats_per_plane": 4,
+      "total_sats": 92,
+      "inclination_deg": 75.45454545454545,
+      "phasing": 9.0
+    },
+    {
+      "num_planes": 23,
+      "sats_per_plane": 4,
+      "total_sats": 92,
+      "inclination_deg": 75.54545454545455,
+      "phasing": 9.0
+    },
+    {
+      "num_planes": 23,
+      "sats_per_plane": 4,
+      "total_sats": 92,
+      "inclination_deg": 75.63636363636364,
+      "phasing": 9.0
+    },
+    {
+      "num_planes": 23,
+      "sats_per_plane": 4,
+      "total_sats": 92,
+      "inclination_deg": 75.72727272727273,
+      "phasing": 9.0
+    },
+    {
+      "num_planes": 23,
+      "sats_per_plane": 4,
+      "total_sats": 92,
+      "inclination_deg": 75.81818181818181,
+      "phasing": 9.0
+    },
+    {
+      "num_planes": 23,
+      "sats_per_plane": 4,
+      "total_sats": 92,
+      "inclination_deg": 75.9090909090909,
+      "phasing": 9.0
+    },
+    {
+      "num_planes": 23,
+      "sats_per_plane": 4,
+      "total_sats": 92,
+      "inclination_deg": 76.0,
+      "phasing": 9.0
+    },
+    {
+      "num_planes": 23,
+      "sats_per_plane": 4,
+      "total_sats": 92,
+      "inclination_deg": 76.0909090909091,
+      "phasing": 9.0
+    },
+    {
+      "num_planes": 23,
+      "sats_per_plane": 4,
+      "total_sats": 92,
+      "inclination_deg": 76.18181818181819,
+      "phasing": 9.0
+    },
+    {
+      "num_planes": 23,
+      "sats_per_plane": 4,
+      "total_sats": 92,
+      "inclination_deg": 76.27272727272727,
+      "phasing": 9.0
+    },
+    {
+      "num_planes": 23,
+      "sats_per_plane": 4,
+      "total_sats": 92,
+      "inclination_deg": 76.36363636363636,
+      "phasing": 9.0
+    },
+    {
+      "num_planes": 23,
+      "sats_per_plane": 4,
+      "total_sats": 92,
+      "inclination_deg": 76.45454545454545,
+      "phasing": 9.0
+    }
+  ],
+  "num_passed_in_total": 14,
+  "made_with": {
+    "git": {
+      "commit": "8e360bd35da906e7ba73518c291887d852ca4962",
+      "dirty": false
+    },
+    "versions": {
+      "python": "3.13.18",
+      "walkersim": "0.1.0",
+      "numpy": "2.6.0",
+      "scipy": "1.18.1",
+      "matplotlib": "3.11.2"
+    },
+    "num_threads": 3
+  }
+}
