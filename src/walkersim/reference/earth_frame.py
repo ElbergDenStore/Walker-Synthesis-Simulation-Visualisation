@@ -1,4 +1,8 @@
-"""From inertial to Earth-fixed coordinates: the readable twin of propagation/earth_frame.cpp."""
+"""From inertial to Earth-fixed coordinates: the readable twin of propagation/earth_frame.cpp.
+
+Only the model `gmst` is here. The model `toolbox` is a set of long published series; its second opinion uses
+pyerfa, which is installed for the tests only, and is in tests/iau_2006_rotation.py.
+"""
 
 import numpy as np
 

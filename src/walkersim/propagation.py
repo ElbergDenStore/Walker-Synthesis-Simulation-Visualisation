@@ -48,7 +48,13 @@ def walker_star_orbits(
 def kepler_propagator(
     orbits: Sequence[CircularOrbit], epoch: datetime, earth_frame: str = "gmst"
 ) -> KeplerCpu:
-    """Return a propagator for two-body motion. `earth_frame` names a member of `EarthFrameModel`."""
+    """Return a propagator for two-body motion.
+
+    `earth_frame` says how inertial positions become Earth-fixed (`EarthFrameModel` in earth_frame.hpp):
+    `toolbox` with precession and nutation, as MATLAB's Satellite Communications Toolbox does it, or `gmst`
+    with the Earth's daily turn only, as fast_walker_ecef.m does it. In 2025 the two place a satellite of the
+    same orbit up to 46 km apart.
+    """
     model = _core.EarthFrameModel[earth_frame]
     return KeplerCpu(orbits, _core.EarthFrame(model, utc_epoch(epoch)))
 

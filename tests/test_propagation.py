@@ -1,4 +1,4 @@
-"""The Kepler propagator and the `gmst` frame: C++ against the NumPy twins, and the interface's promises."""
+"""The Kepler propagator and the Earth frames: C++ against their twins, and the interface's promises."""
 
 from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime, timedelta
@@ -8,6 +8,8 @@ import numpy as np
 import pytest
 from walkersim._core import CircularOrbit, Propagator
 
+from tests.iau_2006_rotation import TERRESTRIAL_TIME_MINUS_UTC_s, inertial_to_ecef_toolbox
+from walkersim import _core
 from walkersim.propagation import kepler_propagator, utc_epoch, walker_delta_orbits
 from walkersim.reference import earth_frame, kepler
 
@@ -42,6 +44,33 @@ def test_kernel_equals_twin(seed: int) -> None:
     radius_m = np.array([orbit.radius_m for orbit in orbits])[None, :, None]
     assert (np.abs(propagator.positions_inertial(seconds) - twin_inertial) / radius_m).max() < 1e-12
     assert (np.abs(propagator.positions_ecef(seconds) - twin_ecef) / radius_m).max() < 1e-12
+
+
+@pytest.mark.parametrize("seed", range(10))
+def test_toolbox_frame_equals_pyerfa(seed: int) -> None:
+    random = np.random.default_rng(seed)
+    epoch = utc_epoch(J2000 + timedelta(days=random.uniform(-3000, 15000)))
+    seconds = random.uniform(-86400, 86400, 40)
+    frame = _core.EarthFrame(_core.EarthFrameModel.toolbox, epoch)
+    kernel = np.array([_core.inertial_to_ecef(frame, time) for time in seconds])
+
+    # The twin uses other series, which agree to a few millionths of an arcsecond.
+    np.testing.assert_allclose(kernel, inertial_to_ecef_toolbox(epoch, seconds), rtol=0, atol=1e-9)
+
+    # The same series as the kernel, in one call.
+    ut1 = epoch.day_fraction + seconds / 86400
+    tt = ut1 + TERRESTRIAL_TIME_MINUS_UTC_s / 86400
+    same_series = erfa.c2t06a(epoch.julian_day, tt, epoch.julian_day, ut1, 0, 0)
+    np.testing.assert_allclose(kernel, same_series, rtol=0, atol=1e-13)
+
+
+def test_propagator_applies_the_toolbox_frame() -> None:
+    epoch = datetime(2025, 6, 1, 12, tzinfo=UTC)
+    seconds = np.arange(0, 86400, 1200.0)
+    propagator = kepler_propagator(walker_delta_orbits(1000e3, 75.0, 4, 13, 2), epoch, earth_frame="toolbox")
+    rotations = inertial_to_ecef_toolbox(utc_epoch(epoch), seconds)
+    expected = np.einsum("tij,tsj->tsi", rotations, propagator.positions_inertial(seconds))
+    np.testing.assert_allclose(propagator.positions_ecef(seconds), expected, rtol=0, atol=1e-3)
 
 
 def test_threads_get_the_same_positions_as_one_call() -> None:
