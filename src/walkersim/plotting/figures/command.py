@@ -1,4 +1,4 @@
-"""The command `walkersim figure`: list the figures, or make one."""
+"""The command `walkersim figure`: list the figures of the paper and the report, or make one."""
 
 import argparse
 import sys
@@ -7,7 +7,7 @@ from pathlib import Path
 
 import matplotlib as mpl
 
-from walkersim.plotting.figures import DRAWN_BY_HAND, FIGURES
+from walkersim.plotting.figures import FIGURES, NOT_MADE_HERE
 
 DEFAULT_OUTPUT = Path("figures")
 
@@ -20,7 +20,7 @@ def main(argv: Sequence[str]) -> int:
     parser = argparse.ArgumentParser(
         prog="walkersim figure",
         usage="walkersim figure --list\n       walkersim figure NAME [--output DIR] [options of the figure]",
-        description="Make a figure or a table of the paper. NAME --help shows the options of one figure.",
+        description="Make a figure or a table of the paper or the report. NAME --help shows its options.",
     )
     parser.add_argument("name", nargs="?", metavar="NAME", choices=FIGURES, help="name from the list")
     parser.add_argument("--list", action="store_true", help="show the names of all figures and tables")
@@ -54,9 +54,15 @@ def make_figure(name: str, argv: Sequence[str]) -> int:
 
 
 def format_list() -> str:
-    """Return one line per figure: name, place in the paper, description."""
+    """Return one line per figure: name, place in the paper or the report, description.
+
+    Below a figure that cannot be made yet stands what it needs.
+    """
+    name_width = max(map(len, FIGURES)) + 1
+    place_width = max(len(entry.used_in) for entry in FIGURES.values()) + 1
     lines = []
     for name, entry in FIGURES.items():
-        missing = "" if entry.maker else "  [not available yet]"
-        lines.append(f"{name:28} {entry.used_in:14} {entry.description}{missing}")
-    return "\n".join([*lines, "", DRAWN_BY_HAND])
+        lines.append(f"{name:{name_width}} {entry.used_in:{place_width}} {entry.description}")
+        if entry.waits_for:
+            lines.append(f"{'':{name_width}} [not available yet: it needs {entry.waits_for}]")
+    return "\n".join([*lines, "", NOT_MADE_HERE])

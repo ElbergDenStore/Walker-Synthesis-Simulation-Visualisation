@@ -71,7 +71,7 @@ In Python, `view_constellation` and `render_constellation` do the same, with `Vi
 - Without a graphics card, Linux needs `libosmesa6 libegl1 libgl1`. VTK then prints "bad X server connection" and
   goes on; that is harmless.
 
-## The figures of the paper
+## The figures of the paper and the report
 
 ```
 walkersim figure --list
@@ -80,7 +80,7 @@ walkersim figure orbit-altitude --help
 ```
 
 Tables are made by the same command and written as `.tex`; the lines above the table say how it was made. The
-default folder is `figures/`. The files have the names the paper uses.
+default folder is `figures/`. The files have the names the paper or the report uses.
 
 To add a figure:
 
@@ -90,7 +90,9 @@ To add a figure:
 2. If the figure has its own options, add `add_arguments(parser)` to the module. Their names must be the
    arguments of `make`.
 3. Add one line to `FIGURES` in `src/walkersim/plotting/figures/__init__.py`. A figure whose data does not exist
-   yet gets `waits_for` instead of a module, so that the list stays complete.
+   yet gets `waits_for` instead of a module, so that the list stays complete. Name a figure of the report by its
+   LaTeX label.
+4. Add its name and file to `AVAILABLE_FIGURES` in `tests/plotting/figures/test_command.py`, and a test of its numbers.
 
 One module can make several figures; its options then belong to all of them. `delta_vs_star.py` is an example.
 If a number comes from a stored result and not from this code, say so in `notes`.
