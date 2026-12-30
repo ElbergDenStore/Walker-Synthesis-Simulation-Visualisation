@@ -1,0 +1,293 @@
+# Plan: port from MATLAB to C++ and Python
+
+The *why* of the port: goal, decisions, how it is checked, milestones and tasks.
+Written 2026-12-30 from a planning session with the user. Target: done on 2027-01-03, without the user.
+
+## Goal
+
+Replace the MATLAB toolkit with a C++ core and a Python package that do the same work, are easier to read
+and change, and need no commercial licence. MATLAB leaves the repository at the end.
+
+Why now: the paper ("Optimal Regional LEO Walker NTN Constellation Synthesis", IEEE Access) was returned for
+resubmission, with one resubmission allowed. Reviewer 1 points out that the pipeline rests on a commercial
+toolbox and that the propagator is not named. Several reviewers ask for runs that are far heavier than the
+MATLAB code manages (see "After the port"). The port removes the first problem and makes the second possible.
+
+**Done on 3 January means:** the engine, the paper's figures and tables, and the tests are ported and agree
+with the MATLAB reference export on small and medium cases. Re-running the full altitude sweeps is *not*
+part of done; it is the first thing to do afterwards.
+
+## Decisions
+
+Each row: what was decided, why, what was rejected. "User" marks an answer the user gave on 2026-12-30.
+
+| # | Decision |
+|---|---|
+| D1 | **C++ core as a Python module** (user). C++20 kernels in `src/core`, bound with pybind11 as `walkersim._core`. Python does configuration, running, files and every plot. Rejected: separate C++ programs plus Python scripts; Python first with C++ only where slow. |
+| D2 | **Scope: the whole engine, and the figures the paper and the report use** (user). Paper first (tier 1), report second (tier 2). Scripts neither uses, and the benchmarks against the MATLAB toolbox, are dropped. The table "What becomes what" is the list. |
+| D3 | **One MATLAB export is the reference** (user). `port/export_matlab_reference.m`, run once by the user, writes `port/matlab_reference/`. The tolerance table below is binding; loosening one needs a new decision row that says why. |
+| D4 | **Every C++ kernel has a NumPy twin** in `src/walkersim/reference/`, written to be read: the formula as the paper states it. The twin is tested against the MATLAB export, the kernel against the twin on random inputs. Three-way agreement, and the twin doubles as documentation. |
+| D5 | **Propagators: two-body Kepler and SGP4** (user). SGP4 is Vallado's public C++ code, vendored in `third_party/`, usable from two-line elements and from mean elements. No numerical J2 propagator; `generate_walker_states.m` is dead code (its `propagate_rk4_j2` was never in the repository) and is dropped. |
+| D6 | **A propagator is one small interface**: elements and times in, Earth-fixed positions out, in blocks. The simulator knows nothing else about it. Kepler and SGP4 on the CPU now; a GPU Kepler or GPU SGP4 is a new file behind the same interface, with no change to the simulator (user: expected soon, must be cleanly expandable). |
+| D7 | **One Earth-fixed frame conversion, two models.** `gmst` is `fast_walker_ecef`'s formula. `toolbox` reproduces what MATLAB's `states()` returns; which standard that is gets measured from the export (start with IAU 2006/2000A without Earth orientation data, via ERFA). The engine's default for every stage is the model that matches the toolbox. |
+| D8 | **Double precision throughout.** MATLAB held positions in single precision, so a satellite within about 0.001 degrees of the elevation limit can fall on the other side. The tolerance table allows exactly that and no more. |
+| D9 | **Results are arrays, not a list of per-UE structs.** `num_visible[ue, time]`, `serving_satellite[ue, time]`, `snr_dB[ue, time]` and so on. The coverage-only path keeps per-UE counts and never stores the matrix, so a check with 21 460 UEs and 21 460 time steps fits in memory. |
+| D10 | **Gridsearch: same stages, clean internals** (user). Stages, thresholds (below 99 fails, below 99.9 fails, above 99.999 passes), sample counts and cheapest-first order are kept. Candidates are evaluated tier by tier (all with the same satellite count together), and the search stops after the tier in which the target count is reached. No queues, heartbeats or cancel tokens. *Changes the stage counts in the paper's multi-stage table, because nothing is evaluated speculatively any more.* |
+| D11 | **Every random draw is seeded and recorded.** A candidate's start time comes from the seed and the candidate's index, so a result does not depend on the thread count. MATLAB drew it unseeded on each worker. |
+| D12 | **Hardware and threading are out of sight.** One small thread pool in `src/core/machinery/`; kernels in `src/core/physics/` are plain functions on plain data. A lint test fails if a physics file includes threading or machinery headers. No OpenMP dependency. |
+| D13 | **Configuration is typed and has units in its names**: `orbit_height_m`, `min_elevation_deg`, `target_PFD_dBW_m2_MHz`. Loaded from TOML; the presets (`regional_delta`, `global_delta`, `star`, `iris2`, `high_precision`) are files in `configs/`. Rejected: `default_config`'s positional arguments. |
+| D14 | **A run writes a folder**: `runs/<name>/` with its `config.toml`, `result.h5` (arrays), `summary.json` (numbers, seed, commit, versions, wall time) and figures. Sweeps checkpoint per altitude and resume. `optimal_constellations.csv` replaces the `.mat`. |
+| D15 | **Both Earth radii stay where MATLAB uses them**, under explicit names: 6371 km (link geometry, UE grid) and 6378.137 km (orbits, beams). Numbers then match the reference. Unifying them changes results and is the user's call later. |
+| D16 | **Bugs are fixed and logged** (user) in `docs/deviations.md`: what MATLAB did, what the port does, the effect on results. The list found so far is under "Known deviations". |
+| D17 | **P.618: convert the two tables, generate new ones with ITU-Rpy** (user). The lookup and its interpolation are ported exactly. ITU-Rpy's values are compared against MATLAB's at the export's spot points and the difference is reported, not hidden. |
+| D18 | **Population data stays outside git.** A rasterio reader for the WorldPop GeoTIFF, its path from the configuration. The cloud cannot download it (`data.worldpop.org` is blocked), so tests use a small synthetic GeoTIFF plus the export's statistics, and the real-file check is a run for the user. |
+| D19 | **Maps with Cartopy, 3D view with PyVista** (user). Natural Earth land data downloads in the cloud. Off-screen rendering needs `libosmesa6`, `libegl1`, `libgl1`. |
+| D20 | **Figures: the same style rules, a new renderer** (user). One save function. PNG, 300 dpi, 6 x 4 in, Times-like serif, units in parentheses, title-case labels, low is blue and high is yellow (`viridis`; MATLAB's `parula` is not copied), a title that names every parameter that changes the result. Each PNG has a JSON sidecar: command, configuration, commit, seed. |
+| D21 | **Naming: idiomatic, with the user's unit rules** (user). Python and C++ conventions (`config.num_planes`), plus: a unit suffix wherever a unit can be mistaken, `PFD`, `dBm`, `MHz`, `Gbps` keep their capitals inside names, `config` is never shortened, every file has a docstring, no numbered or decorative comments. |
+| D22 | **Readability is a requirement, not a hope** (user: "human readable and changeable"; Kraken-CRPA is "not too human readable"). The rules are under "Readable code" and a task is not done until a fresh reader passes its files. |
+| D23 | **The workflow is Kraken-CRPA's, the code style is not.** `AGENTS.md`, `STATUS.md`, this file, GitHub issues with "done when", `/resume` and `/autonomous` prompts, `make`, `make lint`, `make check`, uv, CMake presets. `tools/tasks.py` talks to GitHub through `gh api`, because cloud sessions refuse gh's other commands. |
+| D24 | **The port runs in the cloud on one branch with one pull request into `dev`.** The repository is the memory, so a session on the Yoga or the NUC can take any issue at any time. Rejected for now: everything local (the machines are in use; the server is down). |
+| D25 | **MATLAB is removed in the last task**, after everything else passes: every `.m` and `.mat`, including the 73 MB of ITU map files. The README names the last commit that has them. |
+
+## Architecture
+
+```
+src/core/                     C++20, namespace walkersim
+  physics/                    plain functions on plain data, one file per subject
+    walker_elements           Walker Delta and Walker Star orbital elements (seam ratio, stagger)
+    visibility                elevation, visible count, serving satellite, azimuth
+    link_budget               path loss, steering loss, noise, SINR
+    beam_gain                 array factor, element factor, nearest beam, co-channel interference
+    throughput                modified Shannon, bandwidth shared per beam
+    atmosphere                lookup-table interpolation
+  propagation/
+    propagator.hpp            the interface: positions_ecef(times) -> block of positions
+    kepler_cpu, sgp4_cpu      today's two backends
+    earth_frame               inertial to Earth-fixed, models gmst and toolbox
+  machinery/                  thread pool, parallel loop, time blocks; nothing physical
+  simulate                    reads top to bottom: propagate a block, test visibility, accumulate
+  bindings.cpp                pybind11 module walkersim._core
+src/walkersim/                Python package
+  config.py, constants.py     typed configuration with units; the constants and where each is used
+  reference/                  NumPy twins of every kernel
+  simulate.py                 the simulator: coverage, optional link budget
+  synthesis/                  analytical.py (street of coverage), gridsearch.py, sweep.py
+  link/                       tx_gain.py, pfd.py, beams.py (hexagonal, OneWeb), p618.py
+  users/                      equal_area.py, population.py, random.py
+  results.py                  run folders: write, read, resume
+  plotting/                   style.py, save, one module per figure family, viewer.py
+  cli.py                      walkersim simulate | synthesize | figure | view
+configs/                      presets and examples (TOML)
+data/                         converted P.618 tables, optimal_constellations.csv
+tests/                        mirrors src/walkersim; tests/reference/ compares with the MATLAB export
+third_party/sgp4/             Vallado's SGP4, unchanged
+port/                         the export script and the reference data; removed with MATLAB
+docs/                         conventions.md, plotting.md, deviations.md
+```
+
+The simulator's main loop is the model for how everything should read:
+
+```
+for each block of time steps:
+    positions = propagator.positions_ecef(block)        # backend chosen by configuration
+    visibility.accumulate(positions, users, result)     # threads live inside, not here
+```
+
+### Readable code
+
+Binding for every file in `src/`.
+
+- A reader who knows the physics but not the language's tricks can follow a kernel from top to bottom.
+- A file does one thing and stays under about 300 lines; a function under about 50.
+- Names say what they hold, with units. No abbreviations beyond the listed ones (`ue`, `sat`, `PFD`, `SINR`, `ecef`).
+- Each public function's docstring states the formula or the source it implements (paper equation, SMAD,
+  ITU-R recommendation, 3GPP report).
+- C++ stays plain: functions and structs, `std::span` and `std::vector`. No template metaprogramming, no
+  macros, no inheritance except the propagator interface.
+- Threads, memory layout, batching and backends never appear in a physics file (D12).
+- Path handling, argument parsing and file discovery live in helpers, so the technical code is what you see.
+- Comments explain what a block is for. No numbering, no banners, no notes about past fixes.
+- **Cold read.** Before a task closes, an agent that has not seen the code reads each new file and must
+  explain it back; anything it gets wrong or cannot follow is rewritten.
+
+## How the port is checked
+
+| What | Compared with | Tolerance |
+|---|---|---|
+| Analytical Walker Star counts | export `analytical_star` | exact integers |
+| UE grids | export `ue_grids` | 1e-12 degrees, exact count |
+| Tx gain, PFD power, nadir gain | export `link_scalars` | 1e-9 dB |
+| Beam grids | export `beam_grids` | centres 1e-12, EIRP 1e-9 dB, neighbour lists exact |
+| Kepler, `gmst` frame | export `propagation` fast-math positions | 0.05 m |
+| Kepler and SGP4, inertial | export `propagation` toolbox inertial | 1 m |
+| Kepler and SGP4, Earth-fixed | export `propagation` toolbox ECEF | 10 m target; stop and write a decision if above 100 m |
+| Visible-satellite matrix | export `simulator_geometry` | equal, except cells with a satellite within 0.001 degrees of the limit; at most 1e-5 of cells |
+| Link budget kernels | export `link_kernels` | 1e-6 dB, serving beam exact |
+| Full simulator with link | export `simulator_link` | 1e-3 dB, throughput 1e-4 relative (MATLAB passed single precision) |
+| P.618 lookup | export `link_kernels` P.618 case | 1e-5 dB |
+| P.618 generation (ITU-Rpy) | export `p618` | reported; a difference above 0.5 dB is a finding for the user |
+| Gridsearch stages | export `gridsearch_ladder` | same pass or fail per candidate and stage, except coverage within one sample of a threshold |
+| Gridsearch search logic | brute force over a small grid | identical result, for 1, 2 and 4 threads |
+| C++ kernel | its NumPy twin, random inputs | 1e-12 relative |
+
+A test without its reference file is reported as *skipped, no reference*. It is never counted as passed.
+
+## What becomes what
+
+| MATLAB | Becomes | Note |
+|---|---|---|
+| `Constellation_simulator.m` | `simulate.py` + `src/core/simulate`, `physics/visibility` | toolbox and fast-math backends become one Kepler propagator |
+| `fast_walker_ecef.m`, `generate_walker_star_scenario.m` | `physics/walker_elements`, `propagation/kepler_cpu`, `earth_frame` | the seam-ratio code exists three times in MATLAB, once here |
+| `generate_walker_states.m` | dropped | dead code (D5) |
+| `calculate_walker_star.m`, `analytical_walker_star_synthesis.m` | `synthesis/analytical.py`, `walkersim synthesize analytical` | |
+| `gridsearch.m`, `run_altitude_sweep.m`, `synthesis_preset.m`, `numerical_walker_synthesis.m`, `run_single_gridsearch.m`, `CancelToken.m` | `synthesis/gridsearch.py`, `sweep.py`, `configs/*.toml`, `walkersim synthesize numerical` | D10, D11 |
+| `default_config.m`, `run_constellation_simulation_example.m` | `config.py`, `configs/example_*.toml` | |
+| `link_calc_matrix.m`, `beam_gain_and_interference.m`, `calculate_throughput_matrix.m`, `PFD_calc.m`, `get_adjusted_tx_gain.m`, `gain_from_nadir_beam_size.m` | `physics/link_budget`, `beam_gain`, `throughput`; `link/pfd.py`, `tx_gain.py` | |
+| `calculate_hexagonal_beams.m`, `calculate_oneweb_beams.m` | `link/beams.py` | set-up code, Python |
+| `generate_p618_lookup_table.m`, the two lookup `.mat` | `link/p618.py`, `data/p618/*.h5` | D17 |
+| `generate_equal_area_ues.m`, `generate_population_ues.m`, `generate_random_ues.m` | `users/` | D18 |
+| `plot_simulation.m` | `plotting/simulation.py` | the standard figures of a run |
+| `show_constellation.m` | `plotting/viewer.py`, `walkersim view` | D19 |
+| `useful_formulas.m` | `link/geometry.py` with tests | |
+| `validators/validate_*.m`, `smoke_test.m` | the test suite | |
+| `validators/benchmark_*.m`, `updateLiveScriptProgress.m`, `path_setup.m` | dropped | they measure or serve MATLAB |
+| `validators/diagnose_coverage_gap.m`, `analyse_low_snr.m` | `walkersim` diagnostics, tier 2 | |
+| `functions/data/maps.mat`, `p836.mat`, `p837.mat`, `p840.mat` | removed | ITU-Rpy brings its own maps |
+
+### Tier 1: the paper's figures and tables
+
+| In the paper | MATLAB source | Needs |
+|---|---|---|
+| `WGS84.png`, altitude against latitude | `plot_circular_orbit_altitude.m` | Kepler, geodetic conversion |
+| `roi.png` | `plot_roi.m` | Cartopy |
+| `Optimal-Walker-Star.png` | `analytical_walker_star_synthesis.m` | analytical synthesis |
+| `inclination.png`, `phasing.png`, `num_plane_sats_per_plane.png` | `plot_gridsearch.m` | one full gridsearch at 1000 km |
+| `Comparison_Delta_Star.png`, comparison table, multi-stage table | `plot_sweep_delta.m`, `summarize_sweep.m` | a Walker Delta sweep |
+| `WalkerStarValidation.png` | `plot_sweep_star.m` | a Walker Star sweep |
+| `Coverage_vs_Population_1000km.png`, the two population tables | `compare_constellation_population_coverage.m` | the population profile already stored in the repository |
+| `flowdiagram.png` ("Block diagram of the MATLAB toolkit") | drawn by hand | the user redraws it; not code |
+
+Figures that need a sweep are proven on a reduced sweep in the port. The full 71-altitude sweeps are the
+user's run afterwards, or a later session's.
+
+### Tier 2: the report's figures
+
+Beams on Earth, beam grids and reuse patterns, interference, array pattern, steering loss, P.618 map and
+Aalborg study, population density, UE distributions and their CDFs, elevation histogram, satellite
+utilisation, the Delta sweep's architecture plots, coverage-gap views, the 3D constellation views, inclined
+Walker Star, seam geometry, coverage area, Tx gain against altitude, payload power. `altitude_latitude.png`
+and `altitude_time.png` used MATLAB's numerical propagator; they are regenerated with Kepler and SGP4 only,
+and the report keeps its existing image for the third trace.
+
+Not ported unless the user asks: `compare_iris2_europe.m`, `plot_frozen_eccentricity.m`,
+`plot_orbit_asymmetry.m`, the two altitude-spread scripts, `plot_oneweb_tle_altitude.m` and its Python twin.
+
+## Known deviations (start of `docs/deviations.md`)
+
+| MATLAB today | Port | Effect on results |
+|---|---|---|
+| P.618 lookup searches `functions/link_budget/data`, which does not exist; without an explicit file it falls back to a flat loss with a warning. `plot_star_vs_delta_comparison.m` sets `Use_P618 = true` and so most likely ran on the flat 1 dB. | A missing table is an error. | That figure changes when P.618 is really applied. |
+| `generate_random_ues.m` samples values of the latitude grid and uses them as indices. | Uniform random points in the box. | Only for runs that used it. |
+| `generate_p618_lookup_table.m` saves to `functions/functions/data`. | Saves to `data/p618/`. | None. |
+| Gridsearch start time is random and unseeded. | Seeded (D11). | A borderline candidate can pass in one and fail in the other; both are valid draws. |
+| Stage 1 uses the simple frame, stages 2 and 3 the toolbox's. | One frame for all stages (D7). | Stage-1 coverage values shift slightly. |
+| Speculative evaluation of costlier candidates, later cancelled. | Tier by tier (D10). | Stage counts and timings in the multi-stage table change; the selected constellation does not. |
+| Candidates of equal cost: which are reported depends on worker timing. | All of the winning tier are evaluated. | The candidate list becomes deterministic. |
+| Positions in single precision. | Double (D8). | Cells at the elevation limit, at most 1e-5 of them. |
+
+## Milestones
+
+| | Milestone | Passes when |
+|---|---|---|
+| M0 | Bootstrap | `make`, `make lint`, `make check` are green on an empty core; the reference loader lists every exported file; the issues exist and `STATUS.md` indexes them |
+| M1 | Geometry | elements, Kepler, frames, SGP4, UE grids, analytical synthesis and the visibility kernel meet the tolerance table |
+| M2 | Simulator | coverage and the full link budget meet the tolerance table; a run writes its folder |
+| M3 | Synthesis | the ladder matches; the search equals brute force on a small grid for 1, 2 and 4 threads; a sweep resumes after being killed; a real 1000 km regional search runs here, its time and result recorded |
+| M4 | Paper figures | every tier-1 figure and table comes from one command each |
+| M5 | Report figures and viewer | tier 2, the standard figures of a run, the 3D view on screen and off screen |
+| M6 | Cut-over | a fresh clone builds and passes; the README's quick start runs as written; no `.m` or `.mat` is left; `docs/deviations.md` is complete; the final report is written |
+
+Rough pace: M0 and M1 on 31 December, M2 and M3 on 1 January, M4 and M5 on 2 January, M6 and slack on
+3 January. If time runs short, tier 2 is what slips, never the tolerance table.
+
+## Tasks
+
+One GitHub issue each, with this "done when". Tasks in the same milestone that do not depend on each other
+run in parallel.
+
+| # | Task | M | After | Done when |
+|---|---|---|---|---|
+| 1 | Workflow files: `AGENTS.md` (from this plan's rules), `STATUS.md`, `README.md` skeleton, `/resume` and `/autonomous` prompts, `tools/tasks.py` on `gh api`, `docs/conventions.md` | M0 | | a new session can start from `/resume` alone |
+| 2 | Build: uv project, CMake presets, pybind11, `make`, `make lint` (ruff, clang-format, the physics-include check), `make check`, CI workflow if the push is allowed; a new `.gitignore` (today's ignores every `.json` and `.png`) | M0 | | an empty `_core` imports; all three commands are green |
+| 3 | Reference loader and inventory; convert the P.618 tables and `optimal_constellations` | M0 | | `tests/reference/` loads every export file or reports it missing by name |
+| 4 | Confirm the figure inventory against both paper repositories | M0 | | tier 1 and tier 2 tables in this file are corrected |
+| 5 | Constants, typed configuration, presets as TOML | M1 | 2 | every MATLAB preset loads and round-trips |
+| 6 | Walker elements, Delta and Star | M1 | 2 | twin and kernel agree with the export's initial positions |
+| 7 | Kepler propagator, the propagator interface, the `gmst` frame | M1 | 6 | 0.05 m against fast-math positions |
+| 8 | The `toolbox` frame: find and reproduce what `states()` returns | M1 | 7 | 10 m against toolbox positions at both epochs, or a decision row |
+| 9 | SGP4 from two-line and from mean elements | M1 | 7 | tolerance table rows for SGP4 |
+| 10 | UE grids: equal-area, random; population reader on a synthetic GeoTIFF | M1 | 2 | export `ue_grids`; population statistics when the export has them |
+| 11 | Analytical Walker Star synthesis | M1 | 5 | exact counts over the altitude sweep |
+| 12 | Visibility kernel, coverage-only and full, with the thread pool | M1 | 7 | export `simulator_geometry`; counts-only run of 21 460 x 21 460 stays under 2 GB |
+| 13 | Tx gain, PFD, link geometry helpers; hexagonal and OneWeb beam grids | M2 | 5 | export `link_scalars`, `beam_grids` |
+| 14 | Beam gain and interference, link budget, throughput | M2 | 13 | export `link_kernels` |
+| 15 | P.618 lookup, and generation with ITU-Rpy | M2 | 3 | lookup within 1e-5 dB; the comparison report exists |
+| 16 | The simulator end to end and run folders | M2 | 12, 14 | export `simulator_link`; a run can be reread from disk |
+| 17 | Gridsearch in tiers with seeded start times | M3 | 12 | ladder, brute force, thread-count tests |
+| 18 | Altitude sweep with checkpoint and resume; `optimal_constellations.csv` | M3 | 17 | killed and resumed sweep equals an uninterrupted one |
+| 19 | Plot style, the save function, sidecars | M4 | 2 | a test fails on a `savefig` anywhere else |
+| 20 | Tier-1 figures and tables | M4 | 11, 18, 19 | one command per figure; tables as `.tex` |
+| 21 | Standard figures of a run (`plot_simulation`) | M5 | 16, 19 | maps and statistics from a run folder |
+| 22 | 3D viewer | M5 | 7, 19 | interactive locally, PNG off screen |
+| 23 | Tier-2 figures | M5 | 16, 19 | each listed figure, or a line saying why not |
+| 24 | README, `docs/deviations.md`, remove MATLAB, final report | M6 | all | M6's pass line |
+
+## Working unattended
+
+- **The repository is the memory.** `STATUS.md` says where things stand, the issues hold the tasks, this file
+  the reasons. Nothing that matters lives only in a chat.
+- **One branch, one pull request into `dev`.** Push after every finished task. Never force-push, never amend
+  a pushed commit, never push to `dev`.
+- **Never ask.** Decide, write the assumption into the issue and the commit, and go on. A decision that is
+  the user's (a result that changes, a tolerance that cannot be met, anything in "After the port") goes into
+  `STATUS.md` under "Needs the user" with the question and the options, and that line of work stops while
+  the others continue.
+- **Up to four agents at once**, one per issue, each in its own worktree. The orchestrator reviews and merges
+  their work into the branch.
+- **Never make a test pass by weakening it.** Not by loosening a tolerance, skipping, or editing reference
+  data. A tolerance that cannot be met is a finding: measure it, write the decision row, mark it for the user.
+- **Never invent reference numbers.** If `port/matlab_reference/` is missing, write twins and kernels from
+  the MATLAB source, test them against each other and against the data already in the repository, and report
+  the reference tests as skipped.
+- **Do not touch the paper repositories.** They are read to learn which figures are needed.
+- **MATLAB files stay until task 24.**
+- **Report**: `STATUS.md` "Now" is rewritten at every milestone; the pull request description carries the
+  same summary. The final report lists what landed, what was measured against the reference with the numbers,
+  every deviation, what is skipped and why, and what the user must run.
+
+## Before it starts (the user, about an hour)
+
+1. Merge this plan's pull request into `dev`.
+2. On a machine with MATLAB and the toolboxes, in the repository root:
+   `matlab -nosplash -nodesktop -batch "run('port/export_matlab_reference.m')"`.
+   It needs a parallel pool for nothing and a display for nothing. Expect roughly 20 to 60 minutes; the
+   gridsearch ladder is the long part. Sections that lack their input (WorldPop file, `simulation_output/`)
+   skip themselves.
+3. Read `port/matlab_reference/export_log.txt`, then commit and push the folder to `dev`.
+4. Start the port with the prompt in `port/KICKOFF.md`.
+
+## After the port (not part of done; each is the user's decision)
+
+The reviewers ask for runs the new code is built to make possible:
+
+- **Exact baseline.** Recompute the street-of-coverage count with the exact spherical plane spacing
+  (reviewer 1: at 1200 km it admits 48 satellites against the table's 52).
+- **Stricter verification** of the selected designs: f_A = f_T = 1e-4, which is 21 460 UEs by 21 460 time
+  steps, or the largest uncovered cap per time step (reviewers 1 and 3).
+- **Confidence check.** Repeated simulations with planted coverage gaps, to test the claimed 99 %
+  (reviewer 3).
+- **Other elevation limits**, 10 and 30 degrees (reviewer 3).
+- **Finer independent validation** of the Delta designs: more UEs, shorter time step (reviewer 3).
+- **Use the link modules in a result**, ranking candidates by them, or trim the abstract (reviewer 1).
+- **Name the propagator** and replace "MATLAB toolkit" and the block diagram in the text (reviewer 1).
+- Re-run the full sweeps and regenerate every tier-1 figure and table from the new code.
