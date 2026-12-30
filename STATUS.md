@@ -67,6 +67,12 @@ M6, cut-over
 - **Several findings touch the paper** (`docs/findings.md`): an off-by-one in the analytical baseline's plane
   search, the footnote to equation (6), reviewer 1's 48 satellites at 1200 km being marginal, and ready-made
   sentences naming the propagators and frames.
+- **Three modelling choices in the link budget look wrong and are yours to decide** (`docs/findings.md`, 10a
+  to 10c). The port reproduces MATLAB in all three until you say otherwise:
+  (a) the beam pattern turns with each user's meridian, which makes distant users near the pole share a beam;
+  (b) every beam gets the full bandwidth whatever the reuse factor, so reuse 3 shows three times the
+  throughput it would have if the band were split, as the report's text says it is;
+  (c) only the 15 nearest co-channel beams of the serving satellite count as interference.
 - **Link results made through `default_config` are wrong in MATLAB, and the port will change them.**
   `default_config.m` hands the beam set-up the EIRP density where it expects the PFD target, which makes the
   beams about 111 dB too strong (SNR of 94 to 124 dB). `plot_interference.m`, `compare_ue_distribution.m` and

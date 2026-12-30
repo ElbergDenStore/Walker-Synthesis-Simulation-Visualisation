@@ -66,6 +66,24 @@ has been changed in the paper or the report; these are for the author to decide 
     the matching editions (0.0014 dB and 2e-7 dB). Not read: the ITU texts themselves (`itu.int` is blocked in
     the cloud). Detail and tables: `docs/p618_comparison.md`. **Which edition the paper uses is your choice.**
 
+10a. **Beams are laid out in a frame that turns with each user.** `beam_gain_and_interference.m` computes the
+    beam coordinates from the azimuth at the user, not at the satellite, so the beam pattern is rotated by the
+    meridian convergence, differently for every user (median about 10 degrees, up to 142 in the example run).
+    Near a pole, users hundreds of kilometres apart land in the same beam: all 35 shared-beam cells of the
+    example Walker Star run are such artefacts (pairs 429 to 817 km apart at 83.67 N); with a frame fixed to
+    the satellite there are none. With 2146 uniform users, 5071 cells share a beam instead of 3699.
+    Established from the code and the exported runs. The port reproduces MATLAB; fixing it changes
+    shared-beam results.
+10b. **Throughput does not divide the band by the frequency reuse factor.** Every beam transmits the full
+    bandwidth `B` whatever the reuse factor. That is right only if `B` is the bandwidth of one channel. The
+    report says the "allocated bandwidth is split into three frequency bands"; read that way, throughput at
+    reuse 3 is three times too high and transmit power per beam 4.77 dB too high (SNR, SIR and SINR are not
+    affected). It can reverse the comparison of reuse factors: on the example geometry, reuse 3 gives 78 Mbit/s
+    against 46 Mbit/s for reuse 1 as coded, but 26 against 46 with the band split.
+10c. **Only the 15 nearest co-channel beams of the serving satellite count as interference**, and other
+    satellites' beams never do. Counting all beams of the serving satellite raises interference by 0.9 dB on
+    average (1.8 at most) at reuse 1 and by 1.7 dB (4.1 at most) at reuse 3, for a 1000 km grid.
+
 ## Data and reproducibility
 
 11. **The paper's Walker Delta sweep is recoverable from git history** (`5ac575c:optimal_constellations.mat`):
