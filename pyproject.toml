@@ -3,7 +3,7 @@ name = "walkersim"
 version = "0.1.0"
 description = "Synthesis and simulation of Walker satellite constellations: a Python package around a C++ core"
 readme = "README.md"
-license-files = ["LICENSE", "third_party/erfa/LICENSE"]
+license-files = ["LICENSE", "third_party/erfa/LICENSE", "third_party/sgp4/LICENSE"]
 requires-python = ">=3.11"
 dependencies = [
     "h5py>=3.10",
