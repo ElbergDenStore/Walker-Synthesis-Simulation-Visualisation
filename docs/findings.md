@@ -54,6 +54,11 @@ has been changed in the paper or the report; these are for the author to decide 
    94 to 124 dB, so every SINR is pure interference ratio. `plot_interference.m`, `compare_ue_distribution.m`
    and `plot_star_vs_delta_comparison.m` make the same call. Established from the code and from the exported
    runs.
+   Effect on the six default runs at 1000 km (wrong beams to correct beams): mean SNR falls from about 120 dB
+   to 9 dB in Ku band, 7.5 dB in Ka band and -9 dB at 2 GHz; mean SINR from 8.7 dB to 5.6 dB (Ku), 4.9 dB (Ka)
+   and -9.5 dB (FR1); mean throughput by 31 % (Ku), 37 % (Ka) and 96 % (FR1). Mean SIR is unchanged at 8.2 to
+   8.7 dB. Every link figure in the report made through these paths is noise-free in MATLAB and is not in the
+   port.
 8. **The reported PFD is 120 dB too low** (`- 10 log10(1e6)` instead of `+`). Only the reported value; nothing
    else uses it.
 9. **Full-region runs with P.618 used the flat 1 dB loss.** The tables end at 32.83 E, the region at 33.5 E,
