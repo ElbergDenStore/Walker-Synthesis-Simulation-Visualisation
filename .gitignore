@@ -1,20 +1,31 @@
-# MATLAB Live Scripts and Autosaves
-*.mlx
-*.mlsx
-*.asv
-*.tif
-*.png
-*.json
+# Build
+.venv/
+build/
+dist/
+*.so
 
+# Caches
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+
+# What a run writes, and large input data
+runs/
+*.tif
+*.tar.gz
 log.txt
 
-# Large Data files (Keep these local!)
-# *.mat
-*.tar.gz
-*.tif
+# Local to one machine
+.claude/settings.local.json
+.claude/worktrees/
 
-# Folders to ignore
-plotting_scripts/figures
-Litterature/
+# MATLAB
+*.asv
+*.mlx
+*.mlsx
+/figures/
+plotting_scripts/**/figures/
 simulation_output/
 temp_ue/
+
+Litterature/
