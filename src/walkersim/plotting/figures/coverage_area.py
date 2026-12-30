@@ -8,9 +8,16 @@ from matplotlib.figure import Figure
 
 from walkersim.link.geometry import coverage_area_m2
 from walkersim.plotting.figures.output import figure_command
-from walkersim.plotting.figures.walker_star_analytical import TICK_LABEL_DISTANCE_PT
 from walkersim.plotting.save import save_figure
-from walkersim.plotting.style import GREEN, ORANGE, PURPLE, apply_style, axis_label, figure_title
+from walkersim.plotting.style import (
+    GREEN,
+    ORANGE,
+    PURPLE,
+    TICK_LABEL_DISTANCE_PT,
+    apply_style,
+    axis_label,
+    figure_title,
+)
 
 MIN_ELEVATION_DEG = 20.0
 M2_PER_MILLION_KM2 = 1e12

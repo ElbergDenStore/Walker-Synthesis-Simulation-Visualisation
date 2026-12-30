@@ -8,13 +8,15 @@ rounding or something else.
 import numpy as np
 
 from walkersim.config import SimulationConfig
-from walkersim.coverage import Service
+from walkersim.coverage import ServiceHistory
 from walkersim.reference.geodesy import geodetic_to_ecef
 from walkersim.simulate import propagator_from_config
 from walkersim.users import Users
 
 
-def service_in_single_precision(config: SimulationConfig, users: Users, times_s: np.ndarray) -> Service:
+def service_in_single_precision(
+    config: SimulationConfig, users: Users, times_s: np.ndarray
+) -> ServiceHistory:
     """Return what compute_ue_row in Constellation_simulator.m does for each user, as `[ue, time]`.
 
     Every user must have a satellite at every time, as in the exported runs with a link.
@@ -34,7 +36,7 @@ def service_in_single_precision(config: SimulationConfig, users: Users, times_s:
         np.stack(column) for column in zip(*rows, strict=True)
     )
     assert (num_visible > 0).all()
-    return Service(
+    return ServiceHistory(
         num_visible.astype(np.int32),
         serving_satellite.astype(np.int32),
         *(values.astype(float) for values in angles_and_range),

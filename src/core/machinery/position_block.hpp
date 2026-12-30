@@ -16,7 +16,7 @@ namespace walkersim {
 /// compiler can handle several satellites per instruction.
 struct PositionBlock {
   IndexRange steps;  ///< which time steps, counted from the start of the simulation
-  std::size_t num_satellites;
+  std::size_t num_sats;
   std::vector<double> x_m, y_m, z_m;
 
   /// All satellites at one of these time steps, also counted from the start of the simulation.

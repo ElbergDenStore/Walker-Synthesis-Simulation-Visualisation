@@ -3,7 +3,8 @@
 #include <numbers>
 
 /// Physical constants, with the values the MATLAB code used. `src/walkersim/constants.py` has the same values
-/// under the same names, and says which MATLAB file each comes from.
+/// under the same names, and says which MATLAB file each comes from. `tests/test_constants.py` compares the
+/// two.
 namespace walkersim {
 
 constexpr double RADIANS_PER_DEGREE = std::numbers::pi / 180;

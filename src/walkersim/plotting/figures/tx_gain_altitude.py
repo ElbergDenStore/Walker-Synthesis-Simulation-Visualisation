@@ -9,9 +9,8 @@ from matplotlib.figure import Figure
 from walkersim.constants import ARRAY_ELEMENT_GAIN_dBi, REFERENCE_TX_FREQUENCY_Hz
 from walkersim.link.tx_gain import height_adjusted_tx_gain_dBi
 from walkersim.plotting.figures.output import figure_command
-from walkersim.plotting.figures.walker_star_analytical import TICK_LABEL_DISTANCE_PT
 from walkersim.plotting.save import save_figure
-from walkersim.plotting.style import apply_style, axis_label, figure_title
+from walkersim.plotting.style import TICK_LABEL_DISTANCE_PT, apply_style, axis_label, figure_title
 
 HEIGHTS_KM = np.arange(500, 1201)
 STRAIGHT_UP_DEG = 90.0

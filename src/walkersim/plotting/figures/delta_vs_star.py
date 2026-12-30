@@ -41,12 +41,12 @@ class Comparison:
     @property
     def sats_saved(self) -> int:
         """How many satellites fewer the Delta has. Negative if it has more."""
-        return self.star.total_sats - self.delta.total_sats
+        return self.star.num_sats - self.delta.num_sats
 
     @property
     def saving_pct(self) -> float:
         """The saving in percent of the Star's satellites."""
-        return 100 * self.sats_saved / self.star.total_sats
+        return 100 * self.sats_saved / self.star.num_sats
 
 
 def compare(deltas: list[WalkerDesign]) -> list[Comparison]:
@@ -71,8 +71,8 @@ def draw(comparisons: list[Comparison]) -> Figure:
     apply_style()
     figure, axes = plt.subplots()
     # Larger, open circles for the Star stay visible where both have the same count.
-    star_sats = [row.star.total_sats for row in comparisons]
-    delta_sats = [row.delta.total_sats for row in comparisons]
+    star_sats = [row.star.num_sats for row in comparisons]
+    delta_sats = [row.delta.num_sats for row in comparisons]
     axes.plot(
         heights_km,
         star_sats,
@@ -130,11 +130,11 @@ def table_row(comparison: Comparison) -> str:
     star, delta = comparison.star, comparison.delta
     cells = [
         f"{delta.orbit_height_km:g}",
-        f"{star.total_sats}",
+        f"{star.num_sats}",
         f"{star.num_planes}",
         f"{star.sats_per_plane}",
         f"{star.inclination_deg:.0f}",
-        f"{delta.total_sats}",
+        f"{delta.num_sats}",
         f"{delta.num_planes}",
         f"{delta.sats_per_plane}",
         f"{delta.phasing:g}",

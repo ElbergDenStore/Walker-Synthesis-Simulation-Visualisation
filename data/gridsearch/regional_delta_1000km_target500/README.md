@@ -37,7 +37,7 @@ config = replace(
     load_preset("regional_delta"),
     run_name="regional_delta_1000km_target500",
     target_num_candidates=500,
-    min_total_sats=54,
+    min_num_sats=54,
 )
 result = gridsearch(config, orbit_height_m=1000e3, num_threads=3)
 write_gridsearch(result, "data/gridsearch/regional_delta_1000km_target500", num_threads=3)

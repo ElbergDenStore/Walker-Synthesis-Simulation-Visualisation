@@ -74,7 +74,7 @@ def test_the_scene_holds_what_the_options_ask_for(preset: str) -> None:
     assert len(satellites_m) == config.constellation.num_sats
     scene.plotter.close()
 
-    scene = draw(config, footprints=True, users="covered", region_limits=True, flight_directions=True)
+    scene = draw(config, footprints=True, users="covered", region=True, flight_directions=True)
     assert {"footprints", "users", "region", "flight directions"} <= scene.plotter.actors.keys()
     scene.plotter.close()
 

@@ -19,7 +19,8 @@ from walkersim.config.checks import (
     check_region,
     check_utc,
 )
-from walkersim.config.simulation import ConstellationKind, Frame, Propagator
+from walkersim.config.simulation import ConstellationKind, EarthFrameName, PropagatorName
+from walkersim.matlab_numerics import linspace
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -36,13 +37,8 @@ class EvenlySpaced:
             check(self, "last", self.last == self.first, "the same value as first, because count is 1")
 
     def values(self) -> np.ndarray:
-        """Return the values as an array of length `count`.
-
-        Multiplying before dividing gives MATLAB's `linspace` to the last bit; `np.linspace` does not. (For a
-        range symmetric about 0, MATLAB uses another formula; see `users/equal_area.py`.)
-        """
-        num_steps = max(self.count - 1, 1)
-        return self.first + np.arange(self.count) * (self.last - self.first) / num_steps
+        """Return the values as an array of length `count`, equal to MATLAB's `linspace`."""
+        return linspace(self.first, self.last, self.count)
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -52,7 +48,8 @@ class StageConfig:
     num_ues: int
     duration_s: float
     min_coverage_pct: float
-    """Time coverage that the worst-covered user must reach, in percent."""
+    """Time coverage that the worst-covered user must have, in percent. In the first two stages exactly this
+    value passes, in the last one only a value above it (`Stage.limit_passes`)."""
 
     def __post_init__(self) -> None:
         check_positive(self, "num_ues", "duration_s")
@@ -110,7 +107,7 @@ class SynthesisConfig:
     ultrafast: StageConfig
     fast: StageConfig
     detailed: DetailedStageConfig
-    min_total_sats: int = 0
+    min_num_sats: int = 0
     """Candidates with fewer satellites are not tried."""
     longitude_range_deg: tuple[float, float] = (-180.0, 180.0)
     start_time_utc: datetime = datetime(2025, 6, 1, tzinfo=UTC)
@@ -118,8 +115,8 @@ class SynthesisConfig:
     start_time_window_s: float = 172_800.0
     """Length of that window, 48 h; 0 starts every candidate at `start_time_utc`."""
     seed: int = 0
-    propagator: Propagator = "kepler"
-    frame: Frame = "toolbox"
+    propagator: PropagatorName = "kepler"
+    earth_frame: EarthFrameName = "iau_2006"
 
     def __post_init__(self) -> None:
         check_choices(self)

@@ -30,7 +30,7 @@ def test_fewest_satellites_come_first_and_then_planes_phasing_inclination() -> N
         (2, 2, 1, 80),
     ]
     np.testing.assert_array_equal(grid["index"], np.arange(24))
-    np.testing.assert_array_equal(grid["total_sats"], grid["num_planes"] * grid["sats_per_plane"])
+    np.testing.assert_array_equal(grid["num_sats"], grid["num_planes"] * grid["sats_per_plane"])
 
 
 def test_a_star_has_one_phasing_per_number_of_planes() -> None:
@@ -45,7 +45,7 @@ def test_the_paper_grid_has_the_size_stated_in_the_paper() -> None:
 
 def test_tiers_divide_the_grid_by_number_of_satellites() -> None:
     grid = candidate_grid(SMALL_DELTA)
-    sizes = [np.unique(grid["total_sats"][tier]).tolist() for tier in tiers(grid)]
+    sizes = [np.unique(grid["num_sats"][tier]).tolist() for tier in tiers(grid)]
     assert sizes == [[2], [3], [4], [6], [9]]
     np.testing.assert_array_equal(np.concatenate([grid[tier] for tier in tiers(grid)]), grid)
     assert tiers(grid[:0]) == []

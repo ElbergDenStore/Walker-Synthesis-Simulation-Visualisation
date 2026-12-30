@@ -29,7 +29,7 @@ Each row: what was decided, why, what was rejected. "User" marks an answer the u
 | D4 | **Every C++ kernel has a NumPy twin** in `src/walkersim/reference/`, written to be read: the formula as the paper states it. The twin is tested against the MATLAB export, the kernel against the twin on random inputs. Three-way agreement, and the twin doubles as documentation. |
 | D5 | **Propagators: two-body Kepler and SGP4** (user). SGP4 is Vallado's public C++ code, vendored in `third_party/`, usable from two-line elements and from mean elements. No numerical J2 propagator; `generate_walker_states.m` is dead code (its `propagate_rk4_j2` was never in the repository) and is dropped. |
 | D6 | **A propagator is one small interface**: elements and times in, Earth-fixed positions out, in blocks. The simulator knows nothing else about it. Kepler and SGP4 on the CPU now; a GPU Kepler or GPU SGP4 is a new file behind the same interface, with no change to the simulator (user: expected soon, must be cleanly expandable). |
-| D7 | **One Earth-fixed frame conversion, two models.** `gmst` is `fast_walker_ecef`'s formula. `toolbox` is what MATLAB's `states()` does, identified from the export: two-body motion in the GCRF, rotated with IAU 2006/2000A precession-nutation and the Earth rotation angle, UT1 = UTC, no polar motion (ERFA 2.0.1, vendored unchanged in `third_party/erfa`). It reproduces the toolbox's Earth-fixed positions to 9.8 mm; the rest is MATLAB holding the date in one double. The two models differ by 43 to 47 km, about 0.35 degrees, which is precession since J2000; the 1 km the MATLAB validator allows does not hold. Coverage statistics barely move (worst-UE coverage 98.47 against 98.40 %), but 2 to 5 % of visibility cells differ. `toolbox` is the engine's default for every stage; MATLAB used `gmst` in stage 1 only. It costs 30 microseconds per time step. |
+| D7 | **One Earth-fixed frame conversion, two models.** `sidereal_rotation` is `fast_walker_ecef`'s formula. `iau_2006` is what MATLAB's `states()` does, identified from the export: two-body motion in the GCRF, rotated with IAU 2006/2000A precession-nutation and the Earth rotation angle, UT1 = UTC, no polar motion (ERFA 2.0.1, vendored unchanged in `third_party/erfa`). It reproduces the toolbox's Earth-fixed positions to 9.8 mm; the rest is MATLAB holding the date in one double. The two models differ by 43 to 47 km, about 0.35 degrees, which is precession since J2000; the 1 km the MATLAB validator allows does not hold. Coverage statistics barely move (worst-UE coverage 98.47 against 98.40 %), but 2 to 5 % of visibility cells differ. `iau_2006` is the engine's default for every stage; MATLAB used `sidereal_rotation` in stage 1 only. It costs 30 microseconds per time step. Until task 25 the models were called `gmst` and `toolbox`, after MATLAB's code. |
 | D8 | **Double precision throughout.** MATLAB held positions in single precision, so a satellite within about 0.001 degrees of the elevation limit can fall on the other side. The tolerance table allows exactly that and no more. |
 | D9 | **Results are arrays, not a list of per-UE structs.** `num_visible[ue, time]`, `serving_satellite[ue, time]`, `snr_dB[ue, time]` and so on. The coverage-only path keeps per-UE counts and never stores the matrix, so a check with 21 460 UEs and 21 460 time steps fits in memory. |
 | D10 | **Gridsearch: same stages, clean internals** (user). Stages, thresholds (below 99 fails, below 99.9 fails, above 99.999 passes), sample counts and cheapest-first order are kept. Candidates are evaluated tier by tier (all with the same satellite count together), and the search stops after the tier in which the target count is reached. No queues, heartbeats or cancel tokens. *Changes the stage counts in the paper's multi-stage table, because nothing is evaluated speculatively any more.* |
@@ -76,7 +76,7 @@ src/core/                     C++20, namespace walkersim
   propagation/
     propagator.hpp            the interface: positions_ecef(times) -> block of positions
     kepler_cpu, sgp4_cpu      today's two backends
-    earth_frame               inertial to Earth-fixed, models gmst and toolbox
+    earth_frame               inertial to Earth-fixed, models iau_2006 and sidereal_rotation
   machinery/                  thread pool, parallel loop, time blocks; nothing physical
   simulate                    reads top to bottom: propagate a block, test visibility, accumulate
   bindings.cpp                pybind11 module walkersim._core
@@ -131,7 +131,7 @@ Binding for every file in `src/`.
 | UE grids | export `ue_grids` | 1e-12 degrees, exact count |
 | Tx gain, PFD power, nadir gain | export `link_scalars` | 1e-9 dB |
 | Beam grids | export `beam_grids` | centres 1e-12, EIRP 1e-9 dB, neighbour lists exact |
-| Kepler, `gmst` frame | export `propagation` fast-math positions | 0.05 m |
+| Kepler, `sidereal_rotation` frame | export `propagation` fast-math positions | 0.05 m |
 | Kepler and SGP4, inertial | export `propagation` toolbox inertial | 1 m (Kepler: 2.5e-7 m; SGP4 from two-line elements: 1.9 mm; SGP4 for a circular design: 30 m, D27) |
 | Kepler and SGP4, Earth-fixed | export `propagation` toolbox ECEF | 10 m target (Kepler: 9.8 mm; SGP4 from two-line elements: 11 mm; SGP4 for a circular design: 30 m, D27) |
 | Visible-satellite matrix | export `simulator_geometry` | equal, except cells with a satellite within 0.001 degrees of the limit; at most 1e-5 of cells |
@@ -255,8 +255,8 @@ run in parallel.
 | 4 | Confirm the figure inventory against both paper repositories | M0 | | tier 1 and tier 2 tables in this file are corrected |
 | 5 | Constants, typed configuration, presets as TOML | M1 | 2 | every MATLAB preset loads and round-trips |
 | 6 | Walker elements, Delta and Star; WGS84 geodetic conversion | M1 | 2 | twin and kernel agree with the export's initial positions |
-| 7 | Kepler propagator, the propagator interface, the `gmst` frame | M1 | 6 | 0.05 m against fast-math positions |
-| 8 | The `toolbox` frame: find and reproduce what `states()` returns | M1 | 7 | 10 m against toolbox positions at both epochs, or a decision row |
+| 7 | Kepler propagator, the propagator interface, the `sidereal_rotation` frame | M1 | 6 | 0.05 m against fast-math positions |
+| 8 | The `iau_2006` frame: find and reproduce what `states()` returns | M1 | 7 | 10 m against toolbox positions at both epochs, or a decision row |
 | 9 | SGP4 from two-line and from mean elements | M1 | 7 | tolerance table rows for SGP4 |
 | 10 | UE grids: equal-area, random; population reader on a synthetic GeoTIFF | M1 | 2 | export `ue_grids`; population statistics when the export has them |
 | 11 | Analytical Walker Star synthesis | M1 | 5 | exact counts over the altitude sweep |

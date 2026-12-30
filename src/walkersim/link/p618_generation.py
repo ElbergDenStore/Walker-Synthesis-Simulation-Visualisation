@@ -29,8 +29,8 @@ COSMIC_BACKGROUND_K = 2.7
 
 
 def generate_table(
-    latitude_limits_deg: Sequence[float],
-    longitude_limits_deg: Sequence[float],
+    latitude_range_deg: Sequence[float],
+    longitude_range_deg: Sequence[float],
     frequency_Hz: float,
     exceedance_pct: float = 1.0,
     grid_step_deg: float = 1.0,
@@ -38,15 +38,15 @@ def generate_table(
 ) -> AtmosphereTable:
     """Evaluate P.618 on a grid over the region, for stations at sea level.
 
-    The defaults are those of the MATLAB function. Unlike MATLAB's, the grid always reaches the upper limits:
-    the last step is shorter if the region is not a whole number of steps wide. MATLAB's search for a
-    neighbouring point where its maps have holes is not needed: ITU-Rpy's have none.
+    The defaults are those of the MATLAB function. Unlike MATLAB's, the grid always reaches the upper ends of
+    the ranges: the last step is shorter if the region is not a whole number of steps wide. MATLAB's search
+    for a neighbouring point where its maps have holes is not needed: ITU-Rpy's have none.
     """
     from itur import __version__ as iturpy_version
     from itur.models import itu618
 
-    latitude_deg = _grid(latitude_limits_deg, grid_step_deg)
-    longitude_deg = _grid(longitude_limits_deg, grid_step_deg)
+    latitude_deg = _grid(latitude_range_deg, grid_step_deg)
+    longitude_deg = _grid(longitude_range_deg, grid_step_deg)
     all_latitudes_deg, all_longitudes_deg = np.meshgrid(latitude_deg, longitude_deg, indexing="ij")
 
     attenuation_dB, sky_temperature_K = [], []
@@ -131,11 +131,11 @@ def save_table(table: AtmosphereTable, path: Path | str) -> None:
         file.attrs["generated_utc"] = datetime.now(UTC).isoformat(timespec="seconds")
 
 
-def _grid(limits_deg: Sequence[float], step_deg: float) -> np.ndarray:
-    """Return points from the lower limit in whole steps, and the upper limit itself."""
-    lower_deg, upper_deg = min(limits_deg), max(limits_deg)
+def _grid(range_deg: Sequence[float], step_deg: float) -> np.ndarray:
+    """Return points from the lower end of the range in whole steps, and the upper end itself."""
+    lower_deg, upper_deg = min(range_deg), max(range_deg)
     points_deg = np.arange(lower_deg, upper_deg, step_deg)
-    # Rounding can put the last whole step a hair below the upper limit.
+    # Rounding can put the last whole step a hair below the upper end.
     if upper_deg - points_deg[-1] < 1e-9 * step_deg:
         points_deg = points_deg[:-1]
     return np.append(points_deg, upper_deg)

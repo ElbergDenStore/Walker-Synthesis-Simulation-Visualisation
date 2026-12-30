@@ -16,7 +16,7 @@ class WalkerDesign:
     phasing: float
 
     @property
-    def total_sats(self) -> int:
+    def num_sats(self) -> int:
         """Number of satellites in the constellation."""
         return self.num_planes * self.sats_per_plane
 

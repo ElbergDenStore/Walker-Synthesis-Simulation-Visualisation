@@ -9,7 +9,7 @@ import erfa
 import numpy as np
 from walkersim._core import CircularOrbit, UtcEpoch
 
-from tests.iau_2006_rotation import inertial_to_ecef_toolbox
+from tests.iau_2006_rotation import inertial_to_ecef_iau_2006
 from walkersim.constants import EARTH_GRAVITATIONAL_PARAMETER_m3_s2
 
 
@@ -29,7 +29,7 @@ def mean_elements(orbits: Sequence[CircularOrbit], epoch: UtcEpoch) -> np.ndarra
     them. Eccentricity 0, perigee at the satellite, mean motion from Kepler's third law.
     """
     start = np.zeros(1)
-    rotation = teme_to_ecef(epoch, start)[0].T @ inertial_to_ecef_toolbox(epoch, start)[0]
+    rotation = teme_to_ecef(epoch, start)[0].T @ inertial_to_ecef_iau_2006(epoch, start)[0]
     elements = []
     for orbit in orbits:
         # The orbit's own axes: x to the node, z along the orbit normal.

@@ -22,25 +22,21 @@ def architecture(design: WalkerDesign) -> tuple[int, int, float]:
 
 def test_the_delta_sweep_finds_the_paper_s_satellite_counts_except_at_1060_km() -> None:
     differences = {
-        paper.orbit_height_km: (paper.total_sats, ours.total_sats)
+        paper.orbit_height_km: (paper.num_sats, ours.num_sats)
         for paper, ours in zip(read_deltas(PAPER_SWEEP), read_deltas(DELTA_SWEEP), strict=True)
-        if paper.total_sats != ours.total_sats
+        if paper.num_sats != ours.num_sats
     }
     assert differences == {1060: (50, 52)}
 
 
-def test_the_representative_has_the_paper_s_architecture_at_54_heights() -> None:
-    """At the others several architectures pass, and MATLAB stored the one that was finished first."""
+def test_the_representative_has_the_paper_s_architecture_at_65_heights() -> None:
+    """From 1090 to 1120 km only the phasing differs. At 670 and 1060 km the paper's design fails here."""
     differ = [
         paper.orbit_height_km
         for paper, ours in zip(read_deltas(PAPER_SWEEP), read_deltas(DELTA_SWEEP), strict=True)
         if architecture(paper) != architecture(ours)
     ]
-    # fmt: off
-    assert differ == [
-        670, 770, 780, 830, 910, 920, 940, 950, 960, 970, 1060, 1090, 1100, 1110, 1120, 1130, 1140,
-    ]
-    # fmt: on
+    assert differ == [670, 1060, 1090, 1100, 1110, 1120]
 
 
 def test_the_sweep_gives_the_savings_the_paper_states() -> None:
@@ -56,7 +52,7 @@ def test_the_stars_in_the_sweep_are_those_computed_for_the_figure() -> None:
 
 def test_the_star_search_never_needs_more_satellites_than_the_formula() -> None:
     pairs = star_validation.read_star_pairs(STAR_SWEEP_FOLDER)
-    saved = [analytical.total_sats - numerical.total_sats for analytical, numerical in pairs]
+    saved = [analytical.num_sats - numerical.num_sats for analytical, numerical in pairs]
     assert (len(saved), min(saved), max(saved)) == (71, 0, 6)
     assert sum(number > 0 for number in saved) == 17
     assert "at 17 of 71 orbit heights (by 1 to 6), and more at 0" in star_validation.describe_difference(

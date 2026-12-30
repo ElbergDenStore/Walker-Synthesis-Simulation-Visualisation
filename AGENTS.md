@@ -11,6 +11,7 @@ ported to a C++ core (`src/core`) with a Python package (`src/walkersim`). MATLA
 | `PLAN.md` | Why: decisions (D1, D2, ...), architecture, tolerance table, task table. Binding. |
 | GitHub issues | The tasks. Each has its own "Done when". |
 | `docs/conventions.md` | How code is written here. Binding. |
+| `docs/api.md` | The public functions of the Python package, on one page |
 | The `.m` files | The specification of what the port must do |
 | `port/matlab_reference/` | MATLAB's own results, which the port is tested against. `export_log.txt` lists them. |
 

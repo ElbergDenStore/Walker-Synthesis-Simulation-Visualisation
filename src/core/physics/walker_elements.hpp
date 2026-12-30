@@ -35,8 +35,8 @@ struct WalkerStar {
   double inclination_deg;
   int num_planes;
   int sats_per_plane;
-  double min_elevation_deg;  ///< lowest elevation at which a user is served; sets the width of the seam
   double min_latitude_deg;   ///< latitude at which the coverage must close; sets the Earth radius used
+  double min_elevation_deg;  ///< lowest elevation at which a user is served; sets the width of the seam
 };
 
 /// The orbit of every satellite, as MATLAB's walkerDelta gives them.

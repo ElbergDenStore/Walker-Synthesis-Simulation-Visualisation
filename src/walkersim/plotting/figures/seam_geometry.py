@@ -12,9 +12,14 @@ from matplotlib import pyplot as plt
 from matplotlib.axes import Axes
 
 from walkersim.plotting.figures.output import figure_command
-from walkersim.plotting.figures.walker_star_analytical import TICK_LABEL_DISTANCE_PT
 from walkersim.plotting.save import save_figure
-from walkersim.plotting.style import SERIES_COLORS, apply_style, axis_label, figure_title
+from walkersim.plotting.style import (
+    SERIES_COLORS,
+    TICK_LABEL_DISTANCE_PT,
+    apply_style,
+    axis_label,
+    figure_title,
+)
 
 GAP_AT_EQUATOR_DEG = 26.0
 INCLINATIONS_DEG = (80, 87, 90)

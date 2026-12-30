@@ -160,38 +160,38 @@ def add_window_controls(scene: Scene, config: SimulationConfig, options: ViewOpt
     )
 
 
-def main(argv: Sequence[str] | None = None) -> int:
+def main(arguments: Sequence[str] | None = None) -> int:
     """Show the constellation of a configuration file or a preset, in a window or as a PNG."""
-    argv = sys.argv[1:] if argv is None else list(argv)
-    arguments = _parse_arguments(argv)
-    is_preset = arguments.config in preset_names()
-    config = load_preset(arguments.config) if is_preset else load_config(arguments.config)
+    arguments = sys.argv[1:] if arguments is None else list(arguments)
+    parsed = _parse_arguments(arguments)
+    is_preset = parsed.config in preset_names()
+    config = load_preset(parsed.config) if is_preset else load_config(parsed.config)
     if not isinstance(config, SimulationConfig):
-        raise SystemExit(f"{arguments.config} describes a synthesis; the viewer needs a simulation")
+        raise SystemExit(f"{parsed.config} describes a synthesis; the viewer needs a simulation")
 
-    camera = Camera.over_pole() if arguments.pole else Camera.over_region(config)
-    if arguments.camera:
-        camera = Camera(latitude_deg=arguments.camera[0], longitude_deg=arguments.camera[1])
-    if arguments.distance_km:
-        camera = dataclasses.replace(camera, distance_m=arguments.distance_km * 1e3)
+    camera = Camera.over_pole() if parsed.pole else Camera.over_region(config)
+    if parsed.camera:
+        camera = Camera(latitude_deg=parsed.camera[0], longitude_deg=parsed.camera[1])
+    if parsed.distance_km:
+        camera = dataclasses.replace(camera, distance_m=parsed.distance_km * 1e3)
     options = ViewOptions(
-        time_s=arguments.time_s,
-        footprints=arguments.footprints,
-        users=arguments.users,
-        region_limits=arguments.region,
-        flight_directions=arguments.directions,
-        frame=arguments.frame,
-        map_resolution=arguments.map,
+        time_s=parsed.time_s,
+        footprints=parsed.footprints,
+        users=parsed.users,
+        region=parsed.region,
+        flight_directions=parsed.directions,
+        frame=parsed.frame,
+        map_resolution=parsed.map,
     )
-    if arguments.output is None:
+    if parsed.output is None:
         view_constellation(config, options=options, camera=camera)
     else:
-        command = shlex.join(["python", "-m", "walkersim.plotting.viewer", *argv])
-        print(render_constellation(config, arguments.output, command=command, options=options, camera=camera))
+        command = shlex.join(["python", "-m", "walkersim.plotting.viewer", *arguments])
+        print(render_constellation(config, parsed.output, command=command, options=options, camera=camera))
     return 0
 
 
-def _parse_arguments(argv: Sequence[str]) -> argparse.Namespace:
+def _parse_arguments(arguments: Sequence[str]) -> argparse.Namespace:
     parser = argparse.ArgumentParser(prog="walkersim view", description="Show a constellation in 3D")
     parser.add_argument("config", help="simulation configuration (.toml) or the name of a preset")
     parser.add_argument("--output", type=Path, help="write this PNG instead of opening a window")
@@ -205,7 +205,9 @@ def _parse_arguments(argv: Sequence[str]) -> argparse.Namespace:
         default="none",
         help="how to colour the users",
     )
-    parser.add_argument("--region", action="store_true", help="draw the latitude limits of the region")
+    parser.add_argument(
+        "--region", action="store_true", help="draw the southern and northern edge of the region"
+    )
     parser.add_argument("--directions", action="store_true", help="draw the satellites' flight directions")
     parser.add_argument("--frame", choices=("earth_fixed", "inertial"), default="earth_fixed")
     parser.add_argument("--map", choices=("110m", "50m", "10m"), default="110m", help="map resolution")
@@ -215,7 +217,7 @@ def _parse_arguments(argv: Sequence[str]) -> argparse.Namespace:
         "--camera", type=float, nargs=2, metavar=("LATITUDE", "LONGITUDE"), help="look down on this place"
     )
     parser.add_argument("--distance-km", type=float, help="camera distance from the Earth's centre")
-    return parser.parse_args(argv)
+    return parser.parse_args(arguments)
 
 
 def _figure_around(image: np.ndarray, scene: Scene, title: str) -> Figure:

@@ -53,7 +53,7 @@ class Sgp4Cpu : public Propagator {
   /// Each two-line element holds at the date written in it; `epoch` is only where the seconds start.
   Sgp4Cpu(const std::vector<TwoLineElement>& elements, const UtcEpoch& epoch);
 
-  std::size_t num_satellites() const override;
+  std::size_t num_sats() const override;
 
   /// Throws std::runtime_error if SGP4 gives up on a satellite, for example because it has decayed.
   void positions_ecef(std::span<const double> seconds_since_epoch,

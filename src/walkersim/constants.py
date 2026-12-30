@@ -1,7 +1,7 @@
 """Physical constants and fixed antenna data, each defined once, with the MATLAB files that use it.
 
 The C++ core has its own copy of those that its kernels use, under the same names, in
-`src/core/physics/constants.hpp`. Change both together.
+`src/core/physics/constants.hpp`. Change both together; `tests/test_constants.py` compares them.
 
 Three descriptions of the Earth are in use. They stay separate, as in MATLAB, so that results match (D15):
 

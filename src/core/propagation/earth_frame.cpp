@@ -22,7 +22,7 @@ double greenwich_mean_sidereal_time_rad(const UtcEpoch& date) {
 /// The sidereal time is evaluated at the epoch only; from there the Earth turns at EARTH_ROTATION_RATE_rad_s.
 /// That rate is lower than the formula's by 8.5e-12 rad/s, about 5 m in a day at orbit height, so the same
 /// instant counted from epochs a day apart gives positions about 5 m apart. MATLAB does the same.
-Matrix3 gmst_rotation(const UtcEpoch& epoch, double seconds_since_epoch) {
+Matrix3 sidereal_rotation(const UtcEpoch& epoch, double seconds_since_epoch) {
   return turn_axes_about_z(greenwich_mean_sidereal_time_rad(epoch) +
                            EARTH_ROTATION_RATE_rad_s * seconds_since_epoch);
 }
@@ -68,9 +68,9 @@ Matrix3 iau_2006_rotation(const UtcEpoch& epoch, double seconds_since_epoch) {
 
 Matrix3 inertial_to_ecef(const EarthFrame& frame, double seconds_since_epoch) {
   switch (frame.model) {
-    case EarthFrameModel::gmst:
-      return gmst_rotation(frame.epoch, seconds_since_epoch);
-    case EarthFrameModel::toolbox:
+    case EarthFrameModel::sidereal_rotation:
+      return sidereal_rotation(frame.epoch, seconds_since_epoch);
+    case EarthFrameModel::iau_2006:
       return iau_2006_rotation(frame.epoch, seconds_since_epoch);
   }
   throw std::invalid_argument("unknown Earth frame model");

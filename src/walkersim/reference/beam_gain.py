@@ -8,11 +8,8 @@ import numpy as np
 
 from walkersim.config import LinkConfig
 from walkersim.constants import EARTH_RADIUS_EQUATOR_m
-from walkersim.link.beams import NO_NEIGHBOUR, BeamGrid
+from walkersim.link.beams import NO_BEAM, BeamGrid
 from walkersim.link.result_types import BeamSignals
-
-NO_BEAM = -1
-"""Serving beam of a user without a link."""
 
 SMALLEST = np.finfo(float).eps
 """Lower limit of an element's cosine and, in mW/Hz, of the interference (MATLAB's `eps`)."""
@@ -36,12 +33,12 @@ def beam_signals(
     serving = nearest_beam(beam_grid, u, v)
     carrier_dBm_Hz = beam_grid.EIRP_density_dBm_Hz[serving] + relative_gain_dB(beam_grid, serving, u, v)
 
-    # An unused place in the list of neighbours, -1, picks the last beam here; its power is then set to 0.
+    # An unused place in the list, NO_BEAM (-1), picks the last beam here; its power is then set to 0.
     neighbours = beam_grid.co_channel_neighbours[serving]  # [link, neighbour]
     neighbour_dBm_Hz = beam_grid.EIRP_density_dBm_Hz[neighbours] + relative_gain_dB(
         beam_grid, neighbours, u[:, None], v[:, None]
     )
-    neighbour_mW_Hz = np.where(neighbours == NO_NEIGHBOUR, 0, 10 ** (neighbour_dBm_Hz / 10))
+    neighbour_mW_Hz = np.where(neighbours == NO_BEAM, 0, 10 ** (neighbour_dBm_Hz / 10))
     interference_mW_Hz = link.resource_utilisation * neighbour_mW_Hz.sum(axis=1)
     interference_dBm_Hz = 10 * np.log10(np.maximum(interference_mW_Hz, SMALLEST))
 

@@ -6,8 +6,9 @@ import numpy as np
 import pytest
 
 from walkersim.config import BeamConfig, LinkConfig
+from walkersim.coverage import NO_SATELLITE
 from walkersim.link import kernels
-from walkersim.link.beams import NO_NEIGHBOUR, BeamGrid, hexagonal_beams, oneweb_beams
+from walkersim.link.beams import NO_BEAM, BeamGrid, hexagonal_beams, oneweb_beams
 from walkersim.reference import beam_gain, link_budget, throughput
 
 SEEDS = range(10)
@@ -115,8 +116,8 @@ def test_count_of_users_in_a_beam_equals_twin(seed):
     """Few satellites and beams, so that most users share one."""
     random = np.random.default_rng(seed)
     serving_satellite = random.integers(-1, 3, (20, 30))
-    serving_beam = np.where(serving_satellite < 0, -1, random.integers(0, 4, (20, 30)))
-    SINR_dB = np.where(serving_satellite < 0, np.nan, random.uniform(-10, 20, (20, 30)))
+    serving_beam = np.where(serving_satellite == NO_SATELLITE, NO_BEAM, random.integers(0, 4, (20, 30)))
+    SINR_dB = np.where(serving_satellite == NO_SATELLITE, np.nan, random.uniform(-10, 20, (20, 30)))
     inputs = (LINK, SINR_dB, serving_satellite, serving_beam)
     result = kernels.throughput(*inputs)
     assert result.users_in_beam.max() > 1
@@ -148,24 +149,24 @@ def beam_seen_at(grid: BeamGrid, elevation_deg: float, azimuth_deg: float):
 )
 def test_the_user_lies_opposite_to_where_it_sees_the_satellite(azimuth_deg, beam):
     """A user who sees the satellite in the north is south of it, at negative u."""
-    grid = grid_of([-0.5, 0, 0.5, 0], [0, -0.5, 0, 0.5], np.full((4, 1), NO_NEIGHBOUR))
+    grid = grid_of([-0.5, 0, 0.5, 0], [0, -0.5, 0, 0.5], np.full((4, 1), NO_BEAM))
     assert beam_seen_at(grid, 30, azimuth_deg).serving_beam == beam
 
 
 def test_the_first_of_equally_near_beams_serves():
     """Beams 1 to 3 have the same centre, and beam 0 is further away."""
-    grid = grid_of([0.3, 0.1, 0.1, 0.1], [0, 0.1, 0.1, 0.1], np.full((4, 1), NO_NEIGHBOUR))
+    grid = grid_of([0.3, 0.1, 0.1, 0.1], [0, 0.1, 0.1, 0.1], np.full((4, 1), NO_BEAM))
     assert beam_seen_at(grid, 80, 200).serving_beam == 1
 
 
 def test_a_user_at_the_centre_of_a_beam_gets_its_full_power():
-    grid = grid_of([0], [0], [[NO_NEIGHBOUR]])
+    grid = grid_of([0], [0], [[NO_BEAM]])
     np.testing.assert_allclose(beam_seen_at(grid, 90, 0).carrier_EIRP_density_dBm_Hz, 0, atol=1e-12)
 
 
 def test_equal_neighbours_add_up_and_scale_with_the_resource_utilisation():
     """Two neighbours at the place of the serving beam give twice its power, or as much at half load."""
-    grid = grid_of([0, 0, 0], [0, 0, 0], [[1, 2, NO_NEIGHBOUR], [0, 2, NO_NEIGHBOUR], [0, 1, NO_NEIGHBOUR]])
+    grid = grid_of([0, 0, 0], [0, 0, 0], [[1, 2, NO_BEAM], [0, 2, NO_BEAM], [0, 1, NO_BEAM]])
     full = beam_seen_at(grid, 80, 45)
     np.testing.assert_allclose(
         full.interference_EIRP_density_dBm_Hz - full.carrier_EIRP_density_dBm_Hz, 10 * np.log10(2)

@@ -35,7 +35,7 @@ def link_budget(
     """
     path_loss_dB = free_space_path_loss_dB(slant_range_m, link.frequency_Hz)
     rx_steering_loss_dB = (
-        steering_loss_dB(elevation_deg) if link.rx_steering_loss else np.zeros_like(path_loss_dB)
+        zenith_array_steering_loss_dB(elevation_deg) if link.rx_steering_loss else np.zeros_like(path_loss_dB)
     )
     total_loss_dB = path_loss_dB + atmospheric_loss_dB + rx_steering_loss_dB
 
@@ -74,7 +74,7 @@ def free_space_path_loss_dB(distance_m: np.ndarray, frequency_Hz: float) -> np.n
     return 20 * np.log10(4 * np.pi * distance_m / wavelength_m)
 
 
-def steering_loss_dB(elevation_deg: np.ndarray) -> np.ndarray:
+def zenith_array_steering_loss_dB(elevation_deg: np.ndarray) -> np.ndarray:
     """Return what a flat array facing the zenith loses towards a satellite at this elevation.
 
     The gain falls as cos(angle)^1.5, with the angle from the array's normal: 90 degrees - elevation.

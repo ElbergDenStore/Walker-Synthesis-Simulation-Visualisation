@@ -33,7 +33,7 @@ from walkersim.config import (
     default_simulation_config,
     load_config,
 )
-from walkersim.coverage import Service
+from walkersim.coverage import ServiceHistory
 from walkersim.link.kernels import beam_signals, link_budget, throughput
 from walkersim.link.setup import LinkSetup, link_setup
 from walkersim.results import SimulationResult, load_run, save_run
@@ -61,8 +61,8 @@ DESIGNS = {
 def with_backend(config: SimulationConfig, backend: str) -> SimulationConfig:
     """Return `config` with the Earth frame and the time grid of MATLAB's backend `fast` or `toolbox`."""
     if backend == "fast":
-        return replace(config, frame="gmst")
-    return replace(config, frame="toolbox", include_stop_time=True)
+        return replace(config, earth_frame="sidereal_rotation")
+    return replace(config, earth_frame="iau_2006", include_stop_time=True)
 
 
 def example_config(backend: str) -> SimulationConfig:
@@ -73,7 +73,7 @@ def example_config(backend: str) -> SimulationConfig:
 
 
 def default_config(kind: str, band: str) -> SimulationConfig:
-    return with_backend(default_simulation_config(1000, kind, "medium", "short", band), "fast")
+    return with_backend(default_simulation_config(1000e3, kind, "medium", "short", band), "fast")
 
 
 def link_setup_of_default_config(config: SimulationConfig) -> LinkSetup:
@@ -107,7 +107,7 @@ def assert_same_run(result: SimulationResult, stored: SimpleNamespace, config: S
     assert_same_summary(result.summary, stored)
 
 
-def assert_same_service(service: Service, stored: SimpleNamespace) -> np.ndarray:
+def assert_same_service(service: ServiceHistory, stored: SimpleNamespace) -> np.ndarray:
     """Compare the geometry, and return in which cells the serving satellite is the same.
 
     In one cell a user may have two satellites at the same distance, and MATLAB took the other. The slant

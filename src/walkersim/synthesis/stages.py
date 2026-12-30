@@ -6,15 +6,10 @@ from datetime import datetime, timedelta
 import numpy as np
 
 from walkersim import _core
-from walkersim.config.simulation import Frame
+from walkersim.config.simulation import EarthFrameName
 from walkersim.config.synthesis import SynthesisConfig
 from walkersim.coverage import simulate_coverage, time_grid
-from walkersim.propagation import (
-    kepler_propagator,
-    sgp4_propagator,
-    walker_delta_orbits,
-    walker_star_orbits,
-)
+from walkersim.propagation import create_propagator, walker_delta_orbits, walker_star_orbits
 from walkersim.users import equal_area_users
 
 
@@ -26,11 +21,11 @@ class Stage:
     num_ues: int
     duration_s: float
     min_coverage_pct: float
-    """Time coverage that the worst-covered user must reach, in percent."""
+    """Time coverage that the worst-covered user must have, in percent; see `limit_passes`."""
     limit_passes: bool
     """Whether a coverage of exactly `min_coverage_pct` passes, or only one above it."""
-    frame: Frame
-    """Conversion to Earth-fixed positions, see `kepler_propagator`. SGP4 has its own and ignores this."""
+    earth_frame: EarthFrameName
+    """Conversion to Earth-fixed positions, see `kepler_propagator`. SGP4 needs `iau_2006`."""
     include_stop_time: bool
     """Whether the end of the stage is a time step even if it is not a whole number of samples away."""
 
@@ -42,12 +37,12 @@ class Stage:
 
 
 def stages_of(config: SynthesisConfig) -> tuple[Stage, Stage, Stage]:
-    """Return the three stages of a configuration, all in the frame `config.frame`.
+    """Return the three stages of a configuration, all in the Earth frame `config.earth_frame`.
 
     gridsearch.m differs in the first stage only. For its exact set-up, change that stage:
 
         first, second, third = stages_of(config)
-        first = dataclasses.replace(first, frame="gmst", include_stop_time=False)
+        first = dataclasses.replace(first, earth_frame="sidereal_rotation", include_stop_time=False)
         gridsearch(config, orbit_height_m, stages=(first, second, third))
     """
     ultrafast, fast, detailed = (
@@ -57,7 +52,7 @@ def stages_of(config: SynthesisConfig) -> tuple[Stage, Stage, Stage]:
             duration_s=stage.duration_s,
             min_coverage_pct=stage.min_coverage_pct,
             limit_passes=name != "detailed",
-            frame=config.frame,
+            earth_frame=config.earth_frame,
             include_stop_time=True,
         )
         for name, stage in zip(("ultrafast", "fast", "detailed"), config.stages(), strict=True)
@@ -88,11 +83,7 @@ def worst_coverage_pct(
     Returns the share of the time steps, in percent, in which the worst-covered user sees a satellite.
     """
     orbits = _orbits(config, orbit_height_m, candidate)
-    if config.propagator == "sgp4":
-        propagator = sgp4_propagator(orbits, start_time_utc)
-    else:
-        propagator = kepler_propagator(orbits, start_time_utc, stage.frame)
-
+    propagator = create_propagator(config.propagator, orbits, start_time_utc, stage.earth_frame)
     users = equal_area_users(config.latitude_range_deg, config.longitude_range_deg, stage.num_ues)
     times_s = time_grid(stage.duration_s, config.sample_time_s, stage.include_stop_time)
     coverage = simulate_coverage(
@@ -112,8 +103,8 @@ def _orbits(config: SynthesisConfig, orbit_height_m: float, candidate: np.void) 
             inclination_deg,
             num_planes,
             sats_per_plane,
+            config.latitude_range_deg[0],
             config.min_elevation_deg,
-            min_latitude_deg=config.latitude_range_deg[0],
         )
     phasing = int(candidate["phasing"])
     return walker_delta_orbits(orbit_height_m, inclination_deg, num_planes, sats_per_plane, phasing)

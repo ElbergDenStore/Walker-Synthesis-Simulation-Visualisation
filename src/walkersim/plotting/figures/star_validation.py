@@ -51,14 +51,14 @@ def draw(pairs: list[tuple[WalkerDesign, WalkerDesign]], config: SynthesisConfig
     figure, axes = plt.subplots()
     axes.plot(
         heights_km,
-        [star.total_sats for star, _ in pairs],
+        [star.num_sats for star, _ in pairs],
         "o",
         color=ORANGE,
         markersize=4.5,
         label="Analytical",
     )
     axes.plot(
-        heights_km, [star.total_sats for _, star in pairs], "o", color=BLUE, markersize=4.5, label="Numerical"
+        heights_km, [star.num_sats for _, star in pairs], "o", color=BLUE, markersize=4.5, label="Numerical"
     )
     axes.set(xlabel=axis_label("orbit height", "km"), ylabel=axis_label("total satellites", None))
     axes.legend(loc="upper right")
@@ -73,7 +73,7 @@ def draw(pairs: list[tuple[WalkerDesign, WalkerDesign]], config: SynthesisConfig
 
 def describe_difference(pairs: list[tuple[WalkerDesign, WalkerDesign]]) -> str:
     """Return a sentence that says how often, and by how much, the two satellite counts differ."""
-    saved = np.array([analytical.total_sats - numerical.total_sats for analytical, numerical in pairs])
+    saved = np.array([analytical.num_sats - numerical.num_sats for analytical, numerical in pairs])
     fewer = saved[saved > 0]
     by = f" (by {fewer.min()} to {fewer.max()})" if len(fewer) else ""
     return (

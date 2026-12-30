@@ -22,10 +22,10 @@ def test_designs_equal_matlab_at_every_height(matlab_reference, case):
     # Where no design exists, MATLAB returns Inf planes, 0 satellites per plane and Inf in total.
     np.testing.assert_array_equal(np.nan_to_num(sweep.num_planes, nan=np.inf), reference.planes[case])
     np.testing.assert_array_equal(np.nan_to_num(sweep.sats_per_plane, nan=0), reference.sats_per_plane[case])
-    np.testing.assert_array_equal(np.nan_to_num(sweep.total_sats, nan=np.inf), reference.total_sats[case])
+    np.testing.assert_array_equal(np.nan_to_num(sweep.num_sats, nan=np.inf), reference.total_sats[case])
 
 
 def test_inclination_defaults_to_polar(matlab_reference):
     reference = matlab_reference("analytical_star")
     sweep = sweep_walker_star(reference.heights_km * 1000, 54 + 35 / 60, 20)
-    np.testing.assert_array_equal(sweep.total_sats, reference.total_sats_default_inclination)
+    np.testing.assert_array_equal(sweep.num_sats, reference.total_sats_default_inclination)

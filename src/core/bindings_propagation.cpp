@@ -20,10 +20,9 @@ namespace {
 /// Creates the [time, satellite, xyz] array and lets `propagate(times, positions)` fill it. Other Python
 /// threads can run meanwhile.
 template <typename Propagate>
-py::array_t<double> new_positions(const DoubleArray& seconds, std::size_t num_satellites,
-                                  Propagate propagate) {
+py::array_t<double> new_positions(const DoubleArray& seconds, std::size_t num_sats, Propagate propagate) {
   const std::size_t num_times = seconds.size();
-  py::array_t<double> positions({num_times, num_satellites, std::size_t{3}});
+  py::array_t<double> positions({num_times, num_sats, std::size_t{3}});
   const std::span<const double> times = as_span(seconds);
   const std::span<double> output(positions.mutable_data(), positions.size());
   py::gil_scoped_release release;
@@ -45,7 +44,7 @@ void register_walker_elements(py::module_& module) {
            "sats_per_plane"_a, "phasing"_a);
   py::class_<WalkerStar>(module, "WalkerStar")
       .def(py::init<double, double, int, int, double, double>(), "orbit_height_m"_a, "inclination_deg"_a,
-           "num_planes"_a, "sats_per_plane"_a, "min_elevation_deg"_a, "min_latitude_deg"_a);
+           "num_planes"_a, "sats_per_plane"_a, "min_latitude_deg"_a, "min_elevation_deg"_a);
   module.def("walker_delta_orbits", &walker_delta_orbits);
   module.def("walker_star_orbits", &walker_star_orbits);
   module.def("walker_star_seam_ratio", &walker_star_seam_ratio);
@@ -57,19 +56,19 @@ void register_propagators(py::module_& module) {
       .def_readonly("julian_day", &UtcEpoch::julian_day)
       .def_readonly("day_fraction", &UtcEpoch::day_fraction);
   py::native_enum<EarthFrameModel>(module, "EarthFrameModel", "enum.Enum")
-      .value("gmst", EarthFrameModel::gmst)
-      .value("toolbox", EarthFrameModel::toolbox)
+      .value("sidereal_rotation", EarthFrameModel::sidereal_rotation)
+      .value("iau_2006", EarthFrameModel::iau_2006)
       .finalize();
   py::class_<EarthFrame>(module, "EarthFrame")
       .def(py::init<EarthFrameModel, UtcEpoch>(), "model"_a, "epoch"_a);
   module.def("inertial_to_ecef", &inertial_to_ecef, "earth_frame"_a, "seconds_since_epoch"_a);
 
   py::class_<Propagator>(module, "Propagator", "Satellite positions at given times.")
-      .def_property_readonly("num_satellites", &Propagator::num_satellites)
+      .def_property_readonly("num_sats", &Propagator::num_sats)
       .def(
           "positions_ecef",
           [](const Propagator& self, const DoubleArray& seconds) {
-            return new_positions(seconds, self.num_satellites(),
+            return new_positions(seconds, self.num_sats(),
                                  [&](auto times, auto output) { self.positions_ecef(times, output); });
           },
           "seconds_since_epoch"_a, "Earth-fixed positions in metres, [time, satellite, xyz].");
@@ -78,7 +77,7 @@ void register_propagators(py::module_& module) {
       .def(
           "positions_inertial",
           [](const KeplerCpu& self, const DoubleArray& seconds) {
-            return new_positions(seconds, self.num_satellites(),
+            return new_positions(seconds, self.num_sats(),
                                  [&](auto times, auto output) { self.positions_inertial(times, output); });
           },
           "seconds_since_epoch"_a, "Inertial positions in metres, [time, satellite, xyz].");
@@ -106,7 +105,7 @@ void register_sgp4(py::module_& module) {
       .def(
           "positions_teme",
           [](const Sgp4Cpu& self, const DoubleArray& seconds) {
-            return new_positions(seconds, self.num_satellites(),
+            return new_positions(seconds, self.num_sats(),
                                  [&](auto times, auto output) { self.positions_teme(times, output); });
           },
           "seconds_since_epoch"_a, "Positions in metres in TEME axes, [time, satellite, xyz].");

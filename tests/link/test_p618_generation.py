@@ -6,7 +6,7 @@ import pytest
 from walkersim.link.p618_generation import _grid
 
 
-def test_the_grid_reaches_both_limits_of_a_region_that_is_not_a_whole_number_of_steps_wide():
+def test_the_grid_reaches_both_ends_of_a_region_that_is_not_a_whole_number_of_steps_wide():
     np.testing.assert_allclose(_grid((30.83, 33.5), 1.0), [30.83, 31.83, 32.83, 33.5])
 
 

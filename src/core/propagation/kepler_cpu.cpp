@@ -11,7 +11,7 @@ KeplerCpu::KeplerCpu(const std::vector<CircularOrbit>& orbits, const EarthFrame&
   for (const CircularOrbit& orbit : orbits) circles_.push_back(orbit_circle(orbit));
 }
 
-std::size_t KeplerCpu::num_satellites() const { return circles_.size(); }
+std::size_t KeplerCpu::num_sats() const { return circles_.size(); }
 
 KeplerCpu::OrbitCircle KeplerCpu::orbit_circle(const CircularOrbit& orbit) {
   const double r = orbit.radius_m;
@@ -43,7 +43,7 @@ Vector3 KeplerCpu::position_on_circle(const OrbitCircle& circle, double seconds_
 
 void KeplerCpu::positions_inertial(std::span<const double> seconds_since_epoch,
                                    std::span<double> positions_m) const {
-  check_position_array(positions_m, seconds_since_epoch.size(), num_satellites());
+  check_position_array(positions_m, seconds_since_epoch.size(), num_sats());
   std::size_t next = 0;
   for (const double seconds : seconds_since_epoch) {
     for (const OrbitCircle& circle : circles_) {
@@ -59,7 +59,7 @@ void KeplerCpu::positions_ecef(std::span<const double> seconds_since_epoch,
                                std::span<double> positions_m) const {
   positions_inertial(seconds_since_epoch, positions_m);
   for (std::size_t time = 0; time < seconds_since_epoch.size(); ++time) {
-    rotate_positions(positions_m, num_satellites(), time,
+    rotate_positions(positions_m, num_sats(), time,
                      inertial_to_ecef(earth_frame_, seconds_since_epoch[time]));
   }
 }

@@ -81,7 +81,7 @@ def test_search_goes_on_until_the_tier_that_meets_the_target() -> None:
         gridsearch(replace(SMALL_SEARCH, target_num_candidates=target), ORBIT_HEIGHT_m)
         for target in (1, 5, 1000)
     ]
-    num_sizes = [len(np.unique(result.passing["total_sats"])) for result in results]
+    num_sizes = [len(np.unique(result.passing["num_sats"])) for result in results]
     assert num_sizes[0] == 1 < num_sizes[1]
     num_evaluated = [len(result.candidates) for result in results]
     assert num_evaluated[0] < num_evaluated[1] < num_evaluated[2] == results[2].full_grid_size
@@ -105,8 +105,8 @@ def test_only_the_last_stage_excludes_its_limit() -> None:
 def test_skipping_small_candidates_changes_nothing_else() -> None:
     whole_grid = replace(SMALL_SEARCH, target_num_candidates=1000)
     everything = gridsearch(whole_grid, ORBIT_HEIGHT_m)
-    skipping = gridsearch(replace(whole_grid, min_total_sats=52), ORBIT_HEIGHT_m)
-    is_kept = everything.candidates["total_sats"] >= 52
+    skipping = gridsearch(replace(whole_grid, min_num_sats=52), ORBIT_HEIGHT_m)
+    is_kept = everything.candidates["num_sats"] >= 52
     np.testing.assert_array_equal(skipping.candidates, everything.candidates[is_kept])
     np.testing.assert_array_equal(skipping.coverage_pct, everything.coverage_pct[is_kept])
     assert skipping.start_times_utc == everything.start_times_utc[-is_kept.sum() :]
@@ -114,16 +114,16 @@ def test_skipping_small_candidates_changes_nothing_else() -> None:
 
 
 def test_a_minimum_that_is_too_high_hides_the_smallest_constellation() -> None:
-    smallest = gridsearch(SMALL_SEARCH, ORBIT_HEIGHT_m).passing["total_sats"][0]
-    skipping = gridsearch(replace(SMALL_SEARCH, min_total_sats=52), ORBIT_HEIGHT_m)
-    assert smallest == 48 < skipping.passing["total_sats"][0]
+    smallest = gridsearch(SMALL_SEARCH, ORBIT_HEIGHT_m).passing["num_sats"][0]
+    skipping = gridsearch(replace(SMALL_SEARCH, min_num_sats=52), ORBIT_HEIGHT_m)
+    assert smallest == 48 < skipping.passing["num_sats"][0]
 
 
 def test_a_search_without_success_returns_no_candidates() -> None:
     too_few = gridsearch(replace(SMALL_SEARCH, sats_per_plane_range=(5, 6)), ORBIT_HEIGHT_m)
     assert len(too_few.passing) == 0
     assert len(too_few.candidates) == too_few.full_grid_size
-    nothing_left = gridsearch(replace(SMALL_SEARCH, min_total_sats=1000), ORBIT_HEIGHT_m)
+    nothing_left = gridsearch(replace(SMALL_SEARCH, min_num_sats=1000), ORBIT_HEIGHT_m)
     assert len(nothing_left.passing) == 0
     assert nothing_left.num_entered.tolist() == [0, 0, 0]
 
@@ -144,7 +144,7 @@ def test_sgp4_can_replace_the_kepler_propagator() -> None:
     kepler = gridsearch(whole_grid, ORBIT_HEIGHT_m)
     sgp4 = gridsearch(replace(whole_grid, propagator="sgp4"), ORBIT_HEIGHT_m)
     assert not np.array_equal(sgp4.coverage_pct, kepler.coverage_pct, equal_nan=True)
-    assert sgp4.passing["total_sats"][0] == kepler.passing["total_sats"][0]
+    assert sgp4.passing["num_sats"][0] == kepler.passing["num_sats"][0]
 
 
 def test_csv_has_one_line_per_evaluated_candidate(tmp_path) -> None:
@@ -161,5 +161,5 @@ def test_csv_has_one_line_per_evaluated_candidate(tmp_path) -> None:
 def test_every_tier_is_logged_once(caplog) -> None:
     with caplog.at_level(logging.INFO, logger="walkersim.synthesis.gridsearch"):
         result = gridsearch(SMALL_SEARCH, ORBIT_HEIGHT_m)
-    tier_sizes = np.unique(result.candidates["total_sats"])
+    tier_sizes = np.unique(result.candidates["num_sats"])
     assert [record.message.split()[0] for record in caplog.records] == [str(size) for size in tier_sizes]

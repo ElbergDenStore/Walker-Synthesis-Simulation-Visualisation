@@ -11,8 +11,8 @@ from pathlib import Path
 import numpy as np
 import pytest
 
+from walkersim.matlab_numerics import round_half_up
 from walkersim.users.population import population_users, read_population
-from walkersim.users.rounding import round_half_up
 
 ROWS_PER_BLOCK = 500
 

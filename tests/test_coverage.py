@@ -8,7 +8,7 @@ import numpy as np
 import pytest
 
 from walkersim import _core
-from walkersim.coverage import simulate_coverage, simulate_service, time_grid
+from walkersim.coverage import NO_SATELLITE, simulate_coverage, simulate_service, time_grid
 from walkersim.propagation import KeplerCpu, kepler_propagator, walker_delta_orbits
 from walkersim.reference.visibility import service_history
 from walkersim.users import equal_area_users
@@ -49,7 +49,9 @@ def test_loop_equals_the_twin_on_the_same_positions(propagator: KeplerCpu) -> No
     np.testing.assert_array_equal(service.num_visible, twin.num_visible)
     np.testing.assert_array_equal(service.serving_satellite, twin.serving_satellite)
     np.testing.assert_allclose(service.slant_range_m, twin.slant_range_m, rtol=1e-12)
-    assert 0 < (service.serving_satellite == -1).mean() < 1  # cells with and without service are compared
+    assert (
+        0 < (service.serving_satellite == NO_SATELLITE).mean() < 1
+    )  # cells with and without service are compared
 
 
 def test_counting_gives_the_summary_of_the_full_result(propagator: KeplerCpu) -> None:

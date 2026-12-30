@@ -1,0 +1,195 @@
+# The Python package on one page
+
+What a user of `walkersim` calls, by task. Everything else is a detail. Lengths are in metres, times in seconds,
+angles in degrees, unless a name says otherwise. `[ue, time]` is the order of an array's axes. A user is a "ue".
+Names follow `docs/conventions.md`. `tests/test_api_document.py` checks that this page has the names and arguments
+of the code.
+
+```python
+from walkersim.config import load_preset
+from walkersim.simulate import simulate
+
+result = simulate(load_preset("default_walker_star"))
+result.summary["worst_coverage_pct"]
+result.link.budget.SINR_dB  # [ue, time]
+```
+
+The same from the command line: `walkersim simulate | synthesize analytical | synthesize numerical |
+synthesize table | figure | view`, each with `--help`.
+
+## Configuration
+
+From `walkersim.config`. All classes are frozen; change a value with `dataclasses.replace`. A TOML file has the
+same names.
+
+| Name | What it is |
+|---|---|
+| `SimulationConfig` | one simulation: time, region, constellation, users, optional link, `propagator` (`kepler`, `sgp4`) and `earth_frame` (`iau_2006`, `sidereal_rotation`) |
+| `ConstellationConfig` | kind (`delta`, `star`), `orbit_height_m`, inclination, `num_planes`, `sats_per_plane`, phasing; `num_sats` follows |
+| `UserConfig` | how users are placed: `equal_area`, `random` or `population` |
+| `LinkConfig` | the downlink: frequency and bandwidth (Hz), PFD target (dBW/m²/MHz), receiver, losses, `BeamConfig` |
+| `BeamConfig` | beam layout (`hexagonal`, `oneweb`) and frequency reuse factor |
+| `SynthesisConfig` | a search: orbit heights (km), region, ranges of planes, satellites and inclination, `min_num_sats`, stages, seed |
+| `StageConfig` | one stage of a search: users, duration, coverage limit (%) |
+| `DetailedStageConfig` | the last stage, sized by the certainty it must give |
+| `EvenlySpaced` | `count` values from `first` to `last` |
+| `load_config(path)` | read a TOML file |
+| `save_config(config, path)` | write one |
+| `load_preset(name)` | a configuration that comes with the package; `preset_names()` lists them |
+| `default_simulation_config(orbit_height_m, kind, grid, duration, band)` | the Arctic link simulation of MATLAB's `default_config.m` |
+
+## Orbits and propagation
+
+From `walkersim.propagation`.
+
+| Name | What it does |
+|---|---|
+| `walker_delta_orbits(orbit_height_m, inclination_deg, num_planes, sats_per_plane, phasing)` | list of `CircularOrbit`, plane by plane |
+| `walker_star_orbits(orbit_height_m, inclination_deg, num_planes, sats_per_plane, min_latitude_deg, min_elevation_deg)` | the same for a Star; the last two set the width of its seam |
+| `create_propagator(name, orbits, epoch, earth_frame)` | the propagator called `name` in `PROPAGATORS` |
+| `sgp4_propagator_from_tle(lines, epoch)` | SGP4 for published satellites |
+
+A propagator has `num_sats` and `positions_ecef(seconds_since_epoch)`, Earth-fixed positions `[time, satellite, xyz]`
+in m. How to add one: `docs/conventions.md`.
+
+From `walkersim.geodesy`.
+
+| Name | What it does |
+|---|---|
+| `geodetic_to_ecef(latitude_deg, longitude_deg, height_m)` | WGS84 coordinates to positions `[..., xyz]` in m |
+| `ecef_to_geodetic(positions_m)` | positions to latitude, longitude (degrees) and height (m) |
+
+## Users
+
+From `walkersim.users`. Each returns `Users`, with `latitude_deg` and `longitude_deg` `[ue]`.
+
+| Name | What it does |
+|---|---|
+| `equal_area_users(latitude_range_deg, longitude_range_deg, num_ues)` | a regular grid with the same area per user |
+| `random_users(latitude_range_deg, longitude_range_deg, num_ues, seed)` | uniformly random over the area |
+
+From `walkersim.users.population`, with the extra `population`.
+
+| Name | What it does |
+|---|---|
+| `population_users(raster_path, latitude_range_deg, longitude_range_deg, people_per_ue, seed, exclude_canada)` | users where people live, as `PopulationUsers` |
+
+## Coverage
+
+From `walkersim.coverage`.
+
+| Name | What it does |
+|---|---|
+| `time_grid(duration_s, sample_time_s, include_stop_time)` | the time steps, in s |
+| `simulate_coverage(propagator, latitude_deg, longitude_deg, seconds_since_epoch, min_elevation_deg, num_threads)` | `Coverage`: only counts, so any size fits in memory |
+| `simulate_service(propagator, latitude_deg, longitude_deg, seconds_since_epoch, min_elevation_deg, num_threads)` | `ServiceHistory`: the serving satellite at every time |
+| `Coverage` | coverage probability (%), smallest and mean number of visible satellites, all `[ue]`; `worst_coverage_pct` |
+| `ServiceHistory` | `num_visible`, `serving_satellite` (or `NO_SATELLITE`), slant range (m), elevation and azimuth, all `[ue, time]` |
+
+## Simulation
+
+From `walkersim.simulate`.
+
+| Name | What it does |
+|---|---|
+| `simulate(config, link_setup, store_service, num_threads)` | run a `SimulationConfig`, return a `SimulationResult` |
+| `orbits_from_config(config)` | the orbits it uses |
+| `propagator_from_config(config)` | the propagator it uses |
+| `users_from_config(config)` | the users it uses |
+
+## Results
+
+From `walkersim.results`.
+
+| Name | What it is |
+|---|---|
+| `SimulationResult` | `users`, `times_s`, `coverage`, `service`, `link`, and `summary` (a few numbers by name) |
+| `LinkResult` | set-up, atmospheric loss, `signals`, `budget` and `throughput` of a run with a link |
+| `save_run(result, config, folder, overwrite)` | write a run folder: `config.toml`, `result.h5`, `summary.json` |
+| `load_run(folder)` | read it back as a `SavedRun` |
+
+## Link
+
+From `walkersim.link.setup`.
+
+| Name | What it does |
+|---|---|
+| `link_setup(link, orbit_height_m, min_elevation_deg)` | `LinkSetup`: transmit gain (dBi), power and EIRP (dBm), and the beam grid |
+
+From `walkersim.link.beams`. An unused place in a list of beams is `NO_BEAM`.
+
+| Name | What it does |
+|---|---|
+| `hexagonal_beams(tx_gain_dBi, orbit_height_m, min_elevation_deg, target_PFD_dBW_m2_MHz, frequency_reuse_factor)` | the `BeamGrid` that tiles the footprint |
+| `num_hexagonal_beams(tx_gain_dBi, orbit_height_m, min_elevation_deg)` | only the number of beams, which is faster |
+| `oneweb_beams()` | the 16 fan beams of a OneWeb satellite |
+
+From `walkersim.link.kernels`. The three steps of the link budget, arrays `[ue, time]`.
+
+| Name | What it does |
+|---|---|
+| `beam_signals(beam_grid, link, orbit_height_m, elevation_deg, azimuth_deg)` | serving beam, carrier and interference EIRP density (dBm/Hz) |
+| `link_budget(link, signals, slant_range_m, elevation_deg, atmospheric_loss_dB, sky_temperature_K)` | losses (dB), PFD, noise, SNR, SIR and SINR (dB) |
+| `throughput(link, SINR_dB, serving_satellite, serving_beam)` | throughput (bit/s) and users per beam |
+
+From `walkersim.link.p618`.
+
+| Name | What it does |
+|---|---|
+| `load_table(path)` | read an ITU-R P.618 table as `AtmosphereTable`; `walkersim.link.p618_generation` makes new ones |
+| `atmospheric_loss(table, ue_latitude_deg, ue_longitude_deg, elevation_deg)` | attenuation (dB) and sky temperature (K), `[ue, time]` |
+
+Closed formulas are in `walkersim.link.geometry` (slant range, nadir angle, footprint, `ground_position_deg`),
+`walkersim.link.pfd` (power for a PFD) and `walkersim.link.tx_gain` (gain, beamwidth, steering loss).
+
+## Synthesis
+
+From `walkersim.synthesis.analytical`. The street-of-coverage method.
+
+| Name | What it does |
+|---|---|
+| `design_walker_star(orbit_height_m, min_latitude_deg, min_elevation_deg, inclination_deg, plane_spacing)` | the smallest `WalkerStarDesign` at one height, or None |
+| `sweep_walker_star(orbit_heights_m, min_latitude_deg, min_elevation_deg, inclination_deg, plane_spacing)` | the same at many heights |
+
+From `walkersim.synthesis.gridsearch`.
+
+| Name | What it does |
+|---|---|
+| `gridsearch(config, orbit_height_m, stages, num_threads)` | search one height; `GridsearchResult` has every candidate, its coverage (%) per stage and `passing` |
+
+From `walkersim.synthesis.sweep`.
+
+| Name | What it does |
+|---|---|
+| `sweep(config, folder, num_threads, resume)` | search every height of a `SynthesisConfig`, with files per height; continues where it stopped |
+
+From `walkersim.synthesis.sweep_files`.
+
+| Name | What it does |
+|---|---|
+| `read_sweep(folder)` | a `SweepResult`: per height (km) all passing designs of the smallest size, and `selected`, the one shown |
+| `filter_performance(folder)` | candidates and times (s) per stage, over all heights |
+
+From `walkersim.synthesis.stages`.
+
+| Name | What it does |
+|---|---|
+| `stages_of(config)` | the three `Stage` settings of a search, to change and pass to `gridsearch` |
+
+## Figures
+
+From `walkersim.plotting.save`.
+
+| Name | What it does |
+|---|---|
+| `save_figure(figure, path, command, config, seed, notes)` | the only way to save a figure: a PNG, and a JSON file that says how it was made |
+
+From `walkersim.plotting.viewer`.
+
+| Name | What it does |
+|---|---|
+| `view_constellation(config, options, camera, users)` | a 3D window |
+| `render_constellation(config, path, command, options, camera, users, notes)` | the same scene as a PNG |
+
+Labels, titles and colours are in `walkersim.plotting.style`; `docs/plotting.md` has the rules. The figures of the
+paper and the report are commands: `walkersim figure --list`.

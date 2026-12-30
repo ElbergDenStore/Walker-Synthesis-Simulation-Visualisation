@@ -10,7 +10,7 @@ import numpy as np
 import pytest
 
 from walkersim import _core
-from walkersim.coverage import Coverage, Service, simulate_coverage, simulate_service, time_grid
+from walkersim.coverage import Coverage, ServiceHistory, simulate_coverage, simulate_service, time_grid
 from walkersim.propagation import kepler_propagator, walker_delta_orbits, walker_star_orbits
 from walkersim.reference.visibility import look_angles, service_history
 
@@ -22,7 +22,7 @@ LARGEST_SHARE_OF_DIFFERENT_CELLS = 1e-5
 # coordinates are each rounded by up to half a step.
 SINGLE_PRECISION_POSITION_ERROR_m = 1.0
 
-EARTH_FRAME_OF_BACKEND = {"fast": "gmst", "toolbox": "toolbox"}
+EARTH_FRAME_OF_BACKEND = {"fast": "sidereal_rotation", "toolbox": "iau_2006"}
 BACKENDS = list(EARTH_FRAME_OF_BACKEND)
 
 
@@ -36,7 +36,7 @@ def propagator_of(matlab_config: SimpleNamespace, backend: str) -> _core.Propaga
     if matlab_config.WalkerStar:
         # Without a region, the simulator closes the seam at the equator.
         min_latitude_deg = min(getattr(matlab_config, "Lat_range_deg", [0.0]))
-        orbits = walker_star_orbits(*size, matlab_config.Min_elevation_UE, min_latitude_deg)
+        orbits = walker_star_orbits(*size, min_latitude_deg, matlab_config.Min_elevation_UE)
     else:
         orbits = walker_delta_orbits(*size, int(matlab_config.Phasing))
     epoch = datetime.fromtimestamp(matlab_config.StartTime, UTC)
@@ -100,7 +100,7 @@ def test_visible_satellites_match(matlab_reference, design, duration, backend, i
 def test_coverage_summary_is_matlabs_formula(matlab_reference, design, duration, backend) -> None:
     """The formulas, on MATLAB's own counts; then the counts-only path, which may differ in a few cells."""
     exported = getattr(matlab_reference("simulator_geometry"), f"{design}_{duration}_{backend}")
-    only_counts = Service(exported.Num_visible, *[np.empty(0)] * 4)
+    only_counts = ServiceHistory(exported.Num_visible, *[np.empty(0)] * 4)
     assert_same_coverage(only_counts.coverage(), exported, num_different_cells=0)
 
     problem = problem_of(exported.Cfg, backend)

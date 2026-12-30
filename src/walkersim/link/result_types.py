@@ -10,7 +10,7 @@ class BeamSignals:
     """What the serving satellite radiates towards each user, as EIRP density before any loss on the way."""
 
     serving_beam: np.ndarray
-    """Beam number from 0, as int32; -1 without a link."""
+    """Beam number from 0, as int32; `NO_BEAM` (-1) without a link."""
     carrier_EIRP_density_dBm_Hz: np.ndarray
     """From the serving beam; NaN without a link."""
     interference_EIRP_density_dBm_Hz: np.ndarray

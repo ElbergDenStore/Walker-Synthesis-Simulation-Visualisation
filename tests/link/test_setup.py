@@ -11,7 +11,7 @@ from walkersim.link.pfd import EIRP_density_for_PFD_dBm_Hz
 from walkersim.link.setup import link_setup
 from walkersim.link.tx_gain import steering_loss_dB
 
-LINK = default_simulation_config(1000, "delta").link
+LINK = default_simulation_config(1000e3, "delta").link
 ONEWEB_LINK = dataclasses.replace(LINK, beams=BeamConfig(layout="oneweb", frequency_reuse_factor=1))
 
 
