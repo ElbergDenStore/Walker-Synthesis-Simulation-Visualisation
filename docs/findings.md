@@ -32,6 +32,13 @@ has been changed in the paper or the report; these are for the author to decide 
    to 5 % of individual visibility samples differ. The MATLAB validator's 1 km bound does not hold.
 6. **The toolbox's two-body propagator is plain Kepler motion**: the port reproduces its inertial positions to
    2.5e-7 m over 24 hours.
+6a. **What the toolbox does is now identified**, and can be stated in the paper: "Satellite positions are
+   propagated as two-body Keplerian orbits in the Geocentric Celestial Reference Frame and transformed to the
+   Earth-fixed frame with the IAU 2006/2000A precession-nutation model and the Earth rotation angle (IERS
+   Conventions 2010), with UT1 set equal to UTC and polar motion neglected." The port reproduces MATLAB's
+   Earth-fixed positions with this to 9.8 mm. It holds for runs with the toolbox backend (stages 2 and 3);
+   stage 1 used the simple sidereal rotation. No Earth orientation data is used, so the frame is about 50 m
+   per 0.1 s of UT1-UTC away from the true Earth, which does not matter for coverage statistics.
 
 ## Link budget (report; the paper's abstract mentions these modules)
 
