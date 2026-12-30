@@ -36,8 +36,8 @@ def write_corrected_counts(data_folder: Path, path: Path) -> None:
                 "orbit_height_km": f"{height_km:g}",
                 "delta_paper": count,
                 "delta_sampled_sweep": delta[height_km],
-                "delta_exact": exact["delta", PAPER_AXES][height_km],
-                "delta_exact_about_earth_axis": exact["delta", EARTH_AXIS][height_km],
+                "delta_exact_earth_axis": exact["delta", EARTH_AXIS][height_km],
+                "delta_exact_year_2000_axes": exact["delta", PAPER_AXES][height_km],
                 "paper_design_verdict": paper_design[height_km]["verdict"],
                 "paper_design_margin_deg": paper_design[height_km]["lowest_margin_deg"],
                 "best_design": f"{best['num_planes']} x {best['sats_per_plane']}, F = {best['phasing']}, "
@@ -45,8 +45,8 @@ def write_corrected_counts(data_folder: Path, path: Path) -> None:
                 "best_design_margin_deg": best["lowest_margin_deg"],
                 "star_formula_paper": paper_star[height_km],
                 "star_sampled_sweep": star[height_km],
-                "star_exact": exact["star", PAPER_AXES][height_km],
-                "star_exact_about_earth_axis": exact["star", EARTH_AXIS][height_km],
+                "star_exact_earth_axis": exact["star", EARTH_AXIS][height_km],
+                "star_exact_year_2000_axes": exact["star", PAPER_AXES][height_km],
             }
         )
     write_rows(path, rows)

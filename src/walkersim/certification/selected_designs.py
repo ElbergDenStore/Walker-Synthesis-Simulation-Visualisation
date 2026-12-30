@@ -1,5 +1,8 @@
 """Verdicts for every design that was selected: the paper's 71, and all passing designs of the stored sweeps.
 
+Each design is judged in the axes it was searched in: the paper's in the axes of the year 2000, all others
+about the Earth's own axis.
+
 `selected_designs` collects them; `check_designs` writes one row per design with the exact margin in both
 choices of axes and the size of the gaps. `check_designs_strictly` adds the sampled check for some of them.
 """
@@ -14,6 +17,7 @@ from pathlib import Path
 
 from walkersim.certification.exact_check import (
     EARTH_AXIS_FRAME,
+    PAPER_FRAME,
     Design,
     ZoneRequirement,
     check_exactly,
@@ -29,7 +33,7 @@ logger = logging.getLogger(__name__)
 TABLE_HEIGHTS_km = (500, 700, 1000, 1200)
 """The orbit heights of the paper's comparison table."""
 NUM_STARTS_AT_TABLE_HEIGHTS = 3
-EXACT_SEARCH_DESIGNS = Path("certificate") / "exact_delta_year_2000_axes_designs.csv"
+EXACT_SEARCH_DESIGNS = Path("certificate") / "exact_delta_earth_axis_designs.csv"
 
 
 @dataclass(frozen=True)
@@ -41,6 +45,11 @@ class SelectedDesign:
     is_shown: bool
     """Whether it is the one design shown for its orbit height; the paper lists no others."""
     design: Design
+
+    @property
+    def earth_frame(self) -> str:
+        """The axes in which the design was searched."""
+        return PAPER_FRAME if self.source == "paper" else EARTH_AXIS_FRAME
 
 
 def selected_designs(data_folder: Path) -> list[SelectedDesign]:
@@ -92,14 +101,17 @@ def check_designs(
 
 
 def _exact_row(zone: ZoneRequirement, selected: SelectedDesign) -> dict:
-    """Return the columns of one design; the gap columns belong to the paper's frame."""
+    """Return the columns of one design; all but the last two belong to the axes it was searched in."""
+    zone = replace(zone, earth_frame=selected.earth_frame)
+    other_frame = PAPER_FRAME if selected.earth_frame == EARTH_AXIS_FRAME else EARTH_AXIS_FRAME
     verdict = check_exactly(selected.design, zone)
-    about_earth_axis = check_exactly(selected.design, replace(zone, earth_frame=EARTH_AXIS_FRAME))
+    in_other_axes = check_exactly(selected.design, replace(zone, earth_frame=other_frame))
     gaps = measure_gaps(selected.design, zone)
     return {
         "source": selected.source,
         "is_shown": selected.is_shown,
         **design_columns(selected.design),
+        "earth_frame": zone.earth_frame,
         "verdict": verdict_text(verdict.is_covered_for_a_year, verdict.is_covered),
         "lowest_margin_deg": f"{verdict.lowest_margin_deg:.4f}",
         "worst_latitude_deg": f"{verdict.latitude_deg:.4f}",
@@ -110,7 +122,8 @@ def _exact_row(zone: ZoneRequirement, selected: SelectedDesign) -> dict:
         "gap_area_time_share": f"{gaps.area_time_share:.3g}",
         "gap_area_share": f"{gaps.area_share:.3g}",
         "gap_time_share": f"{gaps.time_share:.3g}",
-        "lowest_margin_about_earth_axis_deg": f"{about_earth_axis.lowest_margin_deg:.4f}",
+        "verdict_in_other_axes": verdict_text(in_other_axes.is_covered_for_a_year, in_other_axes.is_covered),
+        "lowest_margin_in_other_axes_deg": f"{in_other_axes.lowest_margin_deg:.4f}",
     }
 
 
@@ -126,9 +139,8 @@ def check_designs_strictly(
 ) -> None:
     """Run the sampled strict check and add one row per simulation to the file; rows that exist are kept.
 
-    The table heights come first. There, every design is simulated with the paper's step, and the shown ones
-    also from more start times and with the short step. At the other heights the paper's designs are simulated
-    once.
+    At the table heights every shown design is simulated from several start times with the paper's step, and
+    once with the short step. At the other heights the paper's designs are simulated once.
     """
     rows = read_rows(path)
     done = {_run_key(row) for row in rows}
@@ -136,12 +148,15 @@ def check_designs_strictly(
         run = {
             "kind": one.design.kind,
             **design_columns(one.design),
+            "earth_frame": one.earth_frame,
             "time_grid": grid_name,
             "start_number": start_number,
         }
         if _run_key(run) in done:
             continue
-        result = check_strictly(one.design, zone, grid_name, start_number, num_threads)
+        result = check_strictly(
+            one.design, replace(zone, earth_frame=one.earth_frame), grid_name, start_number, num_threads
+        )
         rows.append(run | asdict(result))
         done.add(_run_key(run))
         write_rows(path, rows)
@@ -150,13 +165,11 @@ def check_designs_strictly(
 
 def _strict_runs(selected: list[SelectedDesign]) -> list[tuple[SelectedDesign, str, int]]:
     """Return design, time grid and number of the start time of every strict simulation, in order."""
-    at_table_heights = [one for one in selected if one.design.orbit_height_m / 1e3 in TABLE_HEIGHTS_km]
-    shown = [one for one in at_table_heights if one.is_shown]
-    elsewhere = [one for one in selected if one.source == "paper" and one not in at_table_heights]
+    shown = [one for one in selected if one.is_shown and one.design.orbit_height_m / 1e3 in TABLE_HEIGHTS_km]
+    elsewhere = [one for one in selected if one.source == "paper" and one not in shown]
     return [
         *((one, "paper_step", number) for one in shown for number in range(NUM_STARTS_AT_TABLE_HEIGHTS)),
         *((one, "short_step", 0) for one in shown),
-        *((one, "paper_step", 0) for one in at_table_heights),
         *((one, "paper_step", 0) for one in elsewhere),
     ]
 
@@ -164,7 +177,7 @@ def _strict_runs(selected: list[SelectedDesign]) -> list[tuple[SelectedDesign, s
 def _run_key(row: dict) -> tuple[str, ...]:
     """Return what identifies one simulation: the design, the time grid and the start time."""
     design = ("kind", "orbit_height_km", "num_planes", "sats_per_plane", "phasing", "inclination_deg")
-    names = (*design, "time_grid", "start_number")
+    names = (*design, "earth_frame", "time_grid", "start_number")
     return tuple(str(row[name]) for name in names)
 
 

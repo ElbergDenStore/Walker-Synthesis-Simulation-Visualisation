@@ -79,7 +79,6 @@ def test_all_selected_designs_are_listed():
 
 
 def test_a_simulation_is_recognised_after_reading_the_file_again():
-    row = dict.fromkeys(
-        "kind orbit_height_km num_planes sats_per_plane phasing inclination_deg time_grid".split(), "x"
-    )
+    design = "kind orbit_height_km num_planes sats_per_plane phasing inclination_deg"
+    row = dict.fromkeys(f"{design} earth_frame time_grid".split(), "x")
     assert _run_key(row | {"start_number": 3}) == _run_key(row | {"start_number": "3", "wall_time_s": "1"})

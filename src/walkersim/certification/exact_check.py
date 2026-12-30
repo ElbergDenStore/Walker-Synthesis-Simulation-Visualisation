@@ -4,10 +4,10 @@
     verdict = check_exactly(design, ZoneRequirement((54.6, 83.7), 20.0))
     verdict.is_covered, verdict.lowest_margin_deg
 
-The proof is in `worst_point.py`. It holds for circular two-body orbits. Two choices of axes exist, as in
-`walkersim.propagation`: with `iau_2006` the orbits are given in the inertial axes of the year 2000, against
-which the Earth's axis is tilted by 0.14 degrees in 2025; with `sidereal_rotation` they are given about the
-Earth's axis itself.
+The proof is in `worst_point.py`. It holds for circular two-body orbits. The orbits are given about the
+Earth's own axis (`equator_of_date`) or, as in the published paper, in the axes of 2000 (`iau_2006`),
+against which the Earth's axis is tilted by 0.14 degrees in 2025. With the first, a verdict holds for all time,
+because that frame keeps the axis where it is at the start; with the second, for a year.
 
 A design that fails comes with a witness: a place and a time that `simulate_coverage`, the kernel of the grid
 search, also finds uncovered.
@@ -25,12 +25,13 @@ from walkersim.certification.margin import MarginGeometry
 from walkersim.certification.worst_point import Pattern, WorstPoint, find_worst_point
 from walkersim.constants import EARTH_GRAVITATIONAL_PARAMETER_m3_s2
 from walkersim.coverage import simulate_coverage
-from walkersim.propagation import kepler_propagator, utc_epoch, walker_delta_orbits, walker_star_orbits
+from walkersim.propagation import earth_frame_at, kepler_propagator, walker_delta_orbits, walker_star_orbits
+from walkersim.synthesis.plane_spacing import latitude_nearest_equator_deg
 
 PAPER_FRAME = "iau_2006"
-"""The Earth frame of the paper's stages 2 and 3: orbits in the axes of the year 2000."""
-EARTH_AXIS_FRAME = "sidereal_rotation"
-"""An Earth frame in which the orbits are given about the Earth's own axis."""
+"""The axes of the published paper: orbits in the axes of the year 2000."""
+EARTH_AXIS_FRAME = "equator_of_date"
+"""The axes of this program: orbits about the Earth's own axis."""
 
 DAYS_OF_VALIDITY = 365
 """How long after the start time a verdict `is_covered_for_a_year` holds."""
@@ -42,7 +43,7 @@ class ZoneRequirement:
 
     latitude_range_deg: tuple[float, float]
     min_elevation_deg: float
-    earth_frame: str = PAPER_FRAME
+    earth_frame: str = EARTH_AXIS_FRAME
     start_time_utc: datetime = datetime(2025, 6, 1, tzinfo=UTC)
 
     @cached_property
@@ -52,12 +53,14 @@ class ZoneRequirement:
 
     def rotation_at(self, seconds_since_start: float) -> np.ndarray:
         """Return the rotation `[3, 3]` to Earth-fixed axes at a time after the start."""
-        frame = _core.EarthFrame(_core.EarthFrameModel[self.earth_frame], utc_epoch(self.start_time_utc))
+        frame = earth_frame_at(self.start_time_utc, self.earth_frame)
         return np.array(_core.inertial_to_ecef(frame, seconds_since_start)).reshape(3, 3)
 
     @cached_property
     def axis_motion_deg(self) -> float:
         """Largest angle between the Earth's axis at the start and on any day of the following year.
+
+        0 with `equator_of_date`, which leaves this motion out.
 
         The third row of the rotation is the axis. It is taken once a day; the fastest nutation term has a
         period of days and moves the axis by less than 0.0001 degrees within one.
@@ -71,7 +74,7 @@ class ZoneRequirement:
 
 @dataclass(frozen=True)
 class Design:
-    """One Walker constellation. A star closes its seam at the southern edge of the zone."""
+    """One Walker constellation. A star closes its seam at the latitude nearest the equator."""
 
     kind: str
     orbit_height_m: float
@@ -88,7 +91,7 @@ class Design:
                 self.inclination_deg,
                 self.num_planes,
                 self.sats_per_plane,
-                min_latitude_deg=zone.latitude_range_deg[0],
+                min_latitude_deg=latitude_nearest_equator_deg(zone.latitude_range_deg),
                 min_elevation_deg=zone.min_elevation_deg,
             )
         return walker_delta_orbits(

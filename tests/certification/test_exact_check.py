@@ -50,8 +50,8 @@ def test_a_margin_below_the_tolerance_still_gets_a_verdict():
 
 
 def test_the_earth_s_axis_moves_by_six_thousandths_of_a_degree_in_a_year():
-    assert ZONE.axis_motion_deg == pytest.approx(0.006, abs=0.001)
-    assert replace(ZONE, earth_frame=EARTH_AXIS_FRAME).axis_motion_deg == 0
+    assert replace(ZONE, earth_frame=PAPER_FRAME).axis_motion_deg == pytest.approx(0.006, abs=0.001)
+    assert ZONE.axis_motion_deg == 0
 
 
 def test_the_measured_gap_is_what_random_users_at_random_times_find():

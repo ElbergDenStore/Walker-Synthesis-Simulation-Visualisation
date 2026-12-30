@@ -6,16 +6,13 @@ from pathlib import Path
 import numpy as np
 import pytest
 
+from walkersim.certification.exact_check import ZoneRequirement
+from walkersim.synthesis import star_baseline
 from walkersim.synthesis.analytical import design_walker_star
 from walkersim.synthesis.plane_spacing import designed_seam_ratio
 
-exact_check = pytest.importorskip(
-    "walkersim.certification.exact_check", reason="this branch has no exact coverage check"
-)
-star_baseline = pytest.importorskip("walkersim.synthesis.star_baseline")
-
 TABLE = Path(__file__).parents[2] / "data/baseline/walker_star.csv"
-REGION = exact_check.ZoneRequirement((54 + 35 / 60, 83 + 40 / 60), 20.0, "equator_of_date")
+REGION = ZoneRequirement((54 + 35 / 60, 83 + 40 / 60), 20.0, "equator_of_date")
 
 
 @pytest.fixture(scope="module")

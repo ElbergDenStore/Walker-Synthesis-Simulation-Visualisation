@@ -1,6 +1,6 @@
 """`walkersim certify`: the checks behind docs/certificate.md, one sub-command each.
 
-walkersim certify search regional_delta --output data/certificate/exact_delta_year_2000_axes
+walkersim certify search regional_delta --output data/certificate/exact_delta_earth_axis
 """
 
 import argparse
@@ -44,7 +44,10 @@ def _parser() -> argparse.ArgumentParser:
     search = checks.add_parser("search", help="smallest covering design per orbit height, decided exactly")
     search.add_argument("preset", help="regional_delta or star")
     search.add_argument(
-        "--frame", choices=[PAPER_FRAME, EARTH_AXIS_FRAME], default=PAPER_FRAME, help="see exact_check.py"
+        "--frame",
+        choices=[PAPER_FRAME, EARTH_AXIS_FRAME],
+        default=EARTH_AXIS_FRAME,
+        help="see exact_check.py",
     )
     search.set_defaults(run=_search)
 
