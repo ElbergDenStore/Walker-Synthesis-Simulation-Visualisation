@@ -123,6 +123,24 @@ has been changed in the paper or the report; these are for the author to decide 
 10j. The report's beams-on-Earth figure predates a change that extended the beam grid one beam radius past the
     coverage edge: it shows 1417 beams, the current code gives 1507.
 
+10k. **The gridsearch figures (paper Fig. 8) are reproduced by a new search**: target 500 designs at 1000 km,
+    502 found among 39 627 simulated candidates in about 200 s. Up to 69 satellites the same plane and
+    satellite combinations, the same inclination bands (ends equal or one grid step away) and the same
+    phasing values pass as in the paper's images. What the paper's text claims from them:
+    - "between 4 and 23 planes, 3 to 17 satellites per plane": supported.
+    - "56 to 70 satellites": 56 is supported. 70 was only partly searched in MATLAB (its cut-off was 69; the
+      70-satellite points are most likely leftovers of parallel workers). Searched completely, 70 satellites
+      gives 184 designs, including phasings the paper does not show. "56 to 69" is what was searched fully.
+    - "most within 72 to 80 degrees": supported (500 of 502), but it is two separate ranges for most sizes,
+      about 72 to 74.5 and 75 to 80 degrees; 57 and 65 satellites pass only in the lower one.
+    - "minimum around 77 degrees with 56 satellites": supported; the band is 76.0 to 77.2 degrees.
+    - 180 degree phasing: holds for all 56-satellite designs, but only 4-plane designs pass at 180 degrees.
+10l. **Designs at the end of an inclination band pass or fail with the start time.** 22 candidates at or near
+    band ends were run with 20 seeds each: those at the ends passed between 1 and 19 times of 20; designs
+    inside a band passed 20 of 20. For 56 satellites, 77.18 degrees passes for 7 of 20 seeds; 76.09 to 77.09
+    degrees is the safe band. This bears on the reviewers' question about the claimed 99 % confidence: a single
+    pass of the detailed stage is not a 99 % statement for a design at the edge.
+
 ## Data and reproducibility
 
 11. **The paper's Walker Delta sweep is recoverable from git history** (`5ac575c:optimal_constellations.mat`):
