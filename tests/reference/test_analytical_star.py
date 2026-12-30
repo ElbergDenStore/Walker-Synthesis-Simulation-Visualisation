@@ -3,29 +3,32 @@
 import numpy as np
 import pytest
 
-from walkersim.synthesis.analytical import sweep_walker_star
+from tests.reference.matlab_inputs import walker_star_design
 
 NUM_CASES = 8
 
 
-def sweep_case(reference, case):
+def designs_of(reference, case):
     parameters = reference.cases_min_latitude_min_elevation_inclination
     assert len(parameters) == NUM_CASES
-    return sweep_walker_star(reference.heights_km * 1000, *parameters[case].tolist())
+    return [walker_star_design(height_km * 1000, *parameters[case]) for height_km in reference.heights_km]
 
 
 @pytest.mark.parametrize("case", range(NUM_CASES))
 def test_designs_equal_matlab_at_every_height(matlab_reference, case):
     reference = matlab_reference("analytical_star")
-    sweep = sweep_case(reference, case)
-
     # Where no design exists, MATLAB returns Inf planes, 0 satellites per plane and Inf in total.
-    np.testing.assert_array_equal(np.nan_to_num(sweep.num_planes, nan=np.inf), reference.planes[case])
-    np.testing.assert_array_equal(np.nan_to_num(sweep.sats_per_plane, nan=0), reference.sats_per_plane[case])
-    np.testing.assert_array_equal(np.nan_to_num(sweep.num_sats, nan=np.inf), reference.total_sats[case])
+    sizes = [
+        (np.inf, 0, np.inf) if design is None else (design.num_planes, design.sats_per_plane, design.num_sats)
+        for design in designs_of(reference, case)
+    ]
+    expected = (reference.planes[case], reference.sats_per_plane[case], reference.total_sats[case])
+    np.testing.assert_array_equal(sizes, np.column_stack(expected))
 
 
 def test_inclination_defaults_to_polar(matlab_reference):
     reference = matlab_reference("analytical_star")
-    sweep = sweep_walker_star(reference.heights_km * 1000, 54 + 35 / 60, 20)
-    np.testing.assert_array_equal(sweep.num_sats, reference.total_sats_default_inclination)
+    designs = [walker_star_design(height_km * 1000, 54 + 35 / 60, 20) for height_km in reference.heights_km]
+    np.testing.assert_array_equal(
+        [design.num_sats for design in designs], reference.total_sats_default_inclination
+    )

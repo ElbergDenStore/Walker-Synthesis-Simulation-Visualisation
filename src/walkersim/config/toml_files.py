@@ -76,6 +76,9 @@ def _to_type(value: Any, expected: Any, key: str) -> Any:
         return _to_dataclass(value, expected, prefix=f"{key}.")
     if get_origin(expected) is tuple:
         item_types = get_args(expected)
+        if item_types[-1] is Ellipsis:  # tuple[X, ...]: a list of any length
+            _require_type(value, list, "a list", key)
+            return tuple(_to_type(item, item_types[0], key) for item in value)
         _require_type(value, list, f"a list of {len(item_types)}", key)
         if len(value) != len(item_types):
             raise ValueError(f"key '{key}' is {value!r}, expected a list of {len(item_types)}")

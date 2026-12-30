@@ -7,7 +7,7 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from walkersim.constants import EARTH_RADIUS_EQUATOR_m, EARTH_RADIUS_POLE_m
+from walkersim.constants import EARTH_RADIUS_EQUATOR_m
 
 
 @dataclass(frozen=True)
@@ -50,15 +50,13 @@ def walker_star_orbits(
     inclination_deg: float,
     num_planes: int,
     sats_per_plane: int,
-    min_latitude_deg: float,
-    min_elevation_deg: float,
+    seam_ratio: float,
 ) -> list[CircularOrbit]:
-    """Return the orbits of a Walker Star with a narrowed seam (MATLAB's `generate_walker_star_scenario`).
+    """Return the orbits of a Walker Star with a narrowed seam.
 
     The P - 1 ordinary gaps between ascending nodes and the seam, which is `seam_ratio` as wide, fill 180
     degrees. Every plane is shifted by half a satellite spacing against the one before, like bricks.
     """
-    seam_ratio = walker_star_seam_ratio(orbit_height_m, sats_per_plane, min_latitude_deg, min_elevation_deg)
     # A single plane has no neighbour, so its spacing does not matter.
     node_spacing_rad = np.pi / (num_planes - 1 + seam_ratio) if num_planes > 1 else 0.0
     slot_spacing_rad = 2 * np.pi / sats_per_plane
@@ -75,37 +73,3 @@ def walker_star_orbits(
             )
             orbits.append(orbit)
     return orbits
-
-
-def walker_star_seam_ratio(
-    orbit_height_m: float, sats_per_plane: int, min_latitude_deg: float, min_elevation_deg: float
-) -> float:
-    """Return the plane spacing at the seam divided by the spacing between the other planes.
-
-    `reach` is how far one satellite covers, `street` the half-width of the unbroken street that a whole
-    plane covers, both as angles at the Earth's centre: gamma and gamma_street in equations (1) and (2) of the
-    paper. Planes moving the same way can be `street + reach` apart, equation (3). The planes at the seam
-    move in opposite directions and can only be `2 * street` apart, equation (4).
-    """
-    min_elevation_rad = np.deg2rad(min_elevation_deg)
-    orbit_radius_m = EARTH_RADIUS_EQUATOR_m + orbit_height_m
-    ground_radius_m = earth_radius_m(np.deg2rad(min_latitude_deg))
-
-    # Law of sines in the triangle of Earth's centre, satellite and a user at the minimum elevation.
-    angle_at_satellite_rad = np.arcsin(ground_radius_m / orbit_radius_m * np.cos(min_elevation_rad))
-    reach_rad = np.pi / 2 - min_elevation_rad - angle_at_satellite_rad
-
-    # The minimum with 1 gives a street of width 0 when neighbouring satellites do not overlap.
-    half_slot_rad = np.pi / sats_per_plane
-    street_rad = np.arccos(min(1.0, np.cos(reach_rad) / np.cos(half_slot_rad)))
-    return 2 * street_rad / (street_rad + reach_rad)
-
-
-def earth_radius_m(latitude_rad: float) -> float:
-    """Return the distance from the Earth's centre to the WGS84 ellipsoid at a geodetic latitude.
-
-    Equation (5) of the paper: sqrt(((a^2 cos)^2 + (b^2 sin)^2) / ((a cos)^2 + (b sin)^2)).
-    """
-    a, b = EARTH_RADIUS_EQUATOR_m, EARTH_RADIUS_POLE_m
-    cosine, sine = np.cos(latitude_rad), np.sin(latitude_rad)
-    return np.sqrt(((a**2 * cosine) ** 2 + (b**2 * sine) ** 2) / ((a * cosine) ** 2 + (b * sine) ** 2))

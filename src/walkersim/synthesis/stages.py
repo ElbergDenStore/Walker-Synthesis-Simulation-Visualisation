@@ -10,6 +10,7 @@ from walkersim.config.simulation import EarthFrameName
 from walkersim.config.synthesis import SynthesisConfig
 from walkersim.coverage import simulate_coverage, time_grid
 from walkersim.propagation import create_propagator, walker_delta_orbits, walker_star_orbits
+from walkersim.synthesis.plane_spacing import latitude_nearest_equator_deg
 from walkersim.users import equal_area_users
 
 
@@ -93,7 +94,7 @@ def worst_coverage_pct(
 
 
 def _orbits(config: SynthesisConfig, orbit_height_m: float, candidate: np.void) -> list[_core.CircularOrbit]:
-    """Return the orbits of a candidate. A star closes its seam at the southern edge of the region."""
+    """Return the orbits of a candidate. A star closes at the latitude nearest the equator."""
     inclination_deg = float(candidate["inclination_deg"])
     num_planes = int(candidate["num_planes"])
     sats_per_plane = int(candidate["sats_per_plane"])
@@ -103,7 +104,7 @@ def _orbits(config: SynthesisConfig, orbit_height_m: float, candidate: np.void) 
             inclination_deg,
             num_planes,
             sats_per_plane,
-            config.latitude_range_deg[0],
+            latitude_nearest_equator_deg(config.latitude_range_deg),
             config.min_elevation_deg,
         )
     phasing = int(candidate["phasing"])

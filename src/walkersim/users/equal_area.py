@@ -9,7 +9,7 @@ from collections.abc import Sequence
 
 import numpy as np
 
-from walkersim.matlab_numerics import linspace, round_half_up
+from walkersim.numerics import linspace, round_half_up
 from walkersim.users.types import Users
 
 
@@ -19,9 +19,31 @@ def equal_area_users(
     """Return exactly `num_ues` evenly spread users, row by row from south to north, west to east.
 
     The first and last row lie on the ends of the latitude range, and each row with two or more users
-    starts and ends on the ends of the longitude range. In a box from -180 to 180 degrees those two ends
-    are the same place.
+    starts and ends on the ends of the longitude range. In a box all the way round the Earth those two ends
+    are the same place, so there the last user of a row stands one spacing before the end.
     """
+    row_latitudes_deg, ues_per_row = equal_area_rows(latitude_range_deg, longitude_range_deg, num_ues)
+    west_deg, east_deg = min(longitude_range_deg), max(longitude_range_deg)
+    closes_on_itself = east_deg - west_deg >= 360
+
+    row_longitudes_deg = []
+    for num_ues_in_row in ues_per_row:
+        if closes_on_itself:
+            row_longitudes_deg.append(linspace(west_deg, east_deg, num_ues_in_row + 1)[:-1])
+        elif num_ues_in_row == 1:
+            row_longitudes_deg.append(np.array([(west_deg + east_deg) / 2]))
+        elif num_ues_in_row > 1:
+            row_longitudes_deg.append(linspace(west_deg, east_deg, num_ues_in_row))
+    return Users(
+        latitude_deg=np.repeat(row_latitudes_deg, ues_per_row),
+        longitude_deg=np.concatenate(row_longitudes_deg),
+    )
+
+
+def equal_area_rows(
+    latitude_range_deg: Sequence[float], longitude_range_deg: Sequence[float], num_ues: int
+) -> tuple[np.ndarray, np.ndarray]:
+    """Return the latitude of each row in degrees and its number of users, from south to north."""
     south_deg, north_deg = min(latitude_range_deg), max(latitude_range_deg)
     west_deg, east_deg = min(longitude_range_deg), max(longitude_range_deg)
     if num_ues < 1:
@@ -31,19 +53,7 @@ def equal_area_users(
 
     num_rows = _number_of_rows(south_deg, north_deg, east_deg - west_deg, num_ues)
     row_latitudes_deg = linspace(south_deg, north_deg, num_rows)
-    ues_per_row = _share_out(num_ues, np.cos(np.radians(row_latitudes_deg)))
-
-    row_longitudes_deg = []
-    for num_ues_in_row in ues_per_row:
-        if num_ues_in_row == 1:
-            middle_deg = (west_deg + east_deg) / 2
-            row_longitudes_deg.append(np.array([middle_deg]))
-        elif num_ues_in_row > 1:
-            row_longitudes_deg.append(linspace(west_deg, east_deg, num_ues_in_row))
-    return Users(
-        latitude_deg=np.repeat(row_latitudes_deg, ues_per_row),
-        longitude_deg=np.concatenate(row_longitudes_deg),
-    )
+    return row_latitudes_deg, _share_out(num_ues, np.cos(np.radians(row_latitudes_deg)))
 
 
 def _number_of_rows(south_deg: float, north_deg: float, width_deg: float, num_ues: int) -> int:

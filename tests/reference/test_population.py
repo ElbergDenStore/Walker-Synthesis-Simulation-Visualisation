@@ -11,7 +11,8 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from walkersim.matlab_numerics import round_half_up
+from tests.reference.matlab_inputs import CANADA
+from walkersim.numerics import round_half_up
 from walkersim.users.population import population_users, read_population
 
 ROWS_PER_BLOCK = 500
@@ -36,7 +37,9 @@ def test_number_of_users_follows_from_the_exported_total(matlab_reference, regio
 @pytest.mark.parametrize("region_index", [0, 1])
 def test_total_population_and_number_of_users_match(matlab_reference, worldpop_path, region_index):
     region = matlab_reference("population").regions[region_index]
-    result = population_users(worldpop_path, region.lat_range, region.lon_range, region.people_per_ue, seed=1)
+    result = population_users(
+        worldpop_path, region.lat_range, region.lon_range, region.people_per_ue, seed=1, excluded_boxes=CANADA
+    )
     assert result.total_population == pytest.approx(region.total_pop, rel=1e-9)
     assert len(result.users) == len(region.ue_lats)
 

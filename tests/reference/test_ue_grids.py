@@ -3,6 +3,7 @@
 import numpy as np
 import pytest
 
+from tests.reference.matlab_inputs import equal_area_users as matlab_users
 from walkersim.users import equal_area_users
 
 NUM_GRIDS = 11
@@ -16,7 +17,10 @@ def test_every_exported_grid_is_compared(matlab_reference):
 @pytest.mark.parametrize("grid_index", range(NUM_GRIDS))
 def test_equal_area_users_match(matlab_reference, grid_index):
     grid = matlab_reference("ue_grids").grids[grid_index]
-    users = equal_area_users(grid.lat_range, grid.lon_range, int(grid.num_ues))
+    west_deg, east_deg = grid.lon_range
+    # The package does not repeat MATLAB's mistake of two users at one place where the Earth's ring closes.
+    place_users = matlab_users if east_deg - west_deg == 360 else equal_area_users
+    users = place_users(grid.lat_range, grid.lon_range, int(grid.num_ues))
     assert len(users) == grid.num_ues
     # the grid with one UE holds plain numbers instead of arrays
     expected_latitude_deg, expected_longitude_deg = np.atleast_1d(grid.lats), np.atleast_1d(grid.lons)

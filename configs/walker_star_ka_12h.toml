@@ -1,5 +1,5 @@
 # A Ka-band downlink over 12 hours.
-# MATLAB: default_config(1000, "walkerstar", "medium", "medium", "ka").
+# The preset default_walker_star with 69 users, another band and a longer run.
 task = "simulate"
 start_time_utc = 2025-06-01T12:00:00Z
 duration_s = 43199  # 12 hours less a second: 720 time steps

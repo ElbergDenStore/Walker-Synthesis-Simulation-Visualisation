@@ -9,17 +9,17 @@ import h5py
 import numpy as np
 import pytest
 
-from walkersim.config import SimulationConfig, default_simulation_config
+from walkersim.config import SimulationConfig, load_preset
 from walkersim.results import RESULT_GROUPS, load_run, save_run
 from walkersim.simulate import simulate
 
-WITH_LINK = default_simulation_config(kind="star")
+WITH_LINK = load_preset("default_walker_star")
 # Few satellites, so that some cells have no link and hold NaN.
 WITH_GAPS = replace(WITH_LINK, constellation=replace(WITH_LINK.constellation, num_planes=2))
 NO_INTERFERENCE = replace(WITH_LINK, link=replace(WITH_LINK.link, ignore_interference=True))
 COVERAGE_ONLY = replace(WITH_LINK, link=None)
-WITH_P618 = default_simulation_config(band="ka")
-WITH_P618 = replace(WITH_P618, link=replace(WITH_P618.link, use_P618=True))
+WITH_P618 = load_preset("default_walker_delta")
+WITH_P618 = replace(WITH_P618, link=replace(WITH_P618.link, frequency_Hz=20e9, use_P618=True))
 
 
 def assert_equal(loaded: object, saved: object, name: str) -> None:

@@ -3,7 +3,7 @@
 import numpy as np
 import pytest
 
-from walkersim.matlab_numerics import linspace, round_half_up
+from walkersim.numerics import linspace, round_half_up
 
 
 def test_halves_are_rounded_up_as_in_matlab() -> None:

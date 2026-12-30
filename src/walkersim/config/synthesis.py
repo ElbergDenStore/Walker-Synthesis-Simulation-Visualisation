@@ -20,7 +20,7 @@ from walkersim.config.checks import (
     check_utc,
 )
 from walkersim.config.simulation import ConstellationKind, EarthFrameName, PropagatorName
-from walkersim.matlab_numerics import linspace
+from walkersim.numerics import linspace
 
 
 @dataclass(frozen=True, kw_only=True)

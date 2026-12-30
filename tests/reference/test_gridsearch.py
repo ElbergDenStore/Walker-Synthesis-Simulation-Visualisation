@@ -6,6 +6,7 @@ from datetime import UTC, datetime
 import numpy as np
 import pytest
 
+from tests.reference import matlab_inputs
 from walkersim.config.presets import load_preset
 from walkersim.config.synthesis import EvenlySpaced, SynthesisConfig
 from walkersim.coverage import time_grid
@@ -46,7 +47,9 @@ def test_candidates_are_in_matlabs_order(matlab_reference, kind: str) -> None:
 
 
 @pytest.mark.parametrize("kind", ["delta", "star"])
-def test_every_stage_gives_matlabs_coverage(matlab_reference, kind: str) -> None:
+def test_every_stage_gives_matlabs_coverage(matlab_reference, monkeypatch, kind: str) -> None:
+    monkeypatch.setattr("walkersim.synthesis.stages.equal_area_users", matlab_inputs.equal_area_users)
+    monkeypatch.setattr("walkersim.synthesis.stages.walker_star_orbits", matlab_inputs.walker_star_orbits)
     ladder = matlab_reference("gridsearch_ladder")
     exported = getattr(ladder, kind)
     config = ladder_config(kind, ladder.start_time_posix)

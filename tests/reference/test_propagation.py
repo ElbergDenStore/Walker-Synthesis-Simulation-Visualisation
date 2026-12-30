@@ -8,6 +8,7 @@ import numpy as np
 import pytest
 
 from tests.iau_2006_rotation import inertial_to_ecef_iau_2006
+from tests.reference.matlab_inputs import seam_ratio
 from walkersim import _core, propagation
 from walkersim.reference import earth_frame, kepler, walker_elements
 
@@ -38,7 +39,10 @@ def orbits_of(reference: SimpleNamespace, design: str, implementation: str) -> l
     )
     if design == "delta":
         return module.walker_delta_orbits(*size, int(exported.Phasing))
-    return module.walker_star_orbits(*size, exported.Min_latitude_deg, exported.Min_elevation_UE)
+    ratio = seam_ratio(size[0], size[3], exported.Min_latitude_deg, exported.Min_elevation_UE)
+    if implementation == "numpy twin":
+        return walker_elements.walker_star_orbits(*size, ratio)
+    return propagation.walker_star_orbits_with_seam(*size, ratio)
 
 
 def positions(

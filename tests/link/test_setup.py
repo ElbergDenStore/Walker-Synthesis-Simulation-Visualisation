@@ -5,13 +5,13 @@ import dataclasses
 import numpy as np
 import pytest
 
-from walkersim.config import BeamConfig, default_simulation_config
+from walkersim.config import BeamConfig, load_preset
 from walkersim.link.geometry import nadir_angle_deg, slant_range_m
 from walkersim.link.pfd import EIRP_density_for_PFD_dBm_Hz
 from walkersim.link.setup import link_setup
 from walkersim.link.tx_gain import steering_loss_dB
 
-LINK = default_simulation_config(1000e3, "delta").link
+LINK = load_preset("default_walker_delta").link
 ONEWEB_LINK = dataclasses.replace(LINK, beams=BeamConfig(layout="oneweb", frequency_reuse_factor=1))
 
 

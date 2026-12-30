@@ -18,6 +18,7 @@ from datetime import UTC, datetime, timedelta
 from walkersim import _core
 from walkersim._core import CircularOrbit, KeplerCpu, Propagator, Sgp4Cpu, UtcEpoch
 from walkersim.constants import J2000_JULIAN_DATE
+from walkersim.synthesis.plane_spacing import designed_seam_ratio
 
 
 def walker_delta_orbits(
@@ -43,13 +44,27 @@ def walker_star_orbits(
 ) -> list[CircularOrbit]:
     """Return the orbit of every satellite of a Walker Star, with ascending nodes over about 180 degrees.
 
-    The elevation limit and the latitude at which the coverage must close set how much closer the first and
-    the last plane are than the others, because those two move in opposite directions.
+    The first and the last plane move in opposite directions and must be closer than the others. How much
+    closer follows from the lowest latitude to cover and the lowest elevation that serves, by the same rule
+    as in the design of a Walker Star (`designed_seam_ratio` in synthesis/plane_spacing.py).
+    """
+    seam_ratio = designed_seam_ratio(
+        orbit_height_m, inclination_deg, sats_per_plane, min_latitude_deg, min_elevation_deg
+    )
+    return walker_star_orbits_with_seam(
+        orbit_height_m, inclination_deg, num_planes, sats_per_plane, seam_ratio
+    )
+
+
+def walker_star_orbits_with_seam(
+    orbit_height_m: float, inclination_deg: float, num_planes: int, sats_per_plane: int, seam_ratio: float
+) -> list[CircularOrbit]:
+    """Return the orbits of a Walker Star whose plane spacing at the seam is known.
+
+    `seam_ratio` is that spacing divided by the one between the other planes; Iridium has 22 / 31.6.
     """
     return _core.walker_star_orbits(
-        _core.WalkerStar(
-            orbit_height_m, inclination_deg, num_planes, sats_per_plane, min_latitude_deg, min_elevation_deg
-        )
+        _core.WalkerStar(orbit_height_m, inclination_deg, num_planes, sats_per_plane, seam_ratio)
     )
 
 

@@ -12,13 +12,13 @@ import pytest
 from walkersim.config import (
     DetailedStageConfig,
     EvenlySpaced,
-    default_simulation_config,
     load_config,
     load_preset,
     preset_names,
     preset_path,
     save_config,
 )
+from walkersim.synthesis.stored_designs import stored_design
 
 EXAMPLES = sorted((Path(__file__).parents[2] / "configs").glob("*.toml"))
 ALL_FILES = [preset_path(name) for name in preset_names()] + EXAMPLES
@@ -104,25 +104,29 @@ def test_single_altitude_search_differs_from_regional_delta_as_in_run_single_gri
     )
 
 
-def test_default_simulation_config_without_arguments_is_the_preset() -> None:
-    assert default_simulation_config() == load_preset("default_walker_delta")
-    assert default_simulation_config(kind="star") == load_preset("default_walker_star")
+def test_link_presets_fly_the_smallest_stored_designs() -> None:
+    for kind in ("delta", "star"):
+        assert load_preset(f"default_walker_{kind}").constellation == stored_design(kind, 1000)
 
 
-@pytest.mark.parametrize(("grid", "num_ues"), [("small", 6), ("medium", 69), ("big", 420)])
-def test_default_grid_sizes(grid: str, num_ues: int) -> None:
-    assert default_simulation_config(grid=grid).users.num_ues == num_ues
-
-
-@pytest.mark.parametrize(("duration", "num_steps"), [("short", 60), ("medium", 720), ("long", 2880)])
-def test_default_durations_give_whole_hours_of_minutes(duration: str, num_steps: int) -> None:
-    config = default_simulation_config(duration=duration)
-    assert config.duration_s // config.sample_time_s + 1 == num_steps
-
-
-def test_link_examples_are_default_configurations() -> None:
+def test_link_examples_are_link_presets_with_other_users_and_bands() -> None:
     examples = {path.stem: load_config(path) for path in EXAMPLES}
-    ka = default_simulation_config(kind="star", grid="medium", duration="medium", band="ka")
-    fr1 = default_simulation_config(kind="delta", grid="medium", band="fr1")
-    assert examples["walker_star_ka_12h"] == ka
-    assert examples["walker_delta_fr1"] == fr1
+    for name, preset, duration_s in (
+        ("walker_star_ka_12h", load_preset("default_walker_star"), 12 * 3600 - 1),
+        ("walker_delta_fr1", load_preset("default_walker_delta"), 3600 - 1),
+    ):
+        example = examples[name]
+        assert example.users.num_ues == 69
+        assert example == replace(
+            preset,
+            duration_s=duration_s,
+            users=replace(preset.users, num_ues=69),
+            link=replace(
+                preset.link,
+                frequency_Hz=example.link.frequency_Hz,
+                bandwidth_Hz=example.link.bandwidth_Hz,
+                target_PFD_dBW_m2_MHz=example.link.target_PFD_dBW_m2_MHz,
+                rx_gain_dBi=example.link.rx_gain_dBi,
+                noise_figure_dB=example.link.noise_figure_dB,
+            ),
+        )

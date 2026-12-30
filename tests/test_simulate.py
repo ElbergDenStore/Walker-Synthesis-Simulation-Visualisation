@@ -11,15 +11,15 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from walkersim.config import SimulationConfig, UserConfig, default_simulation_config
+from walkersim.config import ExcludedBox, SimulationConfig, UserConfig, load_config, load_preset
 from walkersim.coverage import NO_SATELLITE, Coverage
 from walkersim.link.setup import link_setup
 from walkersim.results import SimulationResult
 from walkersim.simulate import orbits_from_config, propagator_from_config, simulate, users_from_config
 
 REPOSITORY_ROOT = Path(__file__).parents[1]
-DELTA = default_simulation_config(kind="delta")
-STAR = default_simulation_config(kind="star")
+DELTA = load_preset("default_walker_delta")
+STAR = load_preset("default_walker_star")
 SPARSE_DELTA = replace(DELTA, constellation=replace(DELTA.constellation, num_planes=3, sats_per_plane=4))
 
 
@@ -53,14 +53,14 @@ def test_without_a_link_only_counts_are_kept() -> None:
 MEASURE_MEMORY = """
 from dataclasses import replace
 from pathlib import Path
-from walkersim.config import default_simulation_config
+from walkersim.config import load_preset
 from walkersim.simulate import simulate
 
 def peak_memory_MB():
     line = next(line for line in Path("/proc/self/status").read_text().splitlines() if "VmHWM" in line)
     return int(line.split()[1]) / 1024
 
-small = replace(default_simulation_config(), link=None)
+small = replace(load_preset("default_walker_delta"), link=None)
 large = replace(small, duration_s=2145 * 60.0, users=replace(small.users, num_ues=2146))
 simulate(small)
 before_MB = peak_memory_MB()
@@ -142,12 +142,34 @@ def nodes_rad(config: SimulationConfig) -> list[float]:
     return [orbit.ascending_node_rad for orbit in orbits_from_config(config)]
 
 
-def test_seam_of_a_star_closes_at_the_southern_limit_unless_given() -> None:
+def test_seam_of_a_northern_star_closes_at_the_southern_limit_unless_given() -> None:
     def with_seam(latitude_deg: float) -> SimulationConfig:
         return replace(STAR, constellation=replace(STAR.constellation, seam_latitude_deg=latitude_deg))
 
     assert nodes_rad(STAR) == nodes_rad(with_seam(STAR.latitude_range_deg[0]))
     assert nodes_rad(STAR) != nodes_rad(with_seam(0.0))
+
+
+@pytest.mark.parametrize(
+    ("latitude_range_deg", "seam_latitude_deg"),
+    [((-80.0, -54.0), 54.0), ((-60.0, 80.0), 0.0), ((-30.0, 0.0), 0.0)],
+)
+def test_seam_of_a_star_closes_at_the_latitude_nearest_the_equator(
+    latitude_range_deg: tuple[float, float], seam_latitude_deg: float
+) -> None:
+    given = replace(STAR, constellation=replace(STAR.constellation, seam_latitude_deg=seam_latitude_deg))
+    assert nodes_rad(replace(STAR, latitude_range_deg=latitude_range_deg)) == nodes_rad(given)
+
+
+def test_a_known_seam_ratio_replaces_the_designed_one() -> None:
+    """Iridium: 6 planes, 31.6 degrees apart, and 22 at the seam."""
+    iridium = replace(
+        STAR.constellation, inclination_deg=86.4, num_planes=6, sats_per_plane=11, seam_ratio=22 / 31.6
+    )
+    nodes_deg = np.degrees(nodes_rad(replace(STAR, constellation=iridium)))[::11]
+    np.testing.assert_allclose(nodes_deg, 31.6 * np.arange(6), atol=0.01)
+    with pytest.raises(ValueError, match="seam_latitude_deg is 0.0, expected none"):
+        replace(iridium, seam_latitude_deg=0.0)
 
 
 def test_sgp4_runs_and_refuses_the_frame_it_does_not_have() -> None:
@@ -169,8 +191,17 @@ def test_random_users_follow_the_seed() -> None:
     assert (users_with_seed(1).latitude_deg != users_with_seed(2).latitude_deg).all()
 
 
+@pytest.mark.parametrize("kind", ["equal_area", "random"])
+def test_nobody_stands_in_an_excluded_box(kind: str) -> None:
+    box = ExcludedBox(latitude_range_deg=(50, 75), longitude_range_deg=(-180, -40))
+    everyone = UserConfig(kind=kind, longitude_range_deg=(-60, 30), num_ues=200)
+    kept = users_from_config(replace(DELTA, users=replace(everyone, excluded_boxes=(box,))))
+    is_inside = (kept.latitude_deg < 75) & (kept.longitude_deg < -40)
+    assert 100 < len(kept) < 200 and not is_inside.any()
+
+
 def test_atmosphere_from_a_P618_table() -> None:
-    ka = default_simulation_config(band="ka")
+    ka = replace(load_config(REPOSITORY_ROOT / "configs/walker_star_ka_12h.toml"), duration_s=3599.0)
     result = simulate(replace(ka, link=replace(ka.link, use_P618=True)))
     named_file = str(REPOSITORY_ROOT / "data/p618/arctic_20.0GHz.h5")
     named = simulate(replace(ka, link=replace(ka.link, use_P618=True, P618_table_file=named_file)))
