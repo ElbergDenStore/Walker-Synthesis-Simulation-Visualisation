@@ -53,19 +53,27 @@ can be read.
 | `population-density` | | **not compared**: tested on a made-up raster only. `WALKERSIM_WORLDPOP_TIF` must name the WorldPop file |
 | `propagator-altitude-time`, `propagator-altitude-latitude` | `--orbit-height-km`, `--inclination-deg` | Kepler and SGP4 same; no curve for MATLAB's numerical propagator |
 
-`region-map` and `table-walker-comparison` serve both. The other figures of the report need a simulation, the WorldPop
-raster or the figures of a run.
+`region-map` and `table-walker-comparison` serve both.
 
-`walkersim figure run RUN` draws the standard figures of a simulation, so these report figures need a run first
-(`walkersim simulate CONFIG --output RUN`). Add `--only NAME` for one of them. The commands proposed for them in
-the table "Report figures" do not exist.
+These simulate what they need, in seconds, or draw an existing run with `--run DIR`:
 
-| Report figure | Name | Run |
+| Command | Options | Against the report's image |
 |---|---|---|
-| `fig:star_coverage_1000`, `fig:delta_coverage_1000` | `Map_Mean_Sats` | Star 5 x 13 and Delta 4 x 14, 48 h; no link needed |
-| `fig:elevation_hist` | `Elevation_distribution` | not recorded |
-| `fig:ue_population`, `fig:ue_uniform` | `Map_UE_Distribution` | users by population (WorldPop raster), and 18 332 equal-area users |
-| `fig:cdf_population`, `fig:cdf_uniform` | `Global_Stats`; both CDFs in one plot: `--compare` | the same two, 3 h with link, PFD -123 dBW/m²/MHz |
+| `mean-satellites-star`, `mean-satellites-delta` | `--run` | same numbers at all eight latitudes; only the 32 simulated points are coloured |
+| `elevation-histogram` | `--run` | same shape, with a density instead of counts. The report's run is not recorded; it fits the Star 5 x 13 with 2000 users over 24 h |
+| `users-uniform` | `--run` | same |
+| `throughput-uniform` | `--run`, `--all-beams-at-max-EIRP`, `--seam-latitude-deg` | **about half the throughput**, because every beam meets the PFD target (`docs/findings.md`, point 7). With `--all-beams-at-max-EIRP --seam-latitude-deg 0`: the report's numbers (note 8) |
+| `interference-reuse-1`, `interference-reuse-3` | `--run` | same pattern, a user in the corner of three beams; **another satellite and time**, since the report's constellation is not known (note 10) |
+| `table-propagators` | | SGP4 row equal, Kepler row within 1 cm; no row for MATLAB's numerical propagator |
+| `coverage-gap-overview`, `-zoom`, `-closed` | | **another gap**, as an example: the report's settings are not recorded (note 5) |
+| `users-population`, `throughput-population` | as for uniform users | **not compared**: they need the WorldPop raster |
+| `satellite-utilisation`, `beam-load`, `beam-load-zoom` | `--run`, `--tx-gain-dbi` | **not compared**: they need the WorldPop raster. Note 9 says what is assumed |
+
+Without `WALKERSIM_WORLDPOP_TIF`, the figures that need the raster stop with a message that names it. They were tested
+on made-up rasters only. The runs are described in `src/walkersim/plotting/figures/report_runs.py` and in the module of
+each figure.
+
+`walkersim figure run RUN` draws the standard figures of any simulation (`docs/plotting.md`).
 
 ## Counts
 
@@ -89,8 +97,7 @@ of the paper that the report embeds as `paper.pdf`; commented-out figures (liste
 - **Tasks**: numbers of the task table in `PLAN.md`. Every plotted figure also needs task 19 (plot style and
   save function), which is not repeated. *Geodetic* means a conversion from Earth-fixed position to geodetic
   latitude and altitude (MATLAB's `ecef2lla`): `walkersim.geodesy`, from task 6.
-- **Command**: the name for `walkersim figure <name>`. For the report's
-  figures that do not exist yet they are proposals.
+- **Command**: the name for `walkersim figure <name>`.
 - Script paths are relative to `plotting_scripts/` unless they start with `/`, which is the repository root.
 
 ## Paper figures
@@ -243,12 +250,14 @@ images the match is likely, not certain. `show_constellation.m` draws Delta with
 **Note 5.** These are hand-made screenshots of the MATLAB viewer window (the title bar is visible) at
 2025-06-01 12:02:04 and 12:02:07 UTC, on a scenario starting at 12:00:00. `validators/diagnose_coverage_gap.m`
 is the only script about gaps, but it cannot have made them as it stands: it uses a random start time and shows
-one UE, while the first image shows a grid. The caption and text do not name the constellation. The port can
-draw an example of such a gap, not this one, unless the author remembers the settings.
+one UE, while the first image shows a grid. The caption and text do not name the constellation. The port draws
+an example of such a gap, not this one: a Walker Delta 4 x 13 at 1000 km and 75 degrees leaves a place in the Baltic
+Sea without a satellite for 10 seconds. Its gaps move over the ground, so the gap does not close; it moves on.
 
 **Note 6.** Despite its name, this is not the output of `ue_distribution/plot_elevation_histogram.m`, which has
 another title and a probability-density axis. That script made `figures/ElevationHistogram.png`, which nothing
-includes. The caption's words "probability distribution" do not fit the axis, which counts occurrences.
+includes. The caption's words "probability distribution" do not fit the axis, which counts occurrences. The bars add
+up to about 2.9 million, and the peak near 36 degrees fits the Walker Star 5 x 13, not the Delta 4 x 14 (30 degrees).
 
 **Note 7.** The images state 550 km, 12 GHz and 37 dBi. The script has since been changed to 8000 km and
 53.5 dBi (commit `cc5c451`). The port uses the values in the images. They were made before commit `b587fd2`
@@ -258,12 +267,23 @@ mirrored about the north-east diagonal.
 
 **Note 8.** The exact configurations of four such runs are stored as `Config.mat` under
 `plotting_scripts/figures/compare_ue_distribution/` and `plotting_scripts/figures/ue_distribution/`. All four agree with the
-numbers printed in the two throughput images. The report calls these two images "Throughput ECDF"; each is the
-whole statistics panel with histogram, CDF and three text columns.
+numbers printed in the two throughput images. In all of them every beam has the same EIRP density, -11.97 dBm/Hz:
+until commit `ea81309` (2026-06-14), `calculate_hexagonal_beams.m` took a target above -50 for an EIRP density and gave
+it to every beam. None of them stores the latitude range, so MATLAB spaced the Star's planes for latitude 0. With both,
+the port gives every number printed in the image for uniform users to 0.01. The report calls these two images
+"Throughput ECDF"; each is the whole statistics panel with histogram, CDF and three text columns.
 
 **Note 9.** The script reads `metrics.SimData`, a field the current simulator no longer returns (it is now
 `metrics.UEs(i).SimData`), so it fails as it stands. It also builds its own beam grid for 40 dBi at 20 GHz, not with
-`calculate_hexagonal_beams.m`, while the report's text says 38.5 dB.
+`calculate_hexagonal_beams.m`, while the report's text says 38.5 dB. The port runs the preset `default_walker_delta` for
+one hour including the stop time, 12:59:59, which is the report's busiest moment. With a made-up population the same
+satellites are active in the same minutes as in the image, and satellite 23 is the busiest at 12:59:59 too. The beams are the
+simulator's, for 38.5 dBi unless `--tx-gain-dbi` says otherwise.
+
+**Note 10.** Both images show a satellite due north of Aalborg, 20 minutes after the start (t = 12 054 and 11 582, in steps
+of 0.1 s). The script's Walker Delta has none there. Deltas of 3 to 7 planes with 8 to 16 satellites and Stars of 3 to 7
+planes with 10 to 20 were tried, and none matches. The script draws the time of the lowest SIR, which depends on the power of
+the beams: with equal EIRP, as in the report, it is 0.8 to 0.9 dB higher than with the PFD target met.
 
 ### Commented-out figures in the report (not counted)
 

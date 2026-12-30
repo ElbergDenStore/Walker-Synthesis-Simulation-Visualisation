@@ -9,6 +9,7 @@ import pytest
 from cartopy.io import shapereader
 
 from tests.plotting.figures.population_raster import write_population_raster
+from tests.plotting.figures.small_runs import shrink_report_runs
 from tests.plotting.test_save import png_size_px
 from tests.plotting.test_viewer import reason_not_to_draw
 from walkersim.cli import main
@@ -54,6 +55,21 @@ AVAILABLE_FIGURES = {
     "beams-on-earth-zoom": "zoombeams",
     "population-density": "PopulationDensity",
     "array-pattern": "array_pattern",
+    "mean-satellites-star": "star_coverage_1000",
+    "mean-satellites-delta": "delta_coverage_1000",
+    "elevation-histogram": "elevation_hist",
+    "users-uniform": "ue_uniform",
+    "users-population": "ue_population",
+    "throughput-uniform": "cdf_uniform",
+    "throughput-population": "cdf_population",
+    "satellite-utilisation": "satellite_utilization",
+    "beam-load": "full_fov",
+    "beam-load-zoom": "zoom_fov",
+    "interference-reuse-1": "BeamWorstFRF1",
+    "interference-reuse-3": "BeamWorstFRF3",
+    "coverage-gap-overview": "coverage_gap_1",
+    "coverage-gap-zoom": "coverage_gap_2",
+    "coverage-gap-closed": "coverage_gap_3",
     "propagator-altitude-time": "altitude_time",
     "propagator-altitude-latitude": "altitude_latitude",
     "tx-gain-altitude": "gain_altitude",
@@ -68,12 +84,26 @@ LAND_SCALES = {
     "beams-on-earth": "50m",
     "beams-on-earth-zoom": "10m",
     "population-density": "10m",
+    "mean-satellites-star": "50m",
+    "mean-satellites-delta": "50m",
+    "users-uniform": "50m",
+    "users-population": "50m",
 }
+DRAWN_BY_THE_VIEWER = ("constellation-", "coverage-gap-")
+NEEDS_WORLDPOP = [
+    "population-density",
+    "users-population",
+    "throughput-population",
+    "satellite-utilisation",
+    "beam-load",
+    "beam-load-zoom",
+]
 AVAILABLE_TABLES = [
     "table-search-space",
     "table-filter-stages",
     "table-walker-comparison",
     "table-global-constellations",
+    "table-propagators",
 ]
 
 
@@ -126,9 +156,10 @@ def test_command_writes_a_png_and_its_sidecar(
 ) -> None:
     if name in LAND_SCALES:
         skip_without_map_data(LAND_SCALES[name])
-    if name.startswith("constellation-") and (reason := reason_not_to_draw()):
+    if name.startswith(DRAWN_BY_THE_VIEWER) and (reason := reason_not_to_draw()):
         pytest.skip(reason)
-    if name == "population-density":
+    shrink_report_runs(monkeypatch)
+    if name in NEEDS_WORLDPOP:
         raster = write_population_raster(tmp_path / "people.tif", people_per_cell=5)
         monkeypatch.setenv("WALKERSIM_WORLDPOP_TIF", str(raster))
 
@@ -138,6 +169,15 @@ def test_command_writes_a_png_and_its_sidecar(
     assert png_size_px(output / f"{file_name}.png") == (1800, 1200)
     sidecar = json.loads((output / f"{file_name}.json").read_text(encoding="utf-8"))
     assert sidecar["command"].startswith(f"walkersim figure {name}")
+
+
+@pytest.mark.parametrize("name", NEEDS_WORLDPOP)
+def test_a_figure_without_the_population_raster_says_how_to_name_it(
+    name: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.delenv("WALKERSIM_WORLDPOP_TIF", raising=False)
+    with pytest.raises(SystemExit, match=f"^{name} needs the WorldPop raster.*WALKERSIM_WORLDPOP_TIF"):
+        main(["figure", name, "--output", str(tmp_path)])
 
 
 @pytest.mark.parametrize("name", AVAILABLE_TABLES)
