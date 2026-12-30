@@ -1,5 +1,6 @@
 """Range checks shared by the configuration classes. Messages name the class, the field and its value."""
 
+from datetime import timedelta
 from typing import Any, Literal, get_args, get_origin, get_type_hints
 
 
@@ -39,5 +40,5 @@ def check_longitudes(config: Any) -> None:
 
 def check_utc(config: Any, field: str) -> None:
     """Raise ValueError unless the date and time in `field` is marked as UTC."""
-    offset = getattr(config, field).utcoffset()
-    check(config, field, offset is not None and not offset, "a UTC time such as 2025-06-01T12:00:00Z")
+    is_utc = getattr(config, field).utcoffset() == timedelta(0)
+    check(config, field, is_utc, "a UTC time such as 2025-06-01T12:00:00Z")

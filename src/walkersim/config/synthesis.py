@@ -38,7 +38,8 @@ class EvenlySpaced:
     def values(self) -> np.ndarray:
         """Return the values as an array of length `count`.
 
-        Multiplying before dividing gives MATLAB's `linspace` to the last bit; `np.linspace` does not.
+        Multiplying before dividing gives MATLAB's `linspace` to the last bit; `np.linspace` does not. (For a
+        range symmetric about 0, MATLAB uses another formula; see `users/equal_area.py`.)
         """
         num_steps = max(self.count - 1, 1)
         return self.first + np.arange(self.count) * (self.last - self.first) / num_steps
@@ -64,7 +65,8 @@ class DetailedStageConfig:
     If a fraction `uncovered_area_fraction` of the region were uncovered for a fraction
     `uncovered_time_fraction` of the time, one random sample would miss it with probability 1 - f_A f_T. To
     hit it at least once with probability `certainty` takes N = ln(1 - certainty) / ln(1 - f_A f_T) samples
-    (synthesis_preset.m). They are split evenly: sqrt(N) users by sqrt(N) time steps, rounded up.
+    (equation (10) of the paper, synthesis_preset.m). They are split evenly: sqrt(N) users by sqrt(N) time
+    steps, rounded up.
     """
 
     certainty: float
@@ -131,7 +133,11 @@ class SynthesisConfig:
         check(self, "start_time_window_s", self.start_time_window_s >= 0, "a value of 0 or more")
 
     def stages(self) -> tuple[StageConfig, StageConfig, StageConfig]:
-        """Return the three stages in order, the last with its computed users and duration."""
+        """Return the three stages in order, the last with its computed users and duration.
+
+        A duration of n samples has n + 1 time steps, because both ends count, so the last stage takes one
+        time step more than it needs. MATLAB does the same.
+        """
         num_samples = self.detailed.samples_per_axis()
         detailed = StageConfig(
             num_ues=num_samples,
