@@ -29,7 +29,7 @@ Each row: what was decided, why, what was rejected. "User" marks an answer the u
 | D4 | **Every C++ kernel has a NumPy twin** in `src/walkersim/reference/`, written to be read: the formula as the paper states it. The twin is tested against the MATLAB export, the kernel against the twin on random inputs. Three-way agreement, and the twin doubles as documentation. |
 | D5 | **Propagators: two-body Kepler and SGP4** (user). SGP4 is Vallado's public C++ code, vendored in `third_party/`, usable from two-line elements and from mean elements. No numerical J2 propagator; `generate_walker_states.m` is dead code (its `propagate_rk4_j2` was never in the repository) and is dropped. |
 | D6 | **A propagator is one small interface**: elements and times in, Earth-fixed positions out, in blocks. The simulator knows nothing else about it. Kepler and SGP4 on the CPU now; a GPU Kepler or GPU SGP4 is a new file behind the same interface, with no change to the simulator (user: expected soon, must be cleanly expandable). |
-| D7 | **One Earth-fixed frame conversion, two models.** `gmst` is `fast_walker_ecef`'s formula. `toolbox` reproduces what MATLAB's `states()` returns; which standard that is gets measured from the export (start with IAU 2006/2000A without Earth orientation data, via ERFA). The engine's default for every stage is the model that matches the toolbox. |
+| D7 | **One Earth-fixed frame conversion, two models.** `gmst` is `fast_walker_ecef`'s formula. `toolbox` reproduces what MATLAB's `states()` returns; which standard that is gets measured from the export (start with IAU 2006/2000A without Earth orientation data, via ERFA). The engine's default for every stage is the model that matches the toolbox. *Measured in the export: the two differ by 43 to 47 km at every time step, a fixed rotation of about 0.35 degrees, which is the size of precession since J2000. The 1 km the MATLAB validator allows does not hold. Coverage statistics barely move (worst-UE coverage 98.47 against 98.40 %), but 2 to 5 % of visibility cells differ.* |
 | D8 | **Double precision throughout.** MATLAB held positions in single precision, so a satellite within about 0.001 degrees of the elevation limit can fall on the other side. The tolerance table allows exactly that and no more. |
 | D9 | **Results are arrays, not a list of per-UE structs.** `num_visible[ue, time]`, `serving_satellite[ue, time]`, `snr_dB[ue, time]` and so on. The coverage-only path keeps per-UE counts and never stores the matrix, so a check with 21 460 UEs and 21 460 time steps fits in memory. |
 | D10 | **Gridsearch: same stages, clean internals** (user). Stages, thresholds (below 99 fails, below 99.9 fails, above 99.999 passes), sample counts and cheapest-first order are kept. Candidates are evaluated tier by tier (all with the same satellite count together), and the search stops after the tier in which the target count is reached. No queues, heartbeats or cancel tokens. *Changes the stage counts in the paper's multi-stage table, because nothing is evaluated speculatively any more.* |
@@ -39,7 +39,7 @@ Each row: what was decided, why, what was rejected. "User" marks an answer the u
 | D14 | **A run writes a folder**: `runs/<name>/` with its `config.toml`, `result.h5` (arrays), `summary.json` (numbers, seed, commit, versions, wall time) and figures. Sweeps checkpoint per altitude and resume. `optimal_constellations.csv` replaces the `.mat`. |
 | D15 | **Both Earth radii stay where MATLAB uses them**, under explicit names: 6371 km (link geometry, UE grid) and 6378.137 km (orbits, beams). Numbers then match the reference. Unifying them changes results and is the user's call later. |
 | D16 | **Bugs are fixed and logged** (user) in `docs/deviations.md`: what MATLAB did, what the port does, the effect on results. The list found so far is under "Known deviations". |
-| D17 | **P.618: convert the two tables, generate new ones with ITU-Rpy** (user). The lookup and its interpolation are ported exactly. ITU-Rpy's values are compared against MATLAB's at the export's spot points and the difference is reported, not hidden. |
+| D17 | **P.618: convert the two tables, generate new ones with ITU-Rpy** (user). The lookup and its interpolation are ported exactly. ITU-Rpy's values are compared against MATLAB's at the export's spot points and the difference is reported, not hidden. *The export shows MATLAB disagrees with itself: R2026b evaluates P.618-14 with new digital maps and gives 0.83 dB for Aalborg at 12 GHz, 20 degrees, 1 %, where the repository's older Aalborg study has 1.16 dB (20 GHz: 2.79 against 3.97 dB). ITU-Rpy gave 0.81 dB. Compare ITU-Rpy with both and report; which values the paper should use is the user's call.* |
 | D18 | **Population data stays outside git.** A rasterio reader for the WorldPop GeoTIFF, its path from the configuration. The cloud cannot download it (`data.worldpop.org` is blocked), so tests use a small synthetic GeoTIFF plus the export's statistics, and the real-file check is a run for the user. |
 | D19 | **Maps with Cartopy, 3D view with PyVista** (user). Natural Earth land data downloads in the cloud. Off-screen rendering needs `libosmesa6`, `libegl1`, `libgl1`. |
 | D20 | **Figures: the same style rules, a new renderer** (user). One save function. PNG, 300 dpi, 6 x 4 in, Times-like serif, units in parentheses, title-case labels, low is blue and high is yellow (`viridis`; MATLAB's `parula` is not copied), a title that names every parameter that changes the result. Each PNG has a JSON sidecar: command, configuration, commit, seed. |
@@ -252,8 +252,10 @@ run in parallel.
   the user's (a result that changes, a tolerance that cannot be met, anything in "After the port") goes into
   `STATUS.md` under "Needs the user" with the question and the options, and that line of work stops while
   the others continue.
-- **Up to four agents at once**, one per issue, each in its own worktree. The orchestrator reviews and merges
-  their work into the branch.
+- **One orchestrator, up to four workers.** The session itself plans, hands out issues, reviews and merges;
+  it writes no kernel or figure code. Each task is done by a worker subagent, one per issue, in its own
+  worktree, on the worker model named in the message that starts the session. A worker gets the issue, the
+  files it may touch and the rules of this file, and returns a branch with `make check` green.
 - **If GitHub refuses pull requests or issues** (it refused the pull request for this plan with "Resource not
   accessible by integration"), do not stop: keep pushing the branch, keep each task as a file in
   `port/tasks/` with the same content an issue would have, and say so at the top of `STATUS.md`.
@@ -268,16 +270,22 @@ run in parallel.
   same summary. The final report lists what landed, what was measured against the reference with the numbers,
   every deviation, what is skipped and why, and what the user must run.
 
-## Before it starts (the user, about an hour)
+## Reference data (done on 2026-12-30)
 
-1. Merge this plan's pull request into `dev`.
-2. On a machine with MATLAB and the toolboxes, in the repository root:
-   `matlab -nosplash -nodesktop -batch "run('port/export_matlab_reference.m')"`.
-   It needs a parallel pool for nothing and a display for nothing. Expect roughly 20 to 60 minutes; the
-   gridsearch ladder is the long part. Sections that lack their input (WorldPop file, `simulation_output/`)
-   skip themselves.
-3. Read `port/matlab_reference/export_log.txt`, then commit and push the folder to `dev`.
-4. Start the port with the prompt in `port/KICKOFF.md`.
+`port/export_matlab_reference.m` was run on MATLAB R2026b Update 4 (Linux) with the Satellite Communications,
+Aerospace, Mapping, Parallel Computing and Statistics toolboxes. `port/matlab_reference/export_log.txt` lists
+every section; `environment.mat` records the versions.
+
+- The engine needs the **Aerospace Toolbox** as well (`lla2ecef`, `walkerDelta`); the README does not list it.
+- **P.618** was evaluated with MathWorks' P.618-14 digital maps, which R2026a and later require and which
+  are not in the repository (see D17).
+- **Skipped:** `sweep_results`. The folder `simulation_output/` with the paper's 71-altitude sweeps was not on
+  the machine. `optimal_constellations.mat` in the repository holds one altitude only (1030 km), so the
+  paper's sweep numbers exist nowhere in git; the tier-1 sweep figures can only be checked against the
+  paper's own tables and PNGs.
+- To repeat one section: `EXPORT_SECTIONS=<name> matlab -batch "run('port/export_matlab_reference.m')"`.
+
+To start the port, use the prompt in `port/KICKOFF.md`.
 
 ## After the port (not part of done; each is the user's decision)
 
