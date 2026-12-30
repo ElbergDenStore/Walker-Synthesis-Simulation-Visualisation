@@ -74,7 +74,7 @@ def test_all_selected_designs_are_listed():
     }
     assert counts["paper"] == 71
     assert counts["regional_delta"] == 1111
-    shown_per_sweep = sum(s.is_shown for s in selected if s.source != "paper")
+    shown_per_sweep = sum(s.is_shown for s in selected if s.source in ("regional_delta", "star"))
     assert shown_per_sweep == 2 * 71
 
 

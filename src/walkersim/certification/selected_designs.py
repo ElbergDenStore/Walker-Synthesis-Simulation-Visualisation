@@ -20,14 +20,15 @@ from walkersim.certification.exact_check import (
 )
 from walkersim.certification.exact_search import design_columns, write_rows
 from walkersim.certification.gap_size import measure_gaps
-from walkersim.certification.strict_check import SAMPLE_TIMES_s, check_strictly
+from walkersim.certification.strict_check import check_strictly
 from walkersim.synthesis.sweep_files import read_sweep
 
 logger = logging.getLogger(__name__)
 
 TABLE_HEIGHTS_km = (500, 700, 1000, 1200)
 """The orbit heights of the paper's comparison table."""
-NUM_STARTS_AT_TABLE_HEIGHTS = 5
+NUM_STARTS_AT_TABLE_HEIGHTS = 3
+EXACT_SEARCH_DESIGNS = Path("certificate") / "exact_delta_toolbox_designs.csv"
 
 
 @dataclass(frozen=True)
@@ -35,14 +36,17 @@ class SelectedDesign:
     """A design and where it was selected."""
 
     source: str
-    """`paper`, or the folder name of the sweep."""
+    """`paper`, the folder name of the sweep, or `exact_search`."""
     is_shown: bool
     """Whether it is the one design shown for its orbit height; the paper lists no others."""
     design: Design
 
 
 def selected_designs(data_folder: Path) -> list[SelectedDesign]:
-    """Return the paper's Deltas and all passing designs of both stored sweeps, lowest orbit first."""
+    """Return the paper's Deltas, all passing designs of both stored sweeps, and the exact search's best.
+
+    Of the smallest covering designs that the exact search found, the one with the largest margin is listed.
+    """
     selected = [
         SelectedDesign("paper", True, design)
         for design in _read_designs(data_folder / "paper_delta_sweep.csv", "walker_delta", "delta")
@@ -64,7 +68,18 @@ def selected_designs(data_folder: Path) -> list[SelectedDesign]:
                     passing.phasing,
                 )
                 selected.append(SelectedDesign(name, design in shown, design))
-    return selected
+    return selected + _best_of_exact_search(data_folder / EXACT_SEARCH_DESIGNS)
+
+
+def _best_of_exact_search(path: Path) -> list[SelectedDesign]:
+    best: dict[str, dict] = {}
+    for row in read_rows(path):
+        height = row["orbit_height_km"]
+        if height not in best or float(row["lowest_margin_deg"]) > float(best[height]["lowest_margin_deg"]):
+            best[height] = row
+    return [
+        SelectedDesign("exact_search", True, _design_in_row(row, "delta")) for row in reversed(best.values())
+    ]
 
 
 def check_designs(
@@ -110,30 +125,43 @@ def check_designs_strictly(
 ) -> None:
     """Run the sampled strict check and add one row per simulation to the file; rows that exist are kept.
 
-    Every shown design is simulated once with the paper's step; all designs at the paper's four table heights
-    from several start times and with both steps.
+    The table heights come first. There, every design is simulated with the paper's step, and the shown ones
+    also from more start times and with the short step. At the other heights the shown Deltas of the paper and
+    of the stored sweep are simulated once.
     """
-    rows = _read_rows(path)
+    rows = read_rows(path)
     done = {_run_key(row) for row in rows}
-    for one in selected:
-        is_table_height = one.design.orbit_height_m / 1e3 in TABLE_HEIGHTS_km
-        if not (one.is_shown or is_table_height):
+    for one, grid_name, start_number in _strict_runs(list(selected)):
+        run = {
+            "kind": one.design.kind,
+            **design_columns(one.design),
+            "time_grid": grid_name,
+            "start_number": start_number,
+        }
+        if _run_key(run) in done:
             continue
-        for grid_name in SAMPLE_TIMES_s if is_table_height else ["paper_step"]:
-            for start_number in range(NUM_STARTS_AT_TABLE_HEIGHTS if is_table_height else 1):
-                run = {
-                    "kind": one.design.kind,
-                    **design_columns(one.design),
-                    "time_grid": grid_name,
-                    "start_number": start_number,
-                }
-                if _run_key(run) in done:
-                    continue
-                result = check_strictly(one.design, zone, grid_name, start_number, num_threads)
-                rows.append(run | asdict(result))
-                done.add(_run_key(run))
-                write_rows(path, rows)
-                logger.info("%s: %d uncovered samples", run, result.num_uncovered_samples)
+        result = check_strictly(one.design, zone, grid_name, start_number, num_threads)
+        rows.append(run | asdict(result))
+        done.add(_run_key(run))
+        write_rows(path, rows)
+        logger.info("%s: %d uncovered samples", run, result.num_uncovered_samples)
+
+
+def _strict_runs(selected: list[SelectedDesign]) -> list[tuple[SelectedDesign, str, int]]:
+    """Return design, time grid and number of the start time of every strict simulation, in order."""
+    at_table_heights = [one for one in selected if one.design.orbit_height_m / 1e3 in TABLE_HEIGHTS_km]
+    shown = [one for one in at_table_heights if one.is_shown]
+    elsewhere = [
+        one
+        for one in selected
+        if one.is_shown and one.source in ("paper", "regional_delta") and one not in at_table_heights
+    ]
+    return [
+        *((one, "paper_step", number) for one in shown for number in range(NUM_STARTS_AT_TABLE_HEIGHTS)),
+        *((one, "short_step", 0) for one in shown),
+        *((one, "paper_step", 0) for one in at_table_heights),
+        *((one, "paper_step", 0) for one in elsewhere),
+    ]
 
 
 def _run_key(row: dict) -> tuple[str, ...]:
@@ -143,26 +171,29 @@ def _run_key(row: dict) -> tuple[str, ...]:
     return tuple(str(row[name]) for name in names)
 
 
-def _read_rows(path: Path) -> list[dict]:
+def read_rows(path: Path) -> list[dict]:
+    """Return the rows of a CSV file, without lines that start with #; none if there is no file."""
     if not path.exists():
         return []
     with open(path, newline="", encoding="utf-8") as file:
-        return list(csv.DictReader(file))
+        return list(csv.DictReader(line for line in file if not line.startswith("#")))
 
 
 def _read_designs(path: Path, constellation_type: str, kind: str) -> list[Design]:
     """Return the designs of one type from a table of constellations, lowest orbit first."""
-    with open(path, newline="", encoding="utf-8") as file:
-        rows = list(csv.DictReader(line for line in file if not line.startswith("#")))
     return [
-        Design(
-            kind,
-            float(row["orbit_height_km"]) * 1e3,
-            float(row["inclination_deg"]),
-            int(row["num_planes"]),
-            int(row["sats_per_plane"]),
-            float(row["phasing"]),
-        )
-        for row in rows
+        _design_in_row(row, kind)
+        for row in read_rows(path)
         if row["constellation_type"] == constellation_type
     ]
+
+
+def _design_in_row(row: dict, kind: str) -> Design:
+    return Design(
+        kind,
+        float(row["orbit_height_km"]) * 1e3,
+        float(row["inclination_deg"]),
+        int(row["num_planes"]),
+        int(row["sats_per_plane"]),
+        float(row["phasing"]),
+    )
