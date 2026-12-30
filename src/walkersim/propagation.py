@@ -18,7 +18,7 @@ from datetime import UTC, datetime, timedelta
 import numpy as np
 
 from walkersim import _core
-from walkersim._core import CircularOrbit, KeplerCpu, Propagator, Sgp4Cpu, UtcEpoch
+from walkersim._core import CircularOrbit, Iau2006, KeplerCpu, Propagator, Sgp4Cpu, UniformRotation, UtcEpoch
 from walkersim.constants import J2000_JULIAN_DATE
 from walkersim.synthesis.plane_spacing import designed_seam_ratio
 
@@ -70,40 +70,53 @@ def walker_star_orbits_with_seam(
     )
 
 
-def kepler_propagator(
-    orbits: Sequence[CircularOrbit], epoch: datetime, earth_frame: str = "iau_2006"
-) -> KeplerCpu:
-    """Return a propagator for two-body motion.
+EARTH_FRAMES: Mapping[str, Callable[[UtcEpoch], UniformRotation | Iau2006]] = {
+    "equator_of_date": _core.equator_of_date,
+    "iau_2006": Iau2006,
+}
+"""The inertial axes in which orbits can be given, and how the Earth turns in them (earth_frame.hpp). The
+names are those of `EarthFrameName` in the configuration.
 
-    `earth_frame` says how inertial positions become Earth-fixed (`EarthFrameModel` in earth_frame.hpp):
-    `iau_2006` with precession and nutation, as MATLAB's Satellite Communications Toolbox does it, or
-    `sidereal_rotation` with the Earth's daily turn only, as fast_walker_ecef.m does it. In 2025 the two
-    place a satellite of the same orbit up to 46 km apart at 1000 km height.
-    """
-    model = _core.EarthFrameModel[earth_frame]
-    return KeplerCpu(orbits, _core.EarthFrame(model, utc_epoch(epoch)))
+- `equator_of_date`, the default: the Earth's own equator and axis at the epoch. The Earth turns about that
+  axis at its true rate. This is what the inclination of a designed or launched constellation means: 90
+  degrees passes over the poles, whatever the year. The small motion of the axis after the epoch is left
+  out; it takes a satellite 2 m off in a day on average, and less than 60 m in 16 days.
+- `iau_2006`: axes fixed to the stars, in practice the equator and equinox of the year 2000, for orbits that
+  are really given in them. The Earth's axis moves in them by precession and nutation, and by 2025 it has
+  moved 0.14 degrees, so an orbit of 90 degrees misses the poles by up to that much."""
+
+
+def earth_frame_at(epoch: datetime, name: str) -> UniformRotation | Iau2006:
+    """Return the Earth frame called `name` in `EARTH_FRAMES` for orbits that hold at `epoch`."""
+    if name not in EARTH_FRAMES:
+        raise ValueError(f"unknown Earth frame {name!r}, known are: {', '.join(EARTH_FRAMES)}")
+    return EARTH_FRAMES[name](utc_epoch(epoch))
+
+
+def kepler_propagator(
+    orbits: Sequence[CircularOrbit], epoch: datetime, earth_frame: str = "equator_of_date"
+) -> KeplerCpu:
+    """Return a propagator for two-body motion. `earth_frame` is a name in `EARTH_FRAMES`."""
+    return KeplerCpu(orbits, earth_frame_at(epoch, earth_frame))
 
 
 def sgp4_propagator(
-    orbits: Sequence[CircularOrbit], epoch: datetime, earth_frame: str = "iau_2006"
+    orbits: Sequence[CircularOrbit], epoch: datetime, earth_frame: str = "equator_of_date"
 ) -> Sgp4Cpu:
     """Return an SGP4 propagator for designed orbits, without air drag.
 
     SGP4 adds what the flattened Earth does to an orbit: it slowly turns the orbital plane and makes the
-    height vary within each orbit. The orbits are read as mean elements the way MATLAB's Satellite
-    Communications Toolbox does it (`sgp4_mean_elements` in sgp4_cpu.hpp). The height then differs from the
-    designed one: at 1000 km and 75 degrees by -7 to +7 km, and by +1.2 km on average.
+    height vary within each orbit. The orbits are read as mean elements (`sgp4_mean_elements` in
+    sgp4_cpu.hpp). The height then differs from the designed one: at 1000 km and 75 degrees by -7 to +7 km,
+    and by +1.2 km on average.
 
-    SGP4 has its own Earth frame, and the orbits are taken to be in the inertial axes of `iau_2006`. Any other
-    `earth_frame` is therefore an error.
+    `earth_frame` is a name in `EARTH_FRAMES` and says in which axes the orbits are given. SGP4 has axes of
+    its own, also about the Earth's axis of the day, and its own angle of the Earth's rotation. The orbits
+    are turned into them, so that every satellite starts over the same place on the Earth as with
+    `kepler_propagator`.
     """
-    if earth_frame != "iau_2006":
-        raise ValueError(
-            f"the propagator 'sgp4' has its own Earth frame and cannot use earth_frame {earth_frame!r}: "
-            "set earth_frame to 'iau_2006', or propagator to 'kepler'"
-        )
     start = utc_epoch(epoch)
-    return Sgp4Cpu(_core.sgp4_mean_elements(orbits, start), start)
+    return Sgp4Cpu(_core.sgp4_mean_elements(orbits, start, earth_frame_at(epoch, earth_frame)), start)
 
 
 def sgp4_propagator_from_tle(lines: Sequence[str], epoch: datetime) -> Sgp4Cpu:
@@ -127,12 +140,12 @@ PROPAGATORS: Mapping[str, Callable[[Sequence[CircularOrbit], datetime, str], Pro
 
 
 def create_propagator(
-    name: str, orbits: Sequence[CircularOrbit], epoch: datetime, earth_frame: str = "iau_2006"
+    name: str, orbits: Sequence[CircularOrbit], epoch: datetime, earth_frame: str = "equator_of_date"
 ) -> Propagator:
     """Return the propagator called `name` in `PROPAGATORS`, for orbits that hold at `epoch`.
 
-    `earth_frame` is explained in `kepler_propagator`. An unknown name, or an Earth frame that the propagator
-    cannot use, raises ValueError.
+    `earth_frame` is a name in `EARTH_FRAMES`: the inertial axes in which the orbits are given. An unknown
+    name, or an Earth frame that the propagator cannot use, raises ValueError.
     """
     if name not in PROPAGATORS:
         raise ValueError(f"unknown propagator {name!r}, known are: {', '.join(PROPAGATORS)}")

@@ -5,11 +5,16 @@ from this module instead. docs/deviations.md lists each difference and its effec
 """
 
 import math
+from collections.abc import Sequence
 from dataclasses import replace
+from datetime import datetime
 
 import numpy as np
+from walkersim._core import CircularOrbit, KeplerCpu, Propagator, UniformRotation
 
+from walkersim import propagation
 from walkersim.config import ExcludedBox, SimulationConfig, load_preset
+from walkersim.constants import J2000_JULIAN_DATE
 from walkersim.numerics import linspace
 from walkersim.propagation import walker_star_orbits_with_seam
 from walkersim.synthesis.analytical import WalkerStarDesign, design_walker_star
@@ -31,6 +36,33 @@ DEFAULT_LINKS = {
     "fr1": {"frequency_Hz": 2.2e9, "bandwidth_Hz": 180e3, "target_PFD_dBW_m2_MHz": -116.0}
     | {"rx_gain_dBi": 3.0, "noise_figure_dB": 7.0},
 }
+
+
+def earth_rotation(epoch: datetime) -> UniformRotation:
+    """Return the rotation of the Earth in fast_walker_ecef.m: the package's model with two other numbers.
+
+    The angle at the epoch is the linear part of the formula for Greenwich mean sidereal time of 1982,
+    counted from the equinox, and so 0.33 degrees more in 2025 than the Earth rotation angle. The rate is
+    the usual rounded one. It is lower than the rate in the formula by 8.5e-12 rad/s, so the same instant
+    counted from epochs a day apart gives positions about 5 m apart.
+    """
+    date = propagation.utc_epoch(epoch)
+    days_since_J2000 = (date.julian_day - J2000_JULIAN_DATE) + date.day_fraction
+    sidereal_time_deg = math.fmod(280.46061837 + 360.98564736629 * days_since_J2000, 360)
+    return UniformRotation(math.radians(sidereal_time_deg), 7.2921150e-5)
+
+
+def create_propagator(
+    name: str, orbits: Sequence[CircularOrbit], epoch: datetime, earth_frame: str
+) -> Propagator:
+    """Do what `walkersim.propagation.create_propagator` does, but turn the Earth as MATLAB's backends do.
+
+    For `equator_of_date` that is `earth_rotation`, for `iau_2006` it is what the package does.
+    """
+    if earth_frame == "equator_of_date":
+        assert name == "kepler"
+        return KeplerCpu(orbits, earth_rotation(epoch))
+    return propagation.create_propagator(name, orbits, epoch, earth_frame)
 
 
 def walker_star_design(

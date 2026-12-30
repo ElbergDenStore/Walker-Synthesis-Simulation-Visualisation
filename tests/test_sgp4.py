@@ -7,23 +7,28 @@ and threads.
 from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime, timedelta
 
+import erfa
 import numpy as np
 import pytest
 from sgp4.api import WGS72, Satrec
 from sgp4.exporter import export_tle
 from walkersim._core import Sgp4Cpu, Sgp4MeanElements
 
+from tests.iau_2006_rotation import inertial_to_ecef_iau_2006
 from tests.sgp4_mean_elements import mean_elements, teme_to_ecef
 from walkersim import _core
 from walkersim.constants import EARTH_ROTATION_RATE_rad_s
 from walkersim.propagation import (
+    EARTH_FRAMES,
     CircularOrbit,
+    kepler_propagator,
     sgp4_propagator,
     sgp4_propagator_from_tle,
     utc_epoch,
     velocities_ecef,
     walker_delta_orbits,
 )
+from walkersim.reference.earth_frame import earth_rotation_angle_rad, uniform_rotation
 
 EPOCH = datetime(2025, 6, 1, 12, tzinfo=UTC)
 JULIAN_DATE_1950 = 2433281.5
@@ -67,6 +72,14 @@ def random_tle_lines(random: np.random.Generator, count: int) -> list[str]:
         date = EPOCH + timedelta(days=random.uniform(-3, 3))
         lines += export_tle(python_satellite(elements, date, drag=random.uniform(0, 1e-4)))
     return lines
+
+
+def kernel_elements(
+    orbits: list[CircularOrbit], epoch: _core.UtcEpoch, earth_frame: _core.UniformRotation | _core.Iau2006
+) -> np.ndarray:
+    """Return `[satellite, element]` in the order of FIELDS, as the C++ core computes it."""
+    elements = _core.sgp4_mean_elements(orbits, epoch, earth_frame)
+    return np.array([[getattr(satellite, field) for field in FIELDS] for satellite in elements])
 
 
 @pytest.mark.parametrize("seed", range(5))
@@ -126,8 +139,9 @@ def test_velocities_equal_python_sgp4() -> None:
     np.testing.assert_allclose(velocities_ecef(propagator, seconds), expected_m_s, rtol=0, atol=0.15)
 
 
+@pytest.mark.parametrize("earth_frame", EARTH_FRAMES)
 @pytest.mark.parametrize("seed", range(5))
-def test_designed_orbits_become_the_same_mean_elements_as_in_the_twin(seed: int) -> None:
+def test_designed_orbits_become_the_same_mean_elements_as_in_the_twin(seed: int, earth_frame: str) -> None:
     random = np.random.default_rng(seed)
     orbits = [
         CircularOrbit(random.uniform(6.8e6, 8.5e6), *random.uniform([0.1, 0, 0], [3.0, 6.28, 6.28]))
@@ -135,13 +149,46 @@ def test_designed_orbits_become_the_same_mean_elements_as_in_the_twin(seed: int)
     ]
     epoch = utc_epoch(EPOCH + timedelta(days=random.uniform(-3000, 3000)))
 
-    kernel = np.array([[getattr(e, f) for f in FIELDS] for e in _core.sgp4_mean_elements(orbits, epoch)])
+    kernel = kernel_elements(orbits, epoch, EARTH_FRAMES[earth_frame](epoch))
 
-    twin = mean_elements(orbits, epoch)
+    if earth_frame == "iau_2006":
+        inertial_to_ecef = inertial_to_ecef_iau_2006(epoch, np.zeros(1))[0]
+    else:
+        inertial_to_ecef = uniform_rotation(earth_rotation_angle_rad(epoch), 0, np.zeros(1))[0]
+    twin = mean_elements(orbits, epoch, inertial_to_ecef)
     np.testing.assert_allclose(kernel[:, 0], twin[:, 0], rtol=1e-12)
     # Angles are compared as directions. The twin's precession-nutation series differ by up to 1e-9
-    # (test_iau_2006_frame_equals_pyerfa), which 1 / sin(inclination), up to 10 here, magnifies.
+    # (test_iau_2006_equals_pyerfa), which 1 / sin(inclination), up to 10 here, magnifies.
     np.testing.assert_allclose(np.exp(1j * kernel[:, 1:]), np.exp(1j * twin[:, 1:]), rtol=0, atol=2e-8)
+
+
+def test_from_the_equator_of_date_only_the_nodes_shift() -> None:
+    """SGP4's axes have the same equator, and x at the point from which sidereal time counts: 0.3257 degrees
+    from the origin of the Earth rotation angle in 2025. The inclination stays what the designer said."""
+    orbits = walker_delta_orbits(1000e3, 75.0, 4, 13, 2) + walker_delta_orbits(1000e3, 90.0, 4, 13, 2)
+    date = utc_epoch(EPOCH)
+    _, _, inclination, node, along_orbit, _ = kernel_elements(orbits, date, _core.equator_of_date(date)).T
+
+    shift = erfa.gmst82(date.julian_day, date.day_fraction) - erfa.era00(date.julian_day, date.day_fraction)
+    assert np.degrees(shift) == pytest.approx(0.3257, abs=1e-4)
+    expected = np.array([[o.ascending_node_rad + shift, o.argument_of_latitude_rad] for o in orbits]).T
+    np.testing.assert_allclose(inclination, [o.inclination_rad for o in orbits], rtol=0, atol=1e-15)
+    np.testing.assert_allclose(np.exp(1j * node), np.exp(1j * expected[0]), rtol=0, atol=1e-14)
+    np.testing.assert_allclose(np.exp(1j * along_orbit), np.exp(1j * expected[1]), rtol=0, atol=1e-14)
+
+
+@pytest.mark.parametrize("earth_frame", EARTH_FRAMES)
+def test_both_propagators_start_over_the_same_place(earth_frame: str) -> None:
+    """At the epoch, SGP4 moves a satellite by up to 15 km within its orbit from its averaged place. On
+    average over a constellation nothing of that is left, but a shift of the nodes would be, 42 km for
+    0.3257 degrees.
+    """
+    orbits = walker_delta_orbits(1000e3, 75.0, 4, 13, 2)
+    kepler_m = kepler_propagator(orbits, EPOCH, earth_frame).positions_ecef([0.0])[0]
+    sgp4_m = sgp4_propagator(orbits, EPOCH, earth_frame).positions_ecef([0.0])[0]
+    assert np.linalg.norm(sgp4_m - kepler_m, axis=-1).max() < 20e3
+    turn_rad = np.angle(sgp4_m @ [1, 1j, 0]) - np.angle(kepler_m @ [1, 1j, 0])
+    assert abs(np.angle(np.exp(1j * turn_rad).mean())) * orbits[0].radius_m < 1e3
 
 
 def test_ecef_is_teme_turned_by_the_sidereal_time() -> None:

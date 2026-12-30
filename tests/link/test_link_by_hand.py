@@ -20,7 +20,6 @@ def overhead_config() -> SimulationConfig:
         default,
         duration_s=0,
         latitude_range_deg=(0, 0),
-        earth_frame="sidereal_rotation",  # keeps the orbit in the plane of today's equator
         constellation=ConstellationConfig(
             kind="delta", orbit_height_m=1e6, inclination_deg=0, num_planes=1, sats_per_plane=1
         ),

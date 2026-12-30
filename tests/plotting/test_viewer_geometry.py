@@ -11,7 +11,7 @@ from walkersim.coverage import simulate_service
 from walkersim.geodesy import ecef_to_geodetic
 from walkersim.link.geometry import earth_central_angle_deg
 from walkersim.plotting.viewer_geometry import ConstellationMotion, footprint_outlines, latitude_circle
-from walkersim.propagation import kepler_propagator, walker_delta_orbits
+from walkersim.propagation import EARTH_FRAMES, kepler_propagator, walker_delta_orbits
 from walkersim.simulate import propagator_from_config
 
 PRESETS = ("default_walker_delta", "default_walker_star")
@@ -42,7 +42,7 @@ def test_satellites_and_rings_lie_at_the_orbit_radius(preset: str) -> None:
 
 
 @pytest.mark.parametrize("preset", PRESETS)
-@pytest.mark.parametrize("earth_frame", ["iau_2006", "sidereal_rotation"])
+@pytest.mark.parametrize("earth_frame", EARTH_FRAMES)
 def test_each_ring_is_a_closed_circle_through_the_satellites_of_its_plane(
     preset: str, earth_frame: str
 ) -> None:

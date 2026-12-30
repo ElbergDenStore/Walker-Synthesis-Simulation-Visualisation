@@ -168,8 +168,7 @@ def main(arguments: Sequence[str] | None = None) -> int:
     options = parser.parse_args(arguments)
 
     search = load_preset("regional_delta")
-    # The orbits are given about the Earth's own axis: a polar orbit passes over the pole.
-    zone = ZoneRequirement(search.latitude_range_deg, search.min_elevation_deg, "sidereal_rotation")
+    zone = ZoneRequirement(search.latitude_range_deg, search.min_elevation_deg, "equator_of_date")
     with ProcessPoolExecutor(options.processes) as processes:
         heights_km = search.orbit_heights_km.values().tolist()
         rows = list(processes.map(partial(row_of_height, zone), heights_km))

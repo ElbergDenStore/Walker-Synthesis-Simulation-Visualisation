@@ -11,6 +11,8 @@ ellipsoid is up to 21 km lower at high latitudes; there the ground is that much 
 A comment behind a constant names the MATLAB file it comes from.
 """
 
+import math
+
 # Earth
 EARTH_RADIUS_EQUATOR_m = 6_378_137.0
 EARTH_FLATTENING = 1 / 298.257223563  # WGS84, inside lla2ecef
@@ -18,12 +20,14 @@ EARTH_FLATTENING = 1 / 298.257223563  # WGS84, inside lla2ecef
 # which moves a Walker Star satellite by 0.15 mm.
 EARTH_RADIUS_POLE_m = EARTH_RADIUS_EQUATOR_m * (1 - EARTH_FLATTENING)
 EARTH_GRAVITATIONAL_PARAMETER_m3_s2 = 3.986004418e14  # fast_walker_ecef
-EARTH_ROTATION_RATE_rad_s = 7.2921150e-5  # fast_walker_ecef
 
-# Greenwich mean sidereal time: angle at J2000.0 plus rate times days since then (fast_walker_ecef)
+# The Earth rotation angle, from the inertial x axis to the Greenwich meridian: its value at J2000.0
+# (2000-01-01 12:00), and what the Earth turns relative to the stars in a day of 86400 s beyond one whole turn
+# (IERS Conventions 2010, chapter 5).
 J2000_JULIAN_DATE = 2_451_545.0
-GMST_AT_J2000_deg = 280.46061837
-GMST_RATE_deg_per_day = 360.98564736629
+EARTH_TURNS_AT_J2000 = 0.7790572732640
+EARTH_EXTRA_TURNS_PER_DAY = 0.00273781191135448
+EARTH_ROTATION_RATE_rad_s = 2 * math.pi * (1 + EARTH_EXTRA_TURNS_PER_DAY) / 86400
 
 # Radio propagation and noise
 SPEED_OF_LIGHT_m_s = 299_792_458.0  # link_calc_matrix (physconst), useful_formulas

@@ -66,10 +66,16 @@ DESIGNS = {
 }
 
 
+@pytest.fixture(autouse=True)
+def earth_turned_as_in_matlab(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Hand every simulation in this file the two numbers of MATLAB's fast code (matlab_inputs.py)."""
+    monkeypatch.setattr("walkersim.simulate.create_propagator", matlab_inputs.create_propagator)
+
+
 def with_backend(config: SimulationConfig, backend: str) -> SimulationConfig:
     """Return `config` with the Earth frame and the time grid of MATLAB's backend `fast` or `toolbox`."""
     if backend == "fast":
-        return replace(config, earth_frame="sidereal_rotation")
+        return replace(config, earth_frame="equator_of_date")
     return replace(config, earth_frame="iau_2006", include_stop_time=True)
 
 

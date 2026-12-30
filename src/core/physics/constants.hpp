@@ -14,13 +14,11 @@ constexpr double EARTH_FLATTENING = 1 / 298.257223563;
 constexpr double EARTH_RADIUS_POLE_m = EARTH_RADIUS_EQUATOR_m * (1 - EARTH_FLATTENING);
 
 constexpr double EARTH_GRAVITATIONAL_PARAMETER_m3_s2 = 3.986004418e14;
-constexpr double EARTH_ROTATION_RATE_rad_s = 7.2921150e-5;
 
-/// Greenwich mean sidereal time is this angle at J2000 (2000-01-01 12:00), plus the rate times the days
-/// since.
-constexpr double J2000_JULIAN_DATE = 2451545.0;
-constexpr double GMST_AT_J2000_deg = 280.46061837;
-constexpr double GMST_RATE_deg_per_day = 360.98564736629;
+/// What the Earth turns relative to the stars in a day of 86400 s, beyond one whole turn (IERS Conventions
+/// 2010, chapter 5).
+constexpr double EARTH_EXTRA_TURNS_PER_DAY = 0.00273781191135448;
+constexpr double EARTH_ROTATION_RATE_rad_s = 2 * std::numbers::pi * (1 + EARTH_EXTRA_TURNS_PER_DAY) / 86400;
 
 constexpr double SPEED_OF_LIGHT_m_s = 299792458.0;
 /// Exact, by the definition of the kelvin.

@@ -176,7 +176,7 @@ def num_gaps(
     latitude_deg, longitude_deg = np.meshgrid(latitudes_deg, longitudes_deg, indexing="ij")
     mean_motion_deg_s = math.degrees(math.sqrt(EARTH_GRAVITATIONAL_PARAMETER_m3_s2 / orbits[0].radius_m ** 3))
     times_s = np.arange(0, 360 / sats_per_plane, step_deg) / mean_motion_deg_s
-    propagator = kepler_propagator(orbits, datetime(2025, 6, 1, tzinfo=UTC), "sidereal_rotation")
+    propagator = kepler_propagator(orbits, datetime(2025, 6, 1, tzinfo=UTC))
     coverage = simulate_coverage(propagator, latitude_deg.ravel(), longitude_deg.ravel(), times_s, 20.0)
     return round(float((1 - coverage.coverage_probability_pct / 100).sum()) * len(times_s))
 

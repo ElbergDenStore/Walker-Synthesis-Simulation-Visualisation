@@ -42,8 +42,8 @@ def test_mean_satellites_are_those_printed_in_the_report(kind: str) -> None:
     np.testing.assert_allclose(by_latitude.round(1), expected, atol=1e-9)
 
 
-def test_the_propagator_table_equals_the_report() -> None:
-    measured = propagator_table.asymmetries()
+def test_the_propagator_table_equals_the_report_in_the_axes_of_the_year_2000() -> None:
+    measured = propagator_table.asymmetries("iau_2006")
     kepler, sgp4 = measured["Kepler"], measured["SGP4"]
     # Half a unit of the last printed digit, and 1 cm for MATLAB's rounding of the Kepler positions
     assert (kepler.ascending_descending_m, kepler.north_south_m) == pytest.approx((1.85, 1.83), abs=0.015)

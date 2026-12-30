@@ -14,6 +14,7 @@ import pytest
 from walkersim.config import ExcludedBox, SimulationConfig, UserConfig, load_config, load_preset
 from walkersim.coverage import NO_SATELLITE, Coverage
 from walkersim.link.setup import link_setup
+from walkersim.propagation import EARTH_FRAMES
 from walkersim.results import SimulationResult
 from walkersim.simulate import orbits_from_config, propagator_from_config, simulate, users_from_config
 
@@ -183,14 +184,11 @@ def test_a_known_seam_ratio_replaces_the_designed_one() -> None:
         replace(iridium, seam_latitude_deg=0.0)
 
 
-def test_sgp4_runs_and_refuses_the_frame_it_does_not_have() -> None:
-    sgp4 = without_link(replace(DELTA, propagator="sgp4"))
+@pytest.mark.parametrize("earth_frame", EARTH_FRAMES)
+def test_sgp4_runs_in_every_earth_frame(earth_frame: str) -> None:
+    sgp4 = without_link(replace(DELTA, propagator="sgp4", earth_frame=earth_frame))
     assert type(propagator_from_config(sgp4)).__name__ == "Sgp4Cpu"
     assert simulate(sgp4).summary["mean_visible_satellites"] > 1
-    with pytest.raises(
-        ValueError, match="'sgp4' has its own Earth frame and cannot use earth_frame 'sidereal_rotation'"
-    ):
-        simulate(replace(sgp4, earth_frame="sidereal_rotation"))
 
 
 def test_random_users_follow_the_seed() -> None:

@@ -1,5 +1,7 @@
 """The stored inputs of the paper's figures equal their MATLAB sources, and so do the simulated curves."""
 
+from functools import partial
+
 import numpy as np
 import pytest
 
@@ -9,6 +11,7 @@ from walkersim.plotting.figures.coverage_vs_population import visibility_by_lati
 from walkersim.plotting.figures.designs import read_designs
 from walkersim.plotting.figures.global_constellations import HEIGHTS_KM, global_constellations
 from walkersim.plotting.figures.stored_sweeps import PAPER_SWEEP
+from walkersim.propagation import kepler_propagator
 
 
 def test_the_paper_sweep_equals_the_file_in_git_history() -> None:
@@ -33,12 +36,19 @@ def test_global_designs_and_population_equal_the_export(matlab_reference) -> Non
 
 
 @pytest.mark.parametrize("orbit_height_km", HEIGHTS_KM)
-def test_satellites_in_view_agree_with_the_stored_matlab_curves(matlab_reference, orbit_height_km) -> None:
+def test_satellites_in_view_agree_with_the_stored_matlab_curves(
+    matlab_reference, monkeypatch, orbit_height_km
+) -> None:
     """The largest differences are 0.002 satellites for the Deltas and 0.010 for the Star.
 
     One satellite more or less in one of the 4 x 721 samples behind a value is 0.00035. The Star differs more
     because MATLAB placed its planes for a lowest latitude of -89 degrees, not for the equator.
+    The toolbox behind these curves reads the orbits in the axes of the year 2000.
     """
+    monkeypatch.setattr(
+        "walkersim.plotting.figures.coverage_vs_population.kepler_propagator",
+        partial(kepler_propagator, earth_frame="iau_2006"),
+    )
     stored = matlab_reference("existing_results").population_results_avg_visible
     star, delta, low_latitude, high_latitude = stored.avg_visible_mat[
         :, :, list(stored.altitudes_km).index(orbit_height_km)

@@ -31,7 +31,7 @@ class Stage:
     min_coverage_pct: float
     """Share of the time that the worst-covered user must have a satellite, in percent. 100 means no gap."""
     earth_frame: EarthFrameName
-    """Conversion to Earth-fixed positions, see `kepler_propagator`. SGP4 needs `iau_2006`."""
+    """The axes in which the inclinations are given, a name in `propagation.EARTH_FRAMES`."""
     include_stop_time: bool
     """Whether the end of the stage is a time step even if it is not a whole number of samples away."""
 
@@ -57,12 +57,13 @@ class StageCheck:
 def stages_of(config: SynthesisConfig) -> tuple[Stage, Stage, Stage]:
     """Return the three stages of a configuration, all in the Earth frame `config.earth_frame`.
 
-    To search with other stages, change these and pass them to `gridsearch`. The first stage of the published
-    paper, for example, neglected precession and nutation and had no time step at its end:
+    To search with other stages, change these and pass them to `gridsearch`. The published paper, for
+    example, read the orbits in the axes of the year 2000, but not in its first stage, which also had no
+    time step at its end:
 
         config = load_config("configs/delta_sweep_coverage_threshold.toml")
         first, second, third = stages_of(config)
-        first = dataclasses.replace(first, earth_frame="sidereal_rotation", include_stop_time=False)
+        first = dataclasses.replace(first, earth_frame="equator_of_date", include_stop_time=False)
         gridsearch(config, orbit_height_m, stages=(first, second, third))
     """
     ultrafast, fast, detailed = (

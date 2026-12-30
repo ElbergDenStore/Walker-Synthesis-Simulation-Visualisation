@@ -78,15 +78,21 @@ def equator_altitudes(latitude_deg: np.ndarray, altitude_m: np.ndarray) -> tuple
     return crossing_m[is_northward], crossing_m[~is_northward]
 
 
-def asymmetries() -> dict[str, Asymmetry]:
-    """Fly the constellation of the report for one orbit with each propagator and measure it."""
+def asymmetries(earth_frame: str = "equator_of_date") -> dict[str, Asymmetry]:
+    """Fly the constellation of the report for one orbit with each propagator and measure it.
+
+    The report's orbits were given in the axes of the year 2000, `iau_2006`.
+    """
     orbits = walker_delta_orbits(ORBIT_HEIGHT_KM * 1000, INCLINATION_DEG, NUM_PLANES, SATS_PER_PLANE, PHASING)
     orbit_radius_m = EARTH_RADIUS_EQUATOR_m + ORBIT_HEIGHT_KM * 1000
     period_s = 2 * math.pi * math.sqrt(orbit_radius_m**3 / EARTH_GRAVITATIONAL_PARAMETER_m3_s2)
     times_s = time_grid(period_s + SAMPLE_TIME_S, SAMPLE_TIME_S, include_stop_time=True)
 
     measured = {}
-    propagators = {"Kepler": kepler_propagator(orbits, EPOCH), "SGP4": sgp4_propagator(orbits, EPOCH)}
+    propagators = {
+        "Kepler": kepler_propagator(orbits, EPOCH, earth_frame),
+        "SGP4": sgp4_propagator(orbits, EPOCH, earth_frame),
+    }
     for name, propagator in propagators.items():
         latitude_deg, _, altitude_m = ecef_to_geodetic(propagator.positions_ecef(times_s))
         measured[name] = altitude_asymmetry(latitude_deg, altitude_m)

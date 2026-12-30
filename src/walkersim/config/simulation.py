@@ -28,7 +28,7 @@ from walkersim.link.frequency_reuse import cluster_steps
 
 ConstellationKind = Literal["delta", "star"]
 PropagatorName = Literal["kepler", "sgp4"]
-EarthFrameName = Literal["iau_2006", "sidereal_rotation"]
+EarthFrameName = Literal["equator_of_date", "iau_2006"]
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -197,10 +197,10 @@ class SimulationConfig:
     users: UserConfig
     link: LinkConfig | None = None
     propagator: PropagatorName = "kepler"
-    earth_frame: EarthFrameName = "iau_2006"
-    """Conversion from inertial to Earth-fixed positions: `iau_2006` with precession and nutation, as MATLAB's
-    satellite toolbox does it, or `sidereal_rotation` with the Earth's daily turn only, as fast_walker_ecef.m
-    does it. SGP4 has its own Earth frame and needs `iau_2006`."""
+    earth_frame: EarthFrameName = "equator_of_date"
+    """The axes in which the orbits are given: `equator_of_date`, the Earth's own equator and axis at the
+    start time, or `iau_2006`, axes fixed to the stars, in which the Earth's axis has moved by 0.14 degrees
+    since the year 2000 (`EARTH_FRAMES` in `walkersim.propagation`)."""
     include_stop_time: bool = False
     """True: a stop time that is not on the time grid is added as one last, shorter step, as MATLAB's toolbox
     does it."""

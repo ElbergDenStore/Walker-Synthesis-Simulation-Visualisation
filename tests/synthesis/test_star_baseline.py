@@ -15,7 +15,7 @@ exact_check = pytest.importorskip(
 star_baseline = pytest.importorskip("walkersim.synthesis.star_baseline")
 
 TABLE = Path(__file__).parents[2] / "data/baseline/walker_star.csv"
-REGION = exact_check.ZoneRequirement((54 + 35 / 60, 83 + 40 / 60), 20.0, "sidereal_rotation")
+REGION = exact_check.ZoneRequirement((54 + 35 / 60, 83 + 40 / 60), 20.0, "equator_of_date")
 
 
 @pytest.fixture(scope="module")

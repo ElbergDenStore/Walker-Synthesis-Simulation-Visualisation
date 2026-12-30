@@ -72,7 +72,7 @@ These simulate what they need, in seconds, or draw an existing run with `--run D
 | `users-uniform` | `--run` | same |
 | `throughput-uniform` | `--run`, `--seam-latitude-deg` | **about a seventh of the throughput**: beams that keep the PFD target, a third of the band per beam, and more interference (`docs/findings.md`, points 7 and 10a to 10c; note 8) |
 | `interference-reuse-1`, `interference-reuse-3` | `--run` | same pattern, a user in the corner of three beams; **another satellite and time**, since the report's constellation is not known (note 10) |
-| `table-propagators` | | SGP4 row equal, Kepler row within 1 cm; no row for MATLAB's numerical propagator |
+| `table-propagators` | | with orbits in the axes of the year 2000, as in the report: SGP4 row equal, Kepler row within 1 cm. About the Earth's own axis: Kepler 1.80, 1.82, 4.17 m; SGP4 16.47, 14 469.77, 15.87 m. No row for MATLAB's numerical propagator |
 | `coverage-gap-overview`, `-zoom`, `-closed` | | **another gap**, as an example: the report's settings are not recorded (note 5) |
 | `users-population`, `throughput-population` | as for uniform users | **not compared**: they need the WorldPop raster |
 | `satellite-utilisation`, `beam-load`, `beam-load-zoom` | `--run`, `--tx-gain-dbi` | **not compared**: they need the WorldPop raster. Note 9 says what is assumed |

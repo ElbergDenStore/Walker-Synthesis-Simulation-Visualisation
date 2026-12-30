@@ -1,4 +1,4 @@
-"""The Kepler propagator and the Earth frames: C++ against their twins, and the interface's promises."""
+"""The Kepler propagator against its twin, and the promises of the propagator interface."""
 
 from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime, timedelta
@@ -9,13 +9,14 @@ import numpy as np
 import pytest
 from walkersim._core import CircularOrbit, Propagator
 
-from tests.iau_2006_rotation import TERRESTRIAL_TIME_MINUS_UTC_s, inertial_to_ecef_iau_2006
+from tests.iau_2006_rotation import inertial_to_ecef_iau_2006
 from walkersim import _core
 from walkersim.config.simulation import EarthFrameName, PropagatorName
 from walkersim.constants import EARTH_GRAVITATIONAL_PARAMETER_m3_s2, EARTH_ROTATION_RATE_rad_s
 from walkersim.propagation import (
     PROPAGATORS,
     create_propagator,
+    earth_frame_at,
     kepler_propagator,
     utc_epoch,
     velocities_ecef,
@@ -45,40 +46,16 @@ def test_kernel_equals_twin(seed: int) -> None:
     seconds = random.uniform(-86400, 86400, 40)
     epoch = J2000 + timedelta(days=random.uniform(-3000, 15000))
 
-    propagator = kepler_propagator(orbits, epoch, earth_frame="sidereal_rotation")
+    propagator = kepler_propagator(orbits, epoch)
     twin_inertial = kepler.positions_inertial(orbits, seconds)
-    rotations = earth_frame.inertial_to_ecef_sidereal_rotation(utc_epoch(epoch), seconds)
+    angle_at_epoch_rad = earth_frame.earth_rotation_angle_rad(utc_epoch(epoch))
+    rotations = earth_frame.uniform_rotation(angle_at_epoch_rad, EARTH_ROTATION_RATE_rad_s, seconds)
     twin_ecef = kepler.positions_ecef(orbits, seconds, rotations)
 
     # The tolerance is relative to the orbit radius: a coordinate that passes through zero has no scale.
     radius_m = np.array([orbit.radius_m for orbit in orbits])[None, :, None]
     assert (np.abs(propagator.positions_inertial(seconds) - twin_inertial) / radius_m).max() < 1e-12
-
-    # The sidereal angle counts every turn of the Earth since J2000, up to about 1e5 rad here. A double holds
-    # such an angle to about 2e-16 times its size, so two correct programs that round it at different steps
-    # disagree by that much in direction (decision D26). Four roundings are allowed for.
-    days_since_j2000 = abs((epoch - J2000).total_seconds()) / 86400 + 1
-    sidereal_angle_rad = 2 * np.pi * 1.0027379 * days_since_j2000
-    tolerance = 1e-12 + 4 * np.finfo(float).eps * sidereal_angle_rad
-    assert (np.abs(propagator.positions_ecef(seconds) - twin_ecef) / radius_m).max() < tolerance
-
-
-@pytest.mark.parametrize("seed", range(10))
-def test_iau_2006_frame_equals_pyerfa(seed: int) -> None:
-    random = np.random.default_rng(seed)
-    epoch = utc_epoch(J2000 + timedelta(days=random.uniform(-3000, 15000)))
-    seconds = random.uniform(-86400, 86400, 40)
-    earth = _core.EarthFrame(_core.EarthFrameModel.iau_2006, epoch)
-    kernel = np.array([_core.inertial_to_ecef(earth, time) for time in seconds])
-
-    # The twin uses other series, which agree to a few millionths of an arcsecond.
-    np.testing.assert_allclose(kernel, inertial_to_ecef_iau_2006(epoch, seconds), rtol=0, atol=1e-9)
-
-    # The same series as the kernel, in one call.
-    ut1 = epoch.day_fraction + seconds / 86400
-    tt = ut1 + TERRESTRIAL_TIME_MINUS_UTC_s / 86400
-    same_series = erfa.c2t06a(epoch.julian_day, tt, epoch.julian_day, ut1, 0, 0)
-    np.testing.assert_allclose(kernel, same_series, rtol=0, atol=1e-13)
+    assert (np.abs(propagator.positions_ecef(seconds) - twin_ecef) / radius_m).max() < 1e-12
 
 
 def test_propagator_applies_the_iau_2006_frame() -> None:
@@ -100,7 +77,7 @@ def test_velocity_is_that_of_a_circular_orbit(name: str) -> None:
     seconds = np.arange(0, 86400, 677.0)
     radius_m = orbits[0].radius_m
     angular_rate_rad_s = np.sqrt(EARTH_GRAVITATIONAL_PARAMETER_m3_s2 / radius_m**3)
-    earth = _core.EarthFrame(_core.EarthFrameModel[name], utc_epoch(J2000))
+    earth = earth_frame_at(J2000, name)
     rotations = np.array([_core.inertial_to_ecef(earth, time) for time in seconds])
     quarter_orbit_later_m = propagator.positions_inertial(seconds + np.pi / 2 / angular_rate_rad_s)
     inertial_m_s = angular_rate_rad_s * np.einsum("tij,tsj->tsi", rotations, quarter_orbit_later_m)
@@ -172,11 +149,10 @@ def test_every_propagator_keeps_the_promises_of_the_interface(name: str) -> None
     np.testing.assert_allclose(velocities_m_s, (next_m - positions_m) / 0.01, rtol=0, atol=0.1)
 
 
-def test_unknown_propagator_or_impossible_earth_frame_is_refused() -> None:
+def test_an_unknown_propagator_or_earth_frame_is_refused() -> None:
     orbits = walker_delta_orbits(1000e3, 75.0, 1, 1, 0)
     with pytest.raises(ValueError, match="unknown propagator 'j2', known are: kepler"):
         create_propagator("j2", orbits, J2000)
-    with pytest.raises(
-        ValueError, match="'sgp4' has its own Earth frame and cannot use earth_frame 'sidereal_rotation'"
-    ):
-        create_propagator("sgp4", orbits, J2000, "sidereal_rotation")
+    for name in PROPAGATORS:
+        with pytest.raises(ValueError, match="unknown Earth frame 'j2000', known are: equator_of_date"):
+            create_propagator(name, orbits, J2000, "j2000")

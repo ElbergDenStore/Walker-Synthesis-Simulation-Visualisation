@@ -1,12 +1,12 @@
 // Python bindings for orbits: walker_elements, geodesy, earth_frame and the propagators.
 
-#include <pybind11/native_enum.h>
 #include <pybind11/pybind11.h>
 #include <pybind11/stl.h>
 
 #include "bindings_numpy.hpp"
 #include "physics/geodesy.hpp"
 #include "physics/walker_elements.hpp"
+#include "propagation/earth_frame.hpp"
 #include "propagation/kepler_cpu.hpp"
 #include "propagation/sgp4_cpu.hpp"
 #include "propagation/velocity.hpp"
@@ -55,13 +55,19 @@ void register_propagators(py::module_& module) {
       .def(py::init<double, double>(), "julian_day"_a, "day_fraction"_a)
       .def_readonly("julian_day", &UtcEpoch::julian_day)
       .def_readonly("day_fraction", &UtcEpoch::day_fraction);
-  py::native_enum<EarthFrameModel>(module, "EarthFrameModel", "enum.Enum")
-      .value("sidereal_rotation", EarthFrameModel::sidereal_rotation)
-      .value("iau_2006", EarthFrameModel::iau_2006)
-      .finalize();
-  py::class_<EarthFrame>(module, "EarthFrame")
-      .def(py::init<EarthFrameModel, UtcEpoch>(), "model"_a, "epoch"_a);
-  module.def("inertial_to_ecef", &inertial_to_ecef, "earth_frame"_a, "seconds_since_epoch"_a);
+  py::class_<UniformRotation>(module, "UniformRotation",
+                              "The Earth turns at a constant rate about the z axis of the orbits.")
+      .def(py::init<double, double>(), "angle_at_epoch_rad"_a, "rate_rad_s"_a)
+      .def_readonly("angle_at_epoch_rad", &UniformRotation::angle_at_epoch_rad)
+      .def_readonly("rate_rad_s", &UniformRotation::rate_rad_s);
+  py::class_<Iau2006>(module, "Iau2006", "Orbits in axes fixed to the stars; the Earth's axis moves.")
+      .def(py::init<UtcEpoch>(), "epoch"_a)
+      .def_readonly("epoch", &Iau2006::epoch);
+  module.def("equator_of_date", &equator_of_date, "epoch"_a,
+             "The uniform rotation of the real Earth, about its axis at the epoch.");
+  module.def("inertial_to_ecef", py::overload_cast<const EarthFrame&, double>(&inertial_to_ecef),
+             "earth_frame"_a, "seconds_since_epoch"_a,
+             "The 3 x 3 matrix from inertial to Earth-fixed coordinates.");
 
   py::class_<Propagator>(module, "Propagator", "Satellite positions at given times.")
       .def_property_readonly("num_sats", &Propagator::num_sats)
@@ -101,7 +107,7 @@ void register_sgp4(py::module_& module) {
       .def_readonly("ascending_node_rad", &Sgp4MeanElements::ascending_node_rad)
       .def_readonly("argument_of_perigee_rad", &Sgp4MeanElements::argument_of_perigee_rad)
       .def_readonly("mean_anomaly_rad", &Sgp4MeanElements::mean_anomaly_rad);
-  module.def("sgp4_mean_elements", &sgp4_mean_elements, "orbits"_a, "epoch"_a,
+  module.def("sgp4_mean_elements", &sgp4_mean_elements, "orbits"_a, "epoch"_a, "earth_frame"_a,
              "Designed circular orbits as SGP4 mean elements.");
 
   py::class_<TwoLineElement>(module, "TwoLineElement")

@@ -89,8 +89,8 @@ def signals_of_equatorial_satellites(angles_deg: list[float], grid, link, servin
     """Return the signals of a user on the equator, straight below a satellite at 0 degrees, from satellites
     that stand this far east of it on the same equatorial orbit."""
     orbits = [CircularOrbit(RADIUS_m, 0, 0, np.radians(angle)) for angle in angles_deg]
-    propagator = kepler_propagator(orbits, EPOCH, "sidereal_rotation")
-    below = kepler_propagator([CircularOrbit(RADIUS_m, 0, 0, 0)], EPOCH, "sidereal_rotation")
+    propagator = kepler_propagator(orbits, EPOCH)
+    below = kepler_propagator([CircularOrbit(RADIUS_m, 0, 0, 0)], EPOCH)
     latitude_deg, longitude_deg, _ = ecef_to_geodetic(below.positions_ecef([0.0])[0])
     return beam_signals(
         propagator, grid, link, latitude_deg, longitude_deg, np.zeros(1), np.array([[serving]])

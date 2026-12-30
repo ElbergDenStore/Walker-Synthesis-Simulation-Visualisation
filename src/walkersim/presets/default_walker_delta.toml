@@ -7,7 +7,7 @@ sample_time_s = 60
 min_elevation_deg = 20
 latitude_range_deg = [54.583333333333336, 83.66666666666667]  # 54°35' N to 83°40' N
 propagator = "kepler"
-earth_frame = "iau_2006"
+earth_frame = "equator_of_date"
 
 [constellation]
 kind = "delta"
