@@ -39,8 +39,8 @@ MAX_EIRP_NOTES = (
 SEAM_NOTES = (
     "The report's run spaced the planes of the Walker Star for latitude 0, not for the southern edge of the "
     f"region. With {MAX_EIRP_FLAG} --seam-latitude-deg 0, the figure for uniform users has every number "
-    "printed in the report's, to 0.01. The beam frame, the bandwidth per beam and the 15 interfering beams are "
-    "MATLAB's (docs/findings.md, points 10a to 10c)."
+    "printed in the report's, to 0.01. The beam frame, the bandwidth per beam and the 15 interfering beams "
+    "are MATLAB's (docs/findings.md, points 10a to 10c)."
 )
 
 
