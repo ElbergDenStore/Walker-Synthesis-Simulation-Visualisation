@@ -40,6 +40,13 @@ has been changed in the paper or the report; these are for the author to decide 
    stage 1 used the simple sidereal rotation. No Earth orientation data is used, so the frame is about 50 m
    per 0.1 s of UT1-UTC away from the true Earth, which does not matter for coverage statistics.
 
+6b. **With SGP4, a "1000 km" design does not fly at 1000 km.** The toolbox takes the circular elements as SGP4
+   mean elements; a 1000 km, 75 degree design then flies 1.2 km higher on average and varies from -7.4 to
+   +7.0 km. Sentence for the paper: "Satellites are propagated with SGP4 (Vallado et al., AIAA 2006-6753; WGS72
+   constants, no drag), taking the circular Walker elements as mean elements in the GCRF at the start epoch,
+   rotated into TEME, with the Kozai mean motion from Kepler's third law; TEME positions are rotated to
+   Earth-fixed axes by the IAU 1982 Greenwich mean sidereal time, with UT1 = UTC and polar motion neglected."
+
 ## Link budget (report; the paper's abstract mentions these modules)
 
 7. **Link results made through `default_config` are wrong.** The beam set-up receives the EIRP density (about
@@ -51,8 +58,13 @@ has been changed in the paper or the report; these are for the author to decide 
    else uses it.
 9. **Full-region runs with P.618 used the flat 1 dB loss.** The tables end at 32.83 E, the region at 33.5 E,
    and one user outside sends every user to the fallback, with only a warning. Read from the code, not run.
-10. **P.618 depends on the MATLAB release.** Aalborg, 12 GHz, 20 degrees, 1 %: R2026b gives 0.83 dB, the
-    repository's older study 1.16 dB, ITU-Rpy 0.81 dB. Task 15 writes `docs/p618_comparison.md`.
+10. **P.618 depends on the MATLAB release, because the ITU editions changed.** The repository's tables follow
+    P.618-13, P.676-12 and P.840-8; MATLAB R2026b follows P.618-14, P.676-13 and P.840-9. Aalborg, 12 GHz, 20
+    degrees, 1 %: 1.160 dB before, 0.825 dB now. The new cloud model takes 0.23 dB off and P.618-14 another
+    0.10 dB, because it takes gas and cloud loss at 5 % of the year instead of 1 %. Over the Arctic region the
+    older tables are about 40 % higher on average. Established: ITU-Rpy reproduces both data sets when set to
+    the matching editions (0.0014 dB and 2e-7 dB). Not read: the ITU texts themselves (`itu.int` is blocked in
+    the cloud). Detail and tables: `docs/p618_comparison.md`. **Which edition the paper uses is your choice.**
 
 ## Data and reproducibility
 

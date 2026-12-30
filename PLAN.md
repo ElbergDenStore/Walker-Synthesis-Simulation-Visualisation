@@ -49,6 +49,7 @@ Each row: what was decided, why, what was rejected. "User" marks an answer the u
 | D24 | **The port runs in the cloud on one branch with one pull request into `dev`.** The repository is the memory, so a session on the Yoga or the NUC can take any issue at any time. Rejected for now: everything local (the machines are in use; the server is down). |
 | D25 | **MATLAB is removed in the last task**, after everything else passes: every `.m` and `.mat`, including the 73 MB of ITU map files. The README names the last commit that has them. |
 | D26 | **Kernel against twin: 1e-12 relative, plus the rounding of large angles.** The sidereal angle counts every turn of the Earth since J2000 (about 1e5 rad), and a double holds it to 2e-16 of its size, so two correct implementations differ by up to about 1e-10 in direction (0.5 mm at 1000 km) depending on where they round. Seen on CI: 8e-12 on another CPU, 0 locally. The test allows `1e-12 + 4 eps angle`. Rejected: keeping a flat 1e-12, which only passed by chance on one machine. |
+| D27 | **SGP4 for a circular Walker design agrees with the toolbox to 30 m, not 10 m.** SGP4 raises a zero eccentricity to 1e-6, so a circular orbit still has a perigee, and where it lies moves the satellite by up to 4e-6 orbit radii along its track. The toolbox puts it at the satellite for 265 of 412 exported satellites and a quarter or half an orbit away for the rest, changing between epochs: the rounding of a zero eccentricity vector. No fixed rule can follow that. The port puts the perigee at the satellite. With the best of the four positions per satellite everything agrees to 0.29 m, and two-line elements agree to 11 mm. Tests assert both, and keep the 10 m as a strict expected failure. *For the user to accept or not; it does not affect coverage statistics.* |
 
 ## Architecture
 
@@ -120,8 +121,8 @@ Binding for every file in `src/`.
 | Tx gain, PFD power, nadir gain | export `link_scalars` | 1e-9 dB |
 | Beam grids | export `beam_grids` | centres 1e-12, EIRP 1e-9 dB, neighbour lists exact |
 | Kepler, `gmst` frame | export `propagation` fast-math positions | 0.05 m |
-| Kepler and SGP4, inertial | export `propagation` toolbox inertial | 1 m |
-| Kepler and SGP4, Earth-fixed | export `propagation` toolbox ECEF | 10 m target (Kepler measured: 9.8 mm, asserted at 20 mm) |
+| Kepler and SGP4, inertial | export `propagation` toolbox inertial | 1 m (Kepler: 2.5e-7 m; SGP4 from two-line elements: 1.9 mm; SGP4 for a circular design: 30 m, D27) |
+| Kepler and SGP4, Earth-fixed | export `propagation` toolbox ECEF | 10 m target (Kepler: 9.8 mm; SGP4 from two-line elements: 11 mm; SGP4 for a circular design: 30 m, D27) |
 | Visible-satellite matrix | export `simulator_geometry` | equal, except cells with a satellite within 0.001 degrees of the limit; at most 1e-5 of cells |
 | Link budget kernels | export `link_kernels` | 1e-6 dB, serving beam exact |
 | Full simulator with link | export `simulator_link` | 1e-3 dB, throughput 1e-4 relative (MATLAB passed single precision) |
