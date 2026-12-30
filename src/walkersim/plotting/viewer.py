@@ -1,0 +1,293 @@
+"""Show a constellation in 3D: in a window (`view_constellation`) or as a PNG (`render_constellation`).
+
+    config = load_preset("default_walker_star")
+    view_constellation(config)
+    render_constellation(config, "runs/star.png", camera=Camera.over_pole(), command="python example.py")
+
+From the command line, with a preset or a configuration file:
+
+    python -m walkersim.plotting.viewer default_walker_star --pole --output runs/star.png
+
+Port of show_constellation.m. viewer_scene.py holds what is drawn, `ViewOptions` and `Camera`.
+"""
+
+import argparse
+import dataclasses
+import os
+import shlex
+import sys
+from collections.abc import Sequence
+from datetime import timedelta
+from pathlib import Path
+
+import numpy as np
+import pyvista as pv
+from matplotlib import pyplot as plt
+from matplotlib.cm import ScalarMappable
+from matplotlib.colors import Normalize
+from matplotlib.figure import Figure
+from matplotlib.lines import Line2D
+
+from walkersim.config import SimulationConfig, load_config, load_preset, preset_names
+from walkersim.plotting.save import save_figure
+from walkersim.plotting.style import FIGURE_SIZE_IN, RESOLUTION_DPI, apply_style, axis_label, figure_title
+from walkersim.plotting.viewer_scene import Camera, Scene, ViewOptions, visible_count_colormap
+from walkersim.users import Users, equal_area_users, random_users
+
+# The part of the figure below the title, which the 3D image fills
+IMAGE_HEIGHT_SHARE = 0.83
+WINDOW_SIZE_PX = (1200, 900)
+
+
+def build_scene(
+    config: SimulationConfig,
+    options: ViewOptions,
+    camera: Camera,
+    users: Users | None = None,
+    *,
+    off_screen: bool,
+    size_px: tuple[int, int],
+) -> Scene:
+    """Return the scene at `options.time_s`, drawn in a new plotter: `scene.plotter`.
+
+    `users` replaces the users of the configuration, for example by the single one that has a gap.
+    """
+    if options.users != "none" and users is None:
+        users = configured_users(config)
+    plotter = pv.Plotter(off_screen=off_screen, window_size=size_px)
+    plotter.enable_anti_aliasing("ssaa")  # draws at twice the size and scales down
+    scene = Scene(plotter, config, options, users)
+    scene.draw(options.time_s)
+    scene.place_camera(camera, options.time_s)
+    return scene
+
+
+def render_constellation(
+    config: SimulationConfig,
+    path: str | Path,
+    *,
+    command: str,
+    options: ViewOptions | None = None,
+    camera: Camera | None = None,
+    users: Users | None = None,
+) -> Path:
+    """Write the scene as a PNG with its sidecar, without a display, and return the path of the PNG.
+
+    The camera is over the region of interest unless given. `command` is the command that makes the image
+    again.
+    """
+    options = options or ViewOptions()
+    camera = camera or Camera.over_region(config)
+    width_in, height_in = FIGURE_SIZE_IN
+    size_px = (round(width_in * RESOLUTION_DPI), round(height_in * RESOLUTION_DPI * IMAGE_HEIGHT_SHARE))
+    scene = build_scene(config, options, camera, users, off_screen=True, size_px=size_px)
+    try:
+        image = scene.plotter.screenshot(return_img=True)
+    finally:
+        scene.plotter.close()
+
+    figure = _figure_around(image, scene, _title(config, options))
+    settings = {
+        "simulation": dataclasses.asdict(dataclasses.replace(config, link=None)),
+        "view": dataclasses.asdict(options),
+        "camera": dataclasses.asdict(camera),
+    }
+    if users is not None:
+        settings["users"] = dataclasses.asdict(users)
+    shows_drawn_users = options.users != "none" and users is None and config.users.kind != "equal_area"
+    save_figure(
+        figure,
+        path,
+        command=command,
+        config=settings,
+        seed=config.users.seed if shows_drawn_users else None,
+        notes=f"rendered with PyVista {pv.__version__}, VTK {pv.vtk_version_info}",
+    )
+    plt.close(figure)
+    return Path(path)
+
+
+def view_constellation(
+    config: SimulationConfig,
+    *,
+    options: ViewOptions | None = None,
+    camera: Camera | None = None,
+    users: Users | None = None,
+) -> None:
+    """Open a window with the scene and a slider for the time, and return when it is closed.
+
+    Drag to turn the view, scroll to come closer.
+    """
+    if not _has_display():
+        raise RuntimeError("there is no display to open a window on; write a PNG instead (--output)")
+    options = options or ViewOptions()
+    camera = camera or Camera.over_region(config)
+    scene = build_scene(config, options, camera, users, off_screen=False, size_px=WINDOW_SIZE_PX)
+    add_window_controls(scene, config, options)
+    scene.plotter.show()
+
+
+def add_window_controls(scene: Scene, config: SimulationConfig, options: ViewOptions) -> None:
+    """Add the title, the legend and the time slider to an interactive scene."""
+    entries = [{"label": label, "color": color} for label, color, _ in scene.legend_entries()]
+    if options.users == "visible_count":
+        colormap = visible_count_colormap(scene.max_visible_count)
+        entries += [
+            {"label": f"User Seeing {count}", "color": colormap(count)[:3]}
+            for count in range(scene.max_visible_count + 1)
+        ]
+    scene.plotter.add_legend(entries, bcolor="white", face="circle", loc="upper left")
+
+    def show_time(time_s: float) -> None:
+        scene.draw(time_s)
+        title = _title(config, dataclasses.replace(options, time_s=time_s))
+        title = title.replace(" | ", "    ")  # VTK would start a new column at "|"
+        scene.plotter.add_text(title, name="title", position="upper_right", font_size=10, color="black")
+
+    scene.plotter.add_slider_widget(
+        show_time,
+        rng=(0, max(config.duration_s, options.time_s)),
+        value=options.time_s,
+        title="Time (s)",
+        fmt="%.0f",
+        style="modern",
+        color="black",
+        pointa=(0.25, 0.08),
+        pointb=(0.75, 0.08),
+    )
+
+
+def configured_users(config: SimulationConfig) -> Users:
+    """Return the users that the configuration describes."""
+    limits_deg = (config.latitude_range_deg, config.users.longitude_range_deg)
+    if config.users.kind == "equal_area":
+        return equal_area_users(*limits_deg, config.users.num_ues)
+    if config.users.kind == "random":
+        return random_users(*limits_deg, config.users.num_ues, config.users.seed)
+    from walkersim.users.population import population_users  # needs the `population` extra
+
+    return population_users(
+        config.users.population_file, *limits_deg, config.users.people_per_ue, config.users.seed
+    )
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    """Show the constellation of a configuration file or a preset, in a window or as a PNG."""
+    argv = sys.argv[1:] if argv is None else list(argv)
+    arguments = _parse_arguments(argv)
+    is_preset = arguments.config in preset_names()
+    config = load_preset(arguments.config) if is_preset else load_config(arguments.config)
+    if not isinstance(config, SimulationConfig):
+        raise SystemExit(f"{arguments.config} describes a synthesis; the viewer needs a simulation")
+
+    camera = Camera.over_pole() if arguments.pole else Camera.over_region(config)
+    if arguments.camera:
+        camera = Camera(latitude_deg=arguments.camera[0], longitude_deg=arguments.camera[1])
+    if arguments.distance_km:
+        camera = dataclasses.replace(camera, distance_m=arguments.distance_km * 1e3)
+    options = ViewOptions(
+        time_s=arguments.time_s,
+        footprints=arguments.footprints,
+        users=arguments.users,
+        region_limits=arguments.region,
+        flight_directions=arguments.directions,
+        frame=arguments.frame,
+        map_resolution=arguments.map,
+    )
+    if arguments.output is None:
+        view_constellation(config, options=options, camera=camera)
+    else:
+        command = shlex.join(["python", "-m", "walkersim.plotting.viewer", *argv])
+        print(render_constellation(config, arguments.output, command=command, options=options, camera=camera))
+    return 0
+
+
+def _parse_arguments(argv: Sequence[str]) -> argparse.Namespace:
+    parser = argparse.ArgumentParser(prog="walkersim view", description="Show a constellation in 3D")
+    parser.add_argument("config", help="simulation configuration (.toml) or the name of a preset")
+    parser.add_argument("--output", type=Path, help="write this PNG instead of opening a window")
+    parser.add_argument("--time-s", type=float, default=0.0, help="instant shown, seconds after the start")
+    parser.add_argument(
+        "--footprints", action=argparse.BooleanOptionalAction, default=True, help="outline the footprints"
+    )
+    parser.add_argument(
+        "--users",
+        choices=("none", "covered", "visible_count"),
+        default="none",
+        help="how to colour the users",
+    )
+    parser.add_argument("--region", action="store_true", help="draw the latitude limits of the region")
+    parser.add_argument("--directions", action="store_true", help="draw the satellites' flight directions")
+    parser.add_argument("--frame", choices=("earth_fixed", "inertial"), default="earth_fixed")
+    parser.add_argument("--map", choices=("110m", "50m", "10m"), default="110m", help="map resolution")
+    place = parser.add_mutually_exclusive_group()
+    place.add_argument("--pole", action="store_true", help="look down on the North Pole")
+    place.add_argument(
+        "--camera", type=float, nargs=2, metavar=("LATITUDE", "LONGITUDE"), help="look down on this place"
+    )
+    parser.add_argument("--distance-km", type=float, help="camera distance from the Earth's centre")
+    return parser.parse_args(argv)
+
+
+def _figure_around(image: np.ndarray, scene: Scene, title: str) -> Figure:
+    """Return a figure of the house size with a title, the 3D image below it, and a legend."""
+    apply_style()
+    figure = plt.figure(layout="none")
+    figure.text(0.5, 0.985, title, ha="center", va="top", weight="bold")
+
+    # The image has as many pixels as this area, so Matplotlib does not resample it.
+    axes = figure.add_axes((0, 0, 1, IMAGE_HEIGHT_SHARE))
+    axes.imshow(image, interpolation="none", aspect="auto")
+    axes.set_axis_off()
+
+    shapes = {"line": {"linewidth": 2}, "point": {"linestyle": "none", "marker": "o"}}
+    shapes["arrow"] = {"linestyle": "none", "marker": r"$\rightarrow$", "markersize": 14}
+    handles = [
+        Line2D([], [], label=label, color=color, **shapes[shape])
+        for label, color, shape in scene.legend_entries()
+    ]
+    axes.legend(handles=handles, loc="lower left", handlelength=1.2)
+    if scene.max_visible_count is not None:
+        _add_count_colorbar(figure, scene.max_visible_count)
+    return figure
+
+
+def _add_count_colorbar(figure: Figure, max_visible_count: int) -> None:
+    colors = ScalarMappable(
+        Normalize(-0.5, max_visible_count + 0.5), visible_count_colormap(max_visible_count)
+    )
+    colorbar_axes = figure.add_axes((0.89, 0.12, 0.025, 0.6))
+    figure.colorbar(
+        colors,
+        cax=colorbar_axes,
+        ticks=range(max_visible_count + 1),
+        label=axis_label("visible satellites", None),
+    )
+
+
+def _title(config: SimulationConfig, options: ViewOptions) -> str:
+    """Return the title with every setting that changes the image."""
+    constellation = config.constellation
+    subject = f"Walker {constellation.kind} {constellation.num_planes}×{constellation.sats_per_plane}"
+    parameters = {
+        "orbit height": f"{constellation.orbit_height_m / 1e3:g} km",
+        "inclination": f"{constellation.inclination_deg:.4g}°",
+    }
+    if constellation.kind == "delta":
+        parameters["phasing"] = f"{constellation.phasing:g}"
+    else:  # the plane spacing depends on both the lowest latitude and the minimum elevation
+        parameters["min. latitude"] = f"{min(config.latitude_range_deg):.3g}°"
+    if constellation.kind == "star" or options.footprints or options.users != "none":
+        parameters["min. elevation"] = f"{config.min_elevation_deg:g}°"
+    time = config.start_time_utc + timedelta(seconds=options.time_s)
+    parameters["time"] = f"{time:%Y-%m-%d %H:%M:%S} UTC"
+    return figure_title(subject, parameters)
+
+
+def _has_display() -> bool:
+    """Return whether a window can be opened. Only Linux names its display in the environment."""
+    return sys.platform != "linux" or bool(os.environ.get("DISPLAY") or os.environ.get("WAYLAND_DISPLAY"))
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

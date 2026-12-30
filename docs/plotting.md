@@ -37,6 +37,64 @@ save_figure(figure, "runs/example/star.png", command="python example.py", config
 For values shown as colour, add `add_colorbar(points, axes, "path loss", "dB")`, where `points` is what the
 plotting call returned. `src/walkersim/plotting/sample.py` is a complete figure that uses every part.
 
+## The 3D viewer
+
+`src/walkersim/plotting/viewer.py` shows a constellation on a globe: in a window, or as a PNG without a display.
+It takes a preset or a simulation configuration file.
+
+```bash
+python -m walkersim.plotting.viewer default_walker_delta                     # window with a time slider
+python -m walkersim.plotting.viewer default_walker_star --pole --directions --output runs/star.png
+python -m walkersim.plotting.viewer my.toml --users covered --time-s 124 \
+    --camera 56 0 --distance-km 7200 --map 50m --output runs/gap.png         # close view of a coverage gap
+```
+
+In Python, `view_constellation` and `render_constellation` do the same, with `ViewOptions` for what is shown and
+`Camera` for the place it is seen from. `--help` lists the options.
+
+- **Size:** 1800 x 1200 like every other figure. The globe leaves room at the sides for the legend and the
+  colour bar, so a square image is not needed.
+- **Camera:** straight above a place, given as latitude, longitude and distance from the Earth's centre, with
+  north up. Without arguments it is above the middle of the region of interest and shows the orbits in full.
+  `--pole` looks down on the North Pole; with `--directions` it shows the seam of a Walker Star. MATLAB's view is
+  `--camera 57 -9`. MATLAB meant to be 14 756 km above the ground but was 12 758 km, because
+  `show_constellation.m` adds 1000 m where it means 1000 km. Its field of view was wider.
+- **Orbits** are drawn as the circles they are in inertial axes, over the Earth as it is turned at the instant
+  shown. Their tracks over the turning Earth would not close, and would hide the shape of the constellation.
+- **Frame:** at one instant the image is the same in both. `earth_fixed`, the default, keeps the globe still when
+  the slider moves, so the region stays in view. `inertial` keeps the orbital planes still and turns the globe.
+- **Footprints** end where the satellite is at the minimum elevation above the WGS84 horizon, as in the coverage
+  simulation. A user inside a line is covered, also in a close view.
+- **User colours** (`visible_count`) use one scale for all instants of a simulation, so images can be compared.
+- **Map:** Natural Earth at 1:110 million is part of the package. `--map 50m` and `10m`, for close views, are
+  downloaded at first use.
+- Without a graphics card, Linux needs `libosmesa6 libegl1 libgl1`. VTK then prints "bad X server connection" and
+  goes on; that is harmless.
+
+## The figures of the paper
+
+```
+walkersim figure --list
+walkersim figure orbit-altitude --output figures
+walkersim figure orbit-altitude --help
+```
+
+Tables are made by the same command and written as `.tex`; the lines above the table say how it was made. The
+default folder is `figures/`. The files have the names the paper uses.
+
+To add a figure:
+
+1. Write a module in `src/walkersim/plotting/figures/`: one function that computes the numbers, one that draws
+   them, and `make(output_dir, **options)`, which saves the figure and returns the paths it wrote. Get the
+   `command` for `save_figure` from `figure_command`, and use `write_table` for a table.
+2. If the figure has its own options, add `add_arguments(parser)` to the module. Their names must be the
+   arguments of `make`.
+3. Add one line to `FIGURES` in `src/walkersim/plotting/figures/__init__.py`. A figure whose data does not exist
+   yet gets `waits_for` instead of a module, so that the list stays complete.
+
+One module can make several figures; its options then belong to all of them. `delta_vs_star.py` is an example.
+If a number comes from a stored result and not from this code, say so in `notes`.
+
 ## The sidecar
 
 `save_figure` writes `star.json` next to `star.png`:

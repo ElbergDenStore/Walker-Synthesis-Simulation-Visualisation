@@ -1,27 +1,69 @@
-"""The command line program `walkersim`."""
+"""The command line program `walkersim`.
 
-import argparse
+This file only passes the arguments on. To add a command, add one line to `COMMANDS`.
+"""
+
 import sys
+from dataclasses import dataclass
+from importlib import import_module
 
-SUBCOMMANDS = {
-    "simulate": "simulate one constellation: coverage and, optionally, the link budget",
-    "synthesize": "search for the smallest constellation that covers a region",
-    "figure": "make a figure or a table",
-    "view": "show a constellation in 3D",
+
+@dataclass(frozen=True)
+class Command:
+    """One command: what it does, and the function that does it."""
+
+    summary: str
+    function: str | None = None
+    """ "module:function". It takes the arguments after the command's name and returns the exit code. It is
+    imported only when the command runs. None means that the command does not exist yet."""
+
+
+COMMANDS = {
+    "simulate": Command("simulate one constellation: coverage and, optionally, the link budget"),
+    "synthesize analytical": Command(
+        "smallest Walker Star by the street-of-coverage formula", "walkersim.synthesis.analytical:main"
+    ),
+    "synthesize numerical": Command("search for the smallest constellation that covers a region"),
+    "figure": Command("make a figure or a table of the paper", "walkersim.plotting.figures.command:main"),
+    "view": Command("show a constellation in 3D", "walkersim.plotting.viewer:main"),
 }
-
-
-def build_parser() -> argparse.ArgumentParser:
-    """Return the argument parser with one subparser per subcommand."""
-    parser = argparse.ArgumentParser(prog="walkersim", description="Walker satellite constellations")
-    subparsers = parser.add_subparsers(dest="subcommand", required=True)
-    for name, summary in SUBCOMMANDS.items():
-        subparsers.add_parser(name, help=summary, description=summary)
-    return parser
 
 
 def main(arguments: list[str] | None = None) -> int:
     """Run the program on `arguments` (default: the command line) and return its exit code."""
-    options = build_parser().parse_args(arguments)
-    print(f"walkersim {options.subcommand}: not implemented yet", file=sys.stderr)
-    return 1
+    arguments = sys.argv[1:] if arguments is None else arguments
+    for name, command in COMMANDS.items():
+        num_words = len(name.split())
+        if arguments[:num_words] == name.split():
+            return run(name, command, arguments[num_words:])
+
+    if arguments and arguments[0] in ("-h", "--help"):
+        print(usage())
+        return 0
+    print(usage(), file=sys.stderr)
+    return 2
+
+
+def run(name: str, command: Command, arguments: list[str]) -> int:
+    """Run one command with the arguments after its name."""
+    if command.function is None:
+        print(f"walkersim {name}: not implemented yet", file=sys.stderr)
+        return 1
+    module_name, function_name = command.function.split(":")
+    return getattr(import_module(module_name), function_name)(arguments)
+
+
+def usage() -> str:
+    """Return the list of commands."""
+    lines = [f"  {name:24} {command.summary}" for name, command in COMMANDS.items()]
+    return "\n".join(
+        [
+            "usage: walkersim COMMAND [options]",
+            "",
+            "Walker satellite constellations",
+            "",
+            *lines,
+            "",
+            "walkersim COMMAND --help shows the options of a command.",
+        ]
+    )
