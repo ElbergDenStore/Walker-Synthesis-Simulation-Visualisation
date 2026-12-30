@@ -10,7 +10,7 @@ from dataclasses import replace
 import numpy as np
 
 from walkersim.config import ExcludedBox, SimulationConfig, load_preset
-from walkersim.matlab_numerics import linspace
+from walkersim.numerics import linspace
 from walkersim.propagation import walker_star_orbits_with_seam
 from walkersim.synthesis.analytical import WalkerStarDesign, design_walker_star
 from walkersim.synthesis.plane_spacing import coverage_half_angle, street_half_width
