@@ -52,6 +52,7 @@ M5, report figures and viewer
 - #24 Tier-2 figures
 
 M6, cut-over
+- #26 One pass over public names, and one propagator factory (task 25)
 - #25 README, deviations, remove MATLAB, final report
 
 ## Needs the user

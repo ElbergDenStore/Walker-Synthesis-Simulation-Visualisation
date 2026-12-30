@@ -261,6 +261,7 @@ run in parallel.
 | 21 | Standard figures of a run (`plot_simulation`) | M5 | 16, 19 | maps and statistics from a run folder |
 | 22 | 3D viewer | M5 | 7, 19 | interactive locally, PNG off screen |
 | 23 | Tier-2 figures | M5 | 16, 19 | each listed figure, or a line saying why not |
+| 25 | One pass over public names, and one propagator factory (from the cold read; issue 26) | M6 | 18, 20, 23 | no old name left; a new propagator backend touches its own files and three registration points |
 | 24 | README, `docs/deviations.md`, remove MATLAB, final report | M6 | all | M6's pass line |
 
 ## Working unattended
