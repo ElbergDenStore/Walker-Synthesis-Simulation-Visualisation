@@ -68,6 +68,16 @@ M6, cut-over, last (D31)
 
 ## Needs the user
 
+- **The ThinkPad stops answering when nobody is at it.** Commands there that its own Claude Code does not
+  approve automatically wait for a click, and time out after 30 minutes. That hit `rm` of a leftover file and
+  the command that brings the clone up to date (the long `git diff` listing that must precede a fast-forward).
+  The clone is therefore at commit `f1d191c` and has a leftover `port/matlab_reference/historic_sweep.mat`
+  that makes one inventory test fail there. Until someone approves prompts on that machine, or its permission
+  settings allow these commands, the ThinkPad cannot follow the branch, so the six population figures, the
+  population test on the real raster with the current code, and the GPU benchmark wait. Everything else runs
+  in the cloud. (At `f1d191c`, `make check` on the ThinkPad passed 948 tests, including the population reader
+  on the real WorldPop raster.)
+
 - **Which P.618 editions should the paper use?** This replaces the earlier question. Nothing is broken: the
   repository's tables follow the previous ITU editions, MATLAB R2026b the current ones, and ITU-Rpy reproduces
   both. The current editions give about 40 % less loss over the Arctic region (Aalborg, 12 GHz, 20 degrees:
