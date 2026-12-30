@@ -10,6 +10,10 @@
 /// A direction is a point (u, v), the direction cosines seen from the satellite, with straight down at the
 /// origin. Its axes are those of the user who is looked at: u points north and v east at the user, not at the
 /// satellite. All powers are EIRP densities towards the user, before any loss on the way.
+///
+/// The model is that of MATLAB's beam_gain_and_interference.m: the array factor of a uniform rectangular
+/// array times a cosine power for the pattern of one element. src/walkersim/reference/beam_gain.py writes it
+/// out.
 namespace walkersim {
 
 /// Marks a user without a serving beam, and an unused place in a list of neighbours.

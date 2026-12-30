@@ -4,7 +4,8 @@
 
 /// The downlink budget from the EIRP density towards a user to SNR, SIR and SINR, all per Hz of bandwidth.
 ///
-/// It is the budget of 3GPP TR 38.821, without scintillation loss, for one user and time per array element.
+/// It is the budget of 3GPP TR 38.821, without scintillation loss, as in MATLAB's link_calc_matrix.m. Each
+/// element of the arrays is one user at one time.
 namespace walkersim {
 
 struct Receiver {
@@ -14,7 +15,8 @@ struct Receiver {
   bool has_steering_loss;  ///< a flat array facing the zenith; false: the antenna turns to the satellite
 };
 
-/// One element per user and time in every array. NaN where there is no link.
+/// One element per user and time in every array. Where there is no link, the EIRP densities, the range and
+/// the elevation are NaN. Everything computed from them is then NaN too; the noise density is not.
 struct LinkInputs {
   std::span<const double> carrier_EIRP_density_dBm_Hz;  ///< towards the user, from compute_beam_signals
   std::span<const double> interference_EIRP_density_dBm_Hz;

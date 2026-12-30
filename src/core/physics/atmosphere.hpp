@@ -1,9 +1,8 @@
-// Atmospheric loss and sky temperature from a precomputed ITU-R P.618 table.
-
 #pragma once
 
 #include <span>
 
+/// Atmospheric loss and sky temperature from a precomputed ITU-R P.618 table.
 namespace walkersim {
 
 /// A table over latitude, longitude and elevation. Each axis rises strictly and has at least two points; its

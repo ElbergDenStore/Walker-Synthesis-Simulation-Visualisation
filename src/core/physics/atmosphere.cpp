@@ -23,6 +23,7 @@ AxisPosition locate(std::span<const double> axis, double coordinate) {
   return {lower, (coordinate - axis[lower]) / (axis[lower + 1] - axis[lower])};
 }
 
+/// Linear interpolation: `lower_value` at fraction 0, `upper_value` at fraction 1.
 double between(double lower_value, double upper_value, double fraction) {
   return (1.0 - fraction) * lower_value + fraction * upper_value;
 }
@@ -32,17 +33,23 @@ double interpolate(const AtmosphereTable& table, std::span<const double> values,
                    AxisPosition longitude, AxisPosition elevation) {
   const std::size_t num_longitudes = table.longitude_deg.size();
   const std::size_t num_elevations = table.elevation_deg.size();
-
-  const auto at_grid_point = [&](std::size_t latitude_index, std::size_t longitude_index) {
-    const std::size_t start = (latitude_index * num_longitudes + longitude_index) * num_elevations;
-    const std::size_t lower = start + elevation.lower;
+  const auto along_elevation = [&](std::size_t latitude_index, std::size_t longitude_index) {
+    const std::size_t site = (latitude_index * num_longitudes + longitude_index) * num_elevations;
+    const std::size_t lower = site + elevation.lower;
     return between(values[lower], values[lower + 1], elevation.fraction);
   };
-  const auto at_grid_latitude = [&](std::size_t latitude_index) {
-    return between(at_grid_point(latitude_index, longitude.lower),
-                   at_grid_point(latitude_index, longitude.lower + 1), longitude.fraction);
-  };
-  return between(at_grid_latitude(latitude.lower), at_grid_latitude(latitude.lower + 1), latitude.fraction);
+
+  // The four grid points around the user.
+  const std::size_t south = latitude.lower;
+  const std::size_t west = longitude.lower;
+  const double south_west = along_elevation(south, west);
+  const double south_east = along_elevation(south, west + 1);
+  const double north_west = along_elevation(south + 1, west);
+  const double north_east = along_elevation(south + 1, west + 1);
+
+  const double at_south = between(south_west, south_east, longitude.fraction);
+  const double at_north = between(north_west, north_east, longitude.fraction);
+  return between(at_south, at_north, latitude.fraction);
 }
 
 }  // namespace
