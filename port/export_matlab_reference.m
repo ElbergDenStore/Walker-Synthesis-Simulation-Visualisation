@@ -45,7 +45,8 @@ function export_matlab_reference()
         'p618',               @export_p618; ...
         'population',         @export_population; ...
         'gridsearch_ladder',  @export_gridsearch_ladder; ...
-        'sweep_results',      @export_sweep_results};
+        'sweep_results',      @export_sweep_results; ...
+        'historic_sweep',     @export_historic_sweep};
 
     log_line(log_fid, 'Export started %s', char(datetime('now')));
     n_failed = 0;
@@ -731,6 +732,20 @@ function coverage = ladder_stage(master, candidate, orbit_height_km, start_time,
         generate_equal_area_ues(master.Lat_range_deg, [-180, 180], stage.Num_UEs);
     metrics  = quiet_simulation(Cfg, false, use_toolbox);
     coverage = metrics.worst_coverage_percent;
+end
+
+function data = export_historic_sweep(~)
+% An earlier optimal_constellations.mat taken from git history (the paper's Walker Delta
+% sweep over 71 altitudes). Its table cannot be read outside MATLAB. Extract it first:
+%   git show 5ac575c:optimal_constellations.mat > /tmp/historic.mat
+% and name the file in HISTORIC_SWEEP_MAT and the commit in HISTORIC_SWEEP_COMMIT.
+    source_file = getenv('HISTORIC_SWEEP_MAT');
+    if isempty(source_file) || ~exist(source_file, 'file')
+        data = [];
+        return;
+    end
+    data = load(source_file);
+    data.source_commit = getenv('HISTORIC_SWEEP_COMMIT');
 end
 
 function data = export_sweep_results(repo_root)
