@@ -25,13 +25,19 @@ add_library(erfa STATIC ${erfa_sources})
 target_include_directories(erfa SYSTEM PUBLIC third_party/erfa)
 set_target_properties(erfa PROPERTIES POSITION_INDEPENDENT_CODE ON C_VISIBILITY_PRESET hidden)
 
+# The SGP4 orbit propagator, unchanged C++ code: third_party/sgp4/README.md.
+add_library(sgp4 STATIC third_party/sgp4/SGP4.cpp)
+target_include_directories(sgp4 SYSTEM PUBLIC third_party/sgp4)
+set_target_properties(sgp4 PROPERTIES POSITION_INDEPENDENT_CODE ON CXX_VISIBILITY_PRESET hidden)
+target_compile_options(sgp4 PRIVATE -w) # its warnings cannot be acted on: the code stays unchanged
+
 # Every .cpp file under src/core is part of the module; a new file is picked up by the next build.
 file(GLOB_RECURSE core_sources CONFIGURE_DEPENDS src/core/*.cpp)
 pybind11_add_module(_core ${core_sources})
 target_include_directories(_core PRIVATE src/core)
 target_compile_options(_core PRIVATE -Wall -Wextra)
 target_compile_definitions(_core PRIVATE WALKERSIM_VERSION="${PROJECT_VERSION}")
-target_link_libraries(_core PRIVATE Threads::Threads erfa)
+target_link_libraries(_core PRIVATE Threads::Threads erfa sgp4)
 
 # Into the package: src/walkersim for `make`, the wheel for `uv build`.
 install(TARGETS _core LIBRARY DESTINATION walkersim)

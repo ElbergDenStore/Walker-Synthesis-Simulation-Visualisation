@@ -8,6 +8,7 @@
 #include "physics/geodesy.hpp"
 #include "physics/walker_elements.hpp"
 #include "propagation/kepler_cpu.hpp"
+#include "propagation/sgp4_cpu.hpp"
 
 namespace py = pybind11;
 using namespace pybind11::literals;
@@ -85,6 +86,34 @@ void register_propagators(py::module_& module) {
           "seconds_since_epoch"_a, "Inertial positions in metres, [time, satellite, xyz].");
 }
 
+void register_sgp4(py::module_& module) {
+  py::class_<Sgp4MeanElements>(module, "Sgp4MeanElements", "An orbit as SGP4 averages it, in TEME axes.")
+      .def(py::init<double, double, double, double, double, double>(), "mean_motion_rad_s"_a,
+           "eccentricity"_a, "inclination_rad"_a, "ascending_node_rad"_a, "argument_of_perigee_rad"_a,
+           "mean_anomaly_rad"_a)
+      .def_readonly("mean_motion_rad_s", &Sgp4MeanElements::mean_motion_rad_s)
+      .def_readonly("eccentricity", &Sgp4MeanElements::eccentricity)
+      .def_readonly("inclination_rad", &Sgp4MeanElements::inclination_rad)
+      .def_readonly("ascending_node_rad", &Sgp4MeanElements::ascending_node_rad)
+      .def_readonly("argument_of_perigee_rad", &Sgp4MeanElements::argument_of_perigee_rad)
+      .def_readonly("mean_anomaly_rad", &Sgp4MeanElements::mean_anomaly_rad);
+  module.def("sgp4_mean_elements", &sgp4_mean_elements, "orbits"_a, "epoch"_a,
+             "Designed circular orbits as SGP4 mean elements.");
+
+  py::class_<TwoLineElement>(module, "TwoLineElement")
+      .def(py::init<std::string, std::string>(), "line1"_a, "line2"_a);
+  py::class_<Sgp4Cpu, Propagator>(module, "Sgp4Cpu", "SGP4, from mean elements or two-line elements.")
+      .def(py::init<const std::vector<Sgp4MeanElements>&, const UtcEpoch&>(), "elements"_a, "epoch"_a)
+      .def(py::init<const std::vector<TwoLineElement>&, const UtcEpoch&>(), "elements"_a, "epoch"_a)
+      .def(
+          "positions_teme",
+          [](const Sgp4Cpu& self, const InputArray& seconds) {
+            return new_positions(seconds, self.num_satellites(),
+                                 [&](auto times, auto output) { self.positions_teme(times, output); });
+          },
+          "seconds_since_epoch"_a, "Positions in metres in TEME axes, [time, satellite, xyz].");
+}
+
 void register_geodesy(py::module_& module) {
   module.def(
       "geodetic_to_ecef",
@@ -122,6 +151,7 @@ void register_geodesy(py::module_& module) {
 void register_propagation(py::module_& module) {
   register_walker_elements(module);
   register_propagators(module);
+  register_sgp4(module);
   register_geodesy(module);
 }
 
