@@ -72,6 +72,23 @@ Each C++ kernel has a NumPy twin in `src/walkersim/reference/` (D4). The twin is
 fast: it states the formula the way the paper or the MATLAB source does. It is tested against MATLAB's results,
 and the kernel is tested against the twin.
 
+## Adding a propagator backend
+
+A propagator turns orbits and times into Earth-fixed positions. The simulator, the search and the viewer all
+get theirs from `walkersim.propagation.create_propagator`, by name. A new backend touches these places and no
+others:
+
+| Place | What to add |
+|---|---|
+| `src/core/propagation/<name>.hpp` and `.cpp` | The class, derived from `Propagator` (`propagator.hpp` says what it must promise). The build finds the files by itself. |
+| `src/core/bindings_propagation.cpp` | The `#include`, and one `py::class_<NewClass, Propagator>` block with its constructor. `positions_ecef` and `num_satellites` are inherited. |
+| `src/walkersim/propagation.py` | The class in the import from `walkersim._core`, a function `(orbits, epoch, earth_frame) -> Propagator` that creates it and raises on an Earth frame it cannot use, and its line in `PROPAGATORS`. |
+| `src/walkersim/config/simulation.py` | The name in `PropagatorName`, which is what a configuration file may say. |
+
+`tests/test_propagation.py` checks every name in `PROPAGATORS` against the promises of the interface, and that
+the registry and the configuration know the same names. Accuracy needs a test of its own. A backend that needs
+a library also adds it to `CMakeLists.txt`.
+
 ## Tests
 
 - `tests/` mirrors `src/walkersim/`. Tests against MATLAB's results are in `tests/reference/`.

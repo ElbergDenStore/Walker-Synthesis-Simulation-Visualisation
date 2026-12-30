@@ -2,6 +2,7 @@
 
 from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime, timedelta
+from typing import get_args
 
 import erfa
 import numpy as np
@@ -10,7 +11,14 @@ from walkersim._core import CircularOrbit, Propagator
 
 from tests.iau_2006_rotation import TERRESTRIAL_TIME_MINUS_UTC_s, inertial_to_ecef_toolbox
 from walkersim import _core
-from walkersim.propagation import kepler_propagator, utc_epoch, walker_delta_orbits
+from walkersim.config.simulation import PropagatorName
+from walkersim.propagation import (
+    PROPAGATORS,
+    create_propagator,
+    kepler_propagator,
+    utc_epoch,
+    walker_delta_orbits,
+)
 from walkersim.reference import earth_frame, kepler
 
 J2000 = datetime(2000, 1, 1, 12, tzinfo=UTC)
@@ -109,3 +117,35 @@ def test_epoch_is_the_julian_date(date: datetime) -> None:
 def test_epoch_without_time_zone_is_refused() -> None:
     with pytest.raises(ValueError, match="time zone"):
         utc_epoch(datetime(2025, 6, 1, 12))
+
+
+def test_registry_and_configuration_know_the_same_propagators() -> None:
+    assert set(PROPAGATORS) == set(get_args(PropagatorName))
+
+
+@pytest.mark.parametrize("name", PROPAGATORS)
+def test_every_propagator_keeps_the_promises_of_the_interface(name: str) -> None:
+    orbits = walker_delta_orbits(1000e3, 75.0, 3, 5, 1)
+    propagator = create_propagator(name, orbits, J2000)
+    assert isinstance(propagator, Propagator)
+    assert propagator.num_satellites == 15
+
+    times_s = np.arange(0.0, 6000.0, 60.0)
+    positions_m = propagator.positions_ecef(times_s)
+    assert positions_m.shape == (100, 15, 3)
+    height_m = np.linalg.norm(positions_m, axis=-1) - 6378137.0
+    assert np.abs(height_m - 1000e3).max() < 20e3
+
+    # any order of times, and calls from several threads at once
+    np.testing.assert_array_equal(propagator.positions_ecef(times_s[::-1]), positions_m[::-1])
+    with ThreadPoolExecutor(4) as threads:
+        for result in threads.map(propagator.positions_ecef, [times_s] * 8):
+            np.testing.assert_array_equal(result, positions_m)
+
+
+def test_unknown_propagator_or_impossible_earth_frame_is_refused() -> None:
+    orbits = walker_delta_orbits(1000e3, 75.0, 1, 1, 0)
+    with pytest.raises(ValueError, match="unknown propagator 'j2', known are: kepler"):
+        create_propagator("j2", orbits, J2000)
+    with pytest.raises(ValueError, match="'sgp4' has its own Earth frame and cannot use earth_frame 'gmst'"):
+        create_propagator("sgp4", orbits, J2000, "gmst")

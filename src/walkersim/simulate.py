@@ -25,7 +25,7 @@ from walkersim.link.kernels import beam_signals, link_budget, throughput
 from walkersim.link.p618 import AtmosphereTable, atmospheric_loss, load_table, load_table_for_frequency
 from walkersim.link.setup import LinkSetup
 from walkersim.link.setup import link_setup as link_setup_from_config
-from walkersim.propagation import kepler_propagator, sgp4_propagator, walker_delta_orbits, walker_star_orbits
+from walkersim.propagation import create_propagator, walker_delta_orbits, walker_star_orbits
 from walkersim.results import LinkResult, SimulationResult
 from walkersim.users import Users, equal_area_users, random_users
 
@@ -106,15 +106,9 @@ def orbits_from_config(config: SimulationConfig) -> list[CircularOrbit]:
 
 def propagator_from_config(config: SimulationConfig) -> Propagator:
     """Return the propagator of the constellation, with its epoch at the start time."""
-    orbits = orbits_from_config(config)
-    if config.propagator == "kepler":
-        return kepler_propagator(orbits, config.start_time_utc, config.frame)
-    if config.frame != "toolbox":
-        raise ValueError(
-            f"the propagator 'sgp4' has its own Earth frame and cannot use frame {config.frame!r}: "
-            "set frame to 'toolbox', or propagator to 'kepler'"
-        )
-    return sgp4_propagator(orbits, config.start_time_utc)
+    return create_propagator(
+        config.propagator, orbits_from_config(config), config.start_time_utc, config.frame
+    )
 
 
 def users_from_config(config: SimulationConfig) -> Users:

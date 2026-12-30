@@ -154,7 +154,7 @@ def test_sgp4_runs_and_refuses_the_frame_it_does_not_have() -> None:
     sgp4 = without_link(replace(DELTA, propagator="sgp4"))
     assert type(propagator_from_config(sgp4)).__name__ == "Sgp4Cpu"
     assert simulate(sgp4).summary["mean_visible_satellites"] > 1
-    with pytest.raises(ValueError, match="'sgp4' has its own Earth frame and cannot use frame 'gmst'"):
+    with pytest.raises(ValueError, match="'sgp4' has its own Earth frame and cannot use earth_frame 'gmst'"):
         simulate(replace(sgp4, frame="gmst"))
 
 

@@ -25,7 +25,7 @@ from walkersim.config.checks import (
 )
 
 ConstellationKind = Literal["delta", "star"]
-Propagator = Literal["kepler", "sgp4"]
+PropagatorName = Literal["kepler", "sgp4"]
 Frame = Literal["toolbox", "gmst"]
 
 
@@ -162,7 +162,7 @@ class SimulationConfig:
     constellation: ConstellationConfig
     users: UserConfig
     link: LinkConfig | None = None
-    propagator: Propagator = "kepler"
+    propagator: PropagatorName = "kepler"
     frame: Frame = "toolbox"
     """Conversion from inertial to Earth-fixed positions: `toolbox` as MATLAB's satellite toolbox does it,
     `gmst` as the simpler fast_walker_ecef.m does it. SGP4 has its own frame and needs `toolbox`."""

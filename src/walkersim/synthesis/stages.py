@@ -9,12 +9,7 @@ from walkersim import _core
 from walkersim.config.simulation import Frame
 from walkersim.config.synthesis import SynthesisConfig
 from walkersim.coverage import simulate_coverage, time_grid
-from walkersim.propagation import (
-    kepler_propagator,
-    sgp4_propagator,
-    walker_delta_orbits,
-    walker_star_orbits,
-)
+from walkersim.propagation import create_propagator, walker_delta_orbits, walker_star_orbits
 from walkersim.users import equal_area_users
 
 
@@ -30,7 +25,7 @@ class Stage:
     limit_passes: bool
     """Whether a coverage of exactly `min_coverage_pct` passes, or only one above it."""
     frame: Frame
-    """Conversion to Earth-fixed positions, see `kepler_propagator`. SGP4 has its own and ignores this."""
+    """Conversion to Earth-fixed positions, see `kepler_propagator`. SGP4 needs `toolbox`."""
     include_stop_time: bool
     """Whether the end of the stage is a time step even if it is not a whole number of samples away."""
 
@@ -88,11 +83,7 @@ def worst_coverage_pct(
     Returns the share of the time steps, in percent, in which the worst-covered user sees a satellite.
     """
     orbits = _orbits(config, orbit_height_m, candidate)
-    if config.propagator == "sgp4":
-        propagator = sgp4_propagator(orbits, start_time_utc)
-    else:
-        propagator = kepler_propagator(orbits, start_time_utc, stage.frame)
-
+    propagator = create_propagator(config.propagator, orbits, start_time_utc, stage.frame)
     users = equal_area_users(config.latitude_range_deg, config.longitude_range_deg, stage.num_ues)
     times_s = time_grid(stage.duration_s, config.sample_time_s, stage.include_stop_time)
     coverage = simulate_coverage(

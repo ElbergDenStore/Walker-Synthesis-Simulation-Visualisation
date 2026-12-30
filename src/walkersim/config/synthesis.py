@@ -19,7 +19,7 @@ from walkersim.config.checks import (
     check_region,
     check_utc,
 )
-from walkersim.config.simulation import ConstellationKind, Frame, Propagator
+from walkersim.config.simulation import ConstellationKind, Frame, PropagatorName
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -118,7 +118,7 @@ class SynthesisConfig:
     start_time_window_s: float = 172_800.0
     """Length of that window, 48 h; 0 starts every candidate at `start_time_utc`."""
     seed: int = 0
-    propagator: Propagator = "kepler"
+    propagator: PropagatorName = "kepler"
     frame: Frame = "toolbox"
 
     def __post_init__(self) -> None:

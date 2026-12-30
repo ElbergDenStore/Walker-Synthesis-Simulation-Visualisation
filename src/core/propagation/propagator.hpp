@@ -8,9 +8,16 @@ namespace walkersim {
 /// Answers one question: where are the satellites at these times?
 ///
 /// This is all the simulator knows about orbits. Each way of computing them (two-body motion, SGP4, later
-/// the same on a GPU) is one class that implements these two functions. To add one, write the class in a file
-/// of its own next to kepler_cpu, bind it in bindings_propagation.cpp, and give it a function that creates it
-/// in src/walkersim/propagation.py. position_array.hpp has the steps that all of them share.
+/// the same on a GPU) is one class that implements these two functions.
+///
+/// To add one, touch these places and no others (docs/conventions.md, "Adding a propagator backend"):
+///   1. src/core/propagation/<name>.hpp and .cpp: the class. The build finds the files by itself.
+///      position_array.hpp has the steps that the classes share.
+///   2. src/core/bindings_propagation.cpp: one `py::class_` block, and the #include of the header.
+///   3. src/walkersim/propagation.py: a function that creates it, one line in `PROPAGATORS`, and the class in
+///      the import from `walkersim._core`.
+///   4. src/walkersim/config/simulation.py: its name in `PropagatorName`, the values that a configuration
+///      allows.
 ///
 /// Time. A propagator is created for an epoch, a date in UTC. After that, time is plain seconds since that
 /// epoch. Seconds stay small, so they resolve a few nanoseconds even after a year, whereas a full date in
