@@ -7,6 +7,9 @@ How to start the session that carries out `PLAN.md`, and the prompt to give it.
 - Repository `ElbergDenStore/Walker-Synthesis-Simulation-Visualisation` with write access.
 - Read access to `ElbergDenStore/Kraken-CRPA` (the workflow to copy), `ElbergDenStore/MasterReportJacob`
   (the report) and the IEEE Access paper repository (the paper). The session attaches them itself.
+- The Claude GitHub App needs permission to open pull requests and create issues on this repository. The
+  planning session could push but not open a pull request. Without it the port keeps its tasks as files
+  in `port/tasks/` instead of issues.
 - `port/matlab_reference/` committed on `dev`. Without it the port still runs, but every comparison with
   MATLAB is reported as skipped.
 - Off-screen 3D rendering needs `apt-get update && apt-get install -y libosmesa6 libegl1 libgl1 xvfb`.

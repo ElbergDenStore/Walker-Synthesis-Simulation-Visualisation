@@ -254,6 +254,9 @@ run in parallel.
   the others continue.
 - **Up to four agents at once**, one per issue, each in its own worktree. The orchestrator reviews and merges
   their work into the branch.
+- **If GitHub refuses pull requests or issues** (it refused the pull request for this plan with "Resource not
+  accessible by integration"), do not stop: keep pushing the branch, keep each task as a file in
+  `port/tasks/` with the same content an issue would have, and say so at the top of `STATUS.md`.
 - **Never make a test pass by weakening it.** Not by loosening a tolerance, skipping, or editing reference
   data. A tolerance that cannot be met is a finding: measure it, write the decision row, mark it for the user.
 - **Never invent reference numbers.** If `port/matlab_reference/` is missing, write twins and kernels from
