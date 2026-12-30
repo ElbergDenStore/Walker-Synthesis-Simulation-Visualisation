@@ -11,12 +11,14 @@ from walkersim._core import CircularOrbit, Propagator
 
 from tests.iau_2006_rotation import TERRESTRIAL_TIME_MINUS_UTC_s, inertial_to_ecef_iau_2006
 from walkersim import _core
-from walkersim.config.simulation import PropagatorName
+from walkersim.config.simulation import EarthFrameName, PropagatorName
+from walkersim.constants import EARTH_GRAVITATIONAL_PARAMETER_m3_s2, EARTH_ROTATION_RATE_rad_s
 from walkersim.propagation import (
     PROPAGATORS,
     create_propagator,
     kepler_propagator,
     utc_epoch,
+    velocities_ecef,
     walker_delta_orbits,
 )
 from walkersim.reference import earth_frame, kepler
@@ -88,6 +90,28 @@ def test_propagator_applies_the_iau_2006_frame() -> None:
     np.testing.assert_allclose(propagator.positions_ecef(seconds), expected, rtol=0, atol=1e-3)
 
 
+@pytest.mark.parametrize("name", get_args(EarthFrameName))
+def test_velocity_is_that_of_a_circular_orbit(name: str) -> None:
+    """A satellite moves towards the place where it is a quarter of an orbit later, with the speed sqrt(mu /
+    r). That is its inertial velocity; seen from the turning Earth, the speed of the Earth's rotation is
+    missing."""
+    orbits = walker_delta_orbits(1000e3, 75.0, 4, 13, 2)
+    propagator = kepler_propagator(orbits, J2000, name)
+    seconds = np.arange(0, 86400, 677.0)
+    radius_m = orbits[0].radius_m
+    angular_rate_rad_s = np.sqrt(EARTH_GRAVITATIONAL_PARAMETER_m3_s2 / radius_m**3)
+    earth = _core.EarthFrame(_core.EarthFrameModel[name], utc_epoch(J2000))
+    rotations = np.array([_core.inertial_to_ecef(earth, time) for time in seconds])
+    quarter_orbit_later_m = propagator.positions_inertial(seconds + np.pi / 2 / angular_rate_rad_s)
+    inertial_m_s = angular_rate_rad_s * np.einsum("tij,tsj->tsi", rotations, quarter_orbit_later_m)
+
+    from_earth_m_s = velocities_ecef(propagator, seconds)
+    positions_m = propagator.positions_ecef(seconds)
+    rotation_m_s = np.cross([0, 0, EARTH_ROTATION_RATE_rad_s], positions_m)
+    # The error of the difference over one second, (n / 2)^2 / 6 = 4e-8 of 7.4 km/s, measured 0.32 mm/s
+    np.testing.assert_allclose(from_earth_m_s + rotation_m_s, inertial_m_s, rtol=0, atol=1e-3)
+
+
 def test_threads_get_the_same_positions_as_one_call() -> None:
     propagator = kepler_propagator(walker_delta_orbits(1000e3, 75.0, 10, 20, 3), J2000)
     seconds = np.arange(0, 86400, 60.0)
@@ -141,6 +165,11 @@ def test_every_propagator_keeps_the_promises_of_the_interface(name: str) -> None
     with ThreadPoolExecutor(4) as threads:
         for result in threads.map(propagator.positions_ecef, [times_s] * 8):
             np.testing.assert_array_equal(result, positions_m)
+
+    # The velocities follow from the positions, so every propagator has them.
+    velocities_m_s = velocities_ecef(propagator, times_s)
+    next_m = propagator.positions_ecef(times_s + 0.01)
+    np.testing.assert_allclose(velocities_m_s, (next_m - positions_m) / 0.01, rtol=0, atol=0.1)
 
 
 def test_unknown_propagator_or_impossible_earth_frame_is_refused() -> None:

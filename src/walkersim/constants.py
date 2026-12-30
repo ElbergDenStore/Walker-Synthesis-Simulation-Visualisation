@@ -1,28 +1,17 @@
-"""Physical constants and fixed antenna data, each defined once, with the MATLAB files that use it.
+"""Physical constants and fixed antenna data, each defined once.
 
 The C++ core has its own copy of those that its kernels use, under the same names, in
 `src/core/physics/constants.hpp`. Change both together; `tests/test_constants.py` compares them.
 
-Three descriptions of the Earth are in use. They stay separate, as in MATLAB, so that results match (D15):
+There is one Earth, the WGS84 ellipsoid. Users stand on it, and orbit heights are measured from its equatorial
+radius. A closed formula that needs a sphere (slant range, nadir angle, footprint) takes the equatorial radius
+as well, so that a satellite stands as far from the Earth's centre in the formula as in the simulation. The
+ellipsoid is up to 21 km lower at high latitudes; there the ground is that much further from the satellite.
 
-- **Sphere of 6371 km** (`EARTH_RADIUS_MEAN_m`): slant range, transmit power and transmit gain from the
-  satellite's side (PFD_calc.m, get_adjusted_tx_gain.m, gain_from_nadir_beam_size.m, useful_formulas.m) and
-  the hexagonal beam grid (calculate_hexagonal_beams.m). MATLAB also spaces the equal-area users with it
-  (generate_equal_area_ues.m), but the radius cancels out there.
-- **Equatorial radius of 6378.137 km** (`EARTH_RADIUS_EQUATOR_m`): every orbit, as orbit radius = this + orbit
-  height (fast_walker_ecef.m, generate_walker_star_scenario.m, calculate_walker_star.m,
-  Constellation_simulator.m). Also the nadir angle at which a satellite sees a user, which selects the beam
-  (beam_gain_and_interference.m), and the OneWeb beam grid (calculate_oneweb_beams.m).
-- **WGS84 ellipsoid** (equatorial radius with `EARTH_FLATTENING`): the Earth-fixed positions of the users,
-  through `lla2ecef` in Constellation_simulator.m. The seam spacing and the street of coverage of a Walker
-  Star use the ellipsoid's radius at the lowest served latitude, from the equatorial radius and
-  `EARTH_RADIUS_POLE_m`.
-
-So the hexagonal beam grid is laid out with 6371 km but looked up with 6378.137 km.
+A comment behind a constant names the MATLAB file it comes from.
 """
 
 # Earth
-EARTH_RADIUS_MEAN_m = 6_371_000.0
 EARTH_RADIUS_EQUATOR_m = 6_378_137.0
 EARTH_FLATTENING = 1 / 298.257223563  # WGS84, inside lla2ecef
 # fast_walker_ecef, generate_walker_star_scenario, calculate_walker_star. MATLAB typed it as 6356752.3142,
@@ -38,7 +27,7 @@ GMST_RATE_deg_per_day = 360.98564736629
 
 # Radio propagation and noise
 SPEED_OF_LIGHT_m_s = 299_792_458.0  # link_calc_matrix (physconst), useful_formulas
-BOLTZMANN_J_K = 1.38e-23  # link_calc_matrix; rounded there, the exact value gives 0.002 dB more noise
+BOLTZMANN_J_K = 1.380649e-23  # exact, by the definition of the kelvin
 NOISE_REFERENCE_TEMPERATURE_K = 290.0  # link_calc_matrix, receiver noise from the noise figure
 FIXED_LOSS_SKY_TEMPERATURE_K = 290.0  # link_calc_matrix, antenna temperature when P.618 is not used
 

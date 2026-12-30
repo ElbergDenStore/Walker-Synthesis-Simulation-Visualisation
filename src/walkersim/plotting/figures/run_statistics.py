@@ -201,22 +201,22 @@ def _constellation_rows(run: SavedRun) -> list[tuple[str, str]]:
 
 
 def _link_rows(run: SavedRun) -> list[tuple[str, str]]:
-    """Return the link settings. The power is the one that gives the largest EIRP with the array as built."""
+    """Return the link settings. The power and EIRP are those of the strongest beam."""
     link = run.config.link
     setup = run.result.link.setup
-    gain_dBi = setup.beam_grid.max_gain_dBi
     rows = [
         ("Frequency", f"{link.frequency_Hz / 1e9:g} GHz"),
         ("Bandwidth", bandwidth_text(link.bandwidth_Hz)),
-        ("Tx Gain", f"{gain_dBi:.1f} dBi"),
-        ("Max. Tx Power", f"{setup.max_EIRP_dBm - gain_dBi:.1f} dBm"),
+        ("Band per Beam", bandwidth_text(link.beam_bandwidth_Hz)),
+        ("Tx Gain", f"{setup.tx_gain_dBi:.1f} dBi"),
+        ("Max. Tx Power", f"{setup.max_tx_power_dBm:.1f} dBm"),
         ("Max. EIRP", f"{setup.max_EIRP_dBm:.1f} dBm"),
         ("Rx Gain", f"{link.rx_gain_dBi:g} dBi"),
         ("Noise Figure", f"{link.noise_figure_dB:g} dB"),
         ("Utilisation", f"{100 * link.resource_utilisation:g} %"),
     ]
     if link.beams.layout == "hexagonal":  # OneWeb beams have a PFD of their own
-        rows.insert(3, ("Target PFD", f"{link.target_PFD_dBW_m2_MHz:g} dBW/m²/MHz"))
+        rows.insert(4, ("Target PFD", f"{link.target_PFD_dBW_m2_MHz:g} dBW/m²/MHz"))
     return rows
 
 

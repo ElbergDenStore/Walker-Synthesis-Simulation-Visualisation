@@ -1,8 +1,9 @@
 """The beams around one user at the moment of its worst interference, for frequency reuse 1 and 3 (report).
 
-Port of plot_interference.m: a user in Aalborg under the Walker Delta of the preset default_walker_delta, for
-30 minutes in steps of 0.1 s. The figure shows the moment with the lowest SIR: the serving beam, the nearest
-beams on the same channel, and the gain of each towards the user.
+A user in Aalborg under the Walker Delta of the preset default_walker_delta, for 30 minutes in steps of 0.1
+s. The figure shows the moment with the lowest SIR: the serving beam, the nearest beams on the same channel,
+and the gain of each towards the user. It explains the interference between the beams of one satellite, so
+only those of the serving satellite count.
 """
 
 from dataclasses import dataclass, replace
@@ -15,7 +16,8 @@ from matplotlib import pyplot as plt
 from matplotlib.figure import Figure
 
 from walkersim.config import SimulationConfig, UserConfig, load_preset
-from walkersim.link.beams import NO_BEAM, BeamGrid, half_power_radius
+from walkersim.geodesy import geodetic_to_ecef
+from walkersim.link.beams import BeamGrid, half_power_radius
 from walkersim.plotting.figures.output import figure_command
 from walkersim.plotting.figures.report_runs import (
     add_run_argument,
@@ -25,8 +27,11 @@ from walkersim.plotting.figures.report_runs import (
 )
 from walkersim.plotting.figures.run_titles import constellation_name
 from walkersim.plotting.style import BLUE, ORANGE, apply_style, figure_title
-from walkersim.reference.beam_gain import array_factor, direction_to_user, relative_gain_dB
+from walkersim.propagation import velocities_ecef
+from walkersim.reference.beam_gain import array_factor, relative_gain
+from walkersim.reference.satellite_frame import direction_to_user
 from walkersim.results import SavedRun
+from walkersim.simulate import propagator_from_config
 
 add_arguments = add_run_argument
 
@@ -41,12 +46,9 @@ HALF_POWER_dB = -3.0
 
 NOTES = (
     "The lowest SIR falls in a corner between three beams, as in the report's image, but at another time "
-    "and place: the report's satellite stands due north of Aalborg, which the script's Walker Delta does "
-    "not give at that time, so the report's constellation is not known. The gains are relative to each "
-    "beam's own centre and do not depend on the beams' power. The moment of the lowest SIR does, a "
-    "little: here every beam meets the PFD target, while the report's beams all had the same EIRP "
-    "(docs/findings.md, point 7). The SIR counts the 15 nearest co-channel beams, not only the ring "
-    "shown, and the beam frame is MATLAB's (docs/findings.md, points 10a and 10c)."
+    "and place: the report's constellation is not known. The gains are relative to each beam's own centre. "
+    "The SIR counts every co-channel beam of the serving satellite, not only the ring shown, and no beam of "
+    "another satellite. The beams are fixed to the satellite, with u along its flight."
 )
 
 
@@ -78,36 +80,46 @@ def aalborg_config(frequency_reuse_factor: int) -> SimulationConfig:
         users=UserConfig(
             kind="random", num_ues=1, longitude_range_deg=(AALBORG_LONGITUDE_DEG, AALBORG_LONGITUDE_DEG)
         ),
-        link=replace(preset.link, beams=beams),
+        link=replace(preset.link, beams=beams, interference="serving_satellite"),
     )
 
 
 def worst_snapshot(run: SavedRun) -> Snapshot:
     """Return the beams at the lowest SIR of all users and times."""
-    link, service = run.result.link, run.result.service
+    link = run.result.link
     SIR_dB = link.budget.SIR_dB
     ue, time_step = np.unravel_index(np.nanargmin(SIR_dB), SIR_dB.shape)
-    u, v = direction_to_user(
-        service.elevation_deg[ue, time_step],
-        service.azimuth_deg[ue, time_step],
-        run.config.constellation.orbit_height_m,
-    )
+    u, v = direction_of_user(run, ue, time_step)
     beam_grid = link.setup.beam_grid
     serving = link.signals.serving_beam[ue, time_step]
     beams = np.append(serving, first_ring(beam_grid, serving))
-    gain_dB = relative_gain_dB(beam_grid, beams, u, v)
-    return Snapshot(int(ue), int(time_step), float(u), float(v), beams, gain_dB)
+    gain_dB = 10 * np.log10(relative_gain(beam_grid, beams, u, v))
+    return Snapshot(int(ue), int(time_step), u, v, beams, gain_dB)
+
+
+def direction_of_user(run: SavedRun, ue: int, time_step: int) -> tuple[float, float]:
+    """Return the direction (u, v) in which the serving satellite sees a user at one time."""
+    propagator = propagator_from_config(run.config)
+    time_s = run.result.times_s[[time_step]]
+    satellite = run.result.service.serving_satellite[ue, time_step]
+    users = run.result.users
+    u, v = direction_to_user(
+        propagator.positions_ecef(time_s)[0, satellite],
+        velocities_ecef(propagator, time_s)[0, satellite],
+        geodetic_to_ecef(users.latitude_deg[ue], users.longitude_deg[ue]),
+    )
+    return float(u), float(v)
 
 
 def first_ring(beam_grid: BeamGrid, beam: int) -> np.ndarray:
     """Return the co-channel beams at the smallest distance from a beam: six inside a hexagonal grid."""
-    neighbours = beam_grid.co_channel_neighbours[beam]
-    neighbours = neighbours[neighbours != NO_BEAM]
+    others = np.flatnonzero(beam_grid.channel == beam_grid.channel[beam])
+    others = others[others != beam]
     distance = np.hypot(
-        beam_grid.u_center[neighbours] - beam_grid.u_center[beam],
-        beam_grid.v_center[neighbours] - beam_grid.v_center[beam],
+        beam_grid.u_center[others] - beam_grid.u_center[beam],
+        beam_grid.v_center[others] - beam_grid.v_center[beam],
     )
-    return neighbours[distance <= FIRST_RING_TOLERANCE * distance.min()]
+    return others[distance <= FIRST_RING_TOLERANCE * distance.min()]
 
 
 def half_power_outline(num_elements: int, num_points: int = 361) -> tuple[np.ndarray, np.ndarray]:
@@ -158,8 +170,8 @@ def draw(run: SavedRun, snapshot: Snapshot) -> Figure:
     axes.plot(snapshot.u, snapshot.v, "o", color="black", markersize=8, label="User")
     axes.set_aspect("equal", adjustable="datalim")
     axes.margins(0.04)
-    axes.set_xlabel(r"u = sin($\eta$) cos($\phi$), towards North")
-    axes.set_ylabel(r"v = sin($\eta$) sin($\phi$), towards East")
+    axes.set_xlabel("u, along the Flight")
+    axes.set_ylabel("v, across the Flight")
     axes.legend(loc="center left", bbox_to_anchor=(1.01, 0.5), fontsize=9)
     figure.suptitle(_title(run, snapshot), fontsize=11, weight="bold")
     return figure
@@ -184,6 +196,7 @@ def _title(run: SavedRun, snapshot: Snapshot) -> str:
         "inclination": f"{config.constellation.inclination_deg:.4g}°",
         "frequency": f"{config.link.frequency_Hz / 1e9:g} GHz",
         "frequency reuse": f"{config.link.beams.frequency_reuse_factor}",
+        "interference": config.link.interference.replace("_", " "),
         "utilisation": f"{100 * config.link.resource_utilisation:g} %",
         "SIR": f"{result.link.budget.SIR_dB[cell]:.1f} dB",
         "user": f"{latitude_deg:.2f}° N, {longitude_deg:.2f}° E",

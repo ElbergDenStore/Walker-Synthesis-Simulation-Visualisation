@@ -11,7 +11,7 @@ import numpy as np
 from matplotlib import pyplot as plt
 from matplotlib.figure import Figure
 
-from walkersim.constants import ARRAY_ELEMENT_GAIN_dBi, EARTH_RADIUS_MEAN_m
+from walkersim.constants import ARRAY_ELEMENT_GAIN_dBi, EARTH_RADIUS_EQUATOR_m
 from walkersim.link.beams import num_hexagonal_beams
 from walkersim.link.geometry import (
     earth_central_angle_deg,
@@ -32,6 +32,7 @@ class PayloadModel:
     min_elevation_deg: float = 20.0
     target_PFD_dBW_m2_MHz: float = -125.0
     bandwidth_Hz: float = 50e6
+    """What one beam transmits."""
     beam_utilisation: float = 0.2
     """Share of the beams that is active."""
     amplifier_efficiency: float = 0.1
@@ -97,9 +98,9 @@ def mean_beam_power_times_gain_W(model: PayloadModel) -> float:
     edge_rad = np.radians(earth_central_angle_deg(model.orbit_height_m, model.min_elevation_deg))
     central_angle_rad = np.linspace(0, edge_rad, 2000)
     distance_m = slant_range_to_ground_distance_m(
-        model.orbit_height_m, EARTH_RADIUS_MEAN_m * central_angle_rad
+        model.orbit_height_m, EARTH_RADIUS_EQUATOR_m * central_angle_rad
     )
-    nadir_deg = np.degrees(np.arcsin(EARTH_RADIUS_MEAN_m * np.sin(central_angle_rad) / distance_m))
+    nadir_deg = np.degrees(np.arcsin(EARTH_RADIUS_EQUATOR_m * np.sin(central_angle_rad) / distance_m))
 
     PFD_dBW_m2 = model.target_PFD_dBW_m2_MHz + 10 * np.log10(model.bandwidth_Hz / 1e6)
     power_times_gain_dBW = PFD_dBW_m2 + spreading_loss_dB_m2(distance_m) + steering_loss_dB(nadir_deg)

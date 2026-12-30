@@ -15,11 +15,13 @@ from walkersim._core import Sgp4Cpu, Sgp4MeanElements
 
 from tests.sgp4_mean_elements import mean_elements, teme_to_ecef
 from walkersim import _core
+from walkersim.constants import EARTH_ROTATION_RATE_rad_s
 from walkersim.propagation import (
     CircularOrbit,
     sgp4_propagator,
     sgp4_propagator_from_tle,
     utc_epoch,
+    velocities_ecef,
     walker_delta_orbits,
 )
 
@@ -104,6 +106,24 @@ def test_mean_elements_equal_python_sgp4(seed: int) -> None:
         assert all(error == 0 for error, _, _ in results)
         expected_m = np.array([position_km for _, position_km, _ in results]) * 1000
         np.testing.assert_allclose(positions[:, index], expected_m, rtol=0, atol=10e-6)
+
+
+def test_velocities_equal_python_sgp4() -> None:
+    """python-sgp4 gives velocities in TEME. Turned to Earth-fixed axes, they lose the Earth's rotation.
+
+    SGP4's own velocity leaves out small terms and is not exactly the derivative of its position: the two
+    differ by up to 0.1 m/s of 7 km/s, a direction of 1e-5 rad.
+    """
+    elements = random_elements(np.random.default_rng(0), 30, (12, 15.5), max_eccentricity=2e-3)
+    seconds = np.arange(0, 86400, 1777.0)
+    propagator = Sgp4Cpu([Sgp4MeanElements(*row) for row in elements], utc_epoch(EPOCH))
+    rotations = teme_to_ecef(utc_epoch(EPOCH), seconds)
+    satellites = [python_satellite(row, EPOCH) for row in elements]
+    teme_km_s = np.array([[each.sgp4_tsince(time / 60)[2] for each in satellites] for time in seconds])
+    earth_rotation_rad_s = [0, 0, EARTH_ROTATION_RATE_rad_s]
+    rotation_m_s = np.cross(earth_rotation_rad_s, propagator.positions_ecef(seconds))
+    expected_m_s = np.einsum("tij,tsj->tsi", rotations, teme_km_s) * 1000 - rotation_m_s
+    np.testing.assert_allclose(velocities_ecef(propagator, seconds), expected_m_s, rtol=0, atol=0.15)
 
 
 @pytest.mark.parametrize("seed", range(5))

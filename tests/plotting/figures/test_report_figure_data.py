@@ -63,7 +63,7 @@ def test_gain_below_the_satellite_grows_with_the_square_of_the_height() -> None:
 
 def test_covered_area_approaches_the_cap_seen_from_infinity() -> None:
     """From infinitely far away, everything within 90 - 20 degrees of the point below is covered."""
-    cap_million_km2 = 2 * np.pi * 6.371**2 * (1 - np.cos(np.radians(70)))
+    cap_million_km2 = 2 * np.pi * 6.378137**2 * (1 - np.cos(np.radians(70)))
     assert coverage_area.area_million_km2(np.array(1e12)) == pytest.approx(cap_million_km2, rel=1e-6)
 
 
@@ -121,9 +121,9 @@ def test_mean_beam_power_lies_between_centre_and_edge() -> None:
 
 def test_directions_of_the_beams_on_the_ground() -> None:
     latitude_deg, longitude_deg = ground_position_deg(
-        np.array([0.0, 0.0, 0.1, 0.99]), np.array([0.0, 0.1, 0.0, 0.0]), 550e3, 57, 9.3
+        np.array([0.0, 0.1, 0.0, 0.0]), np.array([0.0, 0.0, 0.1, 0.99]), 550e3, 57, 9.3
     )
-    central_deg = np.degrees(np.arcsin(0.1 * 6921 / 6371) - np.arcsin(0.1))
+    central_deg = np.degrees(np.arcsin(0.1 * 6928.137 / 6378.137) - np.arcsin(0.1))
     assert (latitude_deg[0], longitude_deg[0]) == pytest.approx((57, 9.3))
     assert (latitude_deg[1], longitude_deg[1]) == pytest.approx((57 + central_deg, 9.3))
     assert longitude_deg[2] > 9.3 and latitude_deg[2] == pytest.approx(57, abs=0.01)
@@ -139,7 +139,7 @@ def test_beams_below_the_satellite_are_about_30_km_wide() -> None:
     beams = beams_on_earth.beam_grid(550, 37)
     outlines = beams_on_earth.beam_outlines(beams, 550)
     middle = np.hypot(beams.u_center, beams.v_center).argmin()
-    height_km = np.ptp(outlines[middle, :, 1]) * np.pi / 180 * 6371
+    height_km = np.ptp(outlines[middle, :, 1]) * np.pi / 180 * 6378.137
     assert height_km == pytest.approx(2 * 550 * 2 * 1.391 / (np.pi * beams.num_elements_u), rel=0.01)
     assert not np.isnan(outlines).any()
 

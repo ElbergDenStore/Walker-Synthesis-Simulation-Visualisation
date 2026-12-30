@@ -36,6 +36,10 @@ from walkersim.users import Users
 
 RESULT_GROUPS = ("users", "coverage", "service", "link")
 
+RESULT_VERSION = 2
+"""Goes up when the content of a run folder, or what its numbers mean, changes. A folder of another version is
+not read."""
+
 # The unit is the end of a name. The first match counts, so an ending comes before the shorter ones in it.
 UNIT_OF_ENDING = {
     "_dBW_m2_MHz": "dBW/m^2/MHz",
@@ -141,6 +145,7 @@ def save_run(
     if not overwrite:
         check_holds_no_run(folder)
     details = {
+        "result_version": RESULT_VERSION,
         "summary": {name: _finite_or_none(value) for name, value in result.summary.items()},
         # equal_area_users draws nothing at random
         "seed": None if config.users.kind == "equal_area" else config.users.seed,
@@ -168,8 +173,14 @@ def save_run(
 def load_run(folder: Path | str) -> SavedRun:
     """Read a run folder. Its arrays and summary equal those that were saved."""
     folder = Path(folder)
-    config = load_config(folder / "config.toml")
     details = json.loads((folder / "summary.json").read_text(encoding="utf-8"))
+    if details.get("result_version") != RESULT_VERSION:
+        raise ValueError(
+            f"{folder} was written by another version of walkersim (commit {details['git']['commit']}), "
+            f"whose results are not comparable. Simulate {folder / 'config.toml'} again; its [link] table "
+            "may need changes, see LinkConfig."
+        )
+    config = load_config(folder / "config.toml")
     group_types = get_type_hints(SimulationResult)
     with h5py.File(folder / "result.h5") as file:
         groups = {name: _read_value(file, name, group_types[name]) for name in RESULT_GROUPS}

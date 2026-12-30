@@ -15,6 +15,8 @@ propagator backend".
 from collections.abc import Callable, Mapping, Sequence
 from datetime import UTC, datetime, timedelta
 
+import numpy as np
+
 from walkersim import _core
 from walkersim._core import CircularOrbit, KeplerCpu, Propagator, Sgp4Cpu, UtcEpoch
 from walkersim.constants import J2000_JULIAN_DATE
@@ -120,6 +122,15 @@ def create_propagator(
     if name not in PROPAGATORS:
         raise ValueError(f"unknown propagator {name!r}, known are: {', '.join(PROPAGATORS)}")
     return PROPAGATORS[name](orbits, epoch, earth_frame)
+
+
+def velocities_ecef(propagator: Propagator, seconds_since_epoch: np.ndarray) -> np.ndarray:
+    """Return Earth-fixed velocities `[time, satellite, xyz]` in m/s: how fast the Earth-fixed position
+    changes.
+
+    From the positions half a second before and after, so every propagator has them.
+    """
+    return _core.velocities_ecef(propagator, seconds_since_epoch)
 
 
 def utc_epoch(date: datetime) -> UtcEpoch:

@@ -38,6 +38,12 @@ def load_edited_preset(folder: Path, name: str, old: str, new: str) -> object:
         ("rx_gain_dBi = 33", 'rx_gain_dBi = "33"', "key 'link.rx_gain_dBi' is '33', expected .* float"),
         ("rx_gain_dBi = 33", "rx_gain_dBi = true", "key 'link.rx_gain_dBi' is True, expected .* float"),
         ("use_P618 = false", "use_P618 = 0", "key 'link.use_P618' is 0, expected .* bool"),
+        ("reuse_factor = 3", "reuse_factor = 5", "frequency_reuse_factor is 5, expected .* 1, 3, 4, 7"),
+        (
+            "use_P618 = false",
+            'use_P618 = false\ninterference = "x"',
+            "LinkConfig.interference is 'x', expected",
+        ),
         ("[-60, 30]", "[-60, 0, 30]", "key 'users.longitude_range_deg' is .*, expected a list of 2"),
         ("[-60, 30]", "-60", "key 'users.longitude_range_deg' is -60, expected a list of 2"),
         ("T12:00:00Z", "", "key 'start_time_utc' is .*, expected .* datetime"),
