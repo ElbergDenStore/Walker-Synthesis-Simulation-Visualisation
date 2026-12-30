@@ -70,6 +70,16 @@ def test_the_quick_answer_agrees_with_the_lowest_margin():
     assert outcomes[1].margin < 0
 
 
+def test_every_satellite_of_a_delta_stands_higher_from_a_greater_orbit_height():
+    # The exact search relies on this: a gap at one height is also there at every lower one.
+    points = np.random.default_rng(0).uniform([-1.5, 0, 0], [1.5, 2 * np.pi, 1], (20_000, 3))
+    lower, higher = (
+        Pattern(walker_delta_orbits(height_m, 65.0, 6, 9, 1), np.eye(3)).highest_satellite(points)
+        for height_m in (600e3, 610e3)
+    )
+    assert np.all(higher > lower)
+
+
 def test_a_zone_without_any_satellite_in_view_ends_the_search():
     pattern = Pattern(walker_delta_orbits(600e3, 20.0, 4, 5, 1), np.eye(3))
     geometry = MarginGeometry(pattern.orbit_radius_m, 20.0, (70.0, 85.0))

@@ -12,8 +12,8 @@ halves: (i) no smaller design covers the region, and (ii) the reported design do
 2. **Half (ii) does not hold everywhere.** 38 of the paper's 71 Walker Deltas have gaps. At 19 heights no design
    of the paper's size covers, and the true minimum is 1 to 10 satellites higher. At the other 52 heights the
    paper's number of satellites is right, but at 19 of them the listed inclination or layout must change.
-3. **More samples of the same kind would not have found this.** The gaps lie between the rows of the user grid.
-   The 99 % confidence does not apply to them.
+3. **More time steps would not have found this.** Most of the gaps lie between the rows of the user grid, where no time
+   step can see them. The 99 % confidence does not apply to them.
 4. **The conclusions survive.** Walker Delta needs from 5 % more to 19 % fewer satellites than the paper's
    Walker Star baseline (the paper says 3 % more to 19 % fewer).
 5. **Reviewer 1 is right about the Walker Star.** Counts below the street-of-coverage formula are real designs, not
@@ -58,17 +58,23 @@ The 19 heights where the paper's count changes (paper → exact):
 
 | | | | | |
 |---|---|---|---|---|
-| 560: 144 → 147 | 570: 140 → 144 | 580: 132 → 140 | 590: 132 → 133 | 640: 110 → 120 |
+| 560: 144 → 147 | 570: 140 → 144 | 580: 132 → 140 (138) | 590: 132 → 133 (132) | 640: 110 → 120 (119) |
 | 650: 110 → 119 | 660: 110 → 119 | 680: 100 → 110 | 690: 100 → 108 | 700: 96 → 100 |
-| 750: 90 → 92 | 840: 76 → 80 | 850: 75 → 76 | 890: 68 → 75 | 980: 56 → 64 |
-| 1060: 50 → 54 | 1150: 42 → 48 | 1160: 42 → 48 | 1170: 42 → 46 | |
+| 750: 90 → 92 | 840: 76 → 80 (76) | 850: 75 → 76 | 890: 68 → 75 (72) | 980: 56 → 64 (60) |
+| 1060: 50 → 54 | 1150: 42 → 48 | 1160: 42 → 48 (46) | 1170: 42 → 46 (42) | |
 
-All 71 heights are in `corrected_counts.csv`, all verdicts on the 1 111 + 78 stored designs in `designs.csv`.
+In brackets: the count with the orbits about the Earth's own axis, where it differs. There, 920 km also changes, from 68
+to 64. The port's sampled search, which rejects at the first gap from three start times, still has too few satellites at
+16 of these heights.
 
-**The axes matter a little.** The paper's toolbox gives the orbits in the axes of the year 2000, against which the
-Earth's axis is tilted by 0.14° today. With the orbits given about the Earth's own axis, the usual meaning of a
-Walker constellation, 9 of the 71 Delta counts are lower (580, 590, 640, 840, 890, 920, 980, 1160 and 1170 km), and
-the Star needs 48 at 1200 km, reviewer 1's number, by a margin of 0.03°. Both sets are in the table file.
+All 71 heights are in `corrected_counts.csv`, all verdicts on the designs of the paper and of the stored sweeps in `designs.csv`.
+
+**Which axes.** The paper's toolbox reads the orbits in the axes of the year 2000, against which the Earth's axis is
+tilted by 0.14° today. All verdicts here use these axes, because they are the paper's, unless something else is said.
+For the new version the Earth's own axis is the better choice (decision D39): it is the usual meaning of a Walker
+constellation, and the proof then holds for all time, not for one year. With it, the paper's count changes at 17
+heights, Walker Delta needs from 5 % more to 19 % fewer satellites than the formula, and Walker Star needs 48 at 1200 km,
+reviewer 1's number, by a margin of 0.03°. In the axes of 2000 that Star has a gap 0.002° deep.
 
 ## Why the sampled test accepted designs with gaps
 
@@ -99,7 +105,7 @@ steps finds them. For the same reason time does not make up for area: a gap of 0
 
 A rejection is one uncovered place at one time, so it is certain, and the start time cannot change it. Re-running the
 search at the four table heights rejected 341 325, 190 365, 93 795 and 53 613
-smaller candidates (500, 700, 1000, 1200 km), all but 9, 101, 10 and 10 of them in stage 1 and none in stage 3. 300 of
+smaller candidates (500, 700, 1000, 1200 km), all but 4, 92, 2 and 7 of them in stage 1 and none in stage 3. 300 of
 the stage 1 rejections per height, and all later ones, were run again from 20 other start times. None passed once.
 
 ## What to write
