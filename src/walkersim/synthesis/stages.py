@@ -25,7 +25,7 @@ class Stage:
     limit_passes: bool
     """Whether a coverage of exactly `min_coverage_pct` passes, or only one above it."""
     earth_frame: EarthFrameName
-    """Conversion to Earth-fixed positions, see `kepler_propagator`. SGP4 needs `toolbox`."""
+    """Conversion to Earth-fixed positions, see `kepler_propagator`. SGP4 needs `iau_2006`."""
     include_stop_time: bool
     """Whether the end of the stage is a time step even if it is not a whole number of samples away."""
 
@@ -42,7 +42,7 @@ def stages_of(config: SynthesisConfig) -> tuple[Stage, Stage, Stage]:
     gridsearch.m differs in the first stage only. For its exact set-up, change that stage:
 
         first, second, third = stages_of(config)
-        first = dataclasses.replace(first, earth_frame="gmst", include_stop_time=False)
+        first = dataclasses.replace(first, earth_frame="sidereal_rotation", include_stop_time=False)
         gridsearch(config, orbit_height_m, stages=(first, second, third))
     """
     ultrafast, fast, detailed = (

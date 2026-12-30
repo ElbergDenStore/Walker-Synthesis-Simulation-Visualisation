@@ -116,7 +116,7 @@ class SynthesisConfig:
     """Length of that window, 48 h; 0 starts every candidate at `start_time_utc`."""
     seed: int = 0
     propagator: PropagatorName = "kepler"
-    earth_frame: EarthFrameName = "toolbox"
+    earth_frame: EarthFrameName = "iau_2006"
 
     def __post_init__(self) -> None:
         check_choices(self)

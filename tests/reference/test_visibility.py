@@ -22,7 +22,7 @@ LARGEST_SHARE_OF_DIFFERENT_CELLS = 1e-5
 # coordinates are each rounded by up to half a step.
 SINGLE_PRECISION_POSITION_ERROR_m = 1.0
 
-EARTH_FRAME_OF_BACKEND = {"fast": "gmst", "toolbox": "toolbox"}
+EARTH_FRAME_OF_BACKEND = {"fast": "sidereal_rotation", "toolbox": "iau_2006"}
 BACKENDS = list(EARTH_FRAME_OF_BACKEND)
 
 

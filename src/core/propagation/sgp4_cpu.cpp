@@ -28,8 +28,8 @@ constexpr char OPERATION_MODE = 'i';
 /// SGP4 has its own rotation because it has its own axes. TEME ("true equator, mean equinox") has z along the
 /// Earth's axis of the day and x near the equinox of the day, at the point from which Greenwich mean sidereal
 /// time is counted. So precession and nutation are already in SGP4's positions, and the matrices in
-/// earth_frame.hpp would be wrong here: `toolbox` starts from axes fixed to the stars, and `gmst` keeps only
-/// the linear part of the sidereal time.
+/// earth_frame.hpp would be wrong here: `iau_2006` starts from axes fixed to the stars, and
+/// `sidereal_rotation` keeps only the linear part of the sidereal time.
 ///
 /// The sidereal time is the full IAU 1982 formula, the one SGP4 is defined with (Vallado et al., AIAA
 /// 2006-6753, appendix C). As in the toolbox, UT1 is taken equal to UTC and polar motion, about 10 m, is left
@@ -42,7 +42,7 @@ Matrix3 teme_to_ecef(const UtcEpoch& epoch, double seconds_since_epoch) {
 /// From axes fixed to the stars (GCRF) to TEME, by way of the Earth-fixed axes. The transpose of a rotation
 /// turns the other way.
 Matrix3 gcrf_to_teme(const UtcEpoch& epoch) {
-  const Matrix3 gcrf_to_ecef = inertial_to_ecef({EarthFrameModel::toolbox, epoch}, 0);
+  const Matrix3 gcrf_to_ecef = inertial_to_ecef({EarthFrameModel::iau_2006, epoch}, 0);
   const Matrix3 ecef_to_teme = transpose(teme_to_ecef(epoch, 0));
   return multiply(ecef_to_teme, gcrf_to_ecef);
 }

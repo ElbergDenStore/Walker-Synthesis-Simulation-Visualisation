@@ -54,21 +54,21 @@ def walker_star_orbits(
 
 
 def kepler_propagator(
-    orbits: Sequence[CircularOrbit], epoch: datetime, earth_frame: str = "toolbox"
+    orbits: Sequence[CircularOrbit], epoch: datetime, earth_frame: str = "iau_2006"
 ) -> KeplerCpu:
     """Return a propagator for two-body motion.
 
     `earth_frame` says how inertial positions become Earth-fixed (`EarthFrameModel` in earth_frame.hpp):
-    `toolbox` with precession and nutation, as MATLAB's Satellite Communications Toolbox does it, or `gmst`
-    with the Earth's daily turn only, as fast_walker_ecef.m does it. In 2025 the two place a satellite of the
-    same orbit up to 46 km apart at 1000 km height.
+    `iau_2006` with precession and nutation, as MATLAB's Satellite Communications Toolbox does it, or
+    `sidereal_rotation` with the Earth's daily turn only, as fast_walker_ecef.m does it. In 2025 the two
+    place a satellite of the same orbit up to 46 km apart at 1000 km height.
     """
     model = _core.EarthFrameModel[earth_frame]
     return KeplerCpu(orbits, _core.EarthFrame(model, utc_epoch(epoch)))
 
 
 def sgp4_propagator(
-    orbits: Sequence[CircularOrbit], epoch: datetime, earth_frame: str = "toolbox"
+    orbits: Sequence[CircularOrbit], epoch: datetime, earth_frame: str = "iau_2006"
 ) -> Sgp4Cpu:
     """Return an SGP4 propagator for designed orbits, without air drag.
 
@@ -77,13 +77,13 @@ def sgp4_propagator(
     Communications Toolbox does it (`sgp4_mean_elements` in sgp4_cpu.hpp). The height then differs from the
     designed one: at 1000 km and 75 degrees by -7 to +7 km, and by +1.2 km on average.
 
-    SGP4 has its own Earth frame, and the orbits are taken to be in the inertial axes of `toolbox`. Any other
+    SGP4 has its own Earth frame, and the orbits are taken to be in the inertial axes of `iau_2006`. Any other
     `earth_frame` is therefore an error.
     """
-    if earth_frame != "toolbox":
+    if earth_frame != "iau_2006":
         raise ValueError(
             f"the propagator 'sgp4' has its own Earth frame and cannot use earth_frame {earth_frame!r}: "
-            "set earth_frame to 'toolbox', or propagator to 'kepler'"
+            "set earth_frame to 'iau_2006', or propagator to 'kepler'"
         )
     start = utc_epoch(epoch)
     return Sgp4Cpu(_core.sgp4_mean_elements(orbits, start), start)
@@ -110,7 +110,7 @@ PROPAGATORS: Mapping[str, Callable[[Sequence[CircularOrbit], datetime, str], Pro
 
 
 def create_propagator(
-    name: str, orbits: Sequence[CircularOrbit], epoch: datetime, earth_frame: str = "toolbox"
+    name: str, orbits: Sequence[CircularOrbit], epoch: datetime, earth_frame: str = "iau_2006"
 ) -> Propagator:
     """Return the propagator called `name` in `PROPAGATORS`, for orbits that hold at `epoch`.
 

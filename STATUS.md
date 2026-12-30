@@ -17,8 +17,8 @@ failures that document decisions D27 and D28); CI runs the same on every push.
 
 | Part | Against MATLAB |
 |---|---|
-| Walker elements, Kepler, `gmst` frame | 2e-9 m (Delta), 0.15 mm (Star) |
-| `toolbox` frame (IAU 2006/2000A, the default) | 9.8 mm |
+| Walker elements, Kepler, `sidereal_rotation` frame | 2e-9 m (Delta), 0.15 mm (Star) |
+| `iau_2006` frame (IAU 2006/2000A, the default) | 9.8 mm |
 | SGP4 | 11 mm from two-line elements; 30 m for circular designs (D27) |
 | Visible satellites per user and time | 1 of 649 000 cells differs |
 | Link kernels | 4e-13 dB; serving beam exact |
@@ -91,6 +91,6 @@ M6, cut-over, last (D31)
 
 ## Known issues
 
-- The default Earth frame is `toolbox`. MATLAB's stage 1 used the simple `gmst` frame; the two differ by 43
-  to 47 km (D7). Tests that compare with MATLAB's fast code name `gmst` explicitly.
+- The default Earth frame is `iau_2006`. MATLAB's stage 1 used the simple `sidereal_rotation` frame; they differ by 43
+  to 47 km (D7). Tests that compare with MATLAB's fast code name `sidereal_rotation` explicitly.
 - A running C++ simulation cannot be interrupted with Ctrl-C.

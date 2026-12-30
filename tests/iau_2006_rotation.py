@@ -1,4 +1,4 @@
-"""The `toolbox` Earth frame computed a second time, with pyerfa: the twin of `iau_2006_rotation` in C++.
+"""The `iau_2006` Earth frame computed a second time, with pyerfa: the twin of `iau_2006_rotation` in C++.
 
 It lives here and not in walkersim/reference because pyerfa is installed for the tests only.
 """
@@ -10,7 +10,7 @@ from walkersim._core import UtcEpoch
 TERRESTRIAL_TIME_MINUS_UTC_s = 69.184
 
 
-def inertial_to_ecef_toolbox(epoch: UtcEpoch, seconds_since_epoch: np.ndarray) -> np.ndarray:
+def inertial_to_ecef_iau_2006(epoch: UtcEpoch, seconds_since_epoch: np.ndarray) -> np.ndarray:
     """Return the matrices `[time, 3, 3]` that turn inertial (GCRF) into Earth-fixed positions.
 
     IAU 2006/2000A with UT1 = UTC and no polar motion. The C++ kernel builds the direction of the Earth's axis

@@ -53,7 +53,7 @@ def test_every_stage_gives_matlabs_coverage(matlab_reference, kind: str) -> None
 
     # MATLAB's first stage used its own simple propagator, which has no time step at the stop time.
     first, second, third = stages_of(config)
-    stages = (replace(first, earth_frame="gmst", include_stop_time=False), second, third)
+    stages = (replace(first, earth_frame="sidereal_rotation", include_stop_time=False), second, third)
     result = gridsearch(config, exported.orbit_height_km * 1000, stages)
 
     # NaN where a stage was not run, so equal NaNs mean the same candidates passed the stage before.

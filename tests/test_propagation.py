@@ -9,7 +9,7 @@ import numpy as np
 import pytest
 from walkersim._core import CircularOrbit, Propagator
 
-from tests.iau_2006_rotation import TERRESTRIAL_TIME_MINUS_UTC_s, inertial_to_ecef_toolbox
+from tests.iau_2006_rotation import TERRESTRIAL_TIME_MINUS_UTC_s, inertial_to_ecef_iau_2006
 from walkersim import _core
 from walkersim.config.simulation import PropagatorName
 from walkersim.propagation import (
@@ -43,9 +43,9 @@ def test_kernel_equals_twin(seed: int) -> None:
     seconds = random.uniform(-86400, 86400, 40)
     epoch = J2000 + timedelta(days=random.uniform(-3000, 15000))
 
-    propagator = kepler_propagator(orbits, epoch, earth_frame="gmst")
+    propagator = kepler_propagator(orbits, epoch, earth_frame="sidereal_rotation")
     twin_inertial = kepler.positions_inertial(orbits, seconds)
-    rotations = earth_frame.inertial_to_ecef_gmst(utc_epoch(epoch), seconds)
+    rotations = earth_frame.inertial_to_ecef_sidereal_rotation(utc_epoch(epoch), seconds)
     twin_ecef = kepler.positions_ecef(orbits, seconds, rotations)
 
     # The tolerance is relative to the orbit radius: a coordinate that passes through zero has no scale.
@@ -62,15 +62,15 @@ def test_kernel_equals_twin(seed: int) -> None:
 
 
 @pytest.mark.parametrize("seed", range(10))
-def test_toolbox_frame_equals_pyerfa(seed: int) -> None:
+def test_iau_2006_frame_equals_pyerfa(seed: int) -> None:
     random = np.random.default_rng(seed)
     epoch = utc_epoch(J2000 + timedelta(days=random.uniform(-3000, 15000)))
     seconds = random.uniform(-86400, 86400, 40)
-    toolbox = _core.EarthFrame(_core.EarthFrameModel.toolbox, epoch)
-    kernel = np.array([_core.inertial_to_ecef(toolbox, time) for time in seconds])
+    earth = _core.EarthFrame(_core.EarthFrameModel.iau_2006, epoch)
+    kernel = np.array([_core.inertial_to_ecef(earth, time) for time in seconds])
 
     # The twin uses other series, which agree to a few millionths of an arcsecond.
-    np.testing.assert_allclose(kernel, inertial_to_ecef_toolbox(epoch, seconds), rtol=0, atol=1e-9)
+    np.testing.assert_allclose(kernel, inertial_to_ecef_iau_2006(epoch, seconds), rtol=0, atol=1e-9)
 
     # The same series as the kernel, in one call.
     ut1 = epoch.day_fraction + seconds / 86400
@@ -79,11 +79,11 @@ def test_toolbox_frame_equals_pyerfa(seed: int) -> None:
     np.testing.assert_allclose(kernel, same_series, rtol=0, atol=1e-13)
 
 
-def test_propagator_applies_the_toolbox_frame() -> None:
+def test_propagator_applies_the_iau_2006_frame() -> None:
     epoch = datetime(2025, 6, 1, 12, tzinfo=UTC)
     seconds = np.arange(0, 86400, 1200.0)
-    propagator = kepler_propagator(walker_delta_orbits(1000e3, 75.0, 4, 13, 2), epoch, earth_frame="toolbox")
-    rotations = inertial_to_ecef_toolbox(utc_epoch(epoch), seconds)
+    propagator = kepler_propagator(walker_delta_orbits(1000e3, 75.0, 4, 13, 2), epoch, earth_frame="iau_2006")
+    rotations = inertial_to_ecef_iau_2006(utc_epoch(epoch), seconds)
     expected = np.einsum("tij,tsj->tsi", rotations, propagator.positions_inertial(seconds))
     np.testing.assert_allclose(propagator.positions_ecef(seconds), expected, rtol=0, atol=1e-3)
 
@@ -147,5 +147,7 @@ def test_unknown_propagator_or_impossible_earth_frame_is_refused() -> None:
     orbits = walker_delta_orbits(1000e3, 75.0, 1, 1, 0)
     with pytest.raises(ValueError, match="unknown propagator 'j2', known are: kepler"):
         create_propagator("j2", orbits, J2000)
-    with pytest.raises(ValueError, match="'sgp4' has its own Earth frame and cannot use earth_frame 'gmst'"):
-        create_propagator("sgp4", orbits, J2000, "gmst")
+    with pytest.raises(
+        ValueError, match="'sgp4' has its own Earth frame and cannot use earth_frame 'sidereal_rotation'"
+    ):
+        create_propagator("sgp4", orbits, J2000, "sidereal_rotation")

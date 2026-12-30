@@ -120,7 +120,7 @@ def test_designed_orbits_become_the_same_mean_elements_as_in_the_twin(seed: int)
     twin = mean_elements(orbits, epoch)
     np.testing.assert_allclose(kernel[:, 0], twin[:, 0], rtol=1e-12)
     # Angles are compared as directions. The twin's precession-nutation series differ by up to 1e-9
-    # (test_toolbox_frame_equals_pyerfa), which 1 / sin(inclination), up to 10 here, magnifies.
+    # (test_iau_2006_frame_equals_pyerfa), which 1 / sin(inclination), up to 10 here, magnifies.
     np.testing.assert_allclose(np.exp(1j * kernel[:, 1:]), np.exp(1j * twin[:, 1:]), rtol=0, atol=2e-8)
 
 

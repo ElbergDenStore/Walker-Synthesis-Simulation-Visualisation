@@ -56,8 +56,8 @@ void register_propagators(py::module_& module) {
       .def_readonly("julian_day", &UtcEpoch::julian_day)
       .def_readonly("day_fraction", &UtcEpoch::day_fraction);
   py::native_enum<EarthFrameModel>(module, "EarthFrameModel", "enum.Enum")
-      .value("gmst", EarthFrameModel::gmst)
-      .value("toolbox", EarthFrameModel::toolbox)
+      .value("sidereal_rotation", EarthFrameModel::sidereal_rotation)
+      .value("iau_2006", EarthFrameModel::iau_2006)
       .finalize();
   py::class_<EarthFrame>(module, "EarthFrame")
       .def(py::init<EarthFrameModel, UtcEpoch>(), "model"_a, "epoch"_a);

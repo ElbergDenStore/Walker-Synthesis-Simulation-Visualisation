@@ -7,7 +7,7 @@ sample_time_s = 60
 min_elevation_deg = 20
 latitude_range_deg = [54.583333333333336, 83.66666666666667]  # 54°35' N to 83°40' N
 propagator = "kepler"
-earth_frame = "toolbox"
+earth_frame = "iau_2006"
 
 [constellation]
 kind = "star"
