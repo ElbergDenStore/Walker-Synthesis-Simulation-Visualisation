@@ -97,6 +97,40 @@ To add a figure:
 One module can make several figures; its options then belong to all of them. `delta_vs_star.py` is an example.
 If a number comes from a stored result and not from this code, say so in `notes`.
 
+## The figures of a simulation run
+
+```bash
+walkersim simulate my.toml --output runs/my_run
+walkersim figure run runs/my_run                                  # everything, into runs/my_run/figures/
+walkersim figure run runs/my_run --only Map_Mean_Sats --output figures
+walkersim figure run runs/population --compare runs/uniform       # the CDFs of two runs in one plot
+```
+
+| Name | Shows | Needs |
+|---|---|---|
+| `Map_UE_Distribution` | where the users are | |
+| `Map_Mean_Sats`, `Map_Min_Sats` | mean and smallest number of satellites in view, per user | |
+| `Map_Coverage_Prob` | share of the time with a satellite, per user | |
+| `Map_Mean_Throughput` | mean throughput, per user | link |
+| `Elevation_distribution` | elevation of the serving satellite, over all users and times | service history |
+| `nadir_steering_distribution` | angle by which the satellite steers its beam | service history |
+| `Global_Stats` | throughput density and CDF, with a table of settings and results | link |
+| `Throughput_CDF`, `SINR_CDF` | the distributions on their own | link |
+
+The names are MATLAB's, except for the last row, which is new. A figure that the run has no data for is skipped,
+and the command says why. A run with a link always has a service history; one without needs `--store-service`.
+
+- **Maps** show each user as a point; nothing is interpolated between them. With fewer than 100 users the value is
+  written on the point. The projection follows the region: conic at high latitudes, polar if the region goes at
+  least half way around the pole, Equal Earth otherwise.
+- **Coverage probability** has classes that get narrower towards 100 %, with one for exactly 100 %. They are the
+  same for every run.
+- **`--compare`** draws only the two CDFs and adds `_Comparison` to their names. The legend has the names of the run
+  folders and the settings that differ; the title has those that all runs share.
+
+The figures are listed in `run_figures.py` and drawn in `run_maps.py` and `run_statistics.py`, all in
+`src/walkersim/plotting/figures/`.
+
 ## The sidecar
 
 `save_figure` writes `star.json` next to `star.png`:

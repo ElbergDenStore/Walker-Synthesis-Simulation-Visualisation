@@ -56,6 +56,17 @@ can be read.
 `region-map` and `table-walker-comparison` serve both. The other figures of the report need a simulation, the WorldPop
 raster or the figures of a run.
 
+`walkersim figure run RUN` draws the standard figures of a simulation, so these report figures need a run first
+(`walkersim simulate CONFIG --output RUN`). Add `--only NAME` for one of them. The commands proposed for them in
+the table "Report figures" do not exist.
+
+| Report figure | Name | Run |
+|---|---|---|
+| `fig:star_coverage_1000`, `fig:delta_coverage_1000` | `Map_Mean_Sats` | Star 5 x 13 and Delta 4 x 14, 48 h; no link needed |
+| `fig:elevation_hist` | `Elevation_distribution` | not recorded |
+| `fig:ue_population`, `fig:ue_uniform` | `Map_UE_Distribution` | users by population (WorldPop raster), and 18 332 equal-area users |
+| `fig:cdf_population`, `fig:cdf_uniform` | `Global_Stats`; both CDFs in one plot: `--compare` | the same two, 3 h with link, PFD -123 dBW/m²/MHz |
+
 ## Counts
 
 | | Paper | Report |

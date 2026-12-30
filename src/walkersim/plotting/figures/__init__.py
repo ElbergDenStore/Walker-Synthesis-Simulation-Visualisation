@@ -254,6 +254,7 @@ FIGURES = {
     "payload-power": FigureEntry(
         "Report fig:power_budget", "payload power against array size", "payload_power.make"
     ),
+    "run": FigureEntry("Any run", "maps and statistics of a simulation, from its folder", "run_figures.make"),
 }
 
 NOT_MADE_HERE = """\
