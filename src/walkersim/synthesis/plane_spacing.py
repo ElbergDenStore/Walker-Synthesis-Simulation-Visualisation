@@ -12,9 +12,7 @@ Symbols, as in section II-A of the paper. All angles in this module are in radia
 import math
 from typing import NamedTuple
 
-# moves to walkersim.constants at merge
-WGS84_EQUATORIAL_RADIUS_m = 6378137.0
-WGS84_POLAR_RADIUS_m = 6356752.3142
+from walkersim.constants import EARTH_RADIUS_EQUATOR_m, EARTH_RADIUS_POLE_m
 
 
 class PlaneSpacing(NamedTuple):
@@ -30,7 +28,7 @@ def earth_radius_at_latitude_m(latitude: float) -> float:
 
     R_E(phi) = sqrt((a^4 cos^2 phi + b^4 sin^2 phi) / (a^2 cos^2 phi + b^2 sin^2 phi))
     """
-    a, b = WGS84_EQUATORIAL_RADIUS_m, WGS84_POLAR_RADIUS_m
+    a, b = EARTH_RADIUS_EQUATOR_m, EARTH_RADIUS_POLE_m
     cos_squared = math.cos(latitude) ** 2
     sin_squared = math.sin(latitude) ** 2
     return math.sqrt((a**4 * cos_squared + b**4 * sin_squared) / (a**2 * cos_squared + b**2 * sin_squared))
@@ -44,7 +42,7 @@ def coverage_half_angle(orbit_height_m: float, min_latitude: float, min_elevatio
 
     R_E is the Earth radius at the minimum latitude. The orbit height h counts from the equatorial radius a.
     """
-    orbit_radius_m = WGS84_EQUATORIAL_RADIUS_m + orbit_height_m
+    orbit_radius_m = EARTH_RADIUS_EQUATOR_m + orbit_height_m
     sin_nadir = earth_radius_at_latitude_m(min_latitude) / orbit_radius_m * math.cos(min_elevation)
     return math.pi / 2 - min_elevation - math.asin(sin_nadir)
 
@@ -71,7 +69,7 @@ def paper_spacing(gamma: float, gamma_street: float, min_latitude: float, inclin
     The seam ratio leaves this loss out, because the MATLAB code that places the planes does.
     """
     node_per_ground_angle = earth_radius_at_latitude_m(min_latitude) / (
-        WGS84_EQUATORIAL_RADIUS_m * math.cos(min_latitude)
+        EARTH_RADIUS_EQUATOR_m * math.cos(min_latitude)
     )
     co_rotating_width = gamma + gamma_street
     counter_rotating_width = 2 * gamma_street
