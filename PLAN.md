@@ -51,6 +51,11 @@ Each row: what was decided, why, what was rejected. "User" marks an answer the u
 | D26 | **Kernel against twin: 1e-12 relative, plus the rounding of large angles.** The sidereal angle counts every turn of the Earth since J2000 (about 1e5 rad), and a double holds it to 2e-16 of its size, so two correct implementations differ by up to about 1e-10 in direction (0.5 mm at 1000 km) depending on where they round. Seen on CI: 8e-12 on another CPU, 0 locally. The test allows `1e-12 + 4 eps angle`. Rejected: keeping a flat 1e-12, which only passed by chance on one machine. |
 | D27 | **SGP4 for a circular Walker design agrees with the toolbox to 30 m, not 10 m.** SGP4 raises a zero eccentricity to 1e-6, so a circular orbit still has a perigee, and where it lies moves the satellite by up to 4e-6 orbit radii along its track. The toolbox puts it at the satellite for 265 of 412 exported satellites and a quarter or half an orbit away for the rest, changing between epochs: the rounding of a zero eccentricity vector. No fixed rule can follow that. The port puts the perigee at the satellite. With the best of the four positions per satellite everything agrees to 0.29 m, and two-line elements agree to 11 mm. Tests assert both, and keep the 10 m as a strict expected failure. *For the user to accept or not; it does not affect coverage statistics.* |
 | D28 | **The full simulator agrees with MATLAB to 1.2e-3 dB, not 1e-3, in two cells.** Of the eight exported link runs, six are within the planned 1e-3 dB and 1e-4 relative throughput in every cell (the two example runs: 5.5e-4 dB and 8.3e-5). In the two Ka-band `default_*` runs one cell of 4140 each is just over (1.12e-3 dB; throughput 1.06e-4). MATLAB computed positions and link inputs in single precision; with that rounding imitated all eight runs agree to 2.7e-4 dB and 4e-5. In the three Star `default_*` runs one user has two satellites at exactly the same distance and MATLAB picked the other, again a rounding matter. The port stays in double (D8). The two cells are strict expected failures in the tests. *For the user to accept or not.* |
+| D29 | **Extensions after the port** (user, 2026-12-30: "autonomously improve things and add features"). Asked for: separate elevation limits for users and ground stations; optical inter-satellite links with a minimum altitude of the line of sight, default 80 km; logs that say why a constellation did not pass; a stricter run that backs the paper's optimality claim for the review; a swarm of attempts at making the simulation faster, as in Kraken-CRPA; a GPU backend tried on the ThinkPad's integrated GPU. They are milestone M7, tasks 26 to 31. |
+| D30 | **The reference data outlives MATLAB.** At cut-over the `.m` files and MATLAB's own `.mat` data go, but the exported reference results stay as test fixtures in a neutral format (`tests/reference/data/`), because every later change (the speed-up attempts, the GPU backend) is checked against them. This narrows D25. |
+| D31 | **Cut-over is the last task**, after the extensions, so the MATLAB sources remain at hand as the specification while the kernels are still being changed. |
+| D32 | **Defaults for the new features, chosen by the orchestrator**: ground stations default to 10 degrees minimum elevation; inter-satellite links default to the grid topology (two neighbours in the plane, one in each adjacent plane, none across a Walker Star seam), 80 km minimum grazing altitude, no range limit; the service requirement defaults to `users_only`, so existing results do not change. Each is one line in the configuration. |
+| D33 | **The design shown for an altitude** is, among the passing designs of the smallest size, the one with the fewest planes; ties go to the wider inclination band; within it, the inclination nearest the middle. Fewer planes mean fewer launches, and the paper's listed designs follow the same preference at every altitude compared. Rejected: the widest band regardless of planes, which picks 25 planes of 2 satellites where 10 planes of 5 also pass. |
 
 ## Architecture
 
@@ -226,6 +231,7 @@ on results. What the port found that matters for the paper is in `docs/findings.
 | M3 | Synthesis | the ladder matches; the search equals brute force on a small grid for 1, 2 and 4 threads; a sweep resumes after being killed; a real 1000 km regional search runs here, its time and result recorded |
 | M4 | Paper figures | every tier-1 figure and table comes from one command each |
 | M5 | Report figures and viewer | tier 2, the standard figures of a run, the 3D view on screen and off screen |
+| M7 | Extensions (D29) | ground stations and inter-satellite links as requirements; rejection reasons in the logs; the stricter check for the review written up; the speed-up attempts recorded; a GPU backend that gives the CPU's counts |
 | M6 | Cut-over | a fresh clone builds and passes; the README's quick start runs as written; no `.m` or `.mat` is left; `docs/deviations.md` is complete; the final report is written |
 
 Rough pace: M0 and M1 on 31 December, M2 and M3 on 1 January, M4 and M5 on 2 January, M6 and slack on
@@ -262,7 +268,13 @@ run in parallel.
 | 22 | 3D viewer | M5 | 7, 19 | interactive locally, PNG off screen |
 | 23 | Tier-2 figures | M5 | 16, 19 | each listed figure, or a line saying why not |
 | 25 | One pass over public names, and one propagator factory (from the cold read; issue 26) | M6 | 18, 20, 23 | no old name left; a new propagator backend touches its own files and three registration points |
-| 24 | README, `docs/deviations.md`, remove MATLAB, final report | M6 | all | M6's pass line |
+| 26 | Say why a constellation did not pass: gap counters in the kernel, rejection reasons in the gridsearch result and log | M7 | 25 | a rejected candidate can be explained from the stored result alone |
+| 27 | Ground stations with their own elevation limit; service requirement `ground_station_in_view` | M7 | 26 | `users_only` results unchanged; bent-pipe run equals its twin |
+| 28 | Optical inter-satellite links: minimum grazing altitude (80 km), topologies, service requirement `ground_station_through_links` | M7 | 27 | kernel equals twin; a known broken link behaves as expected |
+| 29 | A stricter check of the selected designs for the review: f_A = f_T = 1e-4, the exact worst point per time step, planted gaps; `docs/certificate.md` | M7 | 25 | every selected design of both sweeps has a recorded verdict |
+| 30 | Benchmark, then a swarm of speed-up attempts in generations; `docs/performance.md` | M7 | 28 | at least eight ideas tried and recorded; faster with identical results |
+| 31 | A GPU backend for Kepler and visibility; benchmark on the ThinkPad's integrated GPU | M7 | 30 | the CPU's counts on the GPU; the default build unchanged |
+| 24 | README, `docs/deviations.md`, remove MATLAB (reference data kept as fixtures, D30), final report | M6 | all, last (D31) | M6's pass line |
 
 ## Working unattended
 

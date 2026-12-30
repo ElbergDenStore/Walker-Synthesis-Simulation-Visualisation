@@ -4,11 +4,10 @@ Last updated: 2026-12-30. Branch: `claude/inspiring-bell-p4sltp`, pull request 1
 
 ## Now
 
-- The engine, the paper's figures and the report's figures are ported: milestones M0 to M3 and M5 are done.
-- In progress: the last two paper items (Star validation figure, filtering table; task 20).
-- Then: one pass over public names with a propagator factory (task 25), and the cut-over that removes MATLAB
-  (task 24).
-- Target: port finished on 3 January 2027.
+- The port's engine and every figure of the paper and the report are done and checked against MATLAB.
+- The user asked on 30 December for extensions (D29 in `PLAN.md`): milestone M7, tasks 25 to 31.
+- In progress: the pass over public names with a propagator factory (task 25).
+- Cut-over (removing MATLAB) is the last task (D31).
 
 ## What works
 
@@ -38,8 +37,17 @@ failures that document decisions D27 and D28); CI runs the same on every push.
 
 `python3 tools/tasks.py` shows which are free and what each one waits for. Delete a line when its issue is closed.
 
-- #21 Tier-1 figures and tables (last part in progress)
 - #26 One pass over public names, and one propagator factory (task 25)
+
+M7, extensions asked for on 30 December (D29)
+- #27 Say why a constellation did not pass (task 26)
+- #28 Ground stations with their own elevation limit (task 27)
+- #29 Optical inter-satellite links, 80 km minimum altitude (task 28)
+- #30 A stricter check of the selected designs, for the review (task 29)
+- #31 Benchmark, then a swarm of speed-up attempts (task 30)
+- #32 A GPU backend (task 31)
+
+M6, cut-over, last (D31)
 - #25 README, deviations, remove MATLAB, final report (task 24)
 
 ## Needs the user
