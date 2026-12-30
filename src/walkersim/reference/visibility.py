@@ -6,7 +6,7 @@ propagators.
 
 import numpy as np
 
-from walkersim.coverage import NO_SATELLITE, ServiceHistory
+from walkersim.coverage import NO_SATELLITE, CoverageGap, ServiceHistory
 from walkersim.reference.geodesy import geodetic_to_ecef
 
 
@@ -70,3 +70,21 @@ def service_history(
         elevation_deg=of_serving_satellite(elevation_deg),
         azimuth_deg=of_serving_satellite(azimuth_deg),
     )
+
+
+def first_gap(
+    satellites_m: np.ndarray, latitude_deg: np.ndarray, longitude_deg: np.ndarray, min_elevation_deg: float
+) -> CoverageGap | None:
+    """Return the first gap in coverage, the twin of `find_first_gap` in src/core/first_gap.cpp.
+
+    A user is uncovered if even the highest satellite stands below the limit. The first gap is at the earliest
+    time step with an uncovered user; of several users at that time, it is the one deepest below the limit.
+    """
+    elevation_deg, _, _ = look_angles(satellites_m, latitude_deg, longitude_deg)
+    best_elevation_deg = elevation_deg.max(axis=-1)
+    has_gap = (best_elevation_deg < min_elevation_deg).any(axis=0)
+    if not has_gap.any():
+        return None
+    time_step = int(has_gap.argmax())
+    ue = int(best_elevation_deg[:, time_step].argmin())
+    return CoverageGap(time_step, ue, float(best_elevation_deg[ue, time_step]))

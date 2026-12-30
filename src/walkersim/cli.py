@@ -33,6 +33,10 @@ COMMANDS = {
         "write the table of a finished search again, without searching",
         "walkersim.synthesis.sweep_files:main",
     ),
+    "synthesize explain": Command(
+        "say why one design of a search does or does not cover the region",
+        "walkersim.synthesis.explain:main",
+    ),
     "figure": Command("make a figure or a table of the paper", "walkersim.plotting.figures.command:main"),
     "view": Command("show a constellation in 3D", "walkersim.plotting.viewer:main"),
 }

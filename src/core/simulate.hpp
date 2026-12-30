@@ -30,6 +30,8 @@ struct CoverageCounts {
   std::vector<std::int64_t> num_covered_steps;  ///< time steps with at least one visible satellite
   std::vector<std::int64_t> sum_visible;        ///< visible satellites, added up over the time steps
   std::vector<std::int64_t> min_visible;        ///< fewest visible satellites at any time step
+  std::vector<std::int64_t> num_gaps;           ///< separate runs of time steps without a visible satellite
+  std::vector<std::int64_t> longest_gap_steps;  ///< time steps in the longest of these runs
 };
 
 /// Only counts, so memory does not grow with the number of time steps.

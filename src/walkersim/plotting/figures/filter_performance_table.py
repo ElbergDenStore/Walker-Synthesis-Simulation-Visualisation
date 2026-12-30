@@ -4,8 +4,13 @@ The definitions are those of plot_sweep_delta.m, summed over all orbit heights:
 
 - *Constellations* of a stage are the candidates simulated in it, whether they passed or not;
 - *% of Prev.* is relative to the row above;
-- *Avg. Time* is per candidate simulated in that stage, measured on the thread that simulated it;
+- *Avg. Samples*, users times time steps, and *Avg. Time* are per candidate simulated in that stage, over all
+  its start times. The time is measured on the thread that simulated it;
 - *Valid Constellations* are all candidates that passed the last stage, not one per orbit height.
+
+A search that rejects at the first gap leaves a stage as soon as it can, so the samples say what a stage
+really costs. With the coverage thresholds of the paper every candidate takes all samples of a stage. The
+table then has no such column and is laid out as in the paper.
 """
 
 import argparse
@@ -20,7 +25,7 @@ from walkersim.plotting.figures.stored_sweeps import (
     option_unless_default,
     sweep_origin,
 )
-from walkersim.synthesis.sweep_files import FilterPerformance, filter_performance
+from walkersim.synthesis.sweep_files import FilterPerformance, filter_performance, read_sweep
 
 STORED_SWEEPS_PROCESSOR = "shared four-core Intel Xeon at 2.10\\,GHz"
 """From data/sweeps/README.md; the sweep itself does not record its processor."""
@@ -41,8 +46,12 @@ def make(output_dir: Path, sweep: Path = DELTA_SWEEP_FOLDER) -> list[Path]:
     """Write `table-filter-performance.tex`."""
     check_sweep_folder(sweep)
     performance = filter_performance(sweep)
+    config = read_sweep(sweep).config
+    shows_samples = all(stage.min_coverage_pct == 100 for stage in config.stages())
     table = (
-        TABLE.replace("ROWS", table_rows(performance))
+        (TABLE_WITH_SAMPLES if shows_samples else TABLE)
+        .replace("ROWS", table_rows(performance, shows_samples))
+        .replace("NUM_START_TIMES", f"{config.num_start_times}")
         .replace("NUM_ALTITUDES", f"{performance.num_altitudes}")
         .replace("HARDWARE", hardware(sweep))
         .replace("WALL_TIME", f"{performance.wall_time_s / 3600:.2f}")
@@ -59,7 +68,7 @@ def make(output_dir: Path, sweep: Path = DELTA_SWEEP_FOLDER) -> list[Path]:
     return [path]
 
 
-def table_rows(performance: FilterPerformance) -> str:
+def table_rows(performance: FilterPerformance, shows_samples: bool) -> str:
     """Return one line for the full grid, the reduced grid and each stage."""
     counts = [
         performance.full_grid_size,
@@ -72,11 +81,16 @@ def table_rows(performance: FilterPerformance) -> str:
         *(f"Simulated, stage {number}" for number in range(1, len(performance.stages) + 1)),
     ]
     shares = ["--", *(_share(count, previous) for previous, count in zip(counts, counts[1:], strict=False))]
+    samples = ["--", "--", *(_whole(stage.mean_num_samples) for stage in performance.stages)]
     times = ["--", "--", *(_two_digits(stage.mean_evaluation_time_s) for stage in performance.stages)]
-    return "\n".join(
-        f"        {name} & {count:,} & {share} & {time} \\\\"
-        for name, count, share, time in zip(names, counts, shares, times, strict=True)
-    )
+    columns = [
+        names,
+        [f"{count:,}" for count in counts],
+        shares,
+        *([samples] if shows_samples else []),
+        times,
+    ]
+    return "\n".join(f"        {' & '.join(cells)} \\\\" for cells in zip(*columns, strict=True))
 
 
 def hardware(sweep: Path) -> str:
@@ -90,6 +104,10 @@ def hardware(sweep: Path) -> str:
 
 def _share(count: int, previous: int) -> str:
     return rf"{100 * count / previous:.1f}\%" if previous else "--"
+
+
+def _whole(mean_num_samples: float | None) -> str:
+    return "--" if mean_num_samples is None else f"{mean_num_samples:,.0f}"
 
 
 def _two_digits(time_s: float | None) -> str:
@@ -116,3 +134,14 @@ ROWS
     \end{tabular}
 \end{table}
 """  # noqa: E501
+
+TABLE_WITH_SAMPLES = (
+    TABLE.replace(
+        "constellations actually simulated at each filter stage.}",
+        "constellations actually simulated at each filter stage. A constellation is rejected at its\n"
+        "    first uncovered sample, and accepted without any from NUM_START_TIMES start times.}",
+    )
+    .replace(r"\begin{tabular}{lccc}", r"\begin{tabular}{lcccc}")
+    .replace(r"\textbf{Avg.\ Time (s)}", r"\textbf{Avg.\ Samples} & \textbf{Avg.\ Time (s)}")
+    .replace(r"\multicolumn{4}", r"\multicolumn{5}")
+)

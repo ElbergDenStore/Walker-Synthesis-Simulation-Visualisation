@@ -8,6 +8,8 @@ from dataclasses import dataclass
 class PassingDesign:
     """One constellation that covers the region."""
 
+    index: int
+    """Its place in the full grid of candidates. Neighbouring inclinations have consecutive numbers."""
     num_planes: int
     sats_per_plane: int
     num_sats: int
@@ -15,39 +17,45 @@ class PassingDesign:
     phasing: float
 
 
+SMALLEST_TOLERANT_BAND = 3
+"""Designs in a band whose middle one has a passing neighbour on both sides."""
+
+
 def representative_design(passing: Sequence[PassingDesign]) -> PassingDesign:
-    """Return the design with the fewest planes, in the middle of its inclination band (decision D33).
+    """Return the design with the fewest planes that tolerates a small error in inclination (decision D33).
 
     `passing` holds designs of equal size, in the order of the grid. By the criterion of the search they are
-    equally good. Fewer planes mean fewer launches, so the rule is:
+    equally good. Fewer planes mean fewer launches, but no satellite flies at exactly the designed
+    inclination, and a design at the edge of what covers the region may have a gap that the search missed. A
+    design that passes at one inclination and fails at the next is therefore no design to show. The rule:
 
-    1. Group the designs by architecture: planes, satellites per plane and phasing. The passing band of a
-       group goes from its lowest to its highest inclination.
-    2. Take the group with the fewest planes. Of several, take the one with the widest band, then the one with
-       more passing designs, then the first in the grid.
-    3. In that group, take the design nearest the middle of the band; of two equally near, the lower one.
-
-    A design at the end of a band passes from some start times and fails from others; in the middle of a wide
-    band the start time does not matter (docs/findings.md, 10l). The group with the fewest planes can have a
-    narrow band, and then no design with such a margin. Rarely a design inside a band has failed; the rule
-    does not look for such holes. MATLAB stores whichever design a worker finished first.
+    1. A band is a run of neighbouring inclinations that all pass, for the same planes, satellites per plane
+       and phasing.
+    2. Take the bands of at least three designs. Their middle one still passes one step of the grid higher
+       and one step lower. If there is no such band, take all bands.
+    3. Of these, take the band with the fewest planes; of several, the widest; then the first in the grid.
+    4. Show the design in its middle; of two, the lower one.
     """
-    groups: dict[tuple[int, int, float], list[PassingDesign]] = {}
+    bands = inclination_bands(passing)
+    tolerant_bands = [band for band in bands if len(band) >= SMALLEST_TOLERANT_BAND]
+    preferred = min(tolerant_bands or bands, key=lambda band: (band[0].num_planes, -len(band)))
+    return preferred[(len(preferred) - 1) // 2]
+
+
+def inclination_bands(passing: Sequence[PassingDesign]) -> list[list[PassingDesign]]:
+    """Return the runs of neighbouring inclinations of the same architecture, each from low to high."""
+    bands: list[list[PassingDesign]] = []
     for design in passing:
-        architecture = (design.num_planes, design.sats_per_plane, design.phasing)
-        groups.setdefault(architecture, []).append(design)
-
-    # Rounded, so that equal widths and equal distances compare as equal.
-    def preference(group: list[PassingDesign]) -> tuple[int, float, int]:
-        lowest_deg, highest_deg = _band_deg(group)
-        return (group[0].num_planes, -round(highest_deg - lowest_deg, 9), -len(group))
-
-    preferred = min(groups.values(), key=preference)
-    middle_deg = sum(_band_deg(preferred)) / 2
-    return min(preferred, key=lambda design: round(abs(design.inclination_deg - middle_deg), 9))
+        previous = bands[-1][-1] if bands else None
+        if previous is not None and _are_neighbours(previous, design):
+            bands[-1].append(design)
+        else:
+            bands.append([design])
+    return bands
 
 
-def _band_deg(designs: Sequence[PassingDesign]) -> tuple[float, float]:
-    """Return the lowest and the highest inclination."""
-    inclinations_deg = [design.inclination_deg for design in designs]
-    return min(inclinations_deg), max(inclinations_deg)
+def _are_neighbours(first: PassingDesign, second: PassingDesign) -> bool:
+    return second.index == first.index + 1 and (
+        (first.num_planes, first.sats_per_plane, first.phasing)
+        == (second.num_planes, second.sats_per_plane, second.phasing)
+    )

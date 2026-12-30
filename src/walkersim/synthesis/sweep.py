@@ -2,21 +2,18 @@
 
     result = sweep(load_preset("regional_delta"), "runs/Master_Sweep")
 
-A constellation that covers a region also covers it from a greater orbit height. The sweep therefore starts
-at the greatest height and skips, at each next one, the sizes that were already too small (section III of the
-paper, run_altitude_sweep.m). Every finished height is written to disk at once, and a sweep that was stopped
-continues where it was. The files are described in sweep_files.py.
+The sweep starts at the greatest height, because a design that fails there also fails below and need not be
+tried again (section III of the paper; `candidates_left` says when this is a proof). Every finished height is
+written to disk at once, and a sweep that was stopped continues where it was. The files are described in
+sweep_files.py.
 """
 
 import argparse
 import logging
 import os
 import sys
-import time
 from collections.abc import Sequence
-from concurrent.futures import ThreadPoolExecutor
 from dataclasses import replace
-from functools import partial
 from pathlib import Path
 from typing import Any
 
@@ -28,7 +25,7 @@ from walkersim.config.toml_files import load_config, save_config
 from walkersim.provenance import git_state, package_versions
 from walkersim.synthesis.candidates import candidate_grid
 from walkersim.synthesis.gridsearch import GridsearchResult, gridsearch
-from walkersim.synthesis.stages import Stage, draw_start_time, stages_of, worst_coverage_pct
+from walkersim.synthesis.stages import stages_of
 from walkersim.synthesis.sweep_files import (
     AltitudeResult,
     FilterPerformance,
@@ -48,97 +45,76 @@ logger = logging.getLogger(__name__)
 
 
 def sweep(
-    config: SynthesisConfig, folder: Path | str, *, num_threads: int | None = None, resume: bool = True
+    config: SynthesisConfig,
+    folder: Path | str,
+    *,
+    num_threads: int | None = None,
+    resume: bool = True,
+    store_candidates: bool = True,
 ) -> SweepResult:
     """Search every orbit height of `config`, highest first, and write the results to `folder`.
 
     With `resume`, orbit heights that the folder already holds are not searched again; the folder must then
     have been made with an equal configuration. Without it, the orbit heights in the folder are deleted.
+    `store_candidates` also writes the table that says of every candidate why it was rejected.
     """
     folder = Path(folder)
     _prepare_folder(config, folder, resume)
     num_threads = num_threads or os.cpu_count()
     made_with = {"git": git_state(), "versions": package_versions(), "num_threads": num_threads}
+    grid = candidate_grid(config)
+    grid = grid[grid["num_sats"] >= config.min_num_sats]
 
-    hint_num_sats = config.min_num_sats
-    near_misses: tuple[int, ...] = ()
+    above: AltitudeResult | None = None
     for orbit_height_km in sorted(config.orbit_heights_km.values().tolist(), reverse=True):
         path = altitude_path(folder, orbit_height_km)
         if path.exists():
-            altitude = read_altitude(path)
-        else:
-            begin_s = time.perf_counter()
-            search, new_near_misses = search_with_hint(
-                config, orbit_height_km * 1e3, hint_num_sats, near_misses, num_threads
-            )
-            altitude = _altitude_result(
-                search,
-                hint_num_sats=hint_num_sats,
-                num_rechecked=len(near_misses),
-                near_misses=new_near_misses,
-                wall_time_s=time.perf_counter() - begin_s,
-                made_with=made_with,
-            )
-            write_atomically(altitude_path(folder, orbit_height_km, ".csv"), search.to_csv)
-            write_altitude(folder, altitude)
-            write_overview(folder)
-            _log_altitude(altitude)
-        near_misses = altitude.near_misses
-        if altitude.selected is not None:
-            hint_num_sats = altitude.selected.num_sats
+            above = read_altitude(path)
+            continue
+        candidates = grid if above is None else candidates_left(config, grid, above.passing)
+        search = gridsearch(config, orbit_height_km * 1e3, num_threads=num_threads, candidates=candidates)
+        above = _altitude_result(search, made_with)
+        if store_candidates:
+            write_atomically(altitude_path(folder, orbit_height_km, ".h5"), search.candidates_to_hdf5)
+        write_altitude(folder, above)
+        write_overview(folder)
+        _log_altitude(above)
 
     write_overview(folder)
     return read_sweep(folder)
 
 
-def search_with_hint(
-    config: SynthesisConfig,
-    orbit_height_m: float,
-    hint_num_sats: int,
-    near_misses: Sequence[int],
-    num_threads: int | None = None,
-) -> tuple[GridsearchResult, tuple[int, ...]]:
-    """Search one orbit height from `hint_num_sats` upwards. Return the result and the new near misses.
+def candidates_left(
+    config: SynthesisConfig, grid: np.ndarray, passing_above: Sequence[PassingDesign]
+) -> np.ndarray:
+    """Return the part of the grid that can still pass, given the smallest designs that passed above.
 
-    The hint is the smallest size that passed at a greater orbit height. A hint that is too large would
-    silently give a constellation that is larger than necessary, here and at every orbit height below. That
-    happens if a smaller design covers the region, but failed above by an unlucky start time.
+    For a Walker Delta on circular two-body orbits, a gap at one height proves a gap at every lower one. The
+    satellites pass through the same directions from the Earth's centre, whatever their height, and a
+    satellite in a given direction stands lower for every user if it is nearer to the Earth. So the place and
+    the arrangement of satellites that made the gap make it again. This takes a region that spans all
+    longitudes, or time enough for the Earth to turn every longitude under every arrangement.
 
-    Such a design is a near miss: a candidate, given by its index in the full grid, that has fewer satellites
-    than the hint and passed the first stage above, but not all stages. The near misses are simulated again
-    here. If one passes, the search starts at its size instead.
+    What is left are the designs that passed above and the larger ones, which were not tried. The whole grid
+    is left in the other cases:
 
-    Trying whole sizes below the hint would cost far more and protect less, because the sizes that can cover
-    a region have gaps: at 700 km designs of 96 and 100 satellites do, but none of 98 or 99.
+    - The distance between the planes of a Walker Star is chosen for each height, so it is another design.
+    - SGP4 moves satellites up and down by several kilometres, as much as heights differ in a sweep.
+
+    With a coverage threshold below 100 %, chance decides whether a design with a small gap is accepted. Then
+    only smaller designs are left out, as in the paper's sweep.
     """
-    stages = stages_of(config)
-    candidates = candidate_grid(config)[list(near_misses)]
-    count_stages = partial(_num_stages_passed, config, orbit_height_m, stages)
-    with ThreadPoolExecutor(num_threads or os.cpu_count()) as threads:
-        num_stages_passed = np.array(list(threads.map(count_stages, candidates)), dtype=int)
-
-    passing_sizes = candidates["num_sats"][num_stages_passed == len(stages)].tolist()
-    if passing_sizes:
-        logger.info("%d satellites also cover the region: searching from there", min(passing_sizes))
-    first_size = min([hint_num_sats, *passing_sizes])
-    search = gridsearch(replace(config, min_num_sats=first_size), orbit_height_m, stages, num_threads)
-
-    is_near_miss = search.passed[:, 0] & ~search.passed[:, -1]
-    if len(search.passing):
-        is_near_miss &= search.candidates["num_sats"] < search.passing["num_sats"][0]
-    still_near = candidates["index"][(num_stages_passed > 0) & (candidates["num_sats"] < first_size)]
-    return search, (*still_near.tolist(), *search.candidates["index"][is_near_miss].tolist())
-
-
-def _num_stages_passed(
-    config: SynthesisConfig, orbit_height_m: float, stages: Sequence[Stage], candidate: np.void
-) -> int:
-    """Simulate one candidate as `gridsearch` does, and return how many stages it passes."""
-    start_time_utc = draw_start_time(config, int(candidate["index"]))
-    for num_passed, stage in enumerate(stages):
-        if not stage.passes(worst_coverage_pct(config, orbit_height_m, candidate, stage, start_time_utc)):
-            return num_passed
-    return len(stages)
+    if config.kind == "star" or config.propagator != "kepler":
+        return grid
+    allows_no_gap = all(stage.allows_no_gap for stage in stages_of(config))
+    if not passing_above:
+        return grid[:0] if allows_no_gap else grid
+    smallest_size = passing_above[0].num_sats
+    is_larger = grid["num_sats"] > smallest_size
+    if not allows_no_gap:
+        return grid[is_larger | (grid["num_sats"] == smallest_size)]
+    indices_above = [design.index for design in passing_above]
+    return grid[is_larger | np.isin(grid["index"], indices_above)]
 
 
 def _prepare_folder(config: SynthesisConfig, folder: Path, resume: bool) -> None:
@@ -154,26 +130,35 @@ def _prepare_folder(config: SynthesisConfig, folder: Path, resume: bool) -> None
     write_atomically(config_path, lambda path: save_config(config, path))
 
 
-def _altitude_result(search: GridsearchResult, **stored_unchanged: Any) -> AltitudeResult:
-    """Collect what is stored of one search; `stored_unchanged` are the fields that do not come from it."""
+def _altitude_result(search: GridsearchResult, made_with: dict[str, Any]) -> AltitudeResult:
+    """Collect what is stored of one search."""
     all_passing = search.passing
     smallest = all_passing[all_passing["num_sats"] == all_passing["num_sats"][:1]]
     passing = tuple(
         PassingDesign(**{name: design[name].item() for name in PassingDesign.__dataclass_fields__})
         for design in smallest
     )
-    stage_times_s = np.nansum(search.evaluation_time_s, axis=0).tolist()
-    stages = zip(
-        search.stages, search.num_entered.tolist(), search.num_passed.tolist(), stage_times_s, strict=True
+    stages = tuple(
+        StageCount(stage.name, *numbers)
+        for stage, *numbers in zip(
+            search.stages,
+            search.num_entered.tolist(),
+            search.num_passed.tolist(),
+            search.num_samples.sum(axis=0).tolist(),
+            np.nansum(search.evaluation_time_s, axis=0).tolist(),
+            strict=True,
+        )
     )
     return AltitudeResult(
         orbit_height_km=search.orbit_height_m / 1e3,
         full_grid_size=search.full_grid_size,
         reduced_grid_size=search.reduced_grid_size,
-        stages=tuple(StageCount(stage.name, *numbers) for stage, *numbers in stages),
+        stages=stages,
+        sizes=search.sizes,
+        wall_time_s=search.wall_time_s,
         passing=passing,
         num_passed_in_total=len(all_passing),
-        **stored_unchanged,
+        made_with=made_with,
     )
 
 
@@ -196,6 +181,11 @@ def main(arguments: Sequence[str] | None = None) -> int:
     parser.add_argument(
         "--no-resume", action="store_true", help="delete the finished orbit heights in the folder"
     )
+    parser.add_argument(
+        "--no-candidates",
+        action="store_true",
+        help="do not write the table that says why each candidate was rejected",
+    )
     options = parser.parse_args(arguments)
 
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(message)s")
@@ -204,7 +194,13 @@ def main(arguments: Sequence[str] | None = None) -> int:
         if options.heights_km is not None:
             config = replace(config, orbit_heights_km=options.heights_km)
         folder = options.output or Path("runs") / config.run_name
-        sweep(config, folder, num_threads=options.threads, resume=not options.no_resume)
+        sweep(
+            config,
+            folder,
+            num_threads=options.threads,
+            resume=not options.no_resume,
+            store_candidates=not options.no_candidates,
+        )
     except (ValueError, OSError) as error:
         print(f"walkersim synthesize numerical: {error}", file=sys.stderr)
         return 1
@@ -235,17 +231,19 @@ def parse_heights(text: str) -> EvenlySpaced:
 
 def format_filter_table(performance: FilterPerformance) -> str:
     """Return the paper's multi-stage filtering table as text."""
+    lines = ["Stage         Constellations  % of previous  Samples each  Mean time (s)"]
     rows = [
-        ("Full grid", performance.full_grid_size, None),
-        ("Reduced grid", performance.reduced_grid_size, None),
-        *((stage.name, stage.num_entered, stage.mean_evaluation_time_s) for stage in performance.stages),
+        ("Full grid", performance.full_grid_size, "-", "-"),
+        ("Reduced grid", performance.reduced_grid_size, "-", "-"),
     ]
-    lines = ["Stage         Constellations  % of previous  Mean time (s)"]
+    for stage in performance.stages:
+        samples = f"{stage.mean_num_samples:,.0f}" if stage.num_entered else "-"
+        mean_time = f"{stage.mean_evaluation_time_s:.2g}" if stage.num_entered else "-"
+        rows.append((stage.name, stage.num_entered, samples, mean_time))
     previous = None
-    for name, count, mean_time_s in rows:
+    for name, count, samples, mean_time in rows:
         share = f"{100 * count / previous:.2f}" if previous else "-"
-        time_text = "-" if mean_time_s is None else f"{mean_time_s:.4f}"
-        lines.append(f"{name:12}  {count:14,}  {share:>13}  {time_text:>13}")
+        lines.append(f"{name:12}  {count:14,}  {share:>13}  {samples:>12}  {mean_time:>13}")
         previous = count
     lines.append(
         f"{performance.num_altitudes} orbit heights, {performance.wall_time_s / 3600:.2f} h, "

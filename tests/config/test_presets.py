@@ -34,7 +34,7 @@ def test_the_named_presets_exist() -> None:
         "regional_delta",
         "star",
     ]
-    assert len(EXAMPLES) == 4
+    assert len(EXAMPLES) == 5
 
 
 @pytest.mark.parametrize("path", ALL_FILES, ids=lambda path: path.stem)

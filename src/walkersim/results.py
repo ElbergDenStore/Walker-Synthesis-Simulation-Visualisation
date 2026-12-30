@@ -89,7 +89,7 @@ class SimulationResult:
     @cached_property
     def summary(self) -> dict[str, float]:
         """The result in a few numbers, calculated from the arrays (see `summarise`)."""
-        return summarise(self.coverage, self.link)
+        return summarise(self.coverage, self.times_s, self.link)
 
 
 @dataclass(frozen=True, eq=False)
@@ -102,9 +102,11 @@ class SavedRun:
     """The content of `summary.json`."""
 
 
-def summarise(coverage: Coverage, link: LinkResult | None) -> dict[str, float]:
+def summarise(coverage: Coverage, times_s: np.ndarray, link: LinkResult | None) -> dict[str, float]:
     """Return the summary numbers of Constellation_simulator.m and of the statistics in plot_simulation.m.
 
+    `longest_gap_s` is the longest time that any user waits for the next satellite. It is the number of
+    uncovered time steps in a row times the sample time, so it is accurate to plus or minus one sample time.
     The throughput statistics are over all users and times, and a user without a satellite counts with 0. The
     10th percentile is MATLAB's `prctile`, which NumPy calls the method "hazen". The SNR, SIR and SINR
     statistics are over the values in dB, and leave out users without a satellite; NaN if nothing is left.
@@ -114,6 +116,8 @@ def summarise(coverage: Coverage, link: LinkResult | None) -> dict[str, float]:
         "mean_coverage_pct": float(coverage.coverage_probability_pct.mean()),
         "min_visible_satellites": int(coverage.min_visible_satellites.min()),
         "mean_visible_satellites": float(coverage.mean_visible_satellites.mean()),
+        "max_num_gaps": int(coverage.num_gaps.max()),
+        "longest_gap_s": float(coverage.longest_gap_steps.max() * _sample_time_s(times_s)),
     }
     if link is None:
         return summary
@@ -127,6 +131,11 @@ def summarise(coverage: Coverage, link: LinkResult | None) -> dict[str, float]:
         for statistic, function in (("mean", np.mean), ("min", np.min), ("max", np.max)):
             summary[f"{statistic}_{name}"] = float(function(served_dB)) if served_dB.size else math.nan
     return summary
+
+
+def _sample_time_s(times_s: np.ndarray) -> float:
+    """Return the time between two steps. Only the last step can be shorter; a single step counts as 0 s."""
+    return float(times_s[1] - times_s[0]) if len(times_s) > 1 else 0.0
 
 
 def save_run(
