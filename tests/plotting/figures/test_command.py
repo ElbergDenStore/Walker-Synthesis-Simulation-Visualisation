@@ -105,7 +105,9 @@ def test_the_list_says_what_an_unavailable_figure_needs(capsys: pytest.CaptureFi
 
 
 def test_every_available_figure_has_a_smoke_test() -> None:
-    assert {name for name, entry in FIGURES.items() if entry.maker} == {*AVAILABLE_FIGURES, *AVAILABLE_TABLES}
+    # `run` draws the figures of a simulation folder; its smoke tests are in test_run_figures.py.
+    available = {name for name, entry in FIGURES.items() if entry.maker} - {"run"}
+    assert available == {*AVAILABLE_FIGURES, *AVAILABLE_TABLES}
 
 
 @pytest.mark.parametrize("name", [name for name, entry in FIGURES.items() if entry.maker is None])

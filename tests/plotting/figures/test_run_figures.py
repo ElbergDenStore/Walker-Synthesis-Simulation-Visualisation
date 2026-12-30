@@ -77,7 +77,7 @@ def runs(tmp_path_factory: pytest.TempPathFactory) -> Path:
 
 
 def test_a_run_with_a_link_gives_every_figure(runs: Path, capsys: pytest.CaptureFixture[str]) -> None:
-    skip_without_map_data()
+    skip_without_map_data("50m")
     assert main(["figure", "run", str(runs / "delta")]) == 0
     assert "Skipped" not in capsys.readouterr().out
 
@@ -96,7 +96,7 @@ def test_a_run_with_a_link_gives_every_figure(runs: Path, capsys: pytest.Capture
 def test_a_run_without_a_link_gives_the_coverage_maps_and_says_what_is_missing(
     runs: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    skip_without_map_data()
+    skip_without_map_data("50m")
     assert main(["figure", "run", str(runs / "coverage"), "--output", str(tmp_path)]) == 0
     assert {path.stem for path in tmp_path.iterdir()} == set(COVERAGE_MAPS)
 

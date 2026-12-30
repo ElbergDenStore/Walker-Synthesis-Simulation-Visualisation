@@ -59,6 +59,15 @@ has been changed in the paper or the report; these are for the author to decide 
    and -9.5 dB (FR1); mean throughput by 31 % (Ku), 37 % (Ka) and 96 % (FR1). Mean SIR is unchanged at 8.2 to
    8.7 dB. Every link figure in the report made through these paths is noise-free in MATLAB and is not in the
    port.
+   **The report's throughput CDFs were not made with that bug, but with every beam at full power.** The
+   report's uniform-user CDF shows a mean SNR of 8.37 dB, not 120. The port reproduces it (mean throughput
+   59.46 against 59.30 Mbit/s, SNR 8.38 against 8.37 dB, SINR 5.30 against 5.30 dB) when every beam is given
+   the maximum EIRP density, the one needed at the edge of coverage. Beams nearer the sub-satellite point then
+   exceed the PFD target. With the PFD target met by every beam, which is what the current MATLAB code intends
+   and the port does, the same run gives a mean of 27.60 Mbit/s and a mean SNR of 1.05 dB: about half the
+   throughput. So the report's CDF figures overstate throughput for a system that keeps the PFD limit
+   everywhere. Established by running the report's settings both ways; which script version made the image
+   was not traced.
 8. **The reported PFD is 120 dB too low** (`- 10 log10(1e6)` instead of `+`). Only the reported value; nothing
    else uses it.
 9. **Full-region runs with P.618 used the flat 1 dB loss.** The tables end at 32.83 E, the region at 33.5 E,
@@ -99,6 +108,20 @@ has been changed in the paper or the report; these are for the author to decide 
 10e. **The listed inclination is an accident of timing in MATLAB.** Among equal-size passing designs MATLAB
     stores the one a worker happened to finish first. Any inclination in the passing band is equally valid;
     the paper could report the band instead of one value.
+
+## Report text that does not match the equations
+
+10f. The report says 65 satellites at 1000 km work down to 85 degrees inclination. The design equations need
+    70 at 86.5 degrees and below; 65 holds from 86.75 degrees up. The report's own figure agrees with the
+    equations.
+10g. The report says +10 dB of PFD pushes the satellite "into a +10 kW power class". Its own power model gives
+    8.0 kW at 40 dBi.
+10h. The array-pattern caption says the result does not depend on the element count. The gains towards the
+    neighbouring beams barely do, but the angles scale with one over the number of elements.
+10i. MATLAB's beam map plots u to the east; the simulator uses u as north. The pattern on the ground is
+    therefore mirrored between the report's beam figure and the simulation.
+10j. The report's beams-on-Earth figure predates a change that extended the beam grid one beam radius past the
+    coverage edge: it shows 1417 beams, the current code gives 1507.
 
 ## Data and reproducibility
 
