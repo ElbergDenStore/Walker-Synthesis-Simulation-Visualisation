@@ -1,0 +1,76 @@
+[project]
+name = "walkersim"
+version = "0.1.0"
+description = "Synthesis and simulation of Walker satellite constellations: a Python package around a C++ core"
+readme = "README.md"
+license-files = ["LICENSE"]
+requires-python = ">=3.11"
+dependencies = [
+    "h5py>=3.10",
+    "matplotlib>=3.8",
+    "numpy>=1.26",
+    "scipy>=1.12",
+    "tomli-w>=1.0",
+]
+
+# Heavy packages that only some parts need. `uv sync` installs all of them, through the dev group.
+[project.optional-dependencies]
+plotting = ["cartopy>=0.23", "pyvista>=0.44"]
+population = ["rasterio>=1.3"]
+p618 = ["itur>=0.4"]
+
+[project.scripts]
+walkersim = "walkersim.cli:main"
+
+[dependency-groups]
+dev = [
+    "walkersim[plotting,population,p618]",
+    # build and lint tools, so that every machine uses the versions in uv.lock
+    "clang-format>=18",
+    "cmake>=3.28",
+    "ninja>=1.11",
+    "pybind11>=2.13",
+    "ruff>=0.8",
+    # tests; sgp4 and pyerfa are independent implementations to compare against
+    "pyerfa>=2.0",
+    "pytest>=8",
+    "sgp4>=2.23",
+]
+
+[build-system]
+requires = ["scikit-build-core>=0.11", "pybind11>=2.13"]
+build-backend = "scikit_build_core.build"
+
+[tool.scikit-build]
+wheel.packages = ["src/walkersim"]
+# The repository holds far more than the package (MATLAB sources, map files, reference data).
+# A source archive leaves out everything at the top level except these.
+sdist.exclude = [
+    "/*",
+    "!/CMakeLists.txt",
+    "!/LICENSE",
+    "!/README.md",
+    "!/pyproject.toml",
+    "!/src",
+    "!/third_party",
+]
+
+# `uv sync` installs the package as a link to src/ and compiles nothing; `make` compiles and puts
+# walkersim._core into src/walkersim. A wheel (`uv build`) compiles its own copy.
+[[tool.scikit-build.overrides]]
+if.state = "editable"
+wheel.cmake = false
+editable.mode = "inplace"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+# With importlib, tests/test_x.py and tests/reference/test_x.py can share a name.
+addopts = "-ra --import-mode=importlib"
+# Lets tests import `tools.<script>` and `tests.<helper>`.
+pythonpath = ["."]
+
+[tool.ruff]
+line-length = 110
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP"]

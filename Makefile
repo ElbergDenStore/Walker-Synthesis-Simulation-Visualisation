@@ -1,0 +1,46 @@
+# Every target is a few plain commands that can also be run by hand.
+#   make          Python environment (.venv) and the C++ module walkersim._core
+#   make debug    the same module without optimisation and with asserts; `make` switches back
+#   make test     build, then the tests
+#   make format   format Python and C++
+#   make lint     check style, formatting and what src/core/physics includes
+#   make check    lint and test: what CI runs
+#   make clean    remove the compiled module and its build folder
+# A wheel: uv build
+
+PRESET ?= release
+RUN = uv run --no-sync
+PYTHON_FILES = src tests tools
+CPP_FILES = $(shell find src/core -name '*.cpp' -o -name '*.hpp')
+
+.PHONY: build environment debug test format lint check clean
+
+build: environment
+	@test -f build/$(PRESET)/build.ninja || $(RUN) cmake --preset $(PRESET)
+	$(RUN) cmake --build --preset $(PRESET)
+	@$(RUN) cmake --install build/$(PRESET)
+
+environment:
+	uv sync
+
+debug:
+	$(MAKE) build PRESET=debug
+
+test: build
+	$(RUN) pytest
+
+format: environment
+	$(RUN) ruff check --fix-only $(PYTHON_FILES)
+	$(RUN) ruff format $(PYTHON_FILES)
+	$(RUN) clang-format -i $(CPP_FILES)
+
+lint: environment
+	$(RUN) ruff check $(PYTHON_FILES)
+	$(RUN) ruff format --check $(PYTHON_FILES)
+	$(RUN) clang-format --dry-run -Werror $(CPP_FILES)
+	$(RUN) python tools/check_physics_includes.py
+
+check: lint test
+
+clean:
+	rm -rf build src/walkersim/_core*.so
