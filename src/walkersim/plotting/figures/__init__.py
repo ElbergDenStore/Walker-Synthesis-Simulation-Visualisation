@@ -83,6 +83,7 @@ FIGURES = {
     "table-global-constellations": FigureEntry(
         "Paper Table 5", "constellations for global coverage", "global_constellations.make"
     ),
+    "run": FigureEntry("Any run", "maps and statistics of a simulation, from its folder", "run_figures.make"),
 }
 
 DRAWN_BY_HAND = "Paper Figs. 1 to 4 and 12 are drawn by hand and have no command."

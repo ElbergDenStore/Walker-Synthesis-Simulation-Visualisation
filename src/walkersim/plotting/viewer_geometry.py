@@ -16,13 +16,8 @@ from walkersim.constants import (
     EARTH_RADIUS_EQUATOR_m,
 )
 from walkersim.geodesy import geodetic_to_ecef
-from walkersim.propagation import (
-    kepler_propagator,
-    sgp4_propagator,
-    utc_epoch,
-    walker_delta_orbits,
-    walker_star_orbits,
-)
+from walkersim.propagation import utc_epoch
+from walkersim.simulate import propagator_from_config
 
 POINTS_PER_ORBIT = 241
 POINTS_PER_FOOTPRINT = 721  # still smooth in a close view of a coverage gap
@@ -33,13 +28,9 @@ class ConstellationMotion:
     """Where the satellites of a configuration are, and the orbits they move on. Times are in seconds."""
 
     def __init__(self, config: SimulationConfig) -> None:
-        """Set up the propagator that the configuration asks for."""
+        """Set up the same satellites that `walkersim.simulate` simulates."""
         constellation = config.constellation
-        orbits = _orbits(config)
-        if config.propagator == "sgp4":
-            self.propagator = sgp4_propagator(orbits, config.start_time_utc)
-        else:
-            self.propagator = kepler_propagator(orbits, config.start_time_utc, config.frame)
+        self.propagator = propagator_from_config(config)
         self.orbit_radius_m = EARTH_RADIUS_EQUATOR_m + constellation.orbit_height_m
         self.period_s = 2 * math.pi * math.sqrt(self.orbit_radius_m**3 / EARTH_GRAVITATIONAL_PARAMETER_m3_s2)
         self._sats_per_plane = constellation.sats_per_plane
@@ -123,19 +114,6 @@ def footprint_outlines(
 def latitude_circle(latitude_deg: float) -> np.ndarray:
     """Return the circle of one latitude on the ground, `[point, xyz]`."""
     return geodetic_to_ecef(latitude_deg, np.linspace(-180, 180, POINTS_PER_LATITUDE_CIRCLE))
-
-
-def _orbits(config: SimulationConfig) -> list[_core.CircularOrbit]:
-    constellation = config.constellation
-    shape = (
-        constellation.orbit_height_m,
-        constellation.inclination_deg,
-        constellation.num_planes,
-        constellation.sats_per_plane,
-    )
-    if constellation.kind == "delta":
-        return walker_delta_orbits(*shape, phasing=int(constellation.phasing))
-    return walker_star_orbits(*shape, config.min_elevation_deg, min(config.latitude_range_deg))
 
 
 def _perpendicular_axes(directions: np.ndarray) -> tuple[np.ndarray, np.ndarray]:

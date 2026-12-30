@@ -159,3 +159,6 @@ def test_the_title_names_what_changes_the_image() -> None:
     assert "12:01:30 UTC" in viewer._title(delta, ViewOptions(time_s=90))
     star = dataclasses.replace(load_preset("default_walker_star"), latitude_range_deg=(10.0, 80.0))
     assert "Min. Latitude: 10°" in viewer._title(star, ViewOptions())
+    seam_at_equator = dataclasses.replace(star.constellation, seam_latitude_deg=0.0)
+    star = dataclasses.replace(star, constellation=seam_at_equator)
+    assert "Seam Latitude: 0°" in viewer._title(star, ViewOptions())
