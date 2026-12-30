@@ -43,7 +43,7 @@ void count_users_in_beam(std::span<const std::int32_t> serving_satellite,
 }
 
 void compute_throughput(std::span<const double> SINR_dB, std::span<const std::int32_t> users_sharing,
-                        double bandwidth_Hz, const SpectralEfficiency& efficiency,
+                        double beam_bandwidth_Hz, const SpectralEfficiency& efficiency,
                         std::span<double> throughput_bit_s) {
   for (std::size_t cell = 0; cell < SINR_dB.size(); ++cell) {
     if (std::isnan(SINR_dB[cell])) {
@@ -52,7 +52,7 @@ void compute_throughput(std::span<const double> SINR_dB, std::span<const std::in
     }
     const double effective_SINR = from_dB(SINR_dB[cell] - efficiency.SINR_efficiency_dB);
     const double bit_s_Hz = efficiency.bandwidth_efficiency * std::log2(1 + effective_SINR);
-    throughput_bit_s[cell] = bandwidth_Hz / users_sharing[cell] * bit_s_Hz;
+    throughput_bit_s[cell] = beam_bandwidth_Hz / users_sharing[cell] * bit_s_Hz;
   }
 }
 

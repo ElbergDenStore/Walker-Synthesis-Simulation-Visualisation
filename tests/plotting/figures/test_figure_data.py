@@ -51,14 +51,15 @@ def test_region_outline_is_closed_and_stays_on_the_sides() -> None:
 def test_star_sweep_has_the_designs_the_paper_names() -> None:
     sweep = paper_star_sweep(height_step_km=10)
     assert len(sweep.orbit_heights_m) == 71
-    # "the number of planes required ranges from 4 to 8", 168 satellites at 500 km and 52 at 1200 km
+    # Paper: "the number of planes required ranges from 4 to 8", 168 satellites at 500 km and 52 at 1200 km.
+    # Its linearised spacing asks for one satellite per plane too many at 1200 km (docs/baseline.md).
     assert (sweep.num_planes.min(), sweep.num_planes.max()) == (4, 8)
-    assert (sweep.num_sats[0], sweep.num_sats[-1]) == (168, 52)
+    assert (sweep.num_sats[0], sweep.num_sats[-1]) == (168, 48)
     assert np.all(np.diff(sweep.num_sats) <= 0)
 
 
 def test_the_paper_sweep_gives_the_savings_the_paper_states() -> None:
-    comparisons = delta_vs_star.compare(read_designs(PAPER_SWEEP, "walker_delta"))
+    comparisons = delta_vs_star.compare(read_designs(PAPER_SWEEP, "walker_delta"), "linearised")
     savings_pct = [row.saving_pct for row in comparisons]
     # "between 3% more and 19% fewer satellites than the Walker-Star baseline"
     assert (round(min(savings_pct)), round(max(savings_pct))) == (-3, 19)
@@ -73,7 +74,7 @@ def test_a_new_sweep_can_replace_the_stored_one(tmp_path: Path) -> None:
         encoding="utf-8",
     )
     (row,) = delta_vs_star.compare(read_designs(sweep, "walker_delta"))
-    assert (row.star.num_sats, row.delta.num_sats, row.sats_saved) == (64, 56, 8)
+    assert (row.star.num_sats, row.delta.num_sats, row.sats_saved) == (60, 56, 4)
     delta_vs_star.make_figure(tmp_path, sweep)
     assert str(sweep) in (tmp_path / "Comparison_Delta_Star.json").read_text(encoding="utf-8")
     with pytest.raises(ValueError, match="no constellation at 500 km"):

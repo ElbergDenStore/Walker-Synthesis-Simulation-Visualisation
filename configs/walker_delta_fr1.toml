@@ -1,5 +1,5 @@
 # A narrow-band downlink below 6 GHz (FR1), for handheld users.
-# MATLAB: default_config(1000, "walkerdelta", "medium", "short", "fr1").
+# The preset default_walker_delta with 69 users and another band.
 task = "simulate"
 start_time_utc = 2025-06-01T12:00:00Z
 duration_s = 3599  # 1 hour less a second: 60 time steps
@@ -7,12 +7,12 @@ sample_time_s = 60
 min_elevation_deg = 20
 latitude_range_deg = [54.583333333333336, 83.66666666666667]  # 54°35' N to 83°40' N
 propagator = "kepler"
-earth_frame = "iau_2006"
+earth_frame = "equator_of_date"
 
 [constellation]
 kind = "delta"
 orbit_height_m = 1_000_000
-inclination_deg = 75.63636363636364
+inclination_deg = 76.63636363636364
 num_planes = 4
 sats_per_plane = 14
 phasing = 2

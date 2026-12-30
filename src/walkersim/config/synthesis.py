@@ -25,7 +25,7 @@ from walkersim.config.checks import (
     check_utc,
 )
 from walkersim.config.simulation import ConstellationKind, EarthFrameName, PropagatorName
-from walkersim.matlab_numerics import linspace
+from walkersim.numerics import linspace
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -125,7 +125,8 @@ class SynthesisConfig:
     what covers the region has rare, short gaps, which one start time can miss."""
     seed: int = 0
     propagator: PropagatorName = "kepler"
-    earth_frame: EarthFrameName = "iau_2006"
+    earth_frame: EarthFrameName = "equator_of_date"
+    """The axes in which the inclinations are given, as in `SimulationConfig`."""
 
     def __post_init__(self) -> None:
         check_choices(self)

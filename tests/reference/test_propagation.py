@@ -8,6 +8,7 @@ import numpy as np
 import pytest
 
 from tests.iau_2006_rotation import inertial_to_ecef_iau_2006
+from tests.reference.matlab_inputs import create_propagator, earth_rotation, seam_ratio
 from walkersim import _core, propagation
 from walkersim.reference import earth_frame, kepler, walker_elements
 
@@ -38,24 +39,30 @@ def orbits_of(reference: SimpleNamespace, design: str, implementation: str) -> l
     )
     if design == "delta":
         return module.walker_delta_orbits(*size, int(exported.Phasing))
-    return module.walker_star_orbits(*size, exported.Min_latitude_deg, exported.Min_elevation_UE)
+    ratio = seam_ratio(size[0], size[3], exported.Min_latitude_deg, exported.Min_elevation_UE)
+    if implementation == "numpy twin":
+        return walker_elements.walker_star_orbits(*size, ratio)
+    return propagation.walker_star_orbits_with_seam(*size, ratio)
 
 
 def positions(
-    reference: SimpleNamespace, design: str, epoch: int, implementation: str, model: str = "sidereal_rotation"
+    reference: SimpleNamespace, design: str, epoch: int, implementation: str, frame: str = "equator_of_date"
 ) -> tuple[np.ndarray, np.ndarray]:
-    """Return the port's inertial and Earth-fixed positions for one exported case."""
+    """Return the port's inertial and Earth-fixed positions for one exported case.
+
+    With `equator_of_date` the Earth turns by MATLAB's two numbers (`earth_rotation`).
+    """
     orbits = orbits_of(reference, design, implementation)
     seconds = reference.epochs[epoch].time_steps_s
     start = datetime.fromtimestamp(reference.start_times_posix[epoch], UTC)
     if implementation == "numpy twin":
-        twin = {
-            "sidereal_rotation": earth_frame.inertial_to_ecef_sidereal_rotation,
-            "iau_2006": inertial_to_ecef_iau_2006,
-        }[model]
-        rotations = twin(propagation.utc_epoch(start), seconds)
+        if frame == "iau_2006":
+            rotations = inertial_to_ecef_iau_2006(propagation.utc_epoch(start), seconds)
+        else:
+            turn = earth_rotation(start)
+            rotations = earth_frame.uniform_rotation(turn.angle_at_epoch_rad, turn.rate_rad_s, seconds)
         return kepler.positions_inertial(orbits, seconds), kepler.positions_ecef(orbits, seconds, rotations)
-    propagator = propagation.kepler_propagator(orbits, start, model)
+    propagator = create_propagator("kepler", orbits, start, frame)
     return propagator.positions_inertial(seconds), propagator.positions_ecef(seconds)
 
 
@@ -107,7 +114,7 @@ def test_every_satellite_starts_where_matlab_puts_it(
 def test_ecef_positions_match_the_toolbox(
     reference: SimpleNamespace, design: str, epoch: int, implementation: str
 ) -> None:
-    _, ecef = positions(reference, design, epoch, implementation, model="iau_2006")
+    _, ecef = positions(reference, design, epoch, implementation, frame="iau_2006")
     exported = getattr(reference.epochs[epoch], f"{design}_kepler_ecef")
     assert largest_distance_m(ecef, exported) < TOOLBOX_ECEF_TOLERANCE_m
 
@@ -122,10 +129,8 @@ def test_the_toolbox_rounds_dates_to_one_number(reference: SimpleNamespace, desi
     inertial, _ = positions(reference, design, epoch, "C++ kernel")
     exported = reference.epochs[epoch]
     rounded_dates = reference.start_times_juliandate[epoch] + exported.time_steps_s / 86400
-    model = _core.EarthFrameModel.iau_2006
     rotations = [
-        _core.inertial_to_ecef(_core.EarthFrame(model, _core.UtcEpoch(date, 0.0)), 0.0)
-        for date in rounded_dates
+        _core.inertial_to_ecef(_core.Iau2006(_core.UtcEpoch(date, 0.0)), 0.0) for date in rounded_dates
     ]
     ecef = np.einsum("tij,tsj->tsi", rotations, inertial)
     assert largest_distance_m(ecef, getattr(exported, f"{design}_kepler_ecef")) < 0.002

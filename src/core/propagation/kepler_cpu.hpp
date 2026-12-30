@@ -11,7 +11,7 @@ namespace walkersim {
 /// Two-body motion on circular orbits: the Earth as a point mass, nothing else.
 class KeplerCpu : public Propagator {
  public:
-  /// `orbits` hold at the epoch of `earth_frame`.
+  /// `orbits` are given in the inertial axes of `earth_frame` and hold at its epoch.
   KeplerCpu(const std::vector<CircularOrbit>& orbits, const EarthFrame& earth_frame);
 
   std::size_t num_sats() const override;
@@ -20,7 +20,7 @@ class KeplerCpu : public Propagator {
                       std::span<double> positions_m) const override;
 
   /// The same positions before the Earth's rotation is applied: in the inertial axes of the
-  /// Earth frame model (see EarthFrameModel). Same layout as `positions_ecef`.
+  /// Earth frame. Same layout as `positions_ecef`.
   void positions_inertial(std::span<const double> seconds_since_epoch, std::span<double> positions_m) const;
 
  private:

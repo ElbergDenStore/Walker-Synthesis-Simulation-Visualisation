@@ -4,6 +4,8 @@ task = "synthesize"
 run_name = "Master_Sweep_WalkerStar"
 kind = "star"
 orbit_heights_km = { first = 500, last = 1200, count = 71 }  # every 10 km
+# The paper's region also has longitudes, 73°10' W to 33°30' E. Over time the Earth turns every longitude under the
+# same satellites, so covering the region means covering the whole band, and users stand all the way round it.
 latitude_range_deg = [54.583333333333336, 83.66666666666667]  # 54°35' N to 83°40' N
 min_elevation_deg = 20
 num_planes_range = [2, 15]

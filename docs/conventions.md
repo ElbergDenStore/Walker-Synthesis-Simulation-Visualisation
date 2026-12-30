@@ -16,8 +16,8 @@ bottom and follow it. The reasons are in `PLAN.md` ("Readable code", D12, D13, D
 - Units and acronyms keep their capitals: `PFD`, `SINR`, `dBm`, `dBW`, `MHz`, `Gbps`.
 - Write words out: `config`, never `cfg`; `num_planes`, not `np`. The allowed short forms are `ue`, `sat`,
   `PFD`, `SINR` and `ecef`.
-- The two Earth radii have separate, explicit names and are never mixed: 6371 km for link geometry and UE
-  grids, 6378.137 km for orbits and beams (D15).
+- There is one Earth: users stand on the WGS84 ellipsoid, and a closed formula that needs a sphere takes the
+  equatorial radius, from which orbit heights are measured (`EARTH_RADIUS_EQUATOR_m`).
 
 - One thing has one name everywhere:
 
@@ -26,7 +26,7 @@ bottom and follow it. The reasons are in `PLAN.md` ("Readable code", D12, D13, D
 | `num_sats` | satellites in a whole constellation |
 | `latitude_range_deg`, `longitude_range_deg` | bounds of a region, `(south, north)` and `(west, east)` |
 | `min_latitude_deg`, `min_elevation_deg` | lowest latitude to cover, lowest elevation that serves; in this order as arguments |
-| `earth_frame` | how inertial positions become Earth-fixed |
+| `earth_frame` | the inertial axes in which orbits are given, and how the Earth turns in them |
 | `NO_SATELLITE`, `NO_BEAM` | -1 in an array of satellite or beam numbers |
 
 ## Files and functions
@@ -86,21 +86,27 @@ def free_space_path_loss_dB(distance_m: np.ndarray, frequency_Hz: float) -> np.n
 ## Two versions of every kernel
 
 Each C++ kernel has a NumPy twin in `src/walkersim/reference/` (D4). The twin is written to be read, not to be
-fast: it states the formula the way the paper or the MATLAB source does. It is tested against MATLAB's results,
-and the kernel is tested against the twin.
+fast: it states the formula the way the paper or its source does. It is tested against MATLAB's results, and the
+kernel is tested against the twin. Where MATLAB was wrong, the test computes MATLAB's inputs itself
+(`tests/reference/matlab_link.py`) and hands them to the same functions (D35).
 
 ## Adding a propagator backend
 
 A propagator turns orbits and times into Earth-fixed positions. The simulator, the search and the viewer all
 get theirs from `walkersim.propagation.create_propagator`, by name. A new backend touches these places and no
-others:
+others. It gives positions only: the axes of a satellite, to which its beams are fixed, need the direction of
+flight, and `velocities_ecef` (`src/core/propagation/velocity.hpp`) derives that from positions half a second apart.
 
 | Place | What to add |
 |---|---|
 | `src/core/propagation/<name>.hpp` and `.cpp` | The class, derived from `Propagator` (`propagator.hpp` says what it must promise). The build finds the files by itself. |
 | `src/core/bindings_propagation.cpp` | The `#include`, and one `py::class_<NewClass, Propagator>` block with its constructor. `positions_ecef` and `num_sats` are inherited. |
-| `src/walkersim/propagation.py` | The class in the import from `walkersim._core`, a function `(orbits, epoch, earth_frame) -> Propagator` that creates it and raises on an Earth frame it cannot use, and its line in `PROPAGATORS`. |
+| `src/walkersim/propagation.py` | The class in the import from `walkersim._core`, a function `(orbits, epoch, earth_frame) -> Propagator` that creates it, and its line in `PROPAGATORS`. |
 | `src/walkersim/config/simulation.py` | The name in `PropagatorName`, which is what a configuration file may say. |
+
+`earth_frame` is a name in `EARTH_FRAMES`. `earth_frame_at(epoch, earth_frame)` returns what the C++ class takes, an
+`EarthFrame` (`earth_frame.hpp`): either an angle at the epoch and a rate, which is all a backend needs for
+`equator_of_date`, or `Iau2006`. A backend that cannot use one of them raises a ValueError.
 
 `tests/test_propagation.py` checks every name in `PROPAGATORS` against the promises of the interface, and that
 the registry and the configuration know the same names. Accuracy needs a test of its own. A backend that needs

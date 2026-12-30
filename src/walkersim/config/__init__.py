@@ -4,10 +4,11 @@
 All classes are frozen: change a value with `dataclasses.replace`.
 """
 
-from walkersim.config.presets import default_simulation_config, load_preset, preset_names, preset_path
+from walkersim.config.presets import load_preset, preset_names, preset_path
 from walkersim.config.simulation import (
     BeamConfig,
     ConstellationConfig,
+    ExcludedBox,
     LinkConfig,
     SimulationConfig,
     UserConfig,
@@ -20,12 +21,12 @@ __all__ = [
     "ConstellationConfig",
     "DetailedStageConfig",
     "EvenlySpaced",
+    "ExcludedBox",
     "LinkConfig",
     "SimulationConfig",
     "StageConfig",
     "SynthesisConfig",
     "UserConfig",
-    "default_simulation_config",
     "load_config",
     "load_preset",
     "preset_names",

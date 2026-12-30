@@ -1,5 +1,6 @@
 """The link kernels and their twins against beam_gain_and_interference, link_calc_matrix and
-calculate_throughput_matrix, fed with the inputs stored next to MATLAB's results."""
+calculate_throughput_matrix, fed with the inputs stored next to MATLAB's results
+and put together as MATLAB does (matlab_link.py)."""
 
 from types import SimpleNamespace
 
@@ -7,12 +8,12 @@ import numpy as np
 import pytest
 
 from tests.reference.link_kernel_inputs import (
-    beam_grid_from_matlab,
+    beams_from_matlab,
     index_from_matlab,
     link_config_from_matlab,
 )
-from walkersim.link import kernels
-from walkersim.reference import beam_gain, link_budget, throughput
+from tests.reference.matlab_link import KERNEL, TWIN, beam_signals_of_matlab, link_budget_of_matlab
+from walkersim.reference import throughput
 
 TOLERANCE_dB = 1e-6
 THROUGHPUT_TOLERANCE = 1e-9
@@ -21,20 +22,12 @@ THROUGHPUT_TOLERANCE = 1e-9
 SINGLE_PRECISION_TOLERANCE_dB = 1e-3
 SINGLE_PRECISION_THROUGHPUT_TOLERANCE = 1e-4
 
-KERNEL = SimpleNamespace(
-    beam_signals=kernels.beam_signals, link_budget=kernels.link_budget, throughput=kernels.throughput
-)
-TWIN = SimpleNamespace(
-    beam_signals=beam_gain.beam_signals,
-    link_budget=link_budget.link_budget,
-    throughput=throughput.throughput,
-)
 both_implementations = pytest.mark.parametrize("implementation", [KERNEL, TWIN], ids=["kernel", "twin"])
 
 LINK_CASES = {
     "link_static": {},
     "link_static_RU_half": {"resource_utilisation": 0.5},
-    "link_no_interference": {"ignore_interference": True},
+    "link_no_interference": {"interference": "none"},
     "link_p618": {},
 }
 THROUGHPUT_CASES = {
@@ -89,8 +82,9 @@ def assert_same_link_budget(signals, budget, stored: SimpleNamespace, tolerance_
 def test_beam_signals(matlab_reference, implementation):
     stored = matlab_reference("link_kernels")
     link = link_config_from_matlab(stored.Cfg, stored.link_cfg)
-    signals = implementation.beam_signals(
-        beam_grid_from_matlab(stored.link_cfg.BeamGrid),
+    signals = beam_signals_of_matlab(
+        implementation,
+        beams_from_matlab(stored.link_cfg.BeamGrid),
         link,
         stored.Cfg.Orbit_height,
         stored.el_mat,
@@ -113,15 +107,22 @@ def test_link_budget(matlab_reference, implementation, case):
     reference = matlab_reference("link_kernels")
     stored = getattr(reference, case)
     link = link_config_from_matlab(reference.Cfg, reference.link_cfg, **LINK_CASES[case])
-    signals = implementation.beam_signals(
-        beam_grid_from_matlab(reference.link_cfg.BeamGrid),
+    signals = beam_signals_of_matlab(
+        implementation,
+        beams_from_matlab(reference.link_cfg.BeamGrid),
         link,
         reference.Cfg.Orbit_height,
         reference.el_mat,
         reference.az_mat,
     )
-    budget = implementation.link_budget(
-        link, signals, reference.range_mat, reference.el_mat, stored.Absorption_At, stored.T_antenna
+    budget = link_budget_of_matlab(
+        implementation,
+        link,
+        signals,
+        reference.range_mat,
+        reference.el_mat,
+        stored.Absorption_At,
+        stored.T_antenna,
     )
     assert_same_link_budget(signals, budget, stored, TOLERANCE_dB)
 
@@ -158,8 +159,9 @@ def test_simulator_runs(matlab_reference, implementation, run):
         share_bandwidth=stored.Cfg.Share_bandwidth,
         use_modified_shannon=stored.Cfg.Modified_shannon,
     )
-    signals = implementation.beam_signals(
-        beam_grid_from_matlab(stored.Cfg.DL.BeamGrid),
+    signals = beam_signals_of_matlab(
+        implementation,
+        beams_from_matlab(stored.Cfg.DL.BeamGrid),
         link,
         stored.Cfg.Orbit_height,
         stored.Elevation_deg,
@@ -168,8 +170,14 @@ def test_simulator_runs(matlab_reference, implementation, run):
     # These runs use the fixed loss, for which link_calc_matrix.m sets a sky of 290 K.
     assert not stored.Cfg.Use_P618
     sky_temperature_K = np.full_like(stored.Range, 290)
-    budget = implementation.link_budget(
-        link, signals, stored.Range, stored.Elevation_deg, stored.Absorption_At, sky_temperature_K
+    budget = link_budget_of_matlab(
+        implementation,
+        link,
+        signals,
+        stored.Range,
+        stored.Elevation_deg,
+        stored.Absorption_At,
+        sky_temperature_K,
     )
     assert_same_link_budget(signals, budget, stored, SINGLE_PRECISION_TOLERANCE_dB)
 

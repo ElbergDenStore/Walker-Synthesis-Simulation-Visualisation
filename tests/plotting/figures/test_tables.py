@@ -16,6 +16,7 @@ from walkersim.plotting.figures import (
 )
 from walkersim.plotting.figures.designs import design_at
 from walkersim.plotting.figures.stored_sweeps import DELTA_SWEEP, PAPER_SWEEP, read_deltas
+from walkersim.synthesis.plane_spacing import PlaneSpacingRule
 from walkersim.synthesis.sweep import sweep
 from walkersim.synthesis.sweep_files import FilterPerformance, StageCount
 
@@ -72,23 +73,28 @@ def test_filter_stages() -> None:
     assert cells(settings_tables.filter_stage_rows(config)) == cells(PAPER_FILTER_STAGES)
 
 
-def walker_comparison_cells(sweep: Path) -> list[list[str]]:
-    deltas = read_deltas(sweep)
-    rows = delta_vs_star.compare([design_at(deltas, height_km) for height_km in (500, 700, 1000, 1200)])
+def walker_comparison_cells(sweep: Path, plane_spacing: PlaneSpacingRule) -> list[list[str]]:
+    deltas = [design_at(read_deltas(sweep), height_km) for height_km in (500, 700, 1000, 1200)]
+    rows = delta_vs_star.compare(deltas, plane_spacing)
     return cells("\n".join(map(delta_vs_star.table_row, rows)))
 
 
 def test_walker_comparison_of_the_paper_s_sweep() -> None:
-    assert walker_comparison_cells(PAPER_SWEEP) == cells(PAPER_WALKER_COMPARISON)
+    assert walker_comparison_cells(PAPER_SWEEP, "linearised") == cells(PAPER_WALKER_COMPARISON)
 
 
 def test_walker_comparison_of_this_program_differs_from_the_paper_only_in_the_inclination() -> None:
     inclination_column = 9
-    computed, paper = walker_comparison_cells(DELTA_SWEEP), cells(PAPER_WALKER_COMPARISON)
-    assert [row.pop(inclination_column) for row in computed] == ["77.36", "76.09", "76.55", "72.27"]
+    computed, paper = walker_comparison_cells(DELTA_SWEEP, "linearised"), cells(PAPER_WALKER_COMPARISON)
+    assert [row.pop(inclination_column) for row in computed] == ["77.45", "76.09", "76.64", "72.36"]
     for row in paper:
         row.pop(inclination_column)
     assert computed == paper
+
+
+def test_the_exact_plane_spacing_makes_the_star_smaller_at_1000_and_1200_km() -> None:
+    star_sizes = [row[1:4] for row in walker_comparison_cells(DELTA_SWEEP, "ellipsoidal")]
+    assert star_sizes == [["168", "8", "21"], ["102", "6", "17"], ["64", "4", "16"], ["48", "4", "12"]]
 
 
 def test_filter_performance_has_the_rows_of_the_paper() -> None:

@@ -35,6 +35,10 @@ double signed_square_of_sine(double angle_deg) {
   return signed_square(std::sin(angle_deg * RADIANS_PER_DEGREE));
 }
 
+/// The elevation whose sine is `sine`. For a satellite straight overhead rounding can make that a little more
+/// than 1.
+double elevation_from_sine_deg(double sine) { return std::asin(std::min(sine, 1.0)) / RADIANS_PER_DEGREE; }
+
 /// Elevation of the satellite that stands highest above the user's horizon, visible or not.
 double highest_elevation_deg(const SatellitePositions& satellites, const GroundUser& user) {
   double highest_sine = -1;
@@ -42,7 +46,7 @@ double highest_elevation_deg(const SatellitePositions& satellites, const GroundU
     const Vector3 sight_m = line_of_sight(satellites, sat, user);
     highest_sine = std::max(highest_sine, dot(sight_m, user.up) / std::sqrt(dot(sight_m, sight_m)));
   }
-  return std::asin(highest_sine) / RADIANS_PER_DEGREE;
+  return elevation_from_sine_deg(highest_sine);
 }
 
 }  // namespace
@@ -113,7 +117,7 @@ ServingSatellite find_serving_satellite(const SatellitePositions& satellites, co
 
   const Vector3 sight_m = line_of_sight(satellites, serving.satellite, user);
   serving.slant_range_m = std::sqrt(smallest_range_squared);
-  serving.elevation_deg = std::asin(dot(sight_m, user.up) / serving.slant_range_m) / RADIANS_PER_DEGREE;
+  serving.elevation_deg = elevation_from_sine_deg(dot(sight_m, user.up) / serving.slant_range_m);
   serving.azimuth_deg = std::atan2(dot(sight_m, user.east), dot(sight_m, user.north)) / RADIANS_PER_DEGREE;
   if (serving.azimuth_deg < 0) serving.azimuth_deg += 360;
   return serving;

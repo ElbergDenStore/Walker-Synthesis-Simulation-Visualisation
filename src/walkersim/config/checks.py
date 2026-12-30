@@ -26,9 +26,14 @@ def check_choices(config: Any) -> None:
 
 
 def check_region(config: Any) -> None:
-    """Raise ValueError unless elevation limit, latitude and longitude range are possible angles."""
-    south, north = config.latitude_range_deg
+    """Raise ValueError unless elevation limit and latitude range are possible angles."""
     check(config, "min_elevation_deg", 0 <= config.min_elevation_deg < 90, "an angle from 0 to below 90")
+    check_latitudes(config)
+
+
+def check_latitudes(config: Any) -> None:
+    """Raise ValueError unless `latitude_range_deg` runs from south to north."""
+    south, north = config.latitude_range_deg
     check(config, "latitude_range_deg", -90 <= south <= north <= 90, "[south, north] within -90 to 90")
 
 

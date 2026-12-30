@@ -5,7 +5,7 @@ from numpy.typing import ArrayLike
 
 from walkersim.constants import (
     STEERING_LOSS_COS_EXPONENT,
-    EARTH_RADIUS_MEAN_m,
+    EARTH_RADIUS_EQUATOR_m,
     REFERENCE_TX_FREQUENCY_Hz,
     REFERENCE_TX_GAIN_dBi,
     REFERENCE_TX_ORBIT_HEIGHT_m,
@@ -15,7 +15,10 @@ from walkersim.link.geometry import slant_range_m, slant_range_to_ground_distanc
 
 
 def height_adjusted_tx_gain_dBi(
-    orbit_height_m: ArrayLike, min_elevation_deg: ArrayLike, frequency_Hz: ArrayLike
+    orbit_height_m: ArrayLike,
+    min_elevation_deg: ArrayLike,
+    frequency_Hz: ArrayLike,
+    earth_radius_m: float = EARTH_RADIUS_EQUATOR_m,
 ) -> np.ndarray:
     """Return the gain whose beams on the ground are as large as those of the reference antenna.
 
@@ -26,23 +29,25 @@ def height_adjusted_tx_gain_dBi(
     A beam's width goes with 1 / sqrt(gain), so the first correction keeps its size on the ground the same
     at every height. The second lets the gain grow with frequency, so beams are larger at lower frequencies.
     """
-    distance_m = slant_range_m(orbit_height_m, min_elevation_deg)
-    reference_distance_m = slant_range_m(REFERENCE_TX_ORBIT_HEIGHT_m, min_elevation_deg)
+    distance_m = slant_range_m(orbit_height_m, min_elevation_deg, earth_radius_m)
+    reference_distance_m = slant_range_m(REFERENCE_TX_ORBIT_HEIGHT_m, min_elevation_deg, earth_radius_m)
     height_correction_dB = 20 * np.log10(distance_m / reference_distance_m)
     frequency_correction_dB = 10 * np.log10(np.asarray(frequency_Hz) / REFERENCE_TX_FREQUENCY_Hz)
     return REFERENCE_TX_GAIN_dBi + height_correction_dB + frequency_correction_dB
 
 
-def tx_gain_for_nadir_beam_radius_dBi(orbit_height_m: ArrayLike, beam_radius_m: ArrayLike) -> np.ndarray:
+def tx_gain_for_nadir_beam_radius_dBi(
+    orbit_height_m: ArrayLike, beam_radius_m: ArrayLike, earth_radius_m: float = EARTH_RADIUS_EQUATOR_m
+) -> np.ndarray:
     """Return the gain of a beam that points straight down and covers this radius along the ground.
 
     The half beamwidth is the nadir angle of the beam's edge, by the law of sines:
     sin(half beamwidth) = Re sin(radius / Re) / d. The gain is 4 pi / beamwidth^2
     (gain_from_nadir_beam_size.m).
     """
-    distance_m = slant_range_to_ground_distance_m(orbit_height_m, beam_radius_m)
-    central_angle_rad = np.asarray(beam_radius_m) / EARTH_RADIUS_MEAN_m
-    half_beamwidth_rad = np.arcsin(EARTH_RADIUS_MEAN_m * np.sin(central_angle_rad) / distance_m)
+    distance_m = slant_range_to_ground_distance_m(orbit_height_m, beam_radius_m, earth_radius_m)
+    central_angle_rad = np.asarray(beam_radius_m) / earth_radius_m
+    half_beamwidth_rad = np.arcsin(earth_radius_m * np.sin(central_angle_rad) / distance_m)
     return 10 * np.log10(4 * np.pi / (2 * half_beamwidth_rad) ** 2)
 
 

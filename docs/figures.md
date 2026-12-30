@@ -49,15 +49,15 @@ can be read.
 
 | Command | Options | Against the report's image |
 |---|---|---|
-| `delta-inclination`, `delta-architecture`, `delta-planes`, `delta-phasing` | `--sweep` | the port's sweep: another size at 570, 640, 1060 and 1150 km, other planes or phasing at more heights, other inclinations at most. With `--sweep data/paper_delta_sweep.csv`: same 71 designs |
-| `constellation-delta-1000`, `-star-1000`, `-delta-700`, `-star-700` | `--sweep` | same constellations at the same instant and from the same side, but the Delta at 1000 km is at 76.55 instead of 76.91 degrees; drawn map instead of satellite photo |
+| `delta-inclination`, `delta-architecture`, `delta-planes`, `delta-phasing` | `--sweep` | the port's sweep: another size at 520, 740, 780, 840, 920, 1050 and 1120 km (`data/sweeps/README.md` says why), other planes or phasing at more heights, other inclinations at most. With `--sweep data/paper_delta_sweep.csv`: same 71 designs |
+| `constellation-delta-1000`, `-star-1000`, `-delta-700`, `-star-700` | `--sweep` | same constellations at the same instant and from the same side, but the Delta at 1000 km is at 76.64 instead of 76.91 degrees; drawn map instead of satellite photo |
 | `seam-tracks`, `seam-gap` | | same |
-| `walker-star-inclined` | | same satellite counts. They are what the design equations give; simulating these designs places a wider seam (`docs/findings.md`, point 4) |
+| `walker-star-inclined` | | same satellite counts. Stars from the ellipsoidal plane spacing instead of the linearised one (`docs/baseline.md`) |
 | `steering-loss` | `--orbit-height-km` | same |
 | `array-pattern` | | same |
-| `tx-gain-altitude`, `coverage-area`, `coverage-area-wide`, `payload-power` | | same |
+| `tx-gain-altitude`, `coverage-area`, `coverage-area-wide`, `payload-power` | | same to the eye; the Earth's radius is the equatorial one instead of 6371 km, which changes area and power by about 0.1 % |
 | `rain-map`, `rain-aalborg` | `--edition current` | same with the stored tables (P.618-13); `current` gives about 30 % less at Aalborg |
-| `beams-on-earth`, `beams-on-earth-zoom` | `--orbit-height-km`, `--tx-gain-dbi` | same beams, plus an outer ring of 90 that the report's image lacks (note 7) |
+| `beams-on-earth`, `beams-on-earth-zoom` | `--orbit-height-km`, `--tx-gain-dbi` | same beams, plus an outer ring of 90 that the report's image lacks, and mirrored: u points north here, east there (note 7) |
 | `population-density` | | **not compared**: tested on a made-up raster only. `WALKERSIM_WORLDPOP_TIF` must name the WorldPop file |
 | `propagator-altitude-time`, `propagator-altitude-latitude` | `--orbit-height-km`, `--inclination-deg` | Kepler and SGP4 same; no curve for MATLAB's numerical propagator |
 
@@ -70,9 +70,9 @@ These simulate what they need, in seconds, or draw an existing run with `--run D
 | `mean-satellites-star`, `mean-satellites-delta` | `--run` | same numbers at all eight latitudes; only the 32 simulated points are coloured |
 | `elevation-histogram` | `--run` | same shape, with a density instead of counts. The report's run is not recorded; it fits the Star 5 x 13 with 2000 users over 24 h |
 | `users-uniform` | `--run` | same |
-| `throughput-uniform` | `--run`, `--all-beams-at-max-EIRP`, `--seam-latitude-deg` | **about half the throughput**, because every beam meets the PFD target (`docs/findings.md`, point 7). With `--all-beams-at-max-EIRP --seam-latitude-deg 0`: the report's numbers (note 8) |
+| `throughput-uniform` | `--run`, `--seam-latitude-deg` | **about a seventh of the throughput**: beams that keep the PFD target, a third of the band per beam, and more interference (`docs/findings.md`, points 7 and 10a to 10c; note 8) |
 | `interference-reuse-1`, `interference-reuse-3` | `--run` | same pattern, a user in the corner of three beams; **another satellite and time**, since the report's constellation is not known (note 10) |
-| `table-propagators` | | SGP4 row equal, Kepler row within 1 cm; no row for MATLAB's numerical propagator |
+| `table-propagators` | | with orbits in the axes of the year 2000, as in the report: SGP4 row equal, Kepler row within 1 cm. About the Earth's own axis: Kepler 1.80, 1.82, 4.17 m; SGP4 16.47, 14 469.77, 15.87 m. No row for MATLAB's numerical propagator |
 | `coverage-gap-overview`, `-zoom`, `-closed` | | **another gap**, as an example: the report's settings are not recorded (note 5) |
 | `users-population`, `throughput-population` | as for uniform users | **not compared**: they need the WorldPop raster |
 | `satellite-utilisation`, `beam-load`, `beam-load-zoom` | `--run`, `--tx-gain-dbi` | **not compared**: they need the WorldPop raster. Note 9 says what is assumed |
@@ -279,15 +279,16 @@ up to about 2.9 million, and the peak near 36 degrees fits the Walker Star 5 x 1
 **Note 7.** The images state 550 km, 12 GHz and 37 dBi. The script has since been changed to 8000 km and
 53.5 dBi (commit `cc5c451`). The port uses the values in the images. They were made before commit `b587fd2`
 (2026-05-26), which lets the grid reach one beam radius beyond the edge of coverage: 1507 beams now, 1417 then. In
-these images u points east, while the simulator takes u as north (`link/beams.py`), so there the pattern lies
-mirrored about the north-east diagonal.
+these images u points east. The port draws a satellite that flies due north, whose u points along its flight, so the
+pattern lies mirrored about the north-east diagonal.
 
 **Note 8.** The exact configurations of four such runs are stored as `Config.mat` under
 `plotting_scripts/figures/compare_ue_distribution/` and `plotting_scripts/figures/ue_distribution/`. All four agree with the
 numbers printed in the two throughput images. In all of them every beam has the same EIRP density, -11.97 dBm/Hz:
 until commit `ea81309` (2026-06-14), `calculate_hexagonal_beams.m` took a target above -50 for an EIRP density and gave
-it to every beam. None of them stores the latitude range, so MATLAB spaced the Star's planes for latitude 0. With both,
-the port gives every number printed in the image for uniform users to 0.01. The report calls these two images
+it to every beam. None of them stores the latitude range, so MATLAB spaced the Star's planes for latitude 0. With both, and
+with MATLAB's link model, the port gave every number printed in the image for uniform users to 0.01. That option of the
+command was removed together with MATLAB's link model; it last exists at commit `aa3f15f`. The report calls these two images
 "Throughput ECDF"; each is the whole statistics panel with histogram, CDF and three text columns.
 
 **Note 9.** The script reads `metrics.SimData`, a field the current simulator no longer returns (it is now
@@ -300,7 +301,8 @@ simulator's, for 38.5 dBi unless `--tx-gain-dbi` says otherwise.
 **Note 10.** Both images show a satellite due north of Aalborg, 20 minutes after the start (t = 12 054 and 11 582, in steps
 of 0.1 s). The script's Walker Delta has none there. Deltas of 3 to 7 planes with 8 to 16 satellites and Stars of 3 to 7
 planes with 10 to 20 were tried, and none matches. The script draws the time of the lowest SIR, which depends on the power of
-the beams: with equal EIRP, as in the report, it is 0.8 to 0.9 dB higher than with the PFD target met.
+the beams and on how many of them count: -5.1 dB at reuse 1 and 4.6 dB at reuse 3 with every co-channel beam of the
+serving satellite, each at the PFD target; -4.0 and 6.2 dB with equal EIRP and 15 beams, as in the report.
 
 ### Commented-out figures in the report (not counted)
 

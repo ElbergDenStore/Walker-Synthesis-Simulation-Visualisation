@@ -10,6 +10,7 @@ import pytest
 from walkersim.config import (
     ConstellationConfig,
     EvenlySpaced,
+    ExcludedBox,
     UserConfig,
     load_config,
     load_preset,
@@ -38,6 +39,12 @@ def load_edited_preset(folder: Path, name: str, old: str, new: str) -> object:
         ("rx_gain_dBi = 33", 'rx_gain_dBi = "33"', "key 'link.rx_gain_dBi' is '33', expected .* float"),
         ("rx_gain_dBi = 33", "rx_gain_dBi = true", "key 'link.rx_gain_dBi' is True, expected .* float"),
         ("use_P618 = false", "use_P618 = 0", "key 'link.use_P618' is 0, expected .* bool"),
+        ("reuse_factor = 3", "reuse_factor = 5", "frequency_reuse_factor is 5, expected .* 1, 3, 4, 7"),
+        (
+            "use_P618 = false",
+            'use_P618 = false\ninterference = "x"',
+            "LinkConfig.interference is 'x', expected",
+        ),
         ("[-60, 30]", "[-60, 0, 30]", "key 'users.longitude_range_deg' is .*, expected a list of 2"),
         ("[-60, 30]", "-60", "key 'users.longitude_range_deg' is -60, expected a list of 2"),
         ("T12:00:00Z", "", "key 'start_time_utc' is .*, expected .* datetime"),
@@ -71,6 +78,10 @@ def test_optional_values_and_awkward_numbers_survive(tmp_path: Path) -> None:
             people_per_ue=3000,
             population_file="a folder/population.tif",
             seed=7,
+            excluded_boxes=(
+                ExcludedBox(latitude_range_deg=(50.0, 70.0), longitude_range_deg=(-180.0, -55.5)),
+                ExcludedBox(latitude_range_deg=(70.0, 75.0), longitude_range_deg=(-180.0, -60.0)),
+            ),
         ),
         link=replace(preset.link, P618_table_file="table.h5", tx_gain_dBi=0.1 + 0.2),
     )

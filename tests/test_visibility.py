@@ -107,6 +107,15 @@ def test_elevation_is_measured_from_the_vertical_of_the_ellipsoid(sees) -> None:
 
 
 @BOTH_VERSIONS
+def test_a_satellite_straight_overhead_has_an_elevation(sees) -> None:
+    """Rounding can make the sine of its elevation a little more than 1."""
+    for latitude_deg in np.linspace(-90, 90, 181):
+        straight_overhead_m = _core.geodetic_to_ecef([[latitude_deg, 10.0, 1000e3]])
+        seen = sees(straight_overhead_m, latitude_deg, 10.0, 20.0)
+        assert seen["elevation_deg"] == pytest.approx(90, abs=2e-6)
+
+
+@BOTH_VERSIONS
 def test_no_visible_satellite_means_no_service(sees) -> None:
     seen = sees(-ABOVE_EQUATOR_m[None], 0, 0, 20.0)
     assert (seen["num_visible"], seen["serving_satellite"]) == (0, -1)

@@ -1,29 +1,31 @@
 """The smallest Walker Star from the street-of-coverage method (section II-A of the paper, algorithm 1).
 
 `design_walker_star` designs for one orbit height, `sweep_walker_star` for many. The geometry is in
-plane_spacing.py. The MATLAB code is calculate_walker_star.m.
+plane_spacing.py, with the rules to choose from. docs/baseline.md compares the rules with each other and with
+what the constellations really cover.
 """
 
 import argparse
 import math
 from collections.abc import Sequence
 from dataclasses import dataclass
-from typing import Literal
 
 import numpy as np
 
+from walkersim._core import CircularOrbit
+from walkersim.propagation import walker_star_orbits_with_seam
 from walkersim.synthesis.plane_spacing import (
+    PLANE_SPACING_RULES,
     PlaneSpacing,
-    coverage_half_angle,
-    exact_spherical_spacing,
-    paper_spacing,
+    PlaneSpacingRule,
+    footprint_of,
+    linearised_spacing,
+    spherical_spacing,
     street_half_width,
 )
 
 MAX_SATS_PER_PLANE = 60
-"""Where the search ends, as in MATLAB."""
-
-PlaneSpacingRule = Literal["paper", "exact_spherical"]
+"""Where the search ends. Optimal designs have 12 to 25 from 500 to 1200 km."""
 
 
 @dataclass(frozen=True)
@@ -31,11 +33,8 @@ class WalkerStarDesign:
     """A Walker Star that covers everything from `min_latitude_deg` to the pole at all times.
 
     The two `max_..._spacing_deg` are the largest differences in ascending node without a gap.
-    `co_rotating_spacing_deg` and `counter_rotating_spacing_deg` are the ones to place the planes with:
-    the spare angle is shared so that their ratio is `seam_ratio`.
-
-    For inclined orbits the paper's seam ratio ignores the drift of the tracks (see `paper_spacing`), so the
-    seam it gives is wider than `max_counter_rotating_spacing_deg` allows. Polar designs are not affected.
+    `co_rotating_spacing_deg` and `counter_rotating_spacing_deg` are those that `orbits` places the planes
+    with: the spare angle is shared so that their ratio is `seam_ratio`.
     """
 
     orbit_height_m: float
@@ -71,6 +70,12 @@ class WalkerStarDesign:
         """What is left of the 180 degrees between the last plane and the first, at the seam."""
         return 180 - (self.num_planes - 1) * self.co_rotating_spacing_deg
 
+    def orbits(self) -> list[CircularOrbit]:
+        """Return the orbit of every satellite."""
+        return walker_star_orbits_with_seam(
+            self.orbit_height_m, self.inclination_deg, self.num_planes, self.sats_per_plane, self.seam_ratio
+        )
+
 
 @dataclass(frozen=True, eq=False)
 class WalkerStarSweep:
@@ -92,32 +97,34 @@ def design_walker_star(
     min_latitude_deg: float,
     min_elevation_deg: float,
     inclination_deg: float = 90.0,
-    plane_spacing: PlaneSpacingRule = "paper",
+    plane_spacing: PlaneSpacingRule = "ellipsoidal",
+    min_sats_per_plane: int = 1,
 ) -> WalkerStarDesign | None:
     """Return the Walker Star with the fewest satellites, or None if there is none.
 
-    Tries every number of satellites per plane and takes the planes each one needs (`planes_needed`).
-    Of two designs with equal totals, the one with fewer satellites per plane is kept.
-
-    `plane_spacing` selects the paper's spacing, which reproduces the MATLAB code, or the exact spacing
-    on a sphere, which exists for polar orbits only.
+    Tries every number of satellites per plane, from `min_sats_per_plane` upwards, and takes the planes each
+    one needs (`planes_needed`). Of two designs with equal totals, the one with fewer satellites per plane is
+    kept. `plane_spacing` is explained in plane_spacing.py.
     """
-    _check_design_arguments(min_latitude_deg, inclination_deg, plane_spacing)
+    _check_design_arguments(min_latitude_deg, plane_spacing)
     highest_latitude_deg = min(inclination_deg, 180 - inclination_deg)
     if highest_latitude_deg <= min_latitude_deg:
         return None
 
     # From here on, angles without a unit in their name are in radians, as in plane_spacing.py.
-    min_latitude = math.radians(min_latitude_deg)
-    gamma = coverage_half_angle(orbit_height_m, min_latitude, math.radians(min_elevation_deg))
+    circle = footprint_of(
+        plane_spacing, orbit_height_m, math.radians(min_latitude_deg), math.radians(min_elevation_deg)
+    )
+    spacing_on_circle = linearised_spacing if plane_spacing == "linearised" else spherical_spacing
 
     best = None
-    for sats_per_plane in range(_first_sats_per_plane(gamma, plane_spacing), MAX_SATS_PER_PLANE + 1):
-        gamma_street = street_half_width(gamma, sats_per_plane)
-        if plane_spacing == "paper":
-            spacing = paper_spacing(gamma, gamma_street, min_latitude, math.radians(inclination_deg))
-        else:
-            spacing = exact_spherical_spacing(gamma, gamma_street, min_latitude)
+    for sats_per_plane in range(min_sats_per_plane, MAX_SATS_PER_PLANE + 1):
+        gamma_street = street_half_width(circle.radius, sats_per_plane)
+        if gamma_street == 0:
+            continue
+        spacing = spacing_on_circle(
+            circle.radius, gamma_street, circle.latitude, math.radians(inclination_deg)
+        )
         if spacing.max_counter_rotating <= 0:
             continue
 
@@ -132,7 +139,7 @@ def design_walker_star(
             plane_spacing=plane_spacing,
             num_planes=num_planes,
             sats_per_plane=sats_per_plane,
-            coverage_half_angle_deg=math.degrees(gamma),
+            coverage_half_angle_deg=math.degrees(circle.radius),
             street_half_width_deg=math.degrees(gamma_street),
             max_co_rotating_spacing_deg=math.degrees(spacing.max_co_rotating),
             max_counter_rotating_spacing_deg=math.degrees(spacing.max_counter_rotating),
@@ -141,15 +148,11 @@ def design_walker_star(
     return best
 
 
-def _check_design_arguments(
-    min_latitude_deg: float, inclination_deg: float, plane_spacing: PlaneSpacingRule
-) -> None:
+def _check_design_arguments(min_latitude_deg: float, plane_spacing: PlaneSpacingRule) -> None:
     if not 0 <= min_latitude_deg < 90:
         raise ValueError(f"min_latitude_deg must be from 0 to below 90, got {min_latitude_deg}")
-    if plane_spacing not in ("paper", "exact_spherical"):
-        raise ValueError(f"unknown plane_spacing {plane_spacing!r}")
-    if plane_spacing == "exact_spherical" and inclination_deg != 90:
-        raise ValueError("exact_spherical is derived for polar orbits only (inclination_deg = 90)")
+    if plane_spacing not in PLANE_SPACING_RULES:
+        raise ValueError(f"unknown plane_spacing {plane_spacing!r}, known are {PLANE_SPACING_RULES}")
 
 
 def planes_needed(spacing: PlaneSpacing) -> int:
@@ -164,25 +167,12 @@ def planes_needed(spacing: PlaneSpacing) -> int:
     return max(1, math.ceil(gaps_between_co_rotating_planes) + 1)
 
 
-def _first_sats_per_plane(gamma: float, plane_spacing: PlaneSpacingRule) -> int:
-    """Return the number of satellites per plane at which the search starts.
-
-    Footprints along a plane overlap when pi / sats_per_plane < gamma. The MATLAB code, and so the
-    paper's results, start one above the smallest number that meets this and can miss the best design: for
-    the paper's case at 820 km they give 5 x 17 = 85, although equation (7) also allows 6 x 14 = 84. The
-    paper rule keeps that start, to reproduce them. The exact rule tries every number.
-    """
-    if plane_spacing == "paper":
-        return math.ceil(math.pi / gamma) + 1
-    return math.floor(math.pi / gamma) + 1
-
-
 def sweep_walker_star(
     orbit_heights_m: Sequence[float] | np.ndarray,
     min_latitude_deg: float,
     min_elevation_deg: float,
     inclination_deg: float = 90.0,
-    plane_spacing: PlaneSpacingRule = "paper",
+    plane_spacing: PlaneSpacingRule = "ellipsoidal",
 ) -> WalkerStarSweep:
     """Design a Walker Star for each orbit height."""
     heights_m = np.asarray(orbit_heights_m, dtype=float)
@@ -227,9 +217,9 @@ def main(arguments: Sequence[str] | None = None) -> int:
     parser.add_argument("--inclination-deg", type=float, default=90.0, help="orbit inclination")
     parser.add_argument(
         "--plane-spacing",
-        choices=("paper", "exact_spherical"),
-        default="paper",
-        help="rule for the spacing between planes",
+        choices=PLANE_SPACING_RULES,
+        default="ellipsoidal",
+        help="rule for the spacing between planes; linearised is the published paper's",
     )
     options = parser.parse_args(arguments)
 

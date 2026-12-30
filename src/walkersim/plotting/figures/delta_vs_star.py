@@ -25,6 +25,7 @@ from walkersim.plotting.figures.stored_sweeps import (
 from walkersim.plotting.save import save_figure
 from walkersim.plotting.style import BLUE, ORANGE, apply_style, axis_label, figure_title
 from walkersim.synthesis.analytical import WalkerStarDesign, design_walker_star
+from walkersim.synthesis.plane_spacing import PlaneSpacingRule
 
 __all__ = ["Comparison", "add_arguments", "compare", "draw", "make_figure", "make_table", "table_row"]
 
@@ -49,13 +50,19 @@ class Comparison:
         return 100 * self.sats_saved / self.star.num_sats
 
 
-def compare(deltas: list[WalkerDesign]) -> list[Comparison]:
-    """Return each Delta with the smallest Star at its height, for the paper's region."""
+def compare(deltas: list[WalkerDesign], plane_spacing: PlaneSpacingRule = "ellipsoidal") -> list[Comparison]:
+    """Return each Delta with the smallest Star at its height, for the paper's region.
+
+    The published paper's Stars follow the rule `linearised` (plane_spacing.py).
+    """
     region = load_preset("regional_delta")
     return [
         Comparison(
             star=design_walker_star(
-                delta.orbit_height_km * 1000, region.latitude_range_deg[0], region.min_elevation_deg
+                delta.orbit_height_km * 1000,
+                region.latitude_range_deg[0],
+                region.min_elevation_deg,
+                plane_spacing=plane_spacing,
             ),
             delta=delta,
         )

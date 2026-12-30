@@ -1,6 +1,6 @@
 """Throughput of each user: the readable twin of physics/throughput.cpp.
 
-Source: calculate_throughput_matrix.m. Arrays are `[ue, time]`.
+Arrays are `[ue, time]`.
 """
 
 import numpy as np
@@ -18,13 +18,13 @@ def throughput(
 ) -> Throughput:
     """Return each user's throughput; without a link (a SINR of NaN) it is 0.
 
-    Every beam has the whole `link.bandwidth_Hz`, whatever the frequency reuse factor. With
-    `link.share_bandwidth`, the users of a beam get equal parts of it.
+    A beam has one channel of the band, `link.beam_bandwidth_Hz`. With `link.share_bandwidth`, the users of a
+    beam get equal parts of it.
     """
     spectral_efficiency = modified_shannon_bit_s_Hz if link.use_modified_shannon else shannon_bit_s_Hz
     users = users_in_beam(serving_satellite, serving_beam)
     users_sharing = np.maximum(users, 1) if link.share_bandwidth else 1
-    bandwidth_per_user_Hz = link.bandwidth_Hz / users_sharing
+    bandwidth_per_user_Hz = link.beam_bandwidth_Hz / users_sharing
     return Throughput(
         throughput_bit_s=np.where(np.isnan(SINR_dB), 0, bandwidth_per_user_Hz * spectral_efficiency(SINR_dB)),
         users_in_beam=users,

@@ -23,11 +23,18 @@ from walkersim.constants import FIXED_LOSS_SKY_TEMPERATURE_K
 from walkersim.coverage import ServiceHistory, simulate_coverage, simulate_service, time_grid
 from walkersim.link.kernels import beam_signals, link_budget, throughput
 from walkersim.link.p618 import AtmosphereTable, atmospheric_loss, load_table, load_table_for_frequency
+from walkersim.link.result_types import BeamSignals
 from walkersim.link.setup import LinkSetup
 from walkersim.link.setup import link_setup as link_setup_from_config
-from walkersim.propagation import create_propagator, walker_delta_orbits, walker_star_orbits
+from walkersim.propagation import (
+    create_propagator,
+    walker_delta_orbits,
+    walker_star_orbits,
+    walker_star_orbits_with_seam,
+)
 from walkersim.results import LinkResult, SimulationResult
-from walkersim.users import Users, equal_area_users, random_users
+from walkersim.synthesis.plane_spacing import latitude_nearest_equator_deg
+from walkersim.users import Users, equal_area_users, random_users, users_outside
 
 P618_TABLE_FOLDER = Path(__file__).parents[2] / "data/p618"
 """The tables that come with the repository. An installed package has none."""
@@ -43,14 +50,14 @@ def simulate(
     """Run the simulation that `config` describes.
 
     `link_setup` replaces the gain, power and beams that would be calculated from `config.link`, for example
-    to try a beam grid of your own. `num_threads` is the number of processors unless given; it applies to the
-    visibility and does not change the result.
+    to try a beam grid of your own. `num_threads` is the number of processors unless given, and does not
+    change the result.
 
     Without a link only the visible satellites are counted, so any number of users and time steps fits in
     memory. `store_service` keeps the serving satellite, its distance and direction as well, which takes 32
     bytes per user and time step. A run with a link always keeps them, together with every term of the link
     budget: 160 bytes per user and time step, or 144 with a fixed atmospheric loss. So 2146 users over a day
-    of minutes take 0.5 GB. The link is not cut into blocks of time, because all of its results are kept.
+    of minutes take 0.5 GB. The positions of the satellites are not kept.
     """
     if link_setup is not None and config.link is None:
         raise ValueError("a link_setup needs a configuration with a link")
@@ -81,7 +88,19 @@ def simulate(
     link = None
     if config.link is not None:
         with _timed(wall_time_s, "link"):
-            link = _simulate_link(config, link_setup, setup_is_from_config, atmosphere, users, service)
+            signals = beam_signals(
+                propagator,
+                link_setup.beam_grid,
+                config.link,
+                users.latitude_deg,
+                users.longitude_deg,
+                times_s,
+                service.serving_satellite,
+                num_threads,
+            )
+            link = _link_result(
+                config.link, link_setup, setup_is_from_config, atmosphere, users, service, signals
+            )
 
     return SimulationResult(users, times_s, coverage, service, link, wall_time_s, num_threads)
 
@@ -98,9 +117,11 @@ def orbits_from_config(config: SimulationConfig) -> list[CircularOrbit]:
     if constellation.kind == "delta":
         return walker_delta_orbits(*size, int(constellation.phasing))
 
+    if constellation.seam_ratio is not None:
+        return walker_star_orbits_with_seam(*size, constellation.seam_ratio)
     seam_latitude_deg = constellation.seam_latitude_deg
     if seam_latitude_deg is None:
-        seam_latitude_deg = config.latitude_range_deg[0]
+        seam_latitude_deg = latitude_nearest_equator_deg(config.latitude_range_deg)
     return walker_star_orbits(*size, seam_latitude_deg, config.min_elevation_deg)
 
 
@@ -116,26 +137,28 @@ def users_from_config(config: SimulationConfig) -> Users:
     users = config.users
     region = (config.latitude_range_deg, users.longitude_range_deg)
     if users.kind == "equal_area":
-        return equal_area_users(*region, users.num_ues)
+        return users_outside(users.excluded_boxes, equal_area_users(*region, users.num_ues))
     if users.kind == "random":
-        return random_users(*region, users.num_ues, users.seed)
+        return users_outside(users.excluded_boxes, random_users(*region, users.num_ues, users.seed))
 
     # needs rasterio, which is only installed with the extra `population`
     from walkersim.users.population import population_users
 
-    return population_users(users.population_file, *region, users.people_per_ue, users.seed).users
+    return population_users(
+        users.population_file, *region, users.people_per_ue, users.seed, users.excluded_boxes
+    ).users
 
 
-def _simulate_link(
-    config: SimulationConfig,
+def _link_result(
+    link: LinkConfig,
     setup: LinkSetup,
     setup_is_from_config: bool,
     atmosphere: AtmosphereTable | None,
     users: Users,
     service: ServiceHistory,
+    signals: BeamSignals,
 ) -> LinkResult:
-    """Return the link budget of every user with its serving satellite."""
-    link = config.link
+    """Return the link budget of every user from the signals of the beams."""
     if atmosphere is None:
         shape = service.elevation_deg.shape
         # One number that looks like an array `[ue, time]`, without taking its memory.
@@ -145,14 +168,6 @@ def _simulate_link(
         loss_dB, sky_temperature_K = atmospheric_loss(
             atmosphere, users.latitude_deg, users.longitude_deg, service.elevation_deg
         )
-
-    signals = beam_signals(
-        setup.beam_grid,
-        link,
-        config.constellation.orbit_height_m,
-        service.elevation_deg,
-        service.azimuth_deg,
-    )
     budget = link_budget(
         link, signals, service.slant_range_m, service.elevation_deg, loss_dB, sky_temperature_K
     )

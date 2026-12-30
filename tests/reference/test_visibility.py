@@ -9,9 +9,10 @@ from types import SimpleNamespace
 import numpy as np
 import pytest
 
+from tests.reference.matlab_inputs import create_propagator, walker_star_orbits
 from walkersim import _core
 from walkersim.coverage import Coverage, ServiceHistory, simulate_coverage, simulate_service, time_grid
-from walkersim.propagation import kepler_propagator, walker_delta_orbits, walker_star_orbits
+from walkersim.propagation import walker_delta_orbits
 from walkersim.reference.visibility import look_angles, service_history
 
 # Tolerance table of PLAN.md
@@ -22,7 +23,8 @@ LARGEST_SHARE_OF_DIFFERENT_CELLS = 1e-5
 # coordinates are each rounded by up to half a step.
 SINGLE_PRECISION_POSITION_ERROR_m = 1.0
 
-EARTH_FRAME_OF_BACKEND = {"fast": "sidereal_rotation", "toolbox": "iau_2006"}
+EARTH_FRAME_OF_BACKEND = {"fast": "equator_of_date", "toolbox": "iau_2006"}
+"""For the fast backend with the angle and rate of MATLAB's code (`create_propagator` in matlab_inputs.py)."""
 BACKENDS = list(EARTH_FRAME_OF_BACKEND)
 
 
@@ -40,7 +42,7 @@ def propagator_of(matlab_config: SimpleNamespace, backend: str) -> _core.Propaga
     else:
         orbits = walker_delta_orbits(*size, int(matlab_config.Phasing))
     epoch = datetime.fromtimestamp(matlab_config.StartTime, UTC)
-    return kepler_propagator(orbits, epoch, EARTH_FRAME_OF_BACKEND[backend])
+    return create_propagator("kepler", orbits, epoch, EARTH_FRAME_OF_BACKEND[backend])
 
 
 def problem_of(matlab_config: SimpleNamespace, backend: str) -> tuple:

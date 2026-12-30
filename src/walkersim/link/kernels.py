@@ -1,12 +1,19 @@
 """The link budget over users and time, computed in C++: beams, then losses and noise, then throughput.
 
-    signals = beam_signals(setup.beam_grid, link, orbit_height_m, elevation_deg, azimuth_deg)
-    budget = link_budget(link, signals, slant_range_m, elevation_deg, atmospheric_loss_dB, sky_temperature_K)
-    result = throughput(link, budget.SINR_dB, serving_satellite, signals.serving_beam)
+    service = simulate_service(propagator, latitude_deg, longitude_deg, times_s, min_elevation_deg)
+    signals = beam_signals(
+        propagator, beam_grid, link, latitude_deg, longitude_deg, times_s, service.serving_satellite
+    )
+    budget = link_budget(
+        link, signals, service.slant_range_m, service.elevation_deg, atmospheric_loss_dB, sky_temperature_K
+    )
+    result = throughput(link, budget.SINR_dB, service.serving_satellite, signals.serving_beam)
 
 Arrays are `[ue, time]`, and NaN means that the user has no satellite at that time. The formulas are written
-out in `walkersim.reference.beam_gain`, `link_budget` and `throughput`.
+out in `walkersim.reference.beam_signals`, `link_budget` and `throughput`.
 """
+
+import os
 
 import numpy as np
 from numpy.typing import ArrayLike
@@ -22,33 +29,49 @@ from walkersim.link.result_types import BeamSignals, LinkBudget, Throughput
 
 
 def beam_signals(
+    propagator: _core.Propagator,
     beam_grid: BeamGrid,
     link: LinkConfig,
-    orbit_height_m: float,
-    elevation_deg: np.ndarray,
-    azimuth_deg: np.ndarray,
+    latitude_deg: np.ndarray,
+    longitude_deg: np.ndarray,
+    seconds_since_epoch: np.ndarray,
+    serving_satellite: np.ndarray,
+    num_threads: int | None = None,
 ) -> BeamSignals:
-    """Return each user's serving beam and what it and its co-channel neighbours radiate towards the user.
+    """Return each user's serving beam, its signal, and the interference on its channel.
 
-    Elevation and azimuth are the direction in which the user sees the serving satellite; the azimuth counts
-    from north over east.
+    Every satellite carries `beam_grid` in its own frame. `link.interference` says whose beams interfere. The
+    propagator, the users and the times are those of the simulation that found `serving_satellite`.
+    `num_threads` is the number of processors unless given, and does not change the result.
     """
     signals = _core.beam_signals(
+        propagator,
+        beam_pattern(beam_grid),
+        latitude_deg,
+        longitude_deg,
+        seconds_since_epoch,
+        serving_satellite,
+        interference=_core.InterferenceSources[link.interference],
+        resource_utilisation=link.resource_utilisation,
+        rx_gain_dBi=link.rx_gain_dBi,
+        rx_antenna_faces_zenith=link.rx_steering_loss,
+        num_threads=(os.cpu_count() or 1) if num_threads is None else num_threads,
+    )
+    return BeamSignals(**signals)
+
+
+def beam_pattern(beam_grid: BeamGrid) -> _core.BeamPattern:
+    """Return the beams in the form the C++ core uses: what each radiates in any direction (u, v)."""
+    return _core.BeamPattern(
         u_center=beam_grid.u_center,
         v_center=beam_grid.v_center,
         EIRP_density_dBm_Hz=beam_grid.EIRP_density_dBm_Hz,
-        neighbours=beam_grid.co_channel_neighbours,
+        channel=beam_grid.channel,
         num_elements_u=beam_grid.num_elements_u,
         num_elements_v=beam_grid.num_elements_v,
         elements_face_beam=beam_grid.elements_face_beam,
         steering_loss_cos_exponent=beam_grid.steering_loss_cos_exponent,
-        orbit_height_m=orbit_height_m,
-        resource_utilisation=link.resource_utilisation,
-        ignore_interference=link.ignore_interference,
-        elevation_deg=elevation_deg,
-        azimuth_deg=azimuth_deg,
     )
-    return BeamSignals(**signals)
 
 
 def link_budget(
@@ -70,7 +93,6 @@ def link_budget(
         rx_gain_dBi=link.rx_gain_dBi,
         noise_figure_dB=link.noise_figure_dB,
         rx_steering_loss=link.rx_steering_loss,
-        ignore_interference=link.ignore_interference,
         carrier_EIRP_density_dBm_Hz=signals.carrier_EIRP_density_dBm_Hz,
         interference_EIRP_density_dBm_Hz=signals.interference_EIRP_density_dBm_Hz,
         slant_range_m=slant_range_m,
@@ -86,16 +108,16 @@ def throughput(
 ) -> Throughput:
     """Return each user's throughput and the number of users in its beam.
 
-    Every beam has the whole of `link.bandwidth_Hz`, whatever the frequency reuse factor. The arrays must hold
-    all users of the simulation, or users in the same beam are missed. A cell without a satellite holds
-    `NO_SATELLITE` and `NO_BEAM`, both -1.
+    The users of a beam share its channel, `link.beam_bandwidth_Hz` wide. The arrays must hold all users of
+    the simulation, or users in the same beam are missed. A cell without a satellite holds `NO_SATELLITE` and
+    `NO_BEAM`, both -1.
     """
     users_in_beam = _core.users_in_beam(serving_satellite, serving_beam)
     modified = link.use_modified_shannon
     throughput_bit_s = _core.throughput(
         SINR_dB=SINR_dB,
         users_sharing=users_in_beam if link.share_bandwidth else np.ones_like(users_in_beam),
-        bandwidth_Hz=link.bandwidth_Hz,
+        beam_bandwidth_Hz=link.beam_bandwidth_Hz,
         bandwidth_efficiency=MODIFIED_SHANNON_BANDWIDTH_EFFICIENCY if modified else 1.0,
         SINR_efficiency_dB=MODIFIED_SHANNON_SINR_EFFICIENCY_dB if modified else 0.0,
     )

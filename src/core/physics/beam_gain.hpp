@@ -1,56 +1,81 @@
 #pragma once
 
 #include <cstdint>
-#include <span>
+#include <vector>
 
-/// What the spot beams of the serving satellite radiate towards each user: the wanted signal from the nearest
-/// beam, and interference from the other beams on the same channel. Beams of other satellites are not
-/// counted.
+#include "physics/satellite_frame.hpp"
+
+/// What the spot beams of one satellite radiate in a given direction.
 ///
-/// A direction is a point (u, v), the direction cosines seen from the satellite, with straight down at the
-/// origin. Its axes are those of the user who is looked at: u points north and v east at the user, not at the
-/// satellite. All powers are EIRP densities towards the user, before any loss on the way.
+/// The beams are formed by one flat rectangular array, so each has the pattern of array_pattern.hpp around
+/// its own centre. All satellites are alike and carry the same beams, each in its own frame.
 ///
-/// The model is that of MATLAB's beam_gain_and_interference.m: the array factor of a uniform rectangular
-/// array times a cosine power for the pattern of one element. src/walkersim/reference/beam_gain.py writes it
-/// out.
+/// All powers are EIRP densities, before any loss on the way. src/walkersim/reference/beam_gain.py writes the
+/// model out.
 namespace walkersim {
 
-/// Marks a user without a serving beam, and an unused place in a list of neighbours.
+/// Marks a user without a serving beam.
 constexpr std::int32_t NO_BEAM = -1;
 
-/// The beams of one satellite and the uniform rectangular array, half-wavelength spaced, that forms them.
+/// The beams of one satellite and the array that forms them.
 struct SatelliteBeams {
-  std::span<const double> u_center;             ///< [beam]
-  std::span<const double> v_center;             ///< [beam]
-  std::span<const double> EIRP_density_dBm_Hz;  ///< [beam], at the beam's centre
-  std::span<const std::int32_t> neighbours;     ///< [beam, neighbour], co-channel beams; NO_BEAM fills up
+  std::vector<double> u_center;             ///< [beam]
+  std::vector<double> v_center;             ///< [beam]
+  std::vector<double> EIRP_density_dBm_Hz;  ///< [beam], at the beam's centre
+  std::vector<std::int32_t> channel;        ///< [beam], which part of the band it uses, from 0
   int num_elements_u;
   int num_elements_v;
   bool elements_face_beam;            ///< elements are tilted to the beam's centre; otherwise straight down
   double steering_loss_cos_exponent;  ///< the gain of an element is cos(angle from its normal)^this
 };
 
-/// How much the interfering beams transmit.
-struct InterferenceSettings {
-  double resource_utilisation;  ///< share of time and band, 0 to 1, in which they transmit
-  bool ignored;                 ///< leave interference out altogether
-};
+/// The beams, prepared for looking up many directions.
+class BeamPattern {
+ public:
+  explicit BeamPattern(const SatelliteBeams& beams);
 
-/// One element per user and time in every array, in any order that is the same for all of them.
-struct BeamSignals {
-  std::span<std::int32_t> serving_beam;
-  std::span<double> carrier_EIRP_density_dBm_Hz;
-  std::span<double> interference_EIRP_density_dBm_Hz;  ///< minus infinity if interference is ignored
-};
+  /// The beam whose centre is nearest in (u, v), however far away it is; of equally near ones, the first.
+  std::int32_t nearest_beam(const Direction& direction) const;
 
-/// Finds the serving beam of each user, and what it and its neighbours radiate towards the user.
-///
-/// The serving beam is the one whose centre is nearest in (u, v), however far away it is; of equally near
-/// ones, the first. Elevation and azimuth are the direction in which the user sees the satellite. Where the
-/// elevation or azimuth is NaN there is no link: the beam is NO_BEAM, the powers are NaN.
-void compute_beam_signals(const SatelliteBeams& beams, double orbit_height_m,
-                          const InterferenceSettings& interference, std::span<const double> elevation_deg,
-                          std::span<const double> azimuth_deg, const BeamSignals& signals);
+  /// What one beam radiates in this direction.
+  double EIRP_density_mW_Hz(std::int32_t beam, const Direction& direction) const;
+
+  /// The sum of all beams on the channel of `beam`, that beam included.
+  double co_channel_EIRP_density_mW_Hz(std::int32_t beam, const Direction& direction) const;
+
+ private:
+  struct Center {
+    double u;
+    double v;
+    std::int32_t beam;
+  };
+
+  /// The coordinate u or v that some beam centres share, and what its array factor needs (see beam_gain.cpp).
+  struct CenterLine {
+    double position;
+    double sin_x, cos_x;
+    double sin_Nx, cos_Nx;
+  };
+
+  /// The beams of one channel as a table: a beam centre lies where a line of constant u crosses one of
+  /// constant v. A regular grid has far fewer lines than beams.
+  struct Channel {
+    std::vector<CenterLine> u_lines;
+    std::vector<CenterLine> v_lines;
+    std::vector<double> EIRP_mW_Hz;  ///< [v line, u line], from `full_EIRP_mW_Hz_`; 0 where no beam is
+  };
+
+  static CenterLine center_line(int num_elements, double position);
+  static std::vector<double> array_power_gains(int num_elements, const std::vector<CenterLine>& lines,
+                                               double position);
+  Channel channel_table(std::int32_t channel) const;
+
+  SatelliteBeams beams_;
+  std::vector<Center> centers_by_v_;
+  std::vector<Channel> channels_;
+  /// EIRP density that each beam would have at its centre if its elements faced the centre, [beam]. The given
+  /// EIRP is what the loss of elements that face straight down leaves at the centre.
+  std::vector<double> full_EIRP_mW_Hz_;
+};
 
 }  // namespace walkersim

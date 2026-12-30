@@ -3,7 +3,7 @@
 import numpy as np
 import pytest
 
-from walkersim.constants import EARTH_RADIUS_EQUATOR_m, EARTH_RADIUS_MEAN_m
+from walkersim.constants import EARTH_RADIUS_EQUATOR_m
 from walkersim.link.geometry import (
     beam_footprint_semi_axes_m,
     coverage_area_m2,
@@ -20,7 +20,7 @@ HEIGHTS_m = np.array([500e3, 1200e3, 8000e3])
 ELEVATIONS_deg = np.array([[0.1], [20], [45], [89]])
 
 
-@pytest.mark.parametrize("earth_radius_m", [EARTH_RADIUS_MEAN_m, EARTH_RADIUS_EQUATOR_m])
+@pytest.mark.parametrize("earth_radius_m", [6_371_000.0, EARTH_RADIUS_EQUATOR_m])
 def test_three_ways_to_the_slant_range_agree(earth_radius_m):
     """From the elevation at the UE, the nadir angle at the satellite, and the distance on the ground."""
     from_elevation_m = slant_range_m(HEIGHTS_m, ELEVATIONS_deg, earth_radius_m)
@@ -45,7 +45,7 @@ def test_a_satellite_overhead_is_its_height_away():
 def test_a_direction_that_misses_the_earth_gets_the_distance_to_the_horizon():
     orbit_height_m = 1000e3
     horizon_m = slant_range_m(orbit_height_m, 0)
-    sin_horizon = EARTH_RADIUS_MEAN_m / (EARTH_RADIUS_MEAN_m + orbit_height_m)
+    sin_horizon = EARTH_RADIUS_EQUATOR_m / (EARTH_RADIUS_EQUATOR_m + orbit_height_m)
     beyond = [sin_horizon + 0.01, 0.99, 1.2]
     np.testing.assert_allclose(slant_range_in_direction_m(orbit_height_m, beyond), horizon_m, rtol=1e-6)
 
@@ -56,7 +56,7 @@ def test_a_small_footprint_is_nearly_a_flat_circle():
 
 
 def test_a_very_high_satellite_covers_almost_half_the_earth():
-    half_earth_m2 = 2 * np.pi * EARTH_RADIUS_MEAN_m**2
+    half_earth_m2 = 2 * np.pi * EARTH_RADIUS_EQUATOR_m**2
     np.testing.assert_allclose(coverage_area_m2(1e13, 0), half_earth_m2, rtol=1e-5)
 
 

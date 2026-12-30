@@ -26,7 +26,7 @@ start_time_window_s = 172800.0
 num_start_times = 3
 seed = 0
 propagator = "kepler"
-earth_frame = "iau_2006"
+earth_frame = "equator_of_date"
 
 [orbit_heights_km]
 first = 500.0

@@ -7,6 +7,7 @@ from pathlib import Path
 import numpy as np
 import pytest
 
+from tests.reference import matlab_inputs
 from walkersim.config.presets import load_preset
 from walkersim.config.synthesis import EvenlySpaced, SynthesisConfig
 from walkersim.config.toml_files import load_config
@@ -30,6 +31,7 @@ def ladder_config(kind: str, start_time_posix: float) -> SynthesisConfig:
     """Return the exported search: every candidate is evaluated, and all start at the same time."""
     return replace(
         LADDER_CONFIGS[kind],
+        earth_frame="iau_2006",
         start_time_utc=datetime.fromtimestamp(start_time_posix, UTC),
         start_time_window_s=0,
         num_start_times=1,
@@ -38,15 +40,15 @@ def ladder_config(kind: str, start_time_posix: float) -> SynthesisConfig:
 
 
 def ladder_stages(config: SynthesisConfig) -> tuple[Stage, Stage, Stage]:
-    """Return MATLAB's stages: a coverage threshold for each, and in the first another Earth frame and no time
-    step at the stop time.
+    """Return MATLAB's stages: a coverage threshold for each, and the first turns the Earth differently and
+    has no time step at the stop time.
 
     MATLAB asks for more than 99.999 % in the last stage, not for at least that. With its 2147 time steps no
     coverage lies between the two.
     """
     first, second, third = stages_of(config)
     return (
-        replace(first, min_coverage_pct=99, earth_frame="sidereal_rotation", include_stop_time=False),
+        replace(first, min_coverage_pct=99, earth_frame="equator_of_date", include_stop_time=False),
         replace(second, min_coverage_pct=99.9),
         replace(third, min_coverage_pct=99.999),
     )
@@ -64,7 +66,10 @@ def test_candidates_are_in_matlabs_order(matlab_reference, kind: str) -> None:
 
 
 @pytest.mark.parametrize("kind", ["delta", "star"])
-def test_every_stage_gives_matlabs_coverage(matlab_reference, kind: str) -> None:
+def test_every_stage_gives_matlabs_coverage(matlab_reference, monkeypatch, kind: str) -> None:
+    monkeypatch.setattr("walkersim.synthesis.stages.equal_area_users", matlab_inputs.equal_area_users)
+    monkeypatch.setattr("walkersim.synthesis.stages.walker_star_orbits", matlab_inputs.walker_star_orbits)
+    monkeypatch.setattr("walkersim.synthesis.stages.create_propagator", matlab_inputs.create_propagator)
     ladder = matlab_reference("gridsearch_ladder")
     exported = getattr(ladder, kind)
     config = ladder_config(kind, ladder.start_time_posix)
@@ -91,12 +96,14 @@ def test_the_example_file_has_the_thresholds_of_matlab() -> None:
     config = load_config(Path(__file__).parents[2] / "configs/delta_sweep_coverage_threshold.toml")
     assert [stage.min_coverage_pct for stage in config.stages()] == [99, 99.9, 99.999]
     assert config.num_start_times == 1
+    assert config.earth_frame == "iau_2006"
     preset = load_preset("regional_delta")
     assert (
         replace(
             config,
             run_name=preset.run_name,
             num_start_times=preset.num_start_times,
+            earth_frame=preset.earth_frame,
             ultrafast=preset.ultrafast,
             fast=preset.fast,
             detailed=preset.detailed,
