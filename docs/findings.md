@@ -84,6 +84,17 @@ has been changed in the paper or the report; these are for the author to decide 
     satellites' beams never do. Counting all beams of the serving satellite raises interference by 0.9 dB on
     average (1.8 at most) at reuse 1 and by 1.7 dB (4.1 at most) at reuse 3, for a 1000 km grid.
 
+## The numerical search (paper section III)
+
+10d. **The port's search finds the paper's 1000 km design.** With the `regional_delta` preset and the real
+    stage settings, the cheapest passing size is 56 satellites, the paper's number: 14 designs, all 4 x 14 with
+    phasing 2 and inclination 76.00 to 77.18 degrees; the paper's 76.91 degrees is among them. 97 458 of
+    863 136 candidates were evaluated in about 90 s on four shared cores (6 to 11 s with a minimum-size hint).
+    The Walker Star search at 1000 km finds 4 x 16 = 64 where the analytical design has 65.
+10e. **The listed inclination is an accident of timing in MATLAB.** Among equal-size passing designs MATLAB
+    stores the one a worker happened to finish first. Any inclination in the passing band is equally valid;
+    the paper could report the band instead of one value.
+
 ## Data and reproducibility
 
 11. **The paper's Walker Delta sweep is recoverable from git history** (`5ac575c:optimal_constellations.mat`):
