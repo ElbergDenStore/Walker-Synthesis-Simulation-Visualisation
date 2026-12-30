@@ -41,7 +41,14 @@ def test_kernel_equals_twin(seed: int) -> None:
     # The tolerance is relative to the orbit radius: a coordinate that passes through zero has no scale.
     radius_m = np.array([orbit.radius_m for orbit in orbits])[None, :, None]
     assert (np.abs(propagator.positions_inertial(seconds) - twin_inertial) / radius_m).max() < 1e-12
-    assert (np.abs(propagator.positions_ecef(seconds) - twin_ecef) / radius_m).max() < 1e-12
+
+    # The sidereal angle counts every turn of the Earth since J2000, up to about 1e5 rad here. A double holds
+    # such an angle to about 2e-16 times its size, so two correct programs that round it at different steps
+    # disagree by that much in direction (decision D26). Four roundings are allowed for.
+    days_since_j2000 = abs((epoch - J2000).total_seconds()) / 86400 + 1
+    sidereal_angle_rad = 2 * np.pi * 1.0027379 * days_since_j2000
+    tolerance = 1e-12 + 4 * np.finfo(float).eps * sidereal_angle_rad
+    assert (np.abs(propagator.positions_ecef(seconds) - twin_ecef) / radius_m).max() < tolerance
 
 
 def test_threads_get_the_same_positions_as_one_call() -> None:

@@ -48,6 +48,7 @@ Each row: what was decided, why, what was rejected. "User" marks an answer the u
 | D23 | **The workflow is Kraken-CRPA's, the code style is not.** `AGENTS.md`, `STATUS.md`, this file, GitHub issues with "done when", `/resume` and `/autonomous` prompts, `make`, `make lint`, `make check`, uv, CMake presets. `tools/tasks.py` talks to GitHub through `gh api`, because cloud sessions refuse gh's other commands. |
 | D24 | **The port runs in the cloud on one branch with one pull request into `dev`.** The repository is the memory, so a session on the Yoga or the NUC can take any issue at any time. Rejected for now: everything local (the machines are in use; the server is down). |
 | D25 | **MATLAB is removed in the last task**, after everything else passes: every `.m` and `.mat`, including the 73 MB of ITU map files. The README names the last commit that has them. |
+| D26 | **Kernel against twin: 1e-12 relative, plus the rounding of large angles.** The sidereal angle counts every turn of the Earth since J2000 (about 1e5 rad), and a double holds it to 2e-16 of its size, so two correct implementations differ by up to about 1e-10 in direction (0.5 mm at 1000 km) depending on where they round. Seen on CI: 8e-12 on another CPU, 0 locally. The test allows `1e-12 + 4 eps angle`. Rejected: keeping a flat 1e-12, which only passed by chance on one machine. |
 
 ## Architecture
 
@@ -128,7 +129,7 @@ Binding for every file in `src/`.
 | P.618 generation (ITU-Rpy) | export `p618` | reported; a difference above 0.5 dB is a finding for the user |
 | Gridsearch stages | export `gridsearch_ladder` | same pass or fail per candidate and stage, except coverage within one sample of a threshold |
 | Gridsearch search logic | brute force over a small grid | identical result, for 1, 2 and 4 threads |
-| C++ kernel | its NumPy twin, random inputs | 1e-12 relative |
+| C++ kernel | its NumPy twin, random inputs | 1e-12 relative; Earth-fixed positions add the rounding of the sidereal angle (D26) |
 
 A test without its reference file is reported as *skipped, no reference*. It is never counted as passed.
 
