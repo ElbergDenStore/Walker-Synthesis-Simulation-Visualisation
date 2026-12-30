@@ -61,7 +61,7 @@ def look_angles(
 def service_history(
     satellites_m: np.ndarray, latitude_deg: np.ndarray, longitude_deg: np.ndarray, min_elevation_deg: float
 ) -> ServiceHistory:
-    """Return which satellite serves each user. `satellites_m` are Earth-fixed positions `[time, satellite, xyz]`.
+    """Return which satellite serves each user, from Earth-fixed positions `[time, satellite, xyz]`.
 
     A satellite is visible at or above the minimum elevation. The nearest visible one serves the user.
     """
