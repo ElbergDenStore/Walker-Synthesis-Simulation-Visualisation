@@ -15,7 +15,7 @@ result.link.budget.SINR_dB  # [ue, time]
 ```
 
 The same from the command line: `walkersim simulate | synthesize analytical | synthesize numerical |
-synthesize table | figure | view`, each with `--help`.
+synthesize table | synthesize explain | figure | view`, each with `--help`.
 
 ## Configuration
 
@@ -29,8 +29,8 @@ same names.
 | `UserConfig` | how users are placed: `equal_area`, `random` or `population` |
 | `LinkConfig` | the downlink: frequency and bandwidth (Hz), PFD target (dBW/m²/MHz), receiver, losses, `BeamConfig` |
 | `BeamConfig` | beam layout (`hexagonal`, `oneweb`) and frequency reuse factor |
-| `SynthesisConfig` | a search: orbit heights (km), region, ranges of planes, satellites and inclination, `min_num_sats`, stages, seed |
-| `StageConfig` | one stage of a search: users, duration, coverage limit (%) |
+| `SynthesisConfig` | a search: orbit heights (km), region, ranges of planes, satellites and inclination, `min_num_sats`, stages, number of start times, seed |
+| `StageConfig` | one stage of a search: users, duration, and the coverage it asks for (%); 100, the default, allows no gap |
 | `DetailedStageConfig` | the last stage, sized by the certainty it must give |
 | `EvenlySpaced` | `count` values from `first` to `last` |
 | `load_config(path)` | read a TOML file |
@@ -82,8 +82,10 @@ From `walkersim.coverage`.
 |---|---|
 | `time_grid(duration_s, sample_time_s, include_stop_time)` | the time steps, in s |
 | `simulate_coverage(propagator, latitude_deg, longitude_deg, seconds_since_epoch, min_elevation_deg, num_threads)` | `Coverage`: only counts, so any size fits in memory |
+| `find_first_gap(propagator, latitude_deg, longitude_deg, seconds_since_epoch, min_elevation_deg, num_threads)` | the first `CoverageGap`, or None if every user is always covered; stops as soon as it has one |
 | `simulate_service(propagator, latitude_deg, longitude_deg, seconds_since_epoch, min_elevation_deg, num_threads)` | `ServiceHistory`: the serving satellite at every time |
-| `Coverage` | coverage probability (%), smallest and mean number of visible satellites, all `[ue]`; `worst_coverage_pct` |
+| `Coverage` | coverage probability (%), smallest and mean number of visible satellites, uncovered time steps, number of gaps and time steps of the longest, all `[ue]`; `worst_coverage_pct` |
+| `CoverageGap` | time step, ue, and the elevation (degrees) of the satellite that stood highest there |
 | `ServiceHistory` | `num_visible`, `serving_satellite` (or `NO_SATELLITE`), slant range (m), elevation and azimuth, all `[ue, time]` |
 
 ## Simulation
@@ -155,20 +157,29 @@ From `walkersim.synthesis.gridsearch`.
 
 | Name | What it does |
 |---|---|
-| `gridsearch(config, orbit_height_m, stages, num_threads)` | search one height; `GridsearchResult` has every candidate, its coverage (%) per stage and `passing` |
+| `gridsearch(config, orbit_height_m, stages, num_threads, candidates)` | search one height; `GridsearchResult` has every candidate, why it was rejected, `passing`, and a summary per number of satellites in `sizes` |
+
+From `walkersim.synthesis.explain`. On the command line: `walkersim synthesize explain FOLDER`.
+
+| Name | What it does |
+|---|---|
+| `find_candidate(config, num_planes, sats_per_plane, inclination_deg, phasing)` | one design of a search |
+| `explain_design(config, orbit_height_m, candidate)` | where and when it leaves a user without a satellite, in words, and as a `Rejection`; or that it passes |
+| `count_start_times_passed(config, orbit_height_m, candidate, num_start_times)` | from how many start times it passes |
+| `simulation_of(config, orbit_height_m, candidate, stage, start_time_utc)` | its `SimulationConfig`, to simulate or view it |
 
 From `walkersim.synthesis.sweep`.
 
 | Name | What it does |
 |---|---|
-| `sweep(config, folder, num_threads, resume)` | search every height of a `SynthesisConfig`, with files per height; continues where it stopped |
+| `sweep(config, folder, num_threads, resume, store_candidates)` | search every height of a `SynthesisConfig`, with files per height; continues where it stopped |
 
 From `walkersim.synthesis.sweep_files`.
 
 | Name | What it does |
 |---|---|
 | `read_sweep(folder)` | a `SweepResult`: per height (km) all passing designs of the smallest size, and `selected`, the one shown |
-| `filter_performance(folder)` | candidates and times (s) per stage, over all heights |
+| `filter_performance(folder)` | candidates, samples and times (s) per stage, over all heights |
 
 From `walkersim.synthesis.stages`.
 

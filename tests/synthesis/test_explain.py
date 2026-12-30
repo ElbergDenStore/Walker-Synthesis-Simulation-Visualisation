@@ -35,7 +35,7 @@ def test_it_gives_the_reason_the_search_found(folder: Path, capsys) -> None:
     assert f"Walker Delta 4 x 12 = 48 satellites, phasing {closest.phasing:g}" in text
     assert "Fails." in text
     assert f"latitude {closest.latitude_deg:.2f}, longitude {closest.longitude_deg:.2f}" in text
-    assert f"the highest stood at {closest.best_elevation_deg:.2f} degrees" in text
+    assert f"the highest stood at {closest.best_elevation_deg:.4f} degrees" in text
     assert f"({closest.stage}: " in text
     assert f"from start time {closest.start_time + 1} of 3, after {closest.num_samples:,} samples" in text
 

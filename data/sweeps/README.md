@@ -6,8 +6,11 @@ behind the paper is `data/paper_delta_sweep.csv`.
 
 | Folder | What was searched | Wall time |
 |---|---|---|
-| `star` | polar Walker Stars, preset `star` | 48 s |
-| `regional_delta` | Walker Deltas, preset `regional_delta` | 1244 s |
+| `star` | polar Walker Stars, preset `star` | 41 s |
+| `regional_delta` | Walker Deltas, preset `regional_delta` | 548 s |
+
+A design is accepted if no user is ever without a satellite, in three stages of ever more users and time steps, from
+three random start times. It is rejected at the first gap that is found.
 
 Each folder holds:
 
@@ -16,10 +19,14 @@ Each folder holds:
 | `config.toml` | all settings, with the seed (0) |
 | `optimal_constellations.csv` | one row per orbit height and kind of design, see below |
 | `summary.json` | totals over all orbit heights, commit, versions, number of threads |
-| `altitudes/*.json` | per orbit height: all passing designs of the smallest size, stage counts, times |
+| `altitudes/*.json` | per orbit height: all passing designs of the smallest size, stage counts, times; and in `sizes`, per number of satellites, how many designs were rejected, after how many samples, at which latitudes, and which one came closest |
 
-The program also writes a table of every simulated candidate per orbit height (`altitudes/*.csv`). Those are not
-stored here because of their size; the command below makes them again.
+The program also writes a table of every simulated candidate per orbit height, with the place and time of its first gap
+(`altitudes/*.h5`, 6 MB for `regional_delta`). Those are not stored here; the command below makes them again. To ask
+about one design, no table is needed. This says where and when it has a gap, and draws it:
+
+    walkersim synthesize explain data/sweeps/regional_delta --orbit-height-km 1060 --planes 10 --sats-per-plane 5 \
+        --phasing 6 --inclination-deg 73.36 --draw gap.png
 
 ## optimal_constellations.csv
 
@@ -30,11 +37,10 @@ The first seven columns are those of `data/optimal_constellations.csv` and `data
 - `walker_delta`: the result of the search for Deltas;
 - `walker_star_numerical`: the result of the search for Stars.
 
-A search usually finds several designs of the smallest size. The row shows one of them: of the architecture (planes,
-satellites per plane, phasing) with the fewest planes, the design nearest the middle of its band of passing
-inclinations. Of architectures with equally few planes, the one with the widest band counts. `num_passing`,
-`min_passing_inclination_deg` and `max_passing_inclination_deg` describe all passing designs together, also where they
-differ in planes or phasing.
+A search usually finds several designs of the smallest size. The row shows one of them: the design with the fewest
+planes that also passes one step of inclination (0.09°) higher and lower, in the middle of its band. Only if no design
+has that tolerance do the fewest planes decide alone. `num_passing`, `min_passing_inclination_deg` and
+`max_passing_inclination_deg` describe all passing designs together, also where they differ in planes or phasing.
 
 The table follows from the files in `altitudes/`. To write it again without a search:
 
@@ -42,8 +48,7 @@ The table follows from the files in `altitudes/`. To write it again without a se
 
 ## How they were made
 
-On 2026-12-30 with 3 threads on a shared four-core Intel Xeon at 2.10 GHz, from the commit in `summary.json`. That
-version had no command line yet and was started through `walkersim.synthesis.sweep.main`; the same as:
+On 2026-12-30 with 3 threads on a shared four-core Intel Xeon at 2.10 GHz, from the commit in `summary.json`:
 
     walkersim synthesize numerical star --threads 3 --output runs/star
     walkersim synthesize numerical regional_delta --threads 3 --output runs/regional_delta
@@ -54,7 +59,26 @@ so the times are upper limits. The paper's filtering table for a sweep folder co
 
 ## Where the result depends on chance
 
-Each candidate is simulated from a random start time, drawn from the seed. A design at the edge of what covers the
-region has rare, short gaps, which the check meets from some start times and misses from others. At 1060 km the
-paper's 50 satellites (10 x 5, phasing 6, 73.36°) pass from about one start time in four. With this seed they fail,
-and the result is 52. At the other 70 heights the number of satellites equals the paper's.
+A gap that was found is real. That none was found is evidence, not proof: a design at the edge of what covers the region
+has rare, short gaps, which three start times can miss. The heights at which only one or two designs pass are the
+doubtful ones; `num_passing` shows them.
+
+At four heights the paper's sweep has fewer satellites, because its design passed from its one start time:
+
+| Height | Paper | Here | The paper's size passes from | Its gap |
+|---|---|---|---|---|
+| 570 km | 140 (20 x 7) | 144 | 14 of 20 start times | the best satellite stands 0.013° below the limit |
+| 640 km | 110 (22 x 5) | 120 | 10 of 20 | 0.004° below |
+| 1060 km | 50 (10 x 5) | 52 | 5 of 20 | 0.02° below |
+| 1150 km | 42 (7 x 6) | 48 | 13 of 20 | 0.001° below |
+
+## The rule of the paper
+
+The paper accepted a design by coverage thresholds (99, 99.9 and 99.999 % of the time for the worst-covered user) and
+from one start time. That search, and the paper's filtering table in its original layout:
+
+    walkersim synthesize numerical configs/delta_sweep_coverage_threshold.toml --output runs/threshold
+    walkersim figure table-filter-performance --sweep runs/threshold
+
+The paper's first stage also used a simpler Earth frame. That can be set from Python, see `stages_of` in
+`src/walkersim/synthesis/stages.py`.

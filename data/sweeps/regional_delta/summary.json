@@ -6,34 +6,37 @@
   "filter_performance": {
     "num_altitudes": 71,
     "full_grid_size": 61282656,
-    "reduced_grid_size": 50258580,
+    "reduced_grid_size": 49838560,
     "stages": [
       {
         "name": "ultrafast",
-        "num_entered": 706737,
-        "num_passed": 5300,
-        "evaluation_time_s": 1967.01454971133
+        "num_entered": 345769,
+        "num_passed": 2803,
+        "num_samples": 110621600,
+        "evaluation_time_s": 191.59435943132848
       },
       {
         "name": "fast",
-        "num_entered": 5300,
-        "num_passed": 1868,
-        "evaluation_time_s": 244.65733671704766
+        "num_entered": 2803,
+        "num_passed": 1569,
+        "num_samples": 1115704000,
+        "evaluation_time_s": 111.8729826920353
       },
       {
         "name": "detailed",
-        "num_entered": 1868,
-        "num_passed": 1111,
-        "evaluation_time_s": 1319.5352984480005
+        "num_entered": 1569,
+        "num_passed": 1119,
+        "num_samples": 16037027956,
+        "evaluation_time_s": 643.7446275550355
       }
     ],
-    "wall_time_s": 1243.8454050250039,
-    "num_valid_designs": 1111
+    "wall_time_s": 548.2446361630045,
+    "num_valid_designs": 1119
   },
   "made_with": [
     {
       "git": {
-        "commit": "8e360bd35da906e7ba73518c291887d852ca4962",
+        "commit": "50e75958167acaff038db528910756570b9d8772",
         "dirty": false
       },
       "versions": {

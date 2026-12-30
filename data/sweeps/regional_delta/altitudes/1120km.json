@@ -1,113 +1,39 @@
 {
   "orbit_height_km": 1120.0,
-  "hint_num_sats": 48,
-  "num_rechecked": 16,
-  "near_misses": [
-    66074,
-    66076,
-    66078,
-    66079,
-    66080,
-    66081,
-    66082,
-    66085,
-    70777,
-    70780,
-    70782,
-    70784,
-    70785,
-    70787,
-    70789,
-    70794,
-    70972,
-    70973,
-    70975,
-    70976,
-    70977,
-    70978,
-    70979,
-    70980,
-    70981,
-    70982,
-    70983,
-    70984,
-    70985,
-    70986,
-    70987,
-    70988,
-    70989,
-    70990,
-    71107,
-    71111,
-    71113,
-    71118,
-    71119,
-    71120,
-    71121,
-    71122,
-    71123,
-    71124,
-    71125,
-    71126,
-    73064,
-    74789,
-    74791,
-    74792,
-    74794,
-    74797,
-    74798,
-    74799,
-    74800,
-    74801,
-    74802,
-    74803,
-    74804,
-    74805,
-    74806,
-    74807,
-    74808,
-    74809,
-    74810,
-    74811,
-    74812,
-    78715,
-    78717,
-    78718,
-    78719,
-    78721
-  ],
   "full_grid_size": 863136,
-  "reduced_grid_size": 792984,
+  "reduced_grid_size": 784662,
   "stages": [
     {
       "name": "ultrafast",
-      "num_entered": 13764,
-      "num_passed": 207,
-      "evaluation_time_s": 22.244343088000278
+      "num_entered": 5442,
+      "num_passed": 136,
+      "num_samples": 2839000,
+      "evaluation_time_s": 2.393648811021194
     },
     {
       "name": "fast",
-      "num_entered": 207,
-      "num_passed": 120,
-      "evaluation_time_s": 5.547376286000144
+      "num_entered": 136,
+      "num_passed": 100,
+      "num_samples": 70436000,
+      "evaluation_time_s": 8.573474381990309
     },
     {
       "name": "detailed",
-      "num_entered": 120,
-      "num_passed": 90,
-      "evaluation_time_s": 48.31707602000097
+      "num_entered": 100,
+      "num_passed": 85,
+      "num_samples": 1219421580,
+      "evaluation_time_s": 56.46116796300157
     }
   ],
-  "wall_time_s": 26.01346532699972,
+  "sizes": [
+    {"num_sats": 48, "num_passed": 0, "num_rejected": [0, 2, 1], "median_samples_to_rejection": 246000.0, "gaps_per_latitude_band": [3, 0, 0, 0, 0, 0], "closest": {"num_planes": 16, "sats_per_plane": 3, "inclination_deg": 79.0, "phasing": 6.0, "stage": "detailed", "start_time": 0, "num_samples": 5262986, "time_utc": "2025-06-16T11:14:51.556Z", "latitude_deg": 54.583333333333336, "longitude_deg": -40.5, "best_elevation_deg": 19.9565498730169}},
+    {"num_sats": 49, "num_passed": 0, "num_rejected": [773, 4, 0], "median_samples_to_rejection": 200.0, "gaps_per_latitude_band": [458, 50, 0, 96, 15, 158], "closest": {"num_planes": 7, "sats_per_plane": 7, "inclination_deg": 71.63636363636364, "phasing": 2.0, "stage": "fast", "start_time": 0, "num_samples": 32400, "time_utc": "2025-06-01T07:17:41.570Z", "latitude_deg": 83.66666666666667, "longitude_deg": -137.64705882352942, "best_elevation_deg": 19.84214380527359}},
+    {"num_sats": 50, "num_passed": 85, "num_rejected": [4533, 30, 14], "median_samples_to_rejection": 200.0, "gaps_per_latitude_band": [2569, 399, 281, 143, 199, 986], "closest": {"num_planes": 10, "sats_per_plane": 5, "inclination_deg": 72.45454545454545, "phasing": 6.0, "stage": "detailed", "start_time": 2, "num_samples": 10432700, "time_utc": "2025-06-03T04:26:28.861Z", "latitude_deg": 83.66666666666667, "longitude_deg": -156.0, "best_elevation_deg": 19.978180356279456}}
+  ],
+  "wall_time_s": 27.223751776000427,
   "passing": [
     {
-      "num_planes": 10,
-      "sats_per_plane": 5,
-      "num_sats": 50,
-      "inclination_deg": 73.27272727272727,
-      "phasing": 2.0
-    },
-    {
+      "index": 80290,
       "num_planes": 10,
       "sats_per_plane": 5,
       "num_sats": 50,
@@ -115,6 +41,7 @@
       "phasing": 2.0
     },
     {
+      "index": 80291,
       "num_planes": 10,
       "sats_per_plane": 5,
       "num_sats": 50,
@@ -122,6 +49,7 @@
       "phasing": 2.0
     },
     {
+      "index": 80292,
       "num_planes": 10,
       "sats_per_plane": 5,
       "num_sats": 50,
@@ -129,20 +57,7 @@
       "phasing": 2.0
     },
     {
-      "num_planes": 10,
-      "sats_per_plane": 5,
-      "num_sats": 50,
-      "inclination_deg": 73.72727272727273,
-      "phasing": 2.0
-    },
-    {
-      "num_planes": 10,
-      "sats_per_plane": 5,
-      "num_sats": 50,
-      "inclination_deg": 73.81818181818181,
-      "phasing": 2.0
-    },
-    {
+      "index": 80296,
       "num_planes": 10,
       "sats_per_plane": 5,
       "num_sats": 50,
@@ -150,6 +65,7 @@
       "phasing": 2.0
     },
     {
+      "index": 80297,
       "num_planes": 10,
       "sats_per_plane": 5,
       "num_sats": 50,
@@ -157,6 +73,7 @@
       "phasing": 2.0
     },
     {
+      "index": 80298,
       "num_planes": 10,
       "sats_per_plane": 5,
       "num_sats": 50,
@@ -164,6 +81,7 @@
       "phasing": 2.0
     },
     {
+      "index": 80299,
       "num_planes": 10,
       "sats_per_plane": 5,
       "num_sats": 50,
@@ -171,6 +89,7 @@
       "phasing": 2.0
     },
     {
+      "index": 80300,
       "num_planes": 10,
       "sats_per_plane": 5,
       "num_sats": 50,
@@ -178,6 +97,7 @@
       "phasing": 2.0
     },
     {
+      "index": 80301,
       "num_planes": 10,
       "sats_per_plane": 5,
       "num_sats": 50,
@@ -185,6 +105,7 @@
       "phasing": 2.0
     },
     {
+      "index": 80302,
       "num_planes": 10,
       "sats_per_plane": 5,
       "num_sats": 50,
@@ -192,6 +113,7 @@
       "phasing": 2.0
     },
     {
+      "index": 80303,
       "num_planes": 10,
       "sats_per_plane": 5,
       "num_sats": 50,
@@ -199,6 +121,7 @@
       "phasing": 2.0
     },
     {
+      "index": 80304,
       "num_planes": 10,
       "sats_per_plane": 5,
       "num_sats": 50,
@@ -206,6 +129,7 @@
       "phasing": 2.0
     },
     {
+      "index": 80305,
       "num_planes": 10,
       "sats_per_plane": 5,
       "num_sats": 50,
@@ -213,6 +137,7 @@
       "phasing": 2.0
     },
     {
+      "index": 80306,
       "num_planes": 10,
       "sats_per_plane": 5,
       "num_sats": 50,
@@ -220,6 +145,7 @@
       "phasing": 2.0
     },
     {
+      "index": 80307,
       "num_planes": 10,
       "sats_per_plane": 5,
       "num_sats": 50,
@@ -227,6 +153,7 @@
       "phasing": 2.0
     },
     {
+      "index": 80308,
       "num_planes": 10,
       "sats_per_plane": 5,
       "num_sats": 50,
@@ -234,6 +161,7 @@
       "phasing": 2.0
     },
     {
+      "index": 80309,
       "num_planes": 10,
       "sats_per_plane": 5,
       "num_sats": 50,
@@ -241,6 +169,7 @@
       "phasing": 2.0
     },
     {
+      "index": 80310,
       "num_planes": 10,
       "sats_per_plane": 5,
       "num_sats": 50,
@@ -248,6 +177,7 @@
       "phasing": 2.0
     },
     {
+      "index": 80311,
       "num_planes": 10,
       "sats_per_plane": 5,
       "num_sats": 50,
@@ -255,13 +185,7 @@
       "phasing": 2.0
     },
     {
-      "num_planes": 10,
-      "sats_per_plane": 5,
-      "num_sats": 50,
-      "inclination_deg": 72.45454545454545,
-      "phasing": 6.0
-    },
-    {
+      "index": 80725,
       "num_planes": 10,
       "sats_per_plane": 5,
       "num_sats": 50,
@@ -269,6 +193,7 @@
       "phasing": 6.0
     },
     {
+      "index": 80726,
       "num_planes": 10,
       "sats_per_plane": 5,
       "num_sats": 50,
@@ -276,6 +201,7 @@
       "phasing": 6.0
     },
     {
+      "index": 80727,
       "num_planes": 10,
       "sats_per_plane": 5,
       "num_sats": 50,
@@ -283,6 +209,7 @@
       "phasing": 6.0
     },
     {
+      "index": 80728,
       "num_planes": 10,
       "sats_per_plane": 5,
       "num_sats": 50,
@@ -290,6 +217,7 @@
       "phasing": 6.0
     },
     {
+      "index": 80729,
       "num_planes": 10,
       "sats_per_plane": 5,
       "num_sats": 50,
@@ -297,6 +225,7 @@
       "phasing": 6.0
     },
     {
+      "index": 80730,
       "num_planes": 10,
       "sats_per_plane": 5,
       "num_sats": 50,
@@ -304,6 +233,7 @@
       "phasing": 6.0
     },
     {
+      "index": 80731,
       "num_planes": 10,
       "sats_per_plane": 5,
       "num_sats": 50,
@@ -311,6 +241,7 @@
       "phasing": 6.0
     },
     {
+      "index": 80732,
       "num_planes": 10,
       "sats_per_plane": 5,
       "num_sats": 50,
@@ -318,6 +249,7 @@
       "phasing": 6.0
     },
     {
+      "index": 80733,
       "num_planes": 10,
       "sats_per_plane": 5,
       "num_sats": 50,
@@ -325,6 +257,7 @@
       "phasing": 6.0
     },
     {
+      "index": 80734,
       "num_planes": 10,
       "sats_per_plane": 5,
       "num_sats": 50,
@@ -332,6 +265,7 @@
       "phasing": 6.0
     },
     {
+      "index": 80735,
       "num_planes": 10,
       "sats_per_plane": 5,
       "num_sats": 50,
@@ -339,6 +273,7 @@
       "phasing": 6.0
     },
     {
+      "index": 80736,
       "num_planes": 10,
       "sats_per_plane": 5,
       "num_sats": 50,
@@ -346,6 +281,7 @@
       "phasing": 6.0
     },
     {
+      "index": 80737,
       "num_planes": 10,
       "sats_per_plane": 5,
       "num_sats": 50,
@@ -353,6 +289,7 @@
       "phasing": 6.0
     },
     {
+      "index": 80738,
       "num_planes": 10,
       "sats_per_plane": 5,
       "num_sats": 50,
@@ -360,6 +297,7 @@
       "phasing": 6.0
     },
     {
+      "index": 80739,
       "num_planes": 10,
       "sats_per_plane": 5,
       "num_sats": 50,
@@ -367,6 +305,7 @@
       "phasing": 6.0
     },
     {
+      "index": 80740,
       "num_planes": 10,
       "sats_per_plane": 5,
       "num_sats": 50,
@@ -374,6 +313,7 @@
       "phasing": 6.0
     },
     {
+      "index": 80741,
       "num_planes": 10,
       "sats_per_plane": 5,
       "num_sats": 50,
@@ -381,6 +321,7 @@
       "phasing": 6.0
     },
     {
+      "index": 80742,
       "num_planes": 10,
       "sats_per_plane": 5,
       "num_sats": 50,
@@ -388,6 +329,7 @@
       "phasing": 6.0
     },
     {
+      "index": 80743,
       "num_planes": 10,
       "sats_per_plane": 5,
       "num_sats": 50,
@@ -395,6 +337,7 @@
       "phasing": 6.0
     },
     {
+      "index": 80744,
       "num_planes": 10,
       "sats_per_plane": 5,
       "num_sats": 50,
@@ -402,6 +345,7 @@
       "phasing": 6.0
     },
     {
+      "index": 80745,
       "num_planes": 10,
       "sats_per_plane": 5,
       "num_sats": 50,
@@ -409,6 +353,7 @@
       "phasing": 6.0
     },
     {
+      "index": 80746,
       "num_planes": 10,
       "sats_per_plane": 5,
       "num_sats": 50,
@@ -416,6 +361,7 @@
       "phasing": 6.0
     },
     {
+      "index": 80747,
       "num_planes": 10,
       "sats_per_plane": 5,
       "num_sats": 50,
@@ -423,6 +369,7 @@
       "phasing": 6.0
     },
     {
+      "index": 80748,
       "num_planes": 10,
       "sats_per_plane": 5,
       "num_sats": 50,
@@ -430,13 +377,7 @@
       "phasing": 6.0
     },
     {
-      "num_planes": 25,
-      "sats_per_plane": 2,
-      "num_sats": 50,
-      "inclination_deg": 76.0,
-      "phasing": 7.0
-    },
-    {
+      "index": 81985,
       "num_planes": 25,
       "sats_per_plane": 2,
       "num_sats": 50,
@@ -444,6 +385,7 @@
       "phasing": 7.0
     },
     {
+      "index": 81986,
       "num_planes": 25,
       "sats_per_plane": 2,
       "num_sats": 50,
@@ -451,6 +393,7 @@
       "phasing": 7.0
     },
     {
+      "index": 81987,
       "num_planes": 25,
       "sats_per_plane": 2,
       "num_sats": 50,
@@ -458,6 +401,7 @@
       "phasing": 7.0
     },
     {
+      "index": 81988,
       "num_planes": 25,
       "sats_per_plane": 2,
       "num_sats": 50,
@@ -465,6 +409,7 @@
       "phasing": 7.0
     },
     {
+      "index": 81989,
       "num_planes": 25,
       "sats_per_plane": 2,
       "num_sats": 50,
@@ -472,6 +417,7 @@
       "phasing": 7.0
     },
     {
+      "index": 81990,
       "num_planes": 25,
       "sats_per_plane": 2,
       "num_sats": 50,
@@ -479,6 +425,7 @@
       "phasing": 7.0
     },
     {
+      "index": 81991,
       "num_planes": 25,
       "sats_per_plane": 2,
       "num_sats": 50,
@@ -486,6 +433,7 @@
       "phasing": 7.0
     },
     {
+      "index": 81992,
       "num_planes": 25,
       "sats_per_plane": 2,
       "num_sats": 50,
@@ -493,6 +441,7 @@
       "phasing": 7.0
     },
     {
+      "index": 81993,
       "num_planes": 25,
       "sats_per_plane": 2,
       "num_sats": 50,
@@ -500,6 +449,7 @@
       "phasing": 7.0
     },
     {
+      "index": 81994,
       "num_planes": 25,
       "sats_per_plane": 2,
       "num_sats": 50,
@@ -507,6 +457,7 @@
       "phasing": 7.0
     },
     {
+      "index": 81995,
       "num_planes": 25,
       "sats_per_plane": 2,
       "num_sats": 50,
@@ -514,6 +465,7 @@
       "phasing": 7.0
     },
     {
+      "index": 81996,
       "num_planes": 25,
       "sats_per_plane": 2,
       "num_sats": 50,
@@ -521,6 +473,7 @@
       "phasing": 7.0
     },
     {
+      "index": 81997,
       "num_planes": 25,
       "sats_per_plane": 2,
       "num_sats": 50,
@@ -528,6 +481,7 @@
       "phasing": 7.0
     },
     {
+      "index": 81998,
       "num_planes": 25,
       "sats_per_plane": 2,
       "num_sats": 50,
@@ -535,6 +489,7 @@
       "phasing": 7.0
     },
     {
+      "index": 81999,
       "num_planes": 25,
       "sats_per_plane": 2,
       "num_sats": 50,
@@ -542,6 +497,7 @@
       "phasing": 7.0
     },
     {
+      "index": 82000,
       "num_planes": 25,
       "sats_per_plane": 2,
       "num_sats": 50,
@@ -549,6 +505,7 @@
       "phasing": 7.0
     },
     {
+      "index": 82001,
       "num_planes": 25,
       "sats_per_plane": 2,
       "num_sats": 50,
@@ -556,6 +513,7 @@
       "phasing": 7.0
     },
     {
+      "index": 82002,
       "num_planes": 25,
       "sats_per_plane": 2,
       "num_sats": 50,
@@ -563,6 +521,7 @@
       "phasing": 7.0
     },
     {
+      "index": 82003,
       "num_planes": 25,
       "sats_per_plane": 2,
       "num_sats": 50,
@@ -570,6 +529,7 @@
       "phasing": 7.0
     },
     {
+      "index": 82004,
       "num_planes": 25,
       "sats_per_plane": 2,
       "num_sats": 50,
@@ -577,6 +537,7 @@
       "phasing": 7.0
     },
     {
+      "index": 82005,
       "num_planes": 25,
       "sats_per_plane": 2,
       "num_sats": 50,
@@ -584,6 +545,7 @@
       "phasing": 7.0
     },
     {
+      "index": 82006,
       "num_planes": 25,
       "sats_per_plane": 2,
       "num_sats": 50,
@@ -591,6 +553,7 @@
       "phasing": 7.0
     },
     {
+      "index": 82007,
       "num_planes": 25,
       "sats_per_plane": 2,
       "num_sats": 50,
@@ -598,6 +561,7 @@
       "phasing": 7.0
     },
     {
+      "index": 82008,
       "num_planes": 25,
       "sats_per_plane": 2,
       "num_sats": 50,
@@ -605,6 +569,7 @@
       "phasing": 7.0
     },
     {
+      "index": 82009,
       "num_planes": 25,
       "sats_per_plane": 2,
       "num_sats": 50,
@@ -612,6 +577,7 @@
       "phasing": 7.0
     },
     {
+      "index": 82010,
       "num_planes": 25,
       "sats_per_plane": 2,
       "num_sats": 50,
@@ -619,6 +585,7 @@
       "phasing": 7.0
     },
     {
+      "index": 82011,
       "num_planes": 25,
       "sats_per_plane": 2,
       "num_sats": 50,
@@ -626,6 +593,7 @@
       "phasing": 7.0
     },
     {
+      "index": 82012,
       "num_planes": 25,
       "sats_per_plane": 2,
       "num_sats": 50,
@@ -633,6 +601,7 @@
       "phasing": 7.0
     },
     {
+      "index": 82013,
       "num_planes": 25,
       "sats_per_plane": 2,
       "num_sats": 50,
@@ -640,6 +609,7 @@
       "phasing": 7.0
     },
     {
+      "index": 82014,
       "num_planes": 25,
       "sats_per_plane": 2,
       "num_sats": 50,
@@ -647,6 +617,7 @@
       "phasing": 7.0
     },
     {
+      "index": 82015,
       "num_planes": 25,
       "sats_per_plane": 2,
       "num_sats": 50,
@@ -654,6 +625,7 @@
       "phasing": 7.0
     },
     {
+      "index": 82016,
       "num_planes": 25,
       "sats_per_plane": 2,
       "num_sats": 50,
@@ -661,6 +633,7 @@
       "phasing": 7.0
     },
     {
+      "index": 82017,
       "num_planes": 25,
       "sats_per_plane": 2,
       "num_sats": 50,
@@ -668,6 +641,7 @@
       "phasing": 7.0
     },
     {
+      "index": 82018,
       "num_planes": 25,
       "sats_per_plane": 2,
       "num_sats": 50,
@@ -675,6 +649,7 @@
       "phasing": 7.0
     },
     {
+      "index": 82019,
       "num_planes": 25,
       "sats_per_plane": 2,
       "num_sats": 50,
@@ -682,6 +657,7 @@
       "phasing": 7.0
     },
     {
+      "index": 82020,
       "num_planes": 25,
       "sats_per_plane": 2,
       "num_sats": 50,
@@ -689,6 +665,7 @@
       "phasing": 7.0
     },
     {
+      "index": 82021,
       "num_planes": 25,
       "sats_per_plane": 2,
       "num_sats": 50,
@@ -696,6 +673,7 @@
       "phasing": 7.0
     },
     {
+      "index": 82022,
       "num_planes": 25,
       "sats_per_plane": 2,
       "num_sats": 50,
@@ -703,6 +681,7 @@
       "phasing": 7.0
     },
     {
+      "index": 82023,
       "num_planes": 25,
       "sats_per_plane": 2,
       "num_sats": 50,
@@ -710,6 +689,7 @@
       "phasing": 7.0
     },
     {
+      "index": 82024,
       "num_planes": 25,
       "sats_per_plane": 2,
       "num_sats": 50,
@@ -717,6 +697,7 @@
       "phasing": 7.0
     },
     {
+      "index": 82025,
       "num_planes": 25,
       "sats_per_plane": 2,
       "num_sats": 50,
@@ -724,6 +705,7 @@
       "phasing": 7.0
     },
     {
+      "index": 82026,
       "num_planes": 25,
       "sats_per_plane": 2,
       "num_sats": 50,
@@ -731,10 +713,10 @@
       "phasing": 7.0
     }
   ],
-  "num_passed_in_total": 90,
+  "num_passed_in_total": 85,
   "made_with": {
     "git": {
-      "commit": "8e360bd35da906e7ba73518c291887d852ca4962",
+      "commit": "50e75958167acaff038db528910756570b9d8772",
       "dirty": false
     },
     "versions": {

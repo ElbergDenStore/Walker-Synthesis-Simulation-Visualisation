@@ -1,40 +1,37 @@
 {
   "orbit_height_km": 1000.0,
-  "hint_num_sats": 56,
-  "num_rechecked": 17,
-  "near_misses": [
-    86429,
-    92833,
-    92834,
-    92836,
-    92837,
-    92839
-  ],
   "full_grid_size": 863136,
-  "reduced_grid_size": 769341,
+  "reduced_grid_size": 765695,
   "stages": [
     {
       "name": "ultrafast",
-      "num_entered": 3663,
-      "num_passed": 39,
-      "evaluation_time_s": 7.118193445010547
+      "num_entered": 17,
+      "num_passed": 17,
+      "num_samples": 183600,
+      "evaluation_time_s": 0.044032017000063206
     },
     {
       "name": "fast",
-      "num_entered": 39,
-      "num_passed": 15,
-      "evaluation_time_s": 1.2116902790012318
+      "num_entered": 17,
+      "num_passed": 14,
+      "num_samples": 9730400,
+      "evaluation_time_s": 0.559093298001244
     },
     {
       "name": "detailed",
-      "num_entered": 15,
-      "num_passed": 14,
-      "evaluation_time_s": 6.887596520000443
+      "num_entered": 14,
+      "num_passed": 13,
+      "num_samples": 186257778,
+      "evaluation_time_s": 4.541642931000752
     }
   ],
-  "wall_time_s": 5.439373272999546,
+  "sizes": [
+    {"num_sats": 56, "num_passed": 13, "num_rejected": [0, 3, 1], "median_samples_to_rejection": 262000.0, "gaps_per_latitude_band": [2, 2, 0, 0, 0, 0], "closest": {"num_planes": 4, "sats_per_plane": 14, "inclination_deg": 77.18181818181819, "phasing": 2.0, "stage": "detailed", "start_time": 1, "num_samples": 7235160, "time_utc": "2025-06-08T08:53:43.683Z", "latitude_deg": 54.583333333333336, "longitude_deg": -67.5, "best_elevation_deg": 19.97088990568808}}
+  ],
+  "wall_time_s": 5.267201511998792,
   "passing": [
     {
+      "index": 94083,
       "num_planes": 4,
       "sats_per_plane": 14,
       "num_sats": 56,
@@ -42,6 +39,7 @@
       "phasing": 2.0
     },
     {
+      "index": 94084,
       "num_planes": 4,
       "sats_per_plane": 14,
       "num_sats": 56,
@@ -49,6 +47,7 @@
       "phasing": 2.0
     },
     {
+      "index": 94085,
       "num_planes": 4,
       "sats_per_plane": 14,
       "num_sats": 56,
@@ -56,6 +55,7 @@
       "phasing": 2.0
     },
     {
+      "index": 94086,
       "num_planes": 4,
       "sats_per_plane": 14,
       "num_sats": 56,
@@ -63,6 +63,7 @@
       "phasing": 2.0
     },
     {
+      "index": 94087,
       "num_planes": 4,
       "sats_per_plane": 14,
       "num_sats": 56,
@@ -70,6 +71,7 @@
       "phasing": 2.0
     },
     {
+      "index": 94088,
       "num_planes": 4,
       "sats_per_plane": 14,
       "num_sats": 56,
@@ -77,6 +79,7 @@
       "phasing": 2.0
     },
     {
+      "index": 94089,
       "num_planes": 4,
       "sats_per_plane": 14,
       "num_sats": 56,
@@ -84,6 +87,7 @@
       "phasing": 2.0
     },
     {
+      "index": 94090,
       "num_planes": 4,
       "sats_per_plane": 14,
       "num_sats": 56,
@@ -91,6 +95,7 @@
       "phasing": 2.0
     },
     {
+      "index": 94091,
       "num_planes": 4,
       "sats_per_plane": 14,
       "num_sats": 56,
@@ -98,6 +103,7 @@
       "phasing": 2.0
     },
     {
+      "index": 94092,
       "num_planes": 4,
       "sats_per_plane": 14,
       "num_sats": 56,
@@ -105,6 +111,7 @@
       "phasing": 2.0
     },
     {
+      "index": 94093,
       "num_planes": 4,
       "sats_per_plane": 14,
       "num_sats": 56,
@@ -112,6 +119,7 @@
       "phasing": 2.0
     },
     {
+      "index": 94094,
       "num_planes": 4,
       "sats_per_plane": 14,
       "num_sats": 56,
@@ -119,24 +127,18 @@
       "phasing": 2.0
     },
     {
+      "index": 94095,
       "num_planes": 4,
       "sats_per_plane": 14,
       "num_sats": 56,
       "inclination_deg": 77.0909090909091,
       "phasing": 2.0
-    },
-    {
-      "num_planes": 4,
-      "sats_per_plane": 14,
-      "num_sats": 56,
-      "inclination_deg": 77.18181818181819,
-      "phasing": 2.0
     }
   ],
-  "num_passed_in_total": 14,
+  "num_passed_in_total": 13,
   "made_with": {
     "git": {
-      "commit": "8e360bd35da906e7ba73518c291887d852ca4962",
+      "commit": "50e75958167acaff038db528910756570b9d8772",
       "dirty": false
     },
     "versions": {

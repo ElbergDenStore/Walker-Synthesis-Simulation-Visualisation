@@ -116,8 +116,12 @@ def write_atomically(path: Path, write: Callable[[Path], object]) -> None:
 
 
 def write_altitude(folder: Path, altitude: AltitudeResult) -> None:
-    """Write the JSON file that marks an orbit height as finished."""
-    _write_json(altitude_path(folder, altitude.orbit_height_km), asdict(altitude))
+    """Write the JSON file that marks an orbit height as finished, with one line per number of satellites."""
+    size_lines = ",\n    ".join(json.dumps(asdict(size), allow_nan=False) for size in altitude.sizes)
+    text = json.dumps({**asdict(altitude), "sizes": []}, indent=2, allow_nan=False)
+    text = text.replace('"sizes": []', f'"sizes": [\n    {size_lines}\n  ]') + "\n"
+    path = altitude_path(folder, altitude.orbit_height_km)
+    write_atomically(path, lambda temporary: temporary.write_text(text, encoding="utf-8"))
 
 
 def read_altitude(path: Path) -> AltitudeResult:

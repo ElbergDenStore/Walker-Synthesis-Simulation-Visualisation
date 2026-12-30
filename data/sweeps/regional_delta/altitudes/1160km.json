@@ -1,33 +1,37 @@
 {
   "orbit_height_km": 1160.0,
-  "hint_num_sats": 42,
-  "num_rechecked": 0,
-  "near_misses": [],
   "full_grid_size": 863136,
-  "reduced_grid_size": 809523,
+  "reduced_grid_size": 803646,
   "stages": [
     {
       "name": "ultrafast",
-      "num_entered": 5883,
-      "num_passed": 10,
-      "evaluation_time_s": 10.564992212025572
+      "num_entered": 6,
+      "num_passed": 6,
+      "num_samples": 64800,
+      "evaluation_time_s": 0.016011873998650117
     },
     {
       "name": "fast",
-      "num_entered": 10,
-      "num_passed": 4,
-      "evaluation_time_s": 0.2736192719994506
+      "num_entered": 6,
+      "num_passed": 3,
+      "num_samples": 2338400,
+      "evaluation_time_s": 0.1441313759987679
     },
     {
       "name": "detailed",
-      "num_entered": 4,
+      "num_entered": 3,
       "num_passed": 3,
-      "evaluation_time_s": 1.545686048000789
+      "num_samples": 41467158,
+      "evaluation_time_s": 1.048764207998829
     }
   ],
-  "wall_time_s": 4.606645633999506,
+  "sizes": [
+    {"num_sats": 42, "num_passed": 3, "num_rejected": [0, 3, 0], "median_samples_to_rejection": 68400.0, "gaps_per_latitude_band": [2, 0, 0, 0, 0, 1], "closest": {"num_planes": 7, "sats_per_plane": 6, "inclination_deg": 72.0909090909091, "phasing": 2.0, "stage": "fast", "start_time": 1, "num_samples": 298800, "time_utc": "2025-06-01T16:46:47.843Z", "latitude_deg": 83.66666666666667, "longitude_deg": 31.764705882352942, "best_elevation_deg": 19.999757787295465}}
+  ],
+  "wall_time_s": 1.292690656000559,
   "passing": [
     {
+      "index": 55080,
       "num_planes": 7,
       "sats_per_plane": 6,
       "num_sats": 42,
@@ -35,6 +39,7 @@
       "phasing": 2.0
     },
     {
+      "index": 55081,
       "num_planes": 7,
       "sats_per_plane": 6,
       "num_sats": 42,
@@ -42,6 +47,7 @@
       "phasing": 2.0
     },
     {
+      "index": 55082,
       "num_planes": 7,
       "sats_per_plane": 6,
       "num_sats": 42,
@@ -52,7 +58,7 @@
   "num_passed_in_total": 3,
   "made_with": {
     "git": {
-      "commit": "8e360bd35da906e7ba73518c291887d852ca4962",
+      "commit": "50e75958167acaff038db528910756570b9d8772",
       "dirty": false
     },
     "versions": {

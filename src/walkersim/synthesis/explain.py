@@ -105,7 +105,7 @@ def describe_rejection(config: SynthesisConfig, stages: Sequence[Stage], rejecti
     return (
         f"Fails.{reason} On {rejection.time_utc:%Y-%m-%d at %H:%M:%S} UTC a user at latitude "
         f"{rejection.latitude_deg:.2f}, longitude {rejection.longitude_deg:.2f} had no satellite: "
-        f"the highest stood at {rejection.best_elevation_deg:.2f} degrees, {missing_deg:.2f} below "
+        f"the highest stood at {rejection.best_elevation_deg:.4f} degrees, {missing_deg:.2g} below "
         f"the limit of {config.min_elevation_deg:g}.\n"
         f"Found in stage {rejection.stage + 1} of {len(stages)} ({stage.name}: {stage.num_ues} users over "
         f"{stage.duration_s / 3600:.0f} h), from start time {rejection.start_time + 1} of "

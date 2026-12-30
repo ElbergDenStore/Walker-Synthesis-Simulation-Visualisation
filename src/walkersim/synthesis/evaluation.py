@@ -73,29 +73,30 @@ def evaluate_from(
     coverage_pct = [np.nan] * len(stages)
     num_samples = [0] * len(stages)
     evaluation_time_s = [np.nan] * len(stages)
+    rejection = None
 
     for column, stage in enumerate(stages):
         begin_s = time.perf_counter()
-        rejection = None
-        stage_coverage_pct = 100.0
-        for number, start_time_utc in enumerate(start_times_utc):
-            check = check_stage(config, orbit_height_m, candidate, stage, start_time_utc, num_threads)
-            num_samples[column] += check.num_samples
-            stage_coverage_pct = float(np.minimum(stage_coverage_pct, check.coverage_pct))  # NaN stays NaN
-            if not check.passed:
-                users, times_s = stage_samples(config, stage)
-                rejection = Rejection(
-                    stage=column,
-                    start_time=number,
-                    num_samples=sum(num_samples),
-                    time_utc=start_time_utc + timedelta(seconds=float(times_s[check.gap.time_step])),
-                    latitude_deg=float(users.latitude_deg[check.gap.ue]),
-                    longitude_deg=float(users.longitude_deg[check.gap.ue]),
-                    best_elevation_deg=check.gap.best_elevation_deg,
-                )
+        checks = []
+        for start_time_utc in start_times_utc:
+            checks.append(check_stage(config, orbit_height_m, candidate, stage, start_time_utc, num_threads))
+            if not checks[-1].passed:
                 break
-        coverage_pct[column] = stage_coverage_pct
+        coverage_pct[column] = float(np.min([check.coverage_pct for check in checks]))  # NaN if one is NaN
+        num_samples[column] = sum(check.num_samples for check in checks)
         evaluation_time_s[column] = time.perf_counter() - begin_s
-        if rejection is not None:
-            return Evaluation(rejection, coverage_pct, num_samples, evaluation_time_s)
-    return Evaluation(None, coverage_pct, num_samples, evaluation_time_s)
+
+        if not checks[-1].passed:
+            users, times_s = stage_samples(config, stage)
+            gap = checks[-1].gap
+            rejection = Rejection(
+                stage=column,
+                start_time=len(checks) - 1,
+                num_samples=sum(num_samples),
+                time_utc=start_time_utc + timedelta(seconds=float(times_s[gap.time_step])),
+                latitude_deg=float(users.latitude_deg[gap.ue]),
+                longitude_deg=float(users.longitude_deg[gap.ue]),
+                best_elevation_deg=gap.best_elevation_deg,
+            )
+            break
+    return Evaluation(rejection, coverage_pct, num_samples, evaluation_time_s)

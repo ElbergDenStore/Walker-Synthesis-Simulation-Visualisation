@@ -23,6 +23,7 @@ longitude_range_deg = [
 ]
 start_time_utc = 2025-06-01 00:00:00+00:00
 start_time_window_s = 172800.0
+num_start_times = 3
 seed = 0
 propagator = "kepler"
 earth_frame = "iau_2006"
@@ -40,15 +41,15 @@ count = 111
 [ultrafast]
 num_ues = 200
 duration_s = 10800.0
-min_coverage_pct = 99.0
+min_coverage_pct = 100.0
 
 [fast]
 num_ues = 800
 duration_s = 180000.0
-min_coverage_pct = 99.9
+min_coverage_pct = 100.0
 
 [detailed]
 certainty = 0.99
 uncovered_area_fraction = 0.001
 uncovered_time_fraction = 0.001
-min_coverage_pct = 99.999
+min_coverage_pct = 100.0

@@ -137,7 +137,7 @@ def describe_size(summary: SizeSummary, latitude_range_deg: tuple[float, float])
         f"most gaps at latitude {edges_deg[band]:.1f} to {edges_deg[band + 1]:.1f} ({share_pct:.0f} %); "
         f"closest: {closest.num_planes} x {closest.sats_per_plane}, phasing {closest.phasing:g}, "
         f"{closest.inclination_deg:.2f} degrees, a gap after {closest.num_samples:,} samples "
-        f"at latitude {closest.latitude_deg:.1f}, best elevation {closest.best_elevation_deg:.2f} degrees"
+        f"at latitude {closest.latitude_deg:.1f}, best elevation {closest.best_elevation_deg:.4f} degrees"
     )
 
 
