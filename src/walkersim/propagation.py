@@ -46,7 +46,7 @@ def walker_star_orbits(
 
 
 def kepler_propagator(
-    orbits: Sequence[CircularOrbit], epoch: datetime, earth_frame: str = "gmst"
+    orbits: Sequence[CircularOrbit], epoch: datetime, earth_frame: str = "toolbox"
 ) -> KeplerCpu:
     """Return a propagator for two-body motion.
 

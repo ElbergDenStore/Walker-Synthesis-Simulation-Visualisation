@@ -35,7 +35,7 @@ def test_kernel_equals_twin(seed: int) -> None:
     seconds = random.uniform(-86400, 86400, 40)
     epoch = J2000 + timedelta(days=random.uniform(-3000, 15000))
 
-    propagator = kepler_propagator(orbits, epoch)
+    propagator = kepler_propagator(orbits, epoch, earth_frame="gmst")
     twin_inertial = kepler.positions_inertial(orbits, seconds)
     rotations = earth_frame.inertial_to_ecef_gmst(utc_epoch(epoch), seconds)
     twin_ecef = kepler.positions_ecef(orbits, seconds, rotations)
