@@ -8,6 +8,9 @@ Last updated: 2026-12-30. Branch: `claude/inspiring-bell-p4sltp`, pull request 1
   tomorrow, just autonomously continue, plan, think about elegant implementations, uv usage, readme, github
   whatever so its superb when i look at it tomorrow and especially 3 of january. If you can run things on the
   thinkpad please just do, dont ask me."
+- 2026-12-30, later: "if you see something stupid, dont port stupidity, i need you to be intelligent and
+  reflective not just doing tasks fast. This is what the subagents are for, you need to think." Hence D35 and
+  D36 in `PLAN.md`: right by default, MATLAB's behaviour only as explicit inputs of the reference tests.
 - So: work on unattended until at least 18:00 on 31 December; never ask; the ThinkPad (clone at
   `~/Walker-Synthesis-Simulation-Visualisation`, MATLAB R2026b in `~/MATLAB/R2026b`, the WorldPop raster in
   the clone's `functions/data/`) may be used without asking. Decisions that are the user's still go under
@@ -51,7 +54,9 @@ failures that document decisions D27 and D28); CI runs the same on every push.
 - #26 One pass over public names, and one propagator factory (task 25)
 
 M7, extensions asked for on 30 December (D29)
-- #27 Say why a constellation did not pass (task 26)
+- #27 Reject at the first witnessed gap, and say where and when (task 26)
+- #33 The link budget as it should be (task 32)
+- #34 Geometry and synthesis right by default, and the right baseline (task 33)
 - #28 Ground stations with their own elevation limit (task 27)
 - #29 Optical inter-satellite links, 80 km minimum altitude (task 28)
 - #30 A stricter check of the selected designs, for the review (task 29)
