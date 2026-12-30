@@ -33,9 +33,10 @@ bottom and follow it. The reasons are in `PLAN.md` ("Readable code", D12, D13, D
 ## Data
 
 - Double precision everywhere (D8).
-- Results are arrays indexed `[ue, time]`; positions are `[satellite, time, xyz]`. State the shape in the
+- Results are arrays indexed `[ue, time]`; positions are `[time, satellite, xyz]`. State the shape in the
   docstring.
-- Configuration is typed and loaded from TOML files in `configs/` (D13).
+- Configuration is typed and loaded from TOML (D13). Presets are package data in `src/walkersim/presets/`;
+  `configs/` holds examples for users.
 - Every random draw takes a seed, and the seed is saved with the result (D11).
 
 ## Python
@@ -62,7 +63,7 @@ def free_space_path_loss_dB(distance_m: np.ndarray, frequency_Hz: float) -> np.n
 - No template metaprogramming, no macros, and no inheritance except the propagator interface.
 - `physics/` holds formulas on plain data. Threads, batching, memory management and hardware never appear
   there; they live in `machinery/`. `make lint` checks this (D12).
-- `bindings.cpp` is the only file that knows about Python.
+- Only `bindings.cpp` and the `bindings_<subject>.cpp` files it calls know about Python.
 - Do not change anything in `third_party/`.
 
 ## Two versions of every kernel
@@ -74,7 +75,8 @@ and the kernel is tested against the twin.
 ## Tests
 
 - `tests/` mirrors `src/walkersim/`. Tests against MATLAB's results are in `tests/reference/`.
-- Load the reference files with `loadmat(path, squeeze_me=True, struct_as_record=False)` from SciPy.
+- Load the reference files through the `matlab_reference` fixture (`tests/reference/conftest.py`). It
+  restores MATLAB's types; a plain SciPy `loadmat` returns small integer types that overflow.
 - Tolerances come from the table in `PLAN.md`, "How the port is checked".
 - If a reference file is missing, the test is skipped with a message that names the file.
 - A test's name says what must hold: `test_a_claimed_task_cannot_be_claimed_again`.

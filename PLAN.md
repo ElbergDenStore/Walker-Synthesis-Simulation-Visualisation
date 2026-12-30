@@ -35,7 +35,7 @@ Each row: what was decided, why, what was rejected. "User" marks an answer the u
 | D10 | **Gridsearch: same stages, clean internals** (user). Stages, thresholds (below 99 fails, below 99.9 fails, above 99.999 passes), sample counts and cheapest-first order are kept. Candidates are evaluated tier by tier (all with the same satellite count together), and the search stops after the tier in which the target count is reached. No queues, heartbeats or cancel tokens. *Changes the stage counts in the paper's multi-stage table, because nothing is evaluated speculatively any more.* |
 | D11 | **Every random draw is seeded and recorded.** A candidate's start time comes from the seed and the candidate's index, so a result does not depend on the thread count. MATLAB drew it unseeded on each worker. |
 | D12 | **Hardware and threading are out of sight.** One small thread pool in `src/core/machinery/`; kernels in `src/core/physics/` are plain functions on plain data. A lint test fails if a physics file includes threading or machinery headers. No OpenMP dependency. |
-| D13 | **Configuration is typed and has units in its names**: `orbit_height_m`, `min_elevation_deg`, `target_PFD_dBW_m2_MHz`. Loaded from TOML; the presets (`regional_delta`, `global_delta`, `star`, `iris2`, `high_precision`) are files in `configs/`. Rejected: `default_config`'s positional arguments. |
+| D13 | **Configuration is typed and has units in its names**: `orbit_height_m`, `min_elevation_deg`, `target_PFD_dBW_m2_MHz`. Loaded from TOML; the presets (`regional_delta`, `global_delta`, `star`, `iris2`, `high_precision`) are files in `src/walkersim/presets/` (package data, so an installed wheel has them); `configs/` holds user examples. Rejected: `default_config`'s positional arguments. |
 | D14 | **A run writes a folder**: `runs/<name>/` with its `config.toml`, `result.h5` (arrays), `summary.json` (numbers, seed, commit, versions, wall time) and figures. Sweeps checkpoint per altitude and resume. `optimal_constellations.csv` replaces the `.mat`. |
 | D15 | **Both Earth radii stay where MATLAB uses them**, under explicit names: 6371 km (link geometry, UE grid) and 6378.137 km (orbits, beams). Numbers then match the reference. Unifying them changes results and is the user's call later. |
 | D16 | **Bugs are fixed and logged** (user) in `docs/deviations.md`: what MATLAB did, what the port does, the effect on results. The list found so far is under "Known deviations". |
@@ -77,7 +77,7 @@ src/walkersim/                Python package
   results.py                  run folders: write, read, resume
   plotting/                   style.py, save, one module per figure family, viewer.py
   cli.py                      walkersim simulate | synthesize | figure | view
-configs/                      presets and examples (TOML)
+configs/                      example configurations (TOML); the presets are in src/walkersim/presets/
 data/                         converted P.618 tables, optimal_constellations.csv
 tests/                        mirrors src/walkersim; tests/reference/ compares with the MATLAB export
 third_party/sgp4/             Vallado's SGP4, unchanged
@@ -140,8 +140,8 @@ A test without its reference file is reported as *skipped, no reference*. It is 
 | `fast_walker_ecef.m`, `generate_walker_star_scenario.m` | `physics/walker_elements`, `propagation/kepler_cpu`, `earth_frame` | the seam-ratio code exists three times in MATLAB, once here |
 | `generate_walker_states.m` | dropped | dead code (D5) |
 | `calculate_walker_star.m`, `analytical_walker_star_synthesis.m` | `synthesis/analytical.py`, `walkersim synthesize analytical` | |
-| `gridsearch.m`, `run_altitude_sweep.m`, `synthesis_preset.m`, `numerical_walker_synthesis.m`, `run_single_gridsearch.m`, `CancelToken.m` | `synthesis/gridsearch.py`, `sweep.py`, `configs/*.toml`, `walkersim synthesize numerical` | D10, D11 |
-| `default_config.m`, `run_constellation_simulation_example.m` | `config.py`, `configs/example_*.toml` | |
+| `gridsearch.m`, `run_altitude_sweep.m`, `synthesis_preset.m`, `numerical_walker_synthesis.m`, `run_single_gridsearch.m`, `CancelToken.m` | `synthesis/gridsearch.py`, `sweep.py`, `presets/*.toml`, `walkersim synthesize numerical` | D10, D11 |
+| `default_config.m`, `run_constellation_simulation_example.m` | `config/`, `presets/default_*.toml`, `configs/*.toml` | |
 | `link_calc_matrix.m`, `beam_gain_and_interference.m`, `calculate_throughput_matrix.m`, `PFD_calc.m`, `get_adjusted_tx_gain.m`, `gain_from_nadir_beam_size.m` | `physics/link_budget`, `beam_gain`, `throughput`; `link/pfd.py`, `tx_gain.py` | |
 | `calculate_hexagonal_beams.m`, `calculate_oneweb_beams.m` | `link/beams.py` | set-up code, Python |
 | `generate_p618_lookup_table.m`, the two lookup `.mat` | `link/p618.py`, `data/p618/*.h5` | D17 |

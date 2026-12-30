@@ -18,8 +18,8 @@ Vector3 geodetic_to_ecef(const GeodeticPosition& position) {
   const double longitude = position.longitude_deg * RADIANS_PER_DEGREE;
 
   // Length of the vertical from the ellipsoid down to the polar axis.
-  const double normal_m = EARTH_RADIUS_EQUATOR_m /
-                          std::sqrt(1 - ECCENTRICITY_SQUARED * std::sin(latitude) * std::sin(latitude));
+  const double normal_m =
+      EARTH_RADIUS_EQUATOR_m / std::sqrt(1 - ECCENTRICITY_SQUARED * std::sin(latitude) * std::sin(latitude));
 
   const double distance_from_axis_m = (normal_m + position.height_m) * std::cos(latitude);
   return {
