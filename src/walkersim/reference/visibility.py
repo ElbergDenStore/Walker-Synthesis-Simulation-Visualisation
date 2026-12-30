@@ -36,14 +36,17 @@ def look_angles(
     Up is the vertical of the ellipsoid, which the geodetic latitude describes.
     """
     latitude, longitude = np.deg2rad(latitude_deg), np.deg2rad(longitude_deg)
-    sin_lat, cos_lat = np.sin(latitude), np.cos(latitude)
-    sin_lon, cos_lon = np.sin(longitude), np.cos(longitude)
-    east_axis = np.stack([-sin_lon, cos_lon, np.zeros_like(longitude)], axis=-1)
-    north_axis = np.stack([-sin_lat * cos_lon, -sin_lat * sin_lon, cos_lat], axis=-1)
-    up_axis = np.stack([cos_lat * cos_lon, cos_lat * sin_lon, sin_lat], axis=-1)
+    sin_latitude, cos_latitude = np.sin(latitude), np.cos(latitude)
+    sin_longitude, cos_longitude = np.sin(longitude), np.cos(longitude)
+    east_axis = np.stack([-sin_longitude, cos_longitude, np.zeros_like(longitude)], axis=-1)
+    north_axis = np.stack(
+        [-sin_latitude * cos_longitude, -sin_latitude * sin_longitude, cos_latitude], axis=-1
+    )
+    up_axis = np.stack([cos_latitude * cos_longitude, cos_latitude * sin_longitude, sin_latitude], axis=-1)
 
     users_m = geodetic_to_ecef(latitude_deg, longitude_deg, np.zeros_like(latitude_deg))
     line_of_sight_m = satellites_m[None, :, :, :] - users_m[:, None, None, :]
+    # Dot product (over x) of the line of sight at user u, time t, satellite s with each axis of that user.
     east_m = np.einsum("utsx,ux->uts", line_of_sight_m, east_axis)
     north_m = np.einsum("utsx,ux->uts", line_of_sight_m, north_axis)
     up_m = np.einsum("utsx,ux->uts", line_of_sight_m, up_axis)
@@ -58,17 +61,20 @@ def look_angles(
 def service_history(
     satellites_m: np.ndarray, latitude_deg: np.ndarray, longitude_deg: np.ndarray, min_elevation_deg: float
 ) -> ServiceHistory:
-    """Return who serves each user. `satellites_m` are Earth-fixed positions `[time, satellite, xyz]`.
+    """Return which satellite serves each user. `satellites_m` are Earth-fixed positions `[time, satellite, xyz]`.
 
     A satellite is visible at or above the minimum elevation. The nearest visible one serves the user.
     """
     elevation_deg, azimuth_deg, slant_range_m = look_angles(satellites_m, latitude_deg, longitude_deg)
+    # The visibility rule. The kernel has it in `is_visible` in physics/visibility.cpp.
     is_visible = elevation_deg >= min_elevation_deg
     has_service = is_visible.any(axis=-1)
     nearest = np.where(is_visible, slant_range_m, np.inf).argmin(axis=-1)
 
     def of_serving_satellite(values: np.ndarray) -> np.ndarray:
-        return np.where(has_service, np.take_along_axis(values, nearest[..., None], axis=-1)[..., 0], np.nan)
+        """Pick from `[ue, time, satellite]` the value of the nearest visible satellite, NaN if none."""
+        value_of_nearest = np.take_along_axis(values, nearest[:, :, None], axis=-1)[:, :, 0]
+        return np.where(has_service, value_of_nearest, np.nan)
 
     return ServiceHistory(
         num_visible=is_visible.sum(axis=-1),
