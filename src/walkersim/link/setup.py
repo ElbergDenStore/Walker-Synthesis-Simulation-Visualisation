@@ -1,6 +1,6 @@
 """The part of the link budget that is computed once per simulation, before any satellite moves."""
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 import numpy as np
 
@@ -53,6 +53,18 @@ def link_setup(link: LinkConfig, orbit_height_m: float, min_elevation_deg: float
             link.beams.frequency_reuse_factor,
         ),
     )
+
+
+def all_beams_at_max_EIRP(setup: LinkSetup) -> LinkSetup:
+    """Return the set-up with every beam at the power the edge beam needs; exceeds the PFD target elsewhere.
+
+    Every beam centre gets the full `max_EIRP_density_dBm_Hz`. That density includes the extra power for the
+    steering loss at the edge of the footprint, although the EIRP of a beam centre counts after that loss. So
+    even the edge beams are above the PFD target by about their steering loss, and the beam straight below by
+    the most. The report's throughput figures were made this way (docs/findings.md, point 7).
+    """
+    EIRP_density_dBm_Hz = np.full(setup.beam_grid.num_beams, setup.max_EIRP_density_dBm_Hz)
+    return replace(setup, beam_grid=replace(setup.beam_grid, EIRP_density_dBm_Hz=EIRP_density_dBm_Hz))
 
 
 def _oneweb_setup(link: LinkConfig, orbit_height_m: float) -> LinkSetup:

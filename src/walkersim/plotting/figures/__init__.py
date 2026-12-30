@@ -41,10 +41,6 @@ class FigureEntry:
 
 STAR_SWEEP = "a gridsearch over all altitudes for the Walker Star"
 DELTA_SWEEP = "a gridsearch over all altitudes for the Walker Delta that records its stage counts and times"
-COVERAGE_RUN = "a coverage simulation of 48 h and its map (figures of a run)"
-POPULATION_RUN = "a simulation with users drawn from the WorldPop raster"
-LINK_RUN = "a simulation with link budget"
-UNKNOWN_GAP = "the constellation of the original screenshot, which is not recorded"
 
 FIGURES = {
     "orbit-altitude": FigureEntry(
@@ -130,21 +126,23 @@ FIGURES = {
     "mean-satellites-star": FigureEntry(
         "Report fig:star_coverage_1000",
         "mean satellites in view, Walker Star at 1000 km",
-        waits_for=COVERAGE_RUN,
+        "report_coverage.make_star",
     ),
     "mean-satellites-delta": FigureEntry(
         "Report fig:delta_coverage_1000",
         "mean satellites in view, Walker Delta at 1000 km",
-        waits_for=COVERAGE_RUN,
+        "report_coverage.make_delta",
     ),
     "coverage-gap-overview": FigureEntry(
-        "Report fig:coverage_gap_1", "a coverage gap of three seconds, seen from afar", waits_for=UNKNOWN_GAP
+        "Report fig:coverage_gap_1",
+        "an example of a small coverage gap, seen from afar",
+        "coverage_gap.make_overview",
     ),
     "coverage-gap-zoom": FigureEntry(
-        "Report fig:coverage_gap_2", "the same gap, close up", waits_for=UNKNOWN_GAP
+        "Report fig:coverage_gap_2", "the same gap, close up", "coverage_gap.make_zoom"
     ),
     "coverage-gap-closed": FigureEntry(
-        "Report fig:coverage_gap_3", "the same place three seconds later", waits_for=UNKNOWN_GAP
+        "Report fig:coverage_gap_3", "the same place ten seconds later", "coverage_gap.make_closed"
     ),
     "seam-tracks": FigureEntry(
         "Report fig:seam_track_bowing",
@@ -167,7 +165,7 @@ FIGURES = {
     "elevation-histogram": FigureEntry(
         "Report fig:elevation_hist",
         "how often users see each elevation",
-        waits_for="a simulation; which one the report used is not recorded",
+        "report_coverage.make_elevation",
     ),
     "rain-map": FigureEntry(
         "Report fig:20GHzAttenuation", "atmospheric loss over the region at 20 GHz", "p618_figures.make_map"
@@ -190,36 +188,46 @@ FIGURES = {
     ),
     "users-population": FigureEntry(
         "Report fig:ue_population",
-        "users drawn by population",
-        waits_for="the WorldPop raster and the map of users (figures of a run)",
+        "users drawn by population (needs the WorldPop raster)",
+        "user_positions.make_population",
     ),
     "users-uniform": FigureEntry(
         "Report fig:ue_uniform",
         "users spread evenly",
-        waits_for="the user count of users-population and the map of users (figures of a run)",
+        "user_positions.make_uniform",
     ),
     "throughput-population": FigureEntry(
         "Report fig:cdf_population",
-        "throughput statistics, users by population",
-        waits_for=f"{POPULATION_RUN} and link budget",
+        "throughput statistics, users by population (needs the WorldPop raster)",
+        "user_throughput.make_population",
     ),
     "throughput-uniform": FigureEntry(
-        "Report fig:cdf_uniform", "throughput statistics, users spread evenly", waits_for=LINK_RUN
+        "Report fig:cdf_uniform", "throughput statistics, users spread evenly", "user_throughput.make_uniform"
     ),
     "satellite-utilisation": FigureEntry(
         "Report fig:satellite_utilization",
-        "users served by each satellite over time",
-        waits_for=POPULATION_RUN,
+        "users served by each satellite over time (needs the WorldPop raster)",
+        "satellite_load.make_utilisation",
     ),
-    "beam-load": FigureEntry("Report fig:full_fov", "active beams at peak load", waits_for=POPULATION_RUN),
+    "beam-load": FigureEntry(
+        "Report fig:full_fov",
+        "active beams at peak load (needs the WorldPop raster)",
+        "satellite_load.make_beam_load",
+    ),
     "beam-load-zoom": FigureEntry(
-        "Report fig:zoom_fov", "active beams at peak load, close up", waits_for=POPULATION_RUN
+        "Report fig:zoom_fov",
+        "active beams at peak load, close up (needs the WorldPop raster)",
+        "satellite_load.make_beam_load_zoom",
     ),
     "interference-reuse-1": FigureEntry(
-        "Report fig:BeamWorstFRF1", "beams at the worst interference, frequency reuse 1", waits_for=LINK_RUN
+        "Report fig:BeamWorstFRF1",
+        "beams at the worst interference, frequency reuse 1",
+        "interference.make_reuse_1",
     ),
     "interference-reuse-3": FigureEntry(
-        "Report fig:BeamWorstFRF3", "beams at the worst interference, frequency reuse 3", waits_for=LINK_RUN
+        "Report fig:BeamWorstFRF3",
+        "beams at the worst interference, frequency reuse 3",
+        "interference.make_reuse_3",
     ),
     "array-pattern": FigureEntry(
         "Report fig:antenna", "gain around a beam and its nearest co-channel beams", "array_pattern.make"
@@ -237,7 +245,7 @@ FIGURES = {
     "table-propagators": FigureEntry(
         "Report tab:propagator",
         "altitude asymmetries of a Walker Delta by propagator",
-        waits_for="a table module (no simulation); the numerical propagator is not ported",
+        "propagator_table.make",
     ),
     "tx-gain-altitude": FigureEntry(
         "Report fig:gain_altitude", "transmit gain for a constant beam size", "tx_gain_altitude.make"
