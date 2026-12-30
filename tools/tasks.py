@@ -117,9 +117,7 @@ def list_tasks() -> None:
         elif len(waits_for) > 3:
             state = f"waits for {len(waits_for)} tasks"
         elif waits_for:
-            state = "waits for " + ", ".join(
-                f"#{issue_of_open_task[n]}" for n in waits_for
-            )
+            state = "waits for " + ", ".join(f"#{issue_of_open_task[n]}" for n in waits_for)
         else:
             state = "free"
             next_issue = next_issue or task.issue
