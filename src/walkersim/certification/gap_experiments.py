@@ -28,8 +28,11 @@ MASK_SHARES = [(1e-3, 1e-3), (1e-2, 1e-4), (1e-4, 1e-2), (1e-5, 1e-1), (3e-4, 3e
 NUM_MASK_TRIALS = 10_000
 PLANTED_SHARES = [1e-7, 3e-7, 1e-6, 1e-5]
 NUM_START_TIMES = 100
+LATITUDE_ALLOWANCE_deg = 0.01
+"""The latitudes of a gap come from random points, which stop just short of its ends."""
 
-# Designs in the middle of the exact inclination band, one for each height of the paper's comparison table.
+# Designs in the middle of the exact inclination band, at the two heights of the paper's comparison table
+# at which the paper's size covers with some margin.
 DESIGNS_TO_OPEN = [
     Design("delta", 1200e3, 72.272727, 7, 6, 2),
     Design("delta", 1000e3, 76.818182, 4, 14, 2),
@@ -138,7 +141,8 @@ def _acceptance_row(config: SynthesisConfig, zone: ZoneRequirement, selected: Se
         "gap_south_deg": f"{south_deg:.3f}",
         "gap_north_deg": f"{north_deg:.3f}",
         "num_user_rows_in_gap": np.count_nonzero(
-            (row_latitudes_deg >= south_deg) & (row_latitudes_deg <= north_deg)
+            (row_latitudes_deg >= south_deg - LATITUDE_ALLOWANCE_deg)
+            & (row_latitudes_deg <= north_deg + LATITUDE_ALLOWANCE_deg)
         ),
         "num_trials": detection.num_trials,
         "predicted_rejection": f"{detection.predicted_probability:.4f}",
