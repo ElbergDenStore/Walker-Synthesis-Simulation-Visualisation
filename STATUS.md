@@ -4,40 +4,39 @@ Last updated: 2026-12-30. Branch: `claude/inspiring-bell-p4sltp`, pull request 1
 
 ## Now
 
-- Milestone M0 is done: workflow files, build (`make`, `make lint`, `make check`, CI), reference loader,
-  figure inventory. Plot style (task 19) and UE grids (task 10) are done too.
-- In progress: configuration (task 5), Walker elements with Kepler and the `gmst` frame (tasks 6 and 7),
-  analytical synthesis (task 11), P.618 (task 15).
-- MATLAB's reference results are exported: 13 of 14 sections.
+- Milestones M0 (bootstrap) and M1 (geometry) are done. Of M2, the link set-up and P.618 are done.
+- In progress: link kernels (task 14), gridsearch (task 17), 3D viewer (task 22), paper figures that need no
+  sweep (task 20, first part).
+- Waiting: simulator front end (task 16, after 14), altitude sweep (task 18, after 17), the remaining
+  figures, cut-over.
 - Target: port finished on 3 January 2027.
 
 ## What works
 
-- The MATLAB toolkit, as described in `README.md`.
-- `python3 tools/tasks.py`: lists, claims and closes the port's tasks.
-- `make check`: lint, build of `walkersim._core`, and the tests (130 pass, 4 skip for missing inputs).
+- `make check`: lint, build of `walkersim._core`, 551 tests (4 skip for missing inputs, 4 are expected
+  failures that document decision D27). CI runs the same on every push.
 - `tests/reference/`: the `matlab_reference` fixture loads any exported file; `docs/reference_data.md` says
   what each holds.
-- `walkersim.users`: equal-area grid (bit-identical to MATLAB), random and population users.
-- `walkersim.plotting`: the style and `save_figure` with its JSON sidecar.
+- **Propagation** (`walkersim.propagation`): Walker Delta and Star elements; Kepler and SGP4 behind one
+  interface; Earth frames `toolbox` (default; MATLAB's positions to 9.8 mm) and `gmst` (MATLAB's fast code to
+  0.15 mm).
+- **Coverage** (`walkersim.coverage`): visible satellites per user and time, in C++ with a thread pool. Equal
+  to MATLAB in all but 1 of 649 000 cells; 21 460 users by 21 460 steps in about 20 s and 34 MB.
+- **Configuration** (`walkersim.config`): typed, TOML, presets in `src/walkersim/presets/`.
+- **Users** (`walkersim.users`): equal-area grid (bit-identical to MATLAB), random, population.
+- **Analytical Walker Star** (`walkersim.synthesis.analytical`): equal to MATLAB in 1775 of 1775 values; an
+  exact spherical plane spacing as an option.
+- **Link set-up** (`walkersim.link`): transmit gain, PFD power, hexagonal and OneWeb beam grids, P.618 table
+  lookup and generation with ITU-Rpy.
+- **Plotting** (`walkersim.plotting`): the style and `save_figure` with its JSON sidecar.
+- `python3 tools/tasks.py`: lists, claims and closes the port's tasks.
 
 ## Next tasks
 
 `python3 tools/tasks.py` shows which are free and what each one waits for. Delete a line when its issue is closed.
 
-M1, geometry
-- #6 Constants, configuration and presets
-- #7 Walker elements, Delta and Star
-- #8 Kepler propagator, propagator interface, `gmst` frame
-- #9 The toolbox frame
-- #10 SGP4
-- #12 Analytical Walker Star synthesis
-- #13 Visibility kernel and thread pool
-
 M2, simulator
-- #14 Tx gain, PFD, link geometry, beam grids
 - #15 Beam gain, interference, link budget, throughput
-- #16 P.618 lookup and generation
 - #17 Simulator end to end and run folders
 
 M3, synthesis
@@ -57,10 +56,17 @@ M6, cut-over
 
 ## Needs the user
 
-- **Which P.618 rain-loss values should the paper use?** The sources disagree. For Aalborg at 12 GHz, 20 degrees
-  elevation, 1 % of the time: MATLAB R2026b gives 0.83 dB, the repository's older study 1.16 dB, ITU-Rpy
-  0.81 dB. Options: keep the older values, or move to the new ones and update the paper. See D17 in `PLAN.md`.
-  The port goes on meanwhile: it converts the existing tables and reports the differences.
+- **Which P.618 editions should the paper use?** This replaces the earlier question. Nothing is broken: the
+  repository's tables follow the previous ITU editions, MATLAB R2026b the current ones, and ITU-Rpy reproduces
+  both. The current editions give about 40 % less loss over the Arctic region (Aalborg, 12 GHz, 20 degrees:
+  0.825 against 1.160 dB). `docs/p618_comparison.md` has the numbers and recommends the current editions. The
+  port can generate tables for either; none is generated until you choose.
+- **SGP4 for circular designs agrees with the toolbox to 30 m, not the planned 10 m** (decision D27). The
+  toolbox's perigee position for a circular orbit is rounding noise and cannot be followed. Coverage results
+  are not affected. Say if you want this looked at further.
+- **Several findings touch the paper** (`docs/findings.md`): an off-by-one in the analytical baseline's plane
+  search, the footnote to equation (6), reviewer 1's 48 satellites at 1200 km being marginal, and ready-made
+  sentences naming the propagators and frames.
 - **Link results made through `default_config` are wrong in MATLAB, and the port will change them.**
   `default_config.m` hands the beam set-up the EIRP density where it expects the PFD target, which makes the
   beams about 111 dB too strong (SNR of 94 to 124 dB). `plot_interference.m`, `compare_ue_distribution.m` and
@@ -85,6 +91,6 @@ M6, cut-over
 
 ## Known issues
 
-- The simple `gmst` frame and MATLAB's toolbox frame differ by 43 to 47 km. Issue 9 has to reproduce the
-  toolbox frame. See D7 in `PLAN.md`.
-- `.gitignore` ignores every `.json` and `.png` file until issue 3 replaces it.
+- The default Earth frame is `toolbox`. MATLAB's stage 1 used the simple `gmst` frame; the two differ by 43
+  to 47 km (D7). Tests that compare with MATLAB's fast code name `gmst` explicitly.
+- A running C++ simulation cannot be interrupted with Ctrl-C.
