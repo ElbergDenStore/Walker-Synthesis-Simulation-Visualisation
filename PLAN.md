@@ -154,33 +154,59 @@ A test without its reference file is reported as *skipped, no reference*. It is 
 | `validators/diagnose_coverage_gap.m`, `analyse_low_snr.m` | `walkersim` diagnostics, tier 2 | |
 | `functions/data/maps.mat`, `p836.mat`, `p837.mat`, `p840.mat` | removed | ITU-Rpy brings its own maps |
 
+Every figure and table, with its exact file names, inputs and command name, is in `docs/figures.md`. The three
+sections below are the summary.
+
 ### Tier 1: the paper's figures and tables
 
 | In the paper | MATLAB source | Needs |
 |---|---|---|
 | `WGS84.png`, altitude against latitude | `plot_circular_orbit_altitude.m` | Kepler, geodetic conversion |
 | `roi.png` | `plot_roi.m` | Cartopy |
-| `Optimal-Walker-Star.png` | `analytical_walker_star_synthesis.m` | analytical synthesis |
-| `inclination.png`, `phasing.png`, `num_plane_sats_per_plane.png` | `plot_gridsearch.m` | one full gridsearch at 1000 km |
-| `Comparison_Delta_Star.png`, comparison table, multi-stage table | `plot_sweep_delta.m`, `summarize_sweep.m` | a Walker Delta sweep |
-| `WalkerStarValidation.png` | `plot_sweep_star.m` | a Walker Star sweep |
-| `Coverage_vs_Population_1000km.png`, the two population tables | `compare_constellation_population_coverage.m` | the population profile already stored in the repository |
-| `flowdiagram.png` ("Block diagram of the MATLAB toolkit") | drawn by hand | the user redraws it; not code |
+| `Optimal-Walker-Star.png` | `old/find_valid_walker_star.m` (removed in `8617e38`); same data as `analytical_walker_star_synthesis.m` | analytical synthesis |
+| `num_plane_sats_per_plane.png`, `inclination.png`, `phasing.png` | `plot_gridsearch.m` | a gridsearch of its own at 1000 km with a target of 500 candidates, not a step of the sweep |
+| `Comparison_Delta_Star.png`, comparison table, multi-stage table | `plot_sweep_delta.m` | the Walker Delta sweep: designs in git history (below), stage counts and times missing |
+| `WalkerStarValidation.png` | `plot_sweep_star.m` | a Walker Star sweep, missing |
+| `Coverage_vs_Population_1000km.png`, global constellation table | `compare_constellation_population_coverage.m` | visibility curves, population profile and designs already stored in the repository |
+| Search-space table, filter-stage table | typed by hand from the `regional_delta` preset | the preset |
+| Four tikz drawings; `flowdiagram.png` ("Block diagram of the MATLAB toolkit") | drawn by hand | the user redraws the block diagram; not code |
 
-Figures that need a sweep are proven on a reduced sweep in the port. The full 71-altitude sweeps are the
+The paper's 71 Walker Delta designs are in `optimal_constellations.mat` at commit `5ac575c`. They match the paper's
+comparison table and its reduced-grid count exactly, so the comparison figure and table can be checked against them.
+Other figures that need a sweep are proven on a reduced sweep in the port. The full 71-altitude sweeps are the
 user's run afterwards, or a later session's.
 
 ### Tier 2: the report's figures
 
-Beams on Earth, beam grids and reuse patterns, interference, array pattern, steering loss, P.618 map and
-Aalborg study, population density, UE distributions and their CDFs, elevation histogram, satellite
-utilisation, the Delta sweep's architecture plots, coverage-gap views, the 3D constellation views, inclined
-Walker Star, seam geometry, coverage area, Tx gain against altitude, payload power. `altitude_latitude.png`
-and `altitude_time.png` used MATLAB's numerical propagator; they are regenerated with Kepler and SGP4 only,
-and the report keeps its existing image for the third trace.
+| In the report | MATLAB source | Needs |
+|---|---|---|
+| Four Delta sweep plots (inclination, architecture, planes, phasing); two rows of the comparison table | `plot_sweep_delta.m` | the same designs from git history |
+| 3D views of Star and Delta at 700 and 1000 km | `plot_constellation_comparison.m`, `show_constellation.m` | the same designs, viewer |
+| Mean satellites in view, Star and Delta | `plot_star_vs_delta_comparison.m`, `plot_simulation.m` | one simulation each |
+| Seam tracks and seam gap; inclined Walker Star | `plot_seam_geometry.m`; `plot_sweep_star_inclined.m` | closed form |
+| Steering loss; Tx gain against altitude; coverage area (two); payload power | `plot_steering_loss.m`, `plot_tx_gain_vs_altitude.m`, `plot_coverage_area_vs_altitude.m`, `plot_payload_power_model.m` | link helpers, hexagonal beam grid |
+| Elevation histogram | `plot_simulation.m`, not `plot_elevation_histogram.m` | one simulation |
+| P.618 map and Aalborg study | `plot_p618_lookup_map.m`, `plot_p618_aalborg_study.m` | P.618 tables |
+| Beams on Earth, full and zoomed | `plot_beams_on_earth.m` | hexagonal beam grid at 550 km and 37 dBi, not the script's present values |
+| Population density | `plot_population_density.m` | WorldPop raster |
+| UE distributions and throughput statistics, population and uniform | `compare_ue_distribution.m`, `plot_simulation.m` | WorldPop raster, simulator with link |
+| Satellite utilisation; beam load, full and zoomed | `plot_beam_utilization.m` | WorldPop raster, simulator |
+| Worst-case interference for reuse 1 and 3; array pattern | `plot_interference.m` | simulator with link |
+| Altitude over time and over latitude; propagator table | `plot_altitude_vs_latitude.m`, `plot_delta_altitude_spread.m` | Kepler, SGP4, geodetic conversion |
+| Three coverage-gap views | not found: screenshots of the MATLAB viewer | viewer; an example gap, since the settings are unknown |
 
-Not ported unless the user asks: `compare_iris2_europe.m`, `plot_frozen_eccentricity.m`,
-`plot_orbit_asymmetry.m`, the two altitude-spread scripts, `plot_oneweb_tle_altitude.m` and its Python twin.
+The altitude figures and the propagator table also use MATLAB's numerical propagator. They are regenerated with
+Kepler and SGP4 only, and the report keeps its existing image and numbers for the third.
+
+Not code: the report's block diagram, one tikz drawing, and two frequency-reuse images copied from 3GPP TR 38.821.
+Not reproducible: the two timing tables (`aer()` speed-up, worker scaling) from `benchmark_simulator_speed.m`,
+which D2 drops; whether to keep the old numbers or time the new code is the user's choice.
+
+Not ported unless the user asks, because neither paper nor report uses them: `compare_iris2_europe.m`,
+`plot_beamgrid.m`, `plot_oneweb_beamgrid_example.m`, `plot_elevation_histogram.m`, `plot_frozen_eccentricity.m`,
+`plot_orbit_asymmetry.m`, `plot_star_altitude_spread.m`, the plots of `plot_delta_altitude_spread.m`,
+`plot_oneweb_tle_altitude.m` and its Python twin, `summarize_sweep.m` (a duplicate of the tables in
+`plot_sweep_delta.m`).
 
 ## Known deviations (start of `docs/deviations.md`)
 
