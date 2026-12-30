@@ -1,0 +1,127 @@
+// Python bindings for orbits: walker_elements, geodesy, earth_frame and the propagators.
+
+#include <pybind11/native_enum.h>
+#include <pybind11/numpy.h>
+#include <pybind11/pybind11.h>
+#include <pybind11/stl.h>
+
+#include "physics/geodesy.hpp"
+#include "physics/walker_elements.hpp"
+#include "propagation/kepler_cpu.hpp"
+
+namespace py = pybind11;
+using namespace pybind11::literals;
+
+namespace walkersim {
+
+namespace {
+
+using InputArray = py::array_t<double, py::array::c_style | py::array::forcecast>;
+
+/// Creates the [time, satellite, xyz] array and lets `propagate(times, positions)` fill it. Other Python
+/// threads can run meanwhile.
+template <typename Propagate>
+py::array_t<double> new_positions(const InputArray& seconds, std::size_t num_satellites,
+                                  Propagate propagate) {
+  const std::size_t num_times = seconds.size();
+  py::array_t<double> positions({num_times, num_satellites, std::size_t{3}});
+  const std::span<const double> times(seconds.data(), num_times);
+  const std::span<double> output(positions.mutable_data(), positions.size());
+  py::gil_scoped_release release;
+  propagate(times, output);
+  return positions;
+}
+
+void register_walker_elements(py::module_& module) {
+  py::class_<CircularOrbit>(module, "CircularOrbit", "A circular orbit and the satellite's place on it.")
+      .def(py::init<double, double, double, double>(), "radius_m"_a, "inclination_rad"_a,
+           "ascending_node_rad"_a, "argument_of_latitude_rad"_a)
+      .def_readonly("radius_m", &CircularOrbit::radius_m)
+      .def_readonly("inclination_rad", &CircularOrbit::inclination_rad)
+      .def_readonly("ascending_node_rad", &CircularOrbit::ascending_node_rad)
+      .def_readonly("argument_of_latitude_rad", &CircularOrbit::argument_of_latitude_rad);
+
+  py::class_<WalkerDelta>(module, "WalkerDelta")
+      .def(py::init<double, double, int, int, int>(), "orbit_height_m"_a, "inclination_deg"_a, "num_planes"_a,
+           "sats_per_plane"_a, "phasing"_a);
+  py::class_<WalkerStar>(module, "WalkerStar")
+      .def(py::init<double, double, int, int, double, double>(), "orbit_height_m"_a, "inclination_deg"_a,
+           "num_planes"_a, "sats_per_plane"_a, "min_elevation_deg"_a, "min_latitude_deg"_a);
+  module.def("walker_delta_orbits", &walker_delta_orbits);
+  module.def("walker_star_orbits", &walker_star_orbits);
+  module.def("walker_star_seam_ratio", &walker_star_seam_ratio);
+}
+
+void register_propagators(py::module_& module) {
+  py::class_<UtcEpoch>(module, "UtcEpoch", "A UTC date as a Julian date in two parts.")
+      .def(py::init<double, double>(), "julian_day"_a, "day_fraction"_a)
+      .def_readonly("julian_day", &UtcEpoch::julian_day)
+      .def_readonly("day_fraction", &UtcEpoch::day_fraction);
+  py::native_enum<EarthFrameModel>(module, "EarthFrameModel", "enum.Enum")
+      .value("gmst", EarthFrameModel::gmst)
+      .finalize();
+  py::class_<EarthFrame>(module, "EarthFrame")
+      .def(py::init<EarthFrameModel, UtcEpoch>(), "model"_a, "epoch"_a);
+  module.def("inertial_to_ecef", &inertial_to_ecef, "earth_frame"_a, "seconds_since_epoch"_a);
+
+  py::class_<Propagator>(module, "Propagator", "Satellite positions at given times.")
+      .def_property_readonly("num_satellites", &Propagator::num_satellites)
+      .def(
+          "positions_ecef",
+          [](const Propagator& self, const InputArray& seconds) {
+            return new_positions(seconds, self.num_satellites(),
+                                 [&](auto times, auto output) { self.positions_ecef(times, output); });
+          },
+          "seconds_since_epoch"_a, "Earth-fixed positions in metres, [time, satellite, xyz].");
+  py::class_<KeplerCpu, Propagator>(module, "KeplerCpu", "Two-body motion on circular orbits.")
+      .def(py::init<const std::vector<CircularOrbit>&, const EarthFrame&>(), "orbits"_a, "earth_frame"_a)
+      .def(
+          "positions_inertial",
+          [](const KeplerCpu& self, const InputArray& seconds) {
+            return new_positions(seconds, self.num_satellites(),
+                                 [&](auto times, auto output) { self.positions_inertial(times, output); });
+          },
+          "seconds_since_epoch"_a, "Inertial positions in metres, [time, satellite, xyz].");
+}
+
+void register_geodesy(py::module_& module) {
+  module.def(
+      "geodetic_to_ecef",
+      [](const InputArray& geodetic) {
+        const auto input = geodetic.unchecked<2>();
+        py::array_t<double> positions({input.shape(0), py::ssize_t{3}});
+        auto output = positions.mutable_unchecked<2>();
+        for (py::ssize_t point = 0; point < input.shape(0); ++point) {
+          const Vector3 ecef = geodetic_to_ecef({input(point, 0), input(point, 1), input(point, 2)});
+          for (int axis = 0; axis < 3; ++axis) output(point, axis) = ecef[axis];
+        }
+        return positions;
+      },
+      "[point, (latitude_deg, longitude_deg, height_m)] to [point, xyz] in metres.");
+  module.def(
+      "ecef_to_geodetic",
+      [](const InputArray& positions_m) {
+        const auto input = positions_m.unchecked<2>();
+        py::array_t<double> geodetic({input.shape(0), py::ssize_t{3}});
+        auto output = geodetic.mutable_unchecked<2>();
+        for (py::ssize_t point = 0; point < input.shape(0); ++point) {
+          const GeodeticPosition position =
+              ecef_to_geodetic({input(point, 0), input(point, 1), input(point, 2)});
+          output(point, 0) = position.latitude_deg;
+          output(point, 1) = position.longitude_deg;
+          output(point, 2) = position.height_m;
+        }
+        return geodetic;
+      },
+      "[point, xyz] in metres to [point, (latitude_deg, longitude_deg, height_m)].");
+}
+
+}  // namespace
+
+void register_propagation(py::module_& module) {
+  register_walker_elements(module);
+  register_propagators(module);
+  register_geodesy(module);
+}
+
+}  // namespace walkersim

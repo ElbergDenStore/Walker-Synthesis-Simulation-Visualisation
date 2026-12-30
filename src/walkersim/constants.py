@@ -1,5 +1,7 @@
 """Physical constants and fixed antenna data, each defined once, with the MATLAB files that use it.
 
+The C++ core has its own copy of the orbital ones in `src/core/physics/constants.hpp`.
+
 Three descriptions of the Earth are in use. They stay separate, as in MATLAB, so that results match (D15):
 
 - **Sphere of 6371 km** (`EARTH_RADIUS_MEAN_m`): slant range, transmit power and transmit gain from the
@@ -21,8 +23,10 @@ So the hexagonal beam grid is laid out with 6371 km but looked up with 6378.137 
 # Earth
 EARTH_RADIUS_MEAN_m = 6_371_000.0
 EARTH_RADIUS_EQUATOR_m = 6_378_137.0
-EARTH_RADIUS_POLE_m = 6_356_752.3142  # fast_walker_ecef, generate_walker_star_scenario, calculate_walker_star
 EARTH_FLATTENING = 1 / 298.257223563  # WGS84, inside lla2ecef
+# fast_walker_ecef, generate_walker_star_scenario, calculate_walker_star. MATLAB typed it as 6356752.3142,
+# which moves a Walker Star satellite by 0.15 mm.
+EARTH_RADIUS_POLE_m = EARTH_RADIUS_EQUATOR_m * (1 - EARTH_FLATTENING)
 EARTH_GRAVITATIONAL_PARAMETER_m3_s2 = 3.986004418e14  # fast_walker_ecef
 EARTH_ROTATION_RATE_rad_s = 7.2921150e-5  # fast_walker_ecef
 
