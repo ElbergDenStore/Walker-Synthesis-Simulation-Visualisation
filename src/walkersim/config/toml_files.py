@@ -1,0 +1,89 @@
+"""Read and write configurations as TOML files.
+
+A file's keys are the field names of the configuration class, and a nested class is a table. The extra key
+`task` says which class the file holds: "simulate" for `SimulationConfig`, "synthesize" for `SynthesisConfig`.
+"""
+
+import dataclasses
+import tomllib
+from pathlib import Path
+from types import NoneType, UnionType
+from typing import Any, Literal, get_args, get_origin, get_type_hints
+
+import tomli_w
+
+from walkersim.config.simulation import SimulationConfig
+from walkersim.config.synthesis import SynthesisConfig
+
+CONFIG_CLASSES = {"simulate": SimulationConfig, "synthesize": SynthesisConfig}
+
+
+def load_config(path: Path | str) -> SimulationConfig | SynthesisConfig:
+    """Read a configuration. An unknown or missing key or an impossible value raises ValueError naming it."""
+    with open(path, "rb") as file:
+        table = tomllib.load(file)
+    task = table.pop("task", None)
+    try:
+        if task not in CONFIG_CLASSES:
+            raise ValueError(f"task is {task!r}, expected one of {', '.join(map(repr, CONFIG_CLASSES))}")
+        return _to_dataclass(table, CONFIG_CLASSES[task], prefix="")
+    except ValueError as error:
+        raise ValueError(f"{path}: {error}") from error
+
+
+def save_config(config: SimulationConfig | SynthesisConfig, path: Path | str) -> None:
+    """Write a configuration so that `load_config` returns an equal one. Fields that are None are left out."""
+    task = next(name for name, config_class in CONFIG_CLASSES.items() if isinstance(config, config_class))
+    table = {"task": task, **_without_none(dataclasses.asdict(config))}
+    with open(path, "wb") as file:
+        tomli_w.dump(table, file)
+
+
+def _without_none(table: dict[str, Any]) -> dict[str, Any]:
+    return {
+        key: _without_none(value) if isinstance(value, dict) else value
+        for key, value in table.items()
+        if value is not None
+    }
+
+
+def _to_dataclass(table: dict[str, Any], config_class: type, prefix: str) -> Any:
+    """Build `config_class` from a TOML table. `prefix` is the table's own key, for messages: "link."."""
+    field_types = get_type_hints(config_class)
+    for key in table:
+        if key not in field_types:
+            raise ValueError(f"unknown key '{prefix}{key}', known are: {', '.join(field_types)}")
+    for field in dataclasses.fields(config_class):
+        if field.default is dataclasses.MISSING and field.name not in table:
+            raise ValueError(f"missing key '{prefix}{field.name}'")
+    return config_class(
+        **{key: _to_type(value, field_types[key], prefix + key) for key, value in table.items()}
+    )
+
+
+def _to_type(value: Any, expected: Any, key: str) -> Any:
+    """Return `value` as the field type `expected`. Only whole numbers are converted, to float."""
+    if get_origin(expected) is UnionType:  # "X | None"; a TOML file has no None, so the value must be an X
+        (expected,) = (option for option in get_args(expected) if option is not NoneType)
+    if dataclasses.is_dataclass(expected):
+        _require_type(value, dict, "a table", key)
+        return _to_dataclass(value, expected, prefix=f"{key}.")
+    if get_origin(expected) is tuple:
+        item_types = get_args(expected)
+        _require_type(value, list, f"a list of {len(item_types)}", key)
+        if len(value) != len(item_types):
+            raise ValueError(f"key '{key}' is {value!r}, expected a list of {len(item_types)}")
+        return tuple(
+            _to_type(item, item_type, key) for item, item_type in zip(value, item_types, strict=True)
+        )
+    if get_origin(expected) is Literal:
+        return value  # the configuration class itself checks its choices
+    if expected is float and type(value) is int:
+        return float(value)
+    _require_type(value, expected, f"a value of type {expected.__name__}", key)
+    return value
+
+
+def _require_type(value: Any, expected: type, description: str, key: str) -> None:
+    if type(value) is not expected:
+        raise ValueError(f"key '{key}' is {value!r}, expected {description}")

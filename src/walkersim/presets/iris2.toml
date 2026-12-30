@@ -1,0 +1,30 @@
+# Walker Delta for 30 to 60 degrees north, at 1200 and 8000 km (IRIS2).
+# MATLAB: synthesis_preset("iris2").
+task = "synthesize"
+run_name = "Iris2"
+kind = "delta"
+orbit_heights_km = { first = 1200, last = 8000, count = 2 }
+latitude_range_deg = [30, 60]
+min_elevation_deg = 20
+num_planes_range = [2, 25]
+sats_per_plane_range = [2, 40]
+inclination_deg = { first = 20, last = 80, count = 61 }  # every degree
+target_num_candidates = 20
+sample_time_s = 660
+
+[ultrafast]
+num_ues = 200
+duration_s = 10800  # 3 h
+min_coverage_pct = 99
+
+[fast]
+num_ues = 800
+duration_s = 180000  # 50 h
+min_coverage_pct = 99.9
+
+# 2146 users for 393.4 h
+[detailed]
+certainty = 0.99
+uncovered_area_fraction = 0.001
+uncovered_time_fraction = 0.001
+min_coverage_pct = 99.999
