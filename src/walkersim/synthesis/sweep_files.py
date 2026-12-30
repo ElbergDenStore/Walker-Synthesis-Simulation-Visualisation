@@ -1,0 +1,232 @@
+"""The files of an altitude sweep, and what can be computed from them.
+
+A sweep writes one folder:
+
+    config.toml                  the configuration
+    altitudes/1000km.json        one per finished orbit height: designs, stage counts and times
+    altitudes/1000km.csv         every candidate that was evaluated at that height
+    optimal_constellations.csv   the smallest constellations, one row per orbit height and design kind
+    summary.json                 seed, software, times and the totals over all orbit heights
+
+The last two follow from the others and are written again after each orbit height. The JSON file of an orbit
+height is written last, so an orbit height is finished exactly if that file exists.
+"""
+
+import csv
+import io
+import json
+import os
+from collections.abc import Callable
+from dataclasses import asdict, dataclass
+from pathlib import Path
+from typing import Any
+
+from walkersim.config.synthesis import SynthesisConfig
+from walkersim.config.toml_files import load_config
+from walkersim.synthesis.analytical import sweep_walker_star
+
+
+@dataclass(frozen=True)
+class PassingDesign:
+    """One constellation that covers the region."""
+
+    num_planes: int
+    sats_per_plane: int
+    total_sats: int
+    inclination_deg: float
+    phasing: float
+
+
+@dataclass(frozen=True)
+class StageCount:
+    """How many candidates one stage simulated, how many passed, and the sum of the simulation times."""
+
+    name: str
+    num_entered: int
+    num_passed: int
+    evaluation_time_s: float
+
+    @property
+    def mean_evaluation_time_s(self) -> float | None:
+        """Mean time of one simulation, or None if there was none."""
+        return self.evaluation_time_s / self.num_entered if self.num_entered else None
+
+
+@dataclass(frozen=True)
+class AltitudeResult:
+    """The outcome of the search at one orbit height."""
+
+    orbit_height_km: float
+    hint_total_sats: int
+    """Smallest size that passed at a greater orbit height; at the first one, the configuration's minimum."""
+    num_rechecked: int
+    """Smaller designs from greater orbit heights that were simulated again, see `sweep.search_with_hint`.
+    `stages` does not count them, `wall_time_s` includes them."""
+    near_misses: tuple[int, ...]
+    """The designs to simulate again at the next orbit height, as indices in the full grid."""
+    full_grid_size: int
+    reduced_grid_size: int
+    """Candidates of the size where the search started, and larger."""
+    stages: tuple[StageCount, ...]
+    wall_time_s: float
+    selected: PassingDesign | None
+    """The design that stands for this orbit height, see `sweep.representative_design`."""
+    passing: tuple[PassingDesign, ...]
+    """All passing designs of the smallest size that has any; empty if nothing in the grid passes."""
+    num_passed_in_total: int
+    """Passing designs of all sizes evaluated; more than `passing` only if the target needed several sizes."""
+    made_with: dict[str, Any]
+    """Commit, package versions and number of threads."""
+
+
+@dataclass(frozen=True)
+class SweepResult:
+    """A sweep as read from its folder; unfinished if it has fewer altitudes than the configuration."""
+
+    folder: Path
+    config: SynthesisConfig
+    altitudes: tuple[AltitudeResult, ...]
+    """The finished orbit heights, highest first."""
+
+
+@dataclass(frozen=True)
+class FilterPerformance:
+    """The numbers of the paper's multi-stage filtering table, summed over the orbit heights of a sweep."""
+
+    num_altitudes: int
+    full_grid_size: int
+    reduced_grid_size: int
+    stages: tuple[StageCount, ...]
+    wall_time_s: float
+    num_valid_designs: int
+
+
+def altitude_path(folder: Path, orbit_height_km: float, suffix: str = ".json") -> Path:
+    """Return the file of one orbit height."""
+    return folder / "altitudes" / f"{orbit_height_km:g}km{suffix}"
+
+
+def write_atomically(path: Path, write: Callable[[Path], object]) -> None:
+    """Let `write` fill a temporary file, then rename it, so that `path` never holds half a file."""
+    temporary = path.with_name(path.name + ".partial")
+    write(temporary)
+    os.replace(temporary, path)
+
+
+def write_altitude(folder: Path, altitude: AltitudeResult) -> None:
+    """Write the JSON file that marks an orbit height as finished."""
+    _write_json(altitude_path(folder, altitude.orbit_height_km), asdict(altitude))
+
+
+def read_altitude(path: Path) -> AltitudeResult:
+    """Read what `write_altitude` wrote."""
+    values = json.loads(path.read_text(encoding="utf-8"))
+    values["near_misses"] = tuple(values["near_misses"])
+    values["stages"] = tuple(StageCount(**stage) for stage in values["stages"])
+    values["passing"] = tuple(PassingDesign(**design) for design in values["passing"])
+    values["selected"] = PassingDesign(**values["selected"]) if values["selected"] else None
+    return AltitudeResult(**values)
+
+
+def read_sweep(folder: Path | str) -> SweepResult:
+    """Read a sweep, finished or not."""
+    folder = Path(folder)
+    altitudes = [read_altitude(path) for path in (folder / "altitudes").glob("*.json")]
+    altitudes.sort(key=lambda altitude: -altitude.orbit_height_km)
+    return SweepResult(folder, load_config(folder / "config.toml"), tuple(altitudes))
+
+
+def filter_performance(folder: Path | str) -> FilterPerformance:
+    """Add up what the filter stages did at all finished orbit heights of a sweep.
+
+    The mean time of a stage is taken over all its simulations, as in plot_sweep_delta.m.
+    """
+    altitudes = read_sweep(folder).altitudes
+    stages = tuple(
+        StageCount(
+            name=per_altitude[0].name,
+            num_entered=sum(stage.num_entered for stage in per_altitude),
+            num_passed=sum(stage.num_passed for stage in per_altitude),
+            evaluation_time_s=sum(stage.evaluation_time_s for stage in per_altitude),
+        )
+        for per_altitude in zip(*(altitude.stages for altitude in altitudes), strict=True)
+    )
+    return FilterPerformance(
+        num_altitudes=len(altitudes),
+        full_grid_size=sum(altitude.full_grid_size for altitude in altitudes),
+        reduced_grid_size=sum(altitude.reduced_grid_size for altitude in altitudes),
+        stages=stages,
+        wall_time_s=sum(altitude.wall_time_s for altitude in altitudes),
+        num_valid_designs=sum(altitude.num_passed_in_total for altitude in altitudes),
+    )
+
+
+def write_overview(folder: Path) -> None:
+    """Write optimal_constellations.csv and summary.json from the files of the finished orbit heights."""
+    sweep = read_sweep(folder)
+    table = _optimal_constellations(sweep)
+    write_atomically(folder / "optimal_constellations.csv", lambda path: path.write_text(table, "utf-8"))
+
+    software = [altitude.made_with for altitude in sweep.altitudes]
+    summary = {
+        "run_name": sweep.config.run_name,
+        "kind": sweep.config.kind,
+        "seed": sweep.config.seed,
+        "num_altitudes_in_config": sweep.config.orbit_heights_km.count,
+        "filter_performance": asdict(filter_performance(folder)),
+        # One entry, unless the sweep was resumed with other software or another number of threads.
+        "made_with": [entry for i, entry in enumerate(software) if entry not in software[:i]],
+    }
+    _write_json(folder / "summary.json", summary)
+
+
+def _optimal_constellations(sweep: SweepResult) -> str:
+    """Return the table of the smallest constellations, lowest orbit first.
+
+    The first seven columns are those of data/optimal_constellations.csv. `constellation_type` is
+    `walker_star` for the street-of-coverage formula, as in that file, and `walker_delta` or
+    `walker_star_numerical` for the result of the search. The last three columns describe all designs of
+    that size that passed: their number, and their lowest and highest inclination.
+    """
+    file = io.StringIO()
+    writer = csv.writer(file, lineterminator="\n")
+    writer.writerow(
+        "orbit_height_km constellation_type num_planes sats_per_plane total_sats inclination_deg phasing "
+        "num_passing min_passing_inclination_deg max_passing_inclination_deg".split()
+    )
+    numerical_type = "walker_delta" if sweep.config.kind == "delta" else "walker_star_numerical"
+    for altitude in reversed(sweep.altitudes):
+        star = _analytical_star(sweep.config, altitude.orbit_height_km)
+        if star is not None:
+            writer.writerow([f"{altitude.orbit_height_km:g}", "walker_star", *_columns(star), "", "", ""])
+        if altitude.selected is not None:
+            inclinations_deg = [design.inclination_deg for design in altitude.passing]
+            band = [len(inclinations_deg), min(inclinations_deg), max(inclinations_deg)]
+            writer.writerow(
+                [f"{altitude.orbit_height_km:g}", numerical_type, *_columns(altitude.selected), *band]
+            )
+    return file.getvalue()
+
+
+def _analytical_star(config: SynthesisConfig, orbit_height_km: float) -> Any:
+    """Return the polar Star of the street-of-coverage formula, which needs a region north of the equator."""
+    southern_edge_deg = config.latitude_range_deg[0]
+    if southern_edge_deg < 0:
+        return None
+    return sweep_walker_star([orbit_height_km * 1e3], southern_edge_deg, config.min_elevation_deg).designs[0]
+
+
+def _columns(design: Any) -> list[float]:
+    """Return the columns that describe one design."""
+    return [
+        design.num_planes,
+        design.sats_per_plane,
+        design.total_sats,
+        design.inclination_deg,
+        design.phasing,
+    ]
+
+
+def _write_json(path: Path, values: dict[str, Any]) -> None:
+    text = json.dumps(values, indent=2, allow_nan=False) + "\n"
+    write_atomically(path, lambda temporary: temporary.write_text(text, encoding="utf-8"))
