@@ -25,7 +25,7 @@ COMMANDS = {
     ),
     "synthesize numerical": Command("search for the smallest constellation that covers a region"),
     "figure": Command("make a figure or a table of the paper", "walkersim.plotting.figures.command:main"),
-    "view": Command("show a constellation in 3D"),
+    "view": Command("show a constellation in 3D", "walkersim.plotting.viewer:main"),
 }
 
 

@@ -301,10 +301,9 @@ every section; `environment.mat` records the versions.
   are not in the repository (see D17).
 - **Skipped:** `sweep_results`. The folder `simulation_output/` with the sweeps' run folders was not on the
   machine, so stage counts and timings of the paper's filtering table cannot be checked.
-- **The paper's Walker Delta sweep is in git history:** `git show 5ac575c:optimal_constellations.mat` holds
-  the selected Delta and Star design for all 71 altitudes (`docs/figures.md`, note 3). Python reads all of it
-  except the `best_delta_sats` table. The export has a section `historic_sweep` that flattens it; its output
-  exists on the machine that ran MATLAB but is not committed yet (see `STATUS.md`, "Needs the user").
+- **The paper's Walker Delta sweep is in git history** (`5ac575c:optimal_constellations.mat`): the selected
+  Delta and Star design for all 71 altitudes. It is extracted to `data/paper_delta_sweep.csv`, which the
+  paper's comparison figure and table are drawn from and checked against.
 - To repeat one section: `EXPORT_SECTIONS=<name> matlab -batch "run('port/export_matlab_reference.m')"`.
 
 To start the port, use the prompt in `port/KICKOFF.md`.
