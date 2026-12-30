@@ -156,6 +156,25 @@ has been changed in the paper or the report; these are for the author to decide 
     - `tab:propagator`: no numerical-propagator row; two Kepler values change by 0.01 m.
     - `fig:satellite_utilization`, `fig:full_fov`, `fig:zoom_fov`: to be redone with the raster.
 
+10n. **The whole Walker Delta sweep is reproduced: 70 of 71 altitudes give the paper's satellite count.** The
+    port ran all 71 altitudes (500 to 1200 km) in 21 minutes on three shared cores. The one difference is
+    1060 km: 52 against the paper's 50. The paper's design there (10 x 5, F = 6, 73.36 degrees) passes from only
+    27 of 100 random start times; otherwise it misses one time step (99.953 %). At the four altitudes of the
+    paper's comparison table, total, planes, satellites per plane and phasing are identical, and "3 % more to
+    19 % fewer" is reproduced (-2.9 % to 19.2 %). The paper's exact design is among the port's passing designs
+    at 65 of 71 altitudes; the other six pass from 30 to 75 % of start times. Eleven altitudes rest on one or
+    two passing designs and could change with another seed (1150, 890, 850, 700, 680, 640, 610, 600, 580, 570,
+    560 km). Results: `data/sweeps/regional_delta/`.
+10o. **The numerical Walker Star search needs fewer satellites than the formula at 17 of 71 altitudes** (by 1
+    to 6) and never more, as the paper says. At 1200 km it finds 4 x 12 = 48, reviewer 1's number, now
+    supported by simulation at the search's confidence level (see point 3 for why it is marginal). Results:
+    `data/sweeps/star/`.
+10p. **The paper's filtering table, port against paper:** full grid 61 282 656 in both; candidates entering
+    stage 1: 706 737 against 807 391; stage 2: 5 300 against 6 587; stage 3: 1 868 against 1 974; valid designs
+    1 111 against 1 135; wall time 0.35 h on 3 threads of a shared 2.1 GHz Xeon against 0.99 h on 16 workers of
+    an i9-13900K. The port evaluates fewer candidates because it does no speculative work (D10). Mean time per
+    candidate and stage: 0.0028, 0.046 and 0.71 s against 0.014, 0.80 and 12.0 s.
+
 ## Data and reproducibility
 
 11. **The paper's Walker Delta sweep is recoverable from git history** (`5ac575c:optimal_constellations.mat`):
