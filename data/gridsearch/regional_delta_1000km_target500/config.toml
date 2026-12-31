@@ -1,5 +1,4 @@
 task = "synthesize"
-run_name = "regional_delta_1000km_target500"
 kind = "delta"
 latitude_range_deg = [
     54.583333333333336,

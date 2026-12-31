@@ -35,9 +35,9 @@ def link_budget(
     infinite and the SINR equals the SNR.
     """
     path_loss_dB = free_space_path_loss_dB(slant_range_m, link.frequency_Hz)
-    rx_steering_loss_dB = (
-        zenith_array_steering_loss_dB(elevation_deg) if link.rx_steering_loss else np.zeros_like(path_loss_dB)
-    )
+    rx_steering_loss_dB = np.zeros_like(path_loss_dB)
+    if link.rx_antenna == "flat_array":
+        rx_steering_loss_dB = zenith_array_steering_loss_dB(elevation_deg)
     total_loss_dB = path_loss_dB + atmospheric_loss_dB + rx_steering_loss_dB
 
     carrier_dBm_Hz = signals.carrier_EIRP_density_dBm_Hz + link.rx_gain_dBi - total_loss_dB

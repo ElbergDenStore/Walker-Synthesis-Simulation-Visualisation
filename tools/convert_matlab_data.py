@@ -116,7 +116,7 @@ def write_optimal_constellations(exported: SimpleNamespace, folder: Path) -> Non
     for index, height_km in enumerate(heights_km):
         star = constellation_at(stars[index], 0)
         delta = constellation_at(exported.best_delta_sats, index)
-        rows.append([format_number(height_km), "walker_star", *star])
+        rows.append([format_number(height_km), "walker_star_analytical", *star])
         rows.append([format_number(height_km), "walker_delta", *delta])
 
     path = folder / "optimal_constellations.csv"

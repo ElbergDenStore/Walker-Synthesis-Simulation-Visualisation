@@ -13,23 +13,27 @@ are not here, so that they cannot disagree with the choices:
 
 from dataclasses import dataclass
 from datetime import datetime
-from typing import Literal
+from typing import Annotated, Literal
 
 from walkersim.config.backhaul import BackhaulConfig
 from walkersim.config.checks import (
     check,
     check_choices,
+    check_inclination_is_in_degrees,
     check_latitudes,
+    check_links_are_below_orbit,
     check_longitudes,
     check_positive,
     check_region,
     check_utc,
 )
+from walkersim.config.plausible import ORBIT_HEIGHT, Between, check_ranges
 from walkersim.link.frequency_reuse import cluster_steps
 
 ConstellationKind = Literal["delta", "star"]
 PropagatorName = Literal["kepler", "sgp4"]
 EarthFrameName = Literal["equator_of_date", "iau_2006"]
+RxAntennaName = Literal["flat_array", "dish"]
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -41,35 +45,40 @@ class ConstellationConfig:
     """
 
     kind: ConstellationKind
-    orbit_height_m: float
+    orbit_height_m: Annotated[float, ORBIT_HEIGHT]
     """Height above the equatorial radius, 6378.137 km."""
-    inclination_deg: float
+    inclination_deg: Annotated[float, Between("0 degrees", "180 degrees")]
     num_planes: int
     sats_per_plane: int
-    phasing: float = 0.0
-    """Walker phasing factor F of a delta: a whole number from 0 to num_planes - 1. Not used for a star,
-    whose neighbouring planes are always shifted by half a satellite spacing; MATLAB stores num_planes / 2."""
+    phasing: float | None = None
+    """Walker phasing factor F of a delta: a whole number from 0 to num_planes - 1. A star has none to choose:
+    its neighbouring planes are always shifted by half a satellite spacing."""
     seam_latitude_deg: float | None = None
     """Latitude at which the coverage of a star must close across its seam, which sets the plane spacing.
-    Without it, the latitude nearest the equator in the simulation's `latitude_range_deg`. Not used for a
-    delta."""
+    Without it, the latitude nearest the equator in the simulation's `latitude_range_deg`. A delta
+    has no seam."""
     seam_ratio: float | None = None
     """Plane spacing of a star at its seam divided by the spacing between the other planes, for a
     constellation whose spacing is known; Iridium has 22 / 31.6. Without it, the ratio that its design gives
-    for the seam latitude. Not used for a delta."""
+    for the seam latitude."""
 
     def __post_init__(self) -> None:
         check_choices(self)
-        check_positive(self, "orbit_height_m", "num_planes", "sats_per_plane")
-        check(self, "inclination_deg", 0 <= self.inclination_deg <= 180, "an angle from 0 to 180")
+        check_ranges(self)
+        check_positive(self, "num_planes", "sats_per_plane")
         if self.seam_latitude_deg is not None:
             check(self, "seam_latitude_deg", -90 <= self.seam_latitude_deg <= 90, "a latitude")
         if self.seam_ratio is not None:
             check(self, "seam_ratio", self.seam_ratio >= 0, "a value of 0 or more")
             check(self, "seam_latitude_deg", self.seam_latitude_deg is None, "none, as seam_ratio is given")
         if self.kind == "delta":
-            is_valid = self.phasing == int(self.phasing) and 0 <= self.phasing < self.num_planes
-            check(self, "phasing", is_valid, f"a whole number from 0 to {self.num_planes - 1}")
+            is_valid = self.phasing in range(self.num_planes)
+            check(self, "phasing", is_valid, f"a whole number from 0 to {self.num_planes - 1} for a delta")
+            for field in ("seam_latitude_deg", "seam_ratio"):
+                check(self, field, getattr(self, field) is None, "none, because only a star has a seam")
+        else:
+            expected = "none: the planes of a star are always shifted by half a satellite spacing"
+            check(self, "phasing", self.phasing is None, expected)
 
     @property
     def num_sats(self) -> int:
@@ -140,16 +149,19 @@ class BeamConfig:
 class LinkConfig:
     """The downlink from the satellites to the users."""
 
-    frequency_Hz: float
-    bandwidth_Hz: float
+    frequency_Hz: Annotated[float, Between("30 MHz", "300 GHz")]
+    """The ionosphere can reflect lower frequencies, and the millimetre waves end at the higher one."""
+    bandwidth_Hz: Annotated[float, Between("1 kHz", "20 GHz")]
     """The band allocated to the system. A beam uses one channel of it, see `beam_bandwidth_Hz`."""
-    target_PFD_dBW_m2_MHz: float
+    target_PFD_dBW_m2_MHz: Annotated[float, Between("-200 dBW/m²/MHz", "-50 dBW/m²/MHz")]
     """Power flux density that every beam centre produces on the ground."""
-    rx_gain_dBi: float
-    noise_figure_dB: float
-    rx_steering_loss: bool
-    """True: the user has a flat array facing the zenith, which loses gain away from it. False: a dish that
-    turns towards the satellite."""
+    rx_gain_dBi: Annotated[float, Between("-20 dBi", "90 dBi")]
+    """0 radiates evenly in all directions; a dish of 70 m has 86 at 32 GHz."""
+    noise_figure_dB: Annotated[float, Between("0 dB", "30 dB")]
+    rx_antenna: RxAntennaName
+    """The user's antenna. `flat_array`: lies on the ground, faces the zenith and steers its beam
+    electronically, so it loses gain away from the zenith. `dish`: turns towards the satellite. The kind of
+    antenna also decides how well it suppresses the other satellites in the sky."""
     resource_utilisation: float
     """Share of the time and band, from 0 to 1, in which the interfering beams transmit."""
     share_bandwidth: bool
@@ -158,12 +170,12 @@ class LinkConfig:
     """True: 0.56 log2(1 + SINR / 2 dB), an achievable throughput. False: the Shannon limit."""
     use_P618: bool
     """True: atmospheric loss and sky temperature from an ITU-R P.618 table. False: the fixed loss below."""
-    fixed_atmospheric_loss_dB: float
+    fixed_atmospheric_loss_dB: Annotated[float, Between("0 dB", "200 dB")]
     beams: BeamConfig
     P618_table_file: str | None = None
     """P.618 table, relative to the folder the program runs in. Without it, the one table in the repository's
     `data/p618/` that was made for `frequency_Hz`, to within 1 %."""
-    tx_gain_dBi: float | None = None
+    tx_gain_dBi: Annotated[float | None, Between("-10 dBi", "80 dBi")] = None
     """Transmit gain; without it, the gain that keeps the beam size on the ground the same at every height."""
     interference: Literal["all_satellites", "serving_satellite", "none"] = "all_satellites"
     """Which beams on the user's channel disturb it: those of every satellite above its horizon, only those of
@@ -171,7 +183,8 @@ class LinkConfig:
 
     def __post_init__(self) -> None:
         check_choices(self)
-        check_positive(self, "frequency_Hz", "bandwidth_Hz")
+        check_ranges(self)
+        check(self, "bandwidth_Hz", self.bandwidth_Hz < self.frequency_Hz, "less than frequency_Hz")
         check(self, "resource_utilisation", 0 <= self.resource_utilisation <= 1, "a share from 0 to 1")
 
     @property
@@ -185,10 +198,10 @@ class SimulationConfig:
     """One simulation. Without `link`, only the coverage is computed."""
 
     start_time_utc: datetime
-    duration_s: float
+    duration_s: Annotated[float, Between("0 s", "3 660 days")]
     """The time steps are 0, sample_time_s, 2 sample_time_s, ... up to duration_s. The stop time is a step
     only if it falls on this grid, so that every step stands for the same time; see `include_stop_time`."""
-    sample_time_s: float
+    sample_time_s: Annotated[float, Between("1 ms", "1 days")]
     min_elevation_deg: float
     """A satellite serves a user only at or above this elevation."""
     latitude_range_deg: tuple[float, float]
@@ -211,6 +224,8 @@ class SimulationConfig:
     def __post_init__(self) -> None:
         check_choices(self)
         check_utc(self, "start_time_utc")
-        check(self, "duration_s", self.duration_s >= 0, "a value of 0 or more")
-        check_positive(self, "sample_time_s")
+        check_ranges(self)
         check_region(self)
+        orbit = self.constellation
+        check_inclination_is_in_degrees(self, orbit.inclination_deg, orbit.orbit_height_m)
+        check_links_are_below_orbit(self.backhaul, orbit.orbit_height_m)

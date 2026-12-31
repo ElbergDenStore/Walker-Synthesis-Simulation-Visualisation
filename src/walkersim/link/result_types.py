@@ -31,7 +31,7 @@ class LinkBudget:
     path_loss_dB: np.ndarray
     """Free-space path loss."""
     rx_steering_loss_dB: np.ndarray
-    """Loss of a user's flat array that faces the zenith; 0 everywhere for an antenna that turns."""
+    """Loss of a `flat_array` towards satellites away from the zenith; 0 everywhere for a `dish`."""
     total_loss_dB: np.ndarray
     """Path loss, atmospheric loss and receive steering loss."""
     PFD_dBW_m2_MHz: np.ndarray

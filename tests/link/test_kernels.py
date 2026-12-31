@@ -25,7 +25,7 @@ LINK = LinkConfig(
     target_PFD_dBW_m2_MHz=-125,
     rx_gain_dBi=33,
     noise_figure_dB=5,
-    rx_steering_loss=True,
+    rx_antenna="flat_array",
     resource_utilisation=1,
     share_bandwidth=True,
     use_modified_shannon=True,
@@ -64,7 +64,7 @@ def test_kernels_equal_twins(seed):
     random, shape = np.random.default_rng(seed), (20, 30)
     link = dataclasses.replace(
         LINK,
-        rx_steering_loss=bool(seed % 2),
+        rx_antenna="flat_array" if seed % 2 else "dish",
         use_modified_shannon=seed % 3 != 0,
         share_bandwidth=seed % 4 != 0,
         beams=BeamConfig(layout="hexagonal", frequency_reuse_factor=[1, 3, 7][seed % 3]),

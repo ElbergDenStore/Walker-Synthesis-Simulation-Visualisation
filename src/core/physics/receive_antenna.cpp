@@ -4,6 +4,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <stdexcept>
 
 #include "physics/array_pattern.hpp"
 #include "physics/constants.hpp"
@@ -42,8 +43,13 @@ double dish_relative_gain(double gain_dBi, const Vector3& pointed_at, const Vect
 
 double relative_receive_gain(const ReceiveAntenna& antenna, const GroundUser& user, const Vector3& pointed_at,
                              const Vector3& other) {
-  return antenna.faces_zenith ? flat_array_relative_gain(antenna.gain_dBi, user, pointed_at, other)
-                              : dish_relative_gain(antenna.gain_dBi, pointed_at, other);
+  switch (antenna.kind) {
+    case RxAntenna::flat_array:
+      return flat_array_relative_gain(antenna.gain_dBi, user, pointed_at, other);
+    case RxAntenna::dish:
+      return dish_relative_gain(antenna.gain_dBi, pointed_at, other);
+  }
+  throw std::invalid_argument("unknown receive antenna");
 }
 
 }  // namespace walkersim

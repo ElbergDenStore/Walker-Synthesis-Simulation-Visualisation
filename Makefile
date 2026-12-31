@@ -6,6 +6,7 @@
 #   make format   format Python and C++
 #   make lint     check style, formatting and what src/core/physics includes
 #   make check    lint and test: what CI runs
+#   make benchmark  build, then measure how fast it is: docs/performance.md
 #   make clean    remove the compiled module and its build folder
 # A wheel: uv build
 
@@ -14,7 +15,7 @@ RUN = uv run --no-sync
 PYTHON_FILES = src tests tools
 CPP_FILES = $(shell find src/core -name '*.cpp' -o -name '*.hpp' -o -name '*.cl')
 
-.PHONY: build environment debug gpu test format lint check clean
+.PHONY: build environment debug gpu test format lint check benchmark clean
 
 build: environment
 	@test -f build/$(PRESET)/build.ninja || $(RUN) cmake --preset $(PRESET)
@@ -46,6 +47,9 @@ lint: environment
 	$(RUN) python tools/check_physics_includes.py
 
 check: lint test
+
+benchmark: build
+	$(RUN) python -m tools.benchmark run
 
 clean:
 	rm -rf build src/walkersim/_core*.so src/walkersim/_gpu*.so

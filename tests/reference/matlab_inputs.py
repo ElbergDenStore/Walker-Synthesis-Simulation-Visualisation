@@ -152,8 +152,9 @@ def default_config(kind: str, band: str) -> SimulationConfig:
         constellation = replace(constellation, inclination_deg=70 + 62 * 10 / 110)
     config = replace(
         preset,
+        duration_s=3599,
         constellation=constellation,
-        users=replace(preset.users, num_ues=69),
+        users=replace(preset.users, num_ues=69, longitude_range_deg=(-60, 30)),
         link=replace(preset.link, **DEFAULT_LINKS[band]),
     )
     return with_matlab_seam(config, config.latitude_range_deg[0])

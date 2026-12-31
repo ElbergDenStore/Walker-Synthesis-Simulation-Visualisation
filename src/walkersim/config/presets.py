@@ -5,17 +5,21 @@ installed wheel. `configs/` in the repository holds further examples to copy and
 """
 
 from pathlib import Path
+from typing import TypeVar
 
 from walkersim.config.simulation import SimulationConfig
 from walkersim.config.synthesis import SynthesisConfig
 from walkersim.config.toml_files import load_config
 
+Config = TypeVar("Config", SimulationConfig, SynthesisConfig)
+
 PRESET_FOLDER = Path(__file__).parents[1] / "presets"
 
 
-def preset_names() -> list[str]:
-    """Return the names of all presets, in alphabetical order."""
-    return sorted(path.stem for path in PRESET_FOLDER.glob("*.toml"))
+def preset_names(config_class: type = object) -> list[str]:
+    """Return the names of the presets that hold a `config_class`, by default all, in alphabetical order."""
+    names = sorted(path.stem for path in PRESET_FOLDER.glob("*.toml"))
+    return [name for name in names if config_class is object or isinstance(load_preset(name), config_class)]
 
 
 def preset_path(name: str) -> Path:
@@ -29,3 +33,23 @@ def preset_path(name: str) -> Path:
 def load_preset(name: str) -> SimulationConfig | SynthesisConfig:
     """Load the preset `name`."""
     return load_config(preset_path(name))
+
+
+def load_config_or_preset(name_or_path: str, config_class: type[Config]) -> Config:
+    """Load what a person typed on the command line: a file if it ends in .toml, otherwise a preset.
+
+    Raises ValueError if it describes the other kind of task than `config_class`.
+    """
+    is_file = name_or_path.endswith(".toml")
+    if not is_file and name_or_path not in preset_names():
+        known = ", ".join(preset_names(config_class))
+        raise ValueError(f"{name_or_path!r} is no preset ({known}), and the name of a file must end in .toml")
+    config = load_config(name_or_path) if is_file else load_preset(name_or_path)
+    if not isinstance(config, config_class):
+        found, command = (
+            ("a search, not a simulation", "walkersim synthesize numerical")
+            if isinstance(config, SynthesisConfig)
+            else ("a simulation, not a search", "walkersim simulate")
+        )
+        raise ValueError(f"{name_or_path} describes {found}: use {command}")
+    return config

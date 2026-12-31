@@ -1,5 +1,4 @@
 task = "synthesize"
-run_name = "Master_Sweep_WalkerStar"
 kind = "star"
 latitude_range_deg = [
     54.583333333333336,

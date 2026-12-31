@@ -1,6 +1,6 @@
 """What the title of a figure of a simulation run says about the run."""
 
-from walkersim.config import SimulationConfig
+from walkersim.config import LinkConfig, SimulationConfig
 from walkersim.config.backhaul import describe_backhaul
 from walkersim.results import SavedRun
 
@@ -46,6 +46,7 @@ def link_parameters(run: SavedRun) -> dict[str, str]:
     parameters = {
         "downlink": f"{link.frequency_Hz / 1e9:g} GHz, {bandwidth_text(link.bandwidth_Hz)}",
         "reuse": f"{link.beams.frequency_reuse_factor}",
+        "receiver": rx_antenna_text(link).replace("Flat Array", "Array"),  # or the line is too long
         "users": users_text(run),
     }
     if link.beams.layout == "hexagonal":  # OneWeb beams have a PFD of their own
@@ -53,6 +54,11 @@ def link_parameters(run: SavedRun) -> dict[str, str]:
     if link.interference != "all_satellites":
         parameters["interference"] = link.interference.replace("_", " ")
     return parameters
+
+
+def rx_antenna_text(link: LinkConfig) -> str:
+    """Return the user's antenna, for example "33 dBi Flat Array"."""
+    return f"{link.rx_gain_dBi:g} dBi {link.rx_antenna.replace('_', ' ').title()}"
 
 
 def users_text(run: SavedRun) -> str:

@@ -1,4 +1,4 @@
-# A first simulation to try: three hours of a Walker Star with a Ku-band downlink.
+# Three hours of a Walker Star with one plane more than it needs, and a wide Ku-band downlink.
 # MATLAB: run_constellation_simulation_example.m.
 task = "simulate"
 start_time_utc = 2025-06-01T12:00:00Z
@@ -15,7 +15,6 @@ orbit_height_m = 1_000_000
 inclination_deg = 90
 num_planes = 5
 sats_per_plane = 13
-phasing = 2.5  # not used for a star
 
 [users]
 kind = "equal_area"
@@ -28,7 +27,7 @@ bandwidth_Hz = 250e6
 target_PFD_dBW_m2_MHz = -125
 rx_gain_dBi = 33
 noise_figure_dB = 5
-rx_steering_loss = true
+rx_antenna = "flat_array"
 resource_utilisation = 1
 share_bandwidth = true
 use_modified_shannon = true

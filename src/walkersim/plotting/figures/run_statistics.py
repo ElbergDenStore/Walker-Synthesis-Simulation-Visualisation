@@ -19,6 +19,7 @@ from walkersim.plotting.figures.run_titles import (
     geometry_parameters,
     link_parameters,
     region_parameters,
+    rx_antenna_text,
 )
 from walkersim.plotting.style import (
     BLUE,
@@ -211,7 +212,7 @@ def _link_rows(run: SavedRun) -> list[tuple[str, str]]:
         ("Tx Gain", f"{setup.tx_gain_dBi:.1f} dBi"),
         ("Max. Tx Power", f"{setup.max_tx_power_dBm:.1f} dBm"),
         ("Max. EIRP", f"{setup.max_EIRP_dBm:.1f} dBm"),
-        ("Rx Gain", f"{link.rx_gain_dBi:g} dBi"),
+        ("Rx Antenna", rx_antenna_text(link)),
         ("Noise Figure", f"{link.noise_figure_dB:g} dB"),
         ("Utilisation", f"{100 * link.resource_utilisation:g} %"),
     ]

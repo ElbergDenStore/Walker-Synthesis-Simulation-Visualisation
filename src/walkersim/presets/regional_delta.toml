@@ -1,7 +1,6 @@
 # The paper's Walker Delta sweep: the smallest Delta for the Arctic region at each height.
 # MATLAB: synthesis_preset("regional_delta") and numerical_walker_synthesis.m, which repeats the same values.
 task = "synthesize"
-run_name = "Master_Sweep"
 kind = "delta"
 orbit_heights_km = { first = 500, last = 1200, count = 71 }  # every 10 km
 # The paper's region also has longitudes, 73°10' W to 33°30' E. Over time the Earth turns every longitude under the

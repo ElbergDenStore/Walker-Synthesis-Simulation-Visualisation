@@ -13,6 +13,7 @@ the first stage it fails. What a stage asks for is its `min_coverage_pct`:
 import math
 from dataclasses import dataclass
 from datetime import UTC, datetime
+from typing import Annotated
 
 import numpy as np
 
@@ -20,11 +21,14 @@ from walkersim.config.backhaul import BackhaulConfig
 from walkersim.config.checks import (
     check,
     check_choices,
+    check_inclination_is_in_degrees,
+    check_links_are_below_orbit,
     check_longitudes,
     check_positive,
     check_region,
     check_utc,
 )
+from walkersim.config.plausible import ORBIT_HEIGHT, Between, check_ranges
 from walkersim.config.simulation import ConstellationKind, EarthFrameName, PropagatorName
 from walkersim.numerics import linspace
 
@@ -97,9 +101,9 @@ class SynthesisConfig:
     every phasing factor from 0 to the number of planes minus 1.
     """
 
-    run_name: str
     kind: ConstellationKind
-    orbit_heights_km: EvenlySpaced
+    orbit_heights_km: Annotated[EvenlySpaced | tuple[float, ...], ORBIT_HEIGHT]
+    """In a TOML file `{ first = 500, last = 1200, count = 8 }`, or a list such as `[550, 1200]`."""
     latitude_range_deg: tuple[float, float]
     """Region to cover, south to north."""
     min_elevation_deg: float
@@ -107,10 +111,11 @@ class SynthesisConfig:
     """Smallest and largest number of planes, both included."""
     sats_per_plane_range: tuple[int, int]
     """Smallest and largest number of satellites per plane, both included."""
-    inclination_deg: EvenlySpaced
+    inclination_deg: Annotated[EvenlySpaced, Between("0 degrees", "180 degrees")]
     target_num_candidates: int
-    """The search stops once this many constellations have passed the last stage."""
-    sample_time_s: float
+    """The search stops at the number of satellites at which this many constellations in total have passed the
+    last stage. It tries all candidates of that size, so it can return more."""
+    sample_time_s: Annotated[float, Between("1 ms", "1 days")]
     ultrafast: StageConfig
     fast: StageConfig
     detailed: DetailedStageConfig
@@ -139,8 +144,18 @@ class SynthesisConfig:
         for field in ("num_planes_range", "sats_per_plane_range"):
             smallest, largest = getattr(self, field)
             check(self, field, 1 <= smallest <= largest, "[smallest, largest], at least 1")
-        check_positive(self, "target_num_candidates", "sample_time_s", "num_start_times")
+        check_ranges(self)
+        check_positive(self, "target_num_candidates", "num_start_times")
         check(self, "start_time_window_s", self.start_time_window_s >= 0, "a value of 0 or more")
+        heights_km = self.orbit_height_values_km()
+        check(self, "orbit_heights_km", len(heights_km) > 0, "at least one orbit height")
+        check_inclination_is_in_degrees(self, self.inclination_deg.last, max(heights_km) * 1e3)
+        check_links_are_below_orbit(self.backhaul, min(heights_km) * 1e3)
+
+    def orbit_height_values_km(self) -> list[float]:
+        """Return the orbit heights to search, in the order of the configuration."""
+        heights_km = self.orbit_heights_km
+        return heights_km.values().tolist() if isinstance(heights_km, EvenlySpaced) else list(heights_km)
 
     def stages(self) -> tuple[StageConfig, StageConfig, StageConfig]:
         """Return the three stages in order, the last with its computed users and duration.

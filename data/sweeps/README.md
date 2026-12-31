@@ -9,7 +9,7 @@ behind the paper is `data/paper_delta_sweep.csv`.
 | `star` | polar Walker Stars, preset `star` | 16 s |
 | `regional_delta` | Walker Deltas, preset `regional_delta` | 198 s |
 
-A design is accepted if no user is ever without a satellite, in three stages of ever more users and time steps, from
+A design is accepted if no sampled user is ever without a satellite, in three stages of ever more users and time steps, from
 three random start times. It is rejected at the first gap that is found. Inclinations count from the Earth's own equator
 (`earth_frame = "equator_of_date"`).
 
@@ -34,7 +34,7 @@ about one design, no table is needed. This says where and when it has a gap, and
 The first seven columns are those of `data/optimal_constellations.csv` and `data/paper_delta_sweep.csv`.
 `constellation_type` is one of:
 
-- `walker_star`: the polar Star from the street-of-coverage formula, for comparison;
+- `walker_star_analytical`: the polar Star from the street-of-coverage formula, for comparison;
 - `walker_delta`: the result of the search for Deltas;
 - `walker_star_numerical`: the result of the search for Stars.
 

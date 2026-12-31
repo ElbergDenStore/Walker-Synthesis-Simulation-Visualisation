@@ -4,10 +4,13 @@ import argparse
 import sys
 from pathlib import Path
 
-from walkersim.config import SimulationConfig, load_config, load_preset
+from walkersim.config import SimulationConfig, load_config_or_preset, preset_names
 from walkersim.config.backhaul import describe_backhaul, service_requirement
+from walkersim.coverage import Coverage
+from walkersim.link.geometry import highest_served_latitude_deg
 from walkersim.results import check_holds_no_run, save_run
 from walkersim.simulate import simulate
+from walkersim.synthesis.plane_spacing import latitude_nearest_equator_deg
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -16,8 +19,11 @@ def build_parser() -> argparse.ArgumentParser:
         prog="walkersim simulate",
         description="Simulate one constellation: coverage and, if configured, the downlink.",
     )
-    parser.add_argument("config", help="a .toml file, or the name of a preset such as default_walker_star")
-    parser.add_argument("--output", type=Path, help="the run folder (default: runs/<name of the config>)")
+    presets = ", ".join(preset_names(SimulationConfig))
+    parser.add_argument("config", help=f"a .toml file, or a preset: {presets}")
+    parser.add_argument(
+        "--output", type=Path, metavar="DIR", help="the run folder (default: runs/<name of the config>)"
+    )
     parser.add_argument("--threads", type=int, help="number of threads (default: all processors)")
     parser.add_argument(
         "--device", default="cpu", help="cpu (default), or gpu to count satellites on a GPU (docs/gpu.md)"
@@ -37,7 +43,7 @@ def main(arguments: list[str] | None = None) -> int:
     """Run the command on `arguments` (default: the command line) and return its exit code."""
     options = build_parser().parse_args(arguments)
     try:
-        config = _load(options.config)
+        config = load_config_or_preset(options.config, SimulationConfig)
         folder = options.output or Path("runs") / Path(options.config).stem
         # Before the simulation, so that a long one is not lost.
         if not options.overwrite:
@@ -48,6 +54,13 @@ def main(arguments: list[str] | None = None) -> int:
             num_threads=options.threads,
             device=options.device,
         )
+    except FileExistsError:
+        print(
+            f"walkersim simulate: {folder} already holds a run. Add --overwrite to replace it, or "
+            "--output DIR to write to another folder",
+            file=sys.stderr,
+        )
+        return 1
     except (ValueError, LookupError, OSError) as error:
         print(f"walkersim simulate: {error}", file=sys.stderr)
         return 1
@@ -61,16 +74,35 @@ def main(arguments: list[str] | None = None) -> int:
         print(f"  {describe_backhaul(config.backhaul)}")
     for name, value in result.summary.items():
         print(f"  {name:<32}{value:.6g}")
-    print(f"written to {folder}")
+    print(f"Wrote {folder}. Draw its figures with: walkersim figure run {folder}")
+    if warning := warning_if_nobody_is_covered(config, result.coverage):
+        print(warning, file=sys.stderr)
     return 0
 
 
-def _load(name_or_path: str) -> SimulationConfig:
-    """Load a TOML file or, without the ending .toml, a preset."""
-    config = load_config(name_or_path) if name_or_path.endswith(".toml") else load_preset(name_or_path)
-    if not isinstance(config, SimulationConfig):
-        raise ValueError(f"{name_or_path} describes a search, not a simulation: use walkersim synthesize")
-    return config
+def warning_if_nobody_is_covered(config: SimulationConfig, coverage: Coverage) -> str | None:
+    """Return a warning with the likely reason if no user ever had a satellite, otherwise None."""
+    if coverage.coverage_probability_pct.max() > 0:
+        return None
+    orbit = config.constellation
+    reach_deg = highest_served_latitude_deg(
+        orbit.orbit_height_m, orbit.inclination_deg, config.min_elevation_deg
+    )
+    nearest_deg = latitude_nearest_equator_deg(config.latitude_range_deg)
+    if reach_deg < nearest_deg:
+        reason = (
+            f"at an inclination of {orbit.inclination_deg:g} degrees and a height of "
+            f"{orbit.orbit_height_m / 1e3:g} km, satellites serve latitudes up to {reach_deg:.1f} degrees, "
+            f"and the region starts at {nearest_deg:.1f}"
+        )
+    elif config.backhaul is not None:
+        reason = "check the ground stations and links in [backhaul], and the constellation"
+    else:
+        reason = (
+            f"check the number of satellites ({orbit.num_sats}), min_elevation_deg "
+            f"({config.min_elevation_deg:g}) and duration_s ({config.duration_s:g})"
+        )
+    return f"Warning: no user ever had a satellite; {reason}."
 
 
 if __name__ == "__main__":

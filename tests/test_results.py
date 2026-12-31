@@ -9,16 +9,17 @@ import h5py
 import numpy as np
 import pytest
 
-from walkersim.config import SimulationConfig, load_preset
+from tests.quick_presets import quick_preset
+from walkersim.config import SimulationConfig
 from walkersim.results import RESULT_GROUPS, load_run, save_run
 from walkersim.simulate import simulate
 
-WITH_LINK = load_preset("default_walker_star")
+WITH_LINK = quick_preset("default_walker_star")
 # Few satellites, so that some cells have no link and hold NaN.
 WITH_GAPS = replace(WITH_LINK, constellation=replace(WITH_LINK.constellation, num_planes=2))
 NO_INTERFERENCE = replace(WITH_LINK, link=replace(WITH_LINK.link, interference="none"))
 COVERAGE_ONLY = replace(WITH_LINK, link=None)
-WITH_P618 = load_preset("default_walker_delta")
+WITH_P618 = quick_preset("default_walker_delta")
 WITH_P618 = replace(WITH_P618, link=replace(WITH_P618.link, frequency_Hz=20e9, use_P618=True))
 
 

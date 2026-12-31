@@ -16,7 +16,8 @@ import pytest
 from matplotlib import pyplot as plt
 
 from tests.plotting.test_save import png_size_px
-from walkersim.config import SimulationConfig, load_preset, save_config
+from tests.quick_presets import quick_preset
+from walkersim.config import BackhaulConfig, GroundStationConfig, SimulationConfig, load_preset, save_config
 from walkersim.plotting import viewer
 from walkersim.plotting.viewer_scene import Camera, Scene, ViewOptions
 from walkersim.users import Users
@@ -82,7 +83,7 @@ def test_the_scene_holds_what_the_options_ask_for(preset: str) -> None:
 @pytest.mark.usefixtures("needs_opengl")
 def test_command_writes_a_png_of_the_house_size_with_its_sidecar(tmp_path: Path) -> None:
     config_path, path = tmp_path / "star.toml", tmp_path / "star.png"
-    save_config(load_preset("default_walker_star"), config_path)
+    save_config(quick_preset("default_walker_star"), config_path)
     argv = [str(config_path), "--pole", "--users", "visible_count", "--time-s", "60", "--output", str(path)]
     assert viewer.main(argv) == 0
 
@@ -92,7 +93,7 @@ def test_command_writes_a_png_of_the_house_size_with_its_sidecar(tmp_path: Path)
     assert len(np.unique(globe_area.reshape(-1, 3), axis=0)) > 100
 
     sidecar = json.loads(path.with_suffix(".json").read_text(encoding="utf-8"))
-    assert sidecar["command"].startswith("python -m walkersim.plotting.viewer ")
+    assert sidecar["command"].startswith("walkersim view ")
     assert "--pole" in sidecar["command"]
     assert sidecar["config"]["simulation"]["constellation"]["sats_per_plane"] == 16
     assert sidecar["config"]["view"]["time_s"] == 60
@@ -103,7 +104,7 @@ def test_command_writes_a_png_of_the_house_size_with_its_sidecar(tmp_path: Path)
 @pytest.mark.usefixtures("needs_opengl")
 def test_the_camera_looks_at_its_place_with_north_up() -> None:
     # A single covered user under the camera appears in the middle; one further north appears above it.
-    config = load_preset("default_walker_star")
+    config = quick_preset("default_walker_star")
     camera = Camera(latitude_deg=60.0, longitude_deg=20.0)
     for latitude_deg, rows in ((60.0, slice(140, 160)), (75.0, slice(50, 130))):
         user = Users(np.array([latitude_deg]), np.array([20.0]))
@@ -117,7 +118,7 @@ def test_the_camera_looks_at_its_place_with_north_up() -> None:
 
 @pytest.mark.usefixtures("needs_opengl")
 def test_both_frames_give_the_same_image_at_one_instant() -> None:
-    config = load_preset("default_walker_delta")
+    config = quick_preset("default_walker_delta")
     earth_fixed = image_of(draw(config, time_s=600.0, frame="earth_fixed"))
     inertial = image_of(draw(config, time_s=600.0, frame="inertial"))
     # Rounding moves a few pixels along the edges of the lines.
@@ -126,7 +127,7 @@ def test_both_frames_give_the_same_image_at_one_instant() -> None:
 
 @pytest.mark.usefixtures("needs_opengl")
 def test_the_time_slider_moves_the_satellites() -> None:
-    config = load_preset("default_walker_delta")
+    config = quick_preset("default_walker_delta")
     options = ViewOptions(users="visible_count")
     scene = draw(config, users="visible_count")
     viewer.add_window_controls(scene, config, options)
@@ -144,20 +145,48 @@ def test_the_time_slider_moves_the_satellites() -> None:
 def test_without_a_display_the_window_is_refused(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(viewer, "_has_display", lambda: False)
     with pytest.raises(RuntimeError, match="no display"):
-        viewer.view_constellation(load_preset("default_walker_delta"))
+        viewer.view_constellation(quick_preset("default_walker_delta"))
 
 
-def test_a_synthesis_is_refused() -> None:
-    with pytest.raises(SystemExit, match="needs a simulation"):
-        viewer.main(["regional_delta"])
+def test_mistakes_give_one_line(monkeypatch, capsys) -> None:
+    monkeypatch.setattr(viewer, "_has_display", lambda: False)
+    for name, message in (
+        ("regional_delta", "describes a search, not a simulation"),
+        ("missing.toml", "there is no file missing.toml"),
+        ("default_walker_star", "there is no display to open a window on; add --output FILE.png"),
+    ):
+        assert viewer.main([name]) == 1
+        printed = capsys.readouterr().err
+        assert message in printed
+        assert printed.count("\n") == 1
+
+
+@pytest.mark.usefixtures("needs_opengl")
+def test_the_legend_lists_only_what_is_drawn() -> None:
+    config = quick_preset("default_walker_delta")
+    options = ViewOptions(users="covered", footprints=False)
+
+    def legend(config) -> list[str]:
+        scene = viewer.build_scene(config, options, Camera.over_pole(), off_screen=True, size_px=(60, 40))
+        labels = [label for label, _, _ in scene.legend_entries()]
+        scene.plotter.close()
+        return labels
+
+    assert legend(config) == ["Orbit", "Satellite", "Covered"]
+    sparse = dataclasses.replace(config.constellation, num_planes=1, sats_per_plane=1, phasing=0)
+    assert legend(dataclasses.replace(config, constellation=sparse)) == ["Orbit", "Satellite", "Not Covered"]
+    station = GroundStationConfig(name="Aalborg", latitude_deg=57, longitude_deg=10)
+    bent_pipe = dataclasses.replace(config, backhaul=BackhaulConfig(ground_stations=(station,)))
+    assert "Link" not in legend(bent_pipe)
+    assert "Not Connected" in legend(bent_pipe)
 
 
 def test_the_title_names_what_changes_the_image() -> None:
-    delta = load_preset("default_walker_delta")
+    delta = quick_preset("default_walker_delta")
     assert "Elevation" not in viewer._title(delta, ViewOptions(footprints=False))
     assert "Min. Elevation: 20°" in viewer._title(delta, ViewOptions(footprints=True))
     assert "12:01:30 UTC" in viewer._title(delta, ViewOptions(time_s=90))
-    star = dataclasses.replace(load_preset("default_walker_star"), latitude_range_deg=(10.0, 80.0))
+    star = dataclasses.replace(quick_preset("default_walker_star"), latitude_range_deg=(10.0, 80.0))
     assert "Min. Latitude: 10°" in viewer._title(star, ViewOptions())
     seam_at_equator = dataclasses.replace(star.constellation, seam_latitude_deg=0.0)
     star = dataclasses.replace(star, constellation=seam_at_equator)

@@ -10,11 +10,14 @@
 /// suppresses them: that is what its gain means.
 namespace walkersim {
 
+enum class RxAntenna {
+  flat_array,  ///< lies on the ground, faces the zenith, steers its beam electronically (array_pattern.hpp)
+  dish,        ///< turns towards the satellite
+};
+
 struct ReceiveAntenna {
+  RxAntenna kind;
   double gain_dBi;  ///< along the antenna's normal
-  /// True: a flat array that lies on the ground, faces the zenith and steers its beam electronically; it has
-  /// the pattern of array_pattern.hpp. False: a dish that turns towards the satellite.
-  bool faces_zenith;
 };
 
 /// Gain towards `other`, divided by the gain towards `pointed_at`. Both are unit vectors from the user to a

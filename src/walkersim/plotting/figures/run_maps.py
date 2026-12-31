@@ -216,7 +216,7 @@ def _mark_ground_stations(axes: GeoAxes, run: SavedRun) -> None:
         zorder=6,
         label="Ground Station",
     )
-    axes.figure.legend(loc="outside lower left", fontsize=9)
+    axes.figure.legend(loc="lower left", fontsize=9)
 
 
 @cache

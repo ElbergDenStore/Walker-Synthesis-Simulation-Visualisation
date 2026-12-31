@@ -43,10 +43,10 @@ plotting call returned. `src/walkersim/plotting/sample.py` is a complete figure 
 It takes a preset or a simulation configuration file.
 
 ```bash
-python -m walkersim.plotting.viewer default_walker_delta                     # window with a time slider
-python -m walkersim.plotting.viewer default_walker_star --pole --directions --output runs/star.png
-python -m walkersim.plotting.viewer my.toml --users covered --time-s 124 \
-    --camera 56 0 --distance-km 7200 --map 50m --output runs/gap.png         # close view of a coverage gap
+walkersim view default_walker_delta                                          # window with a time slider
+walkersim view default_walker_star --pole --directions --output runs/star.png
+walkersim view my.toml --users covered --time-s 124 \
+    --camera 56 0 --distance-km 7200 --map 50m --output runs/gap.png             # close view of a coverage gap
 ```
 
 In Python, `view_constellation` and `render_constellation` do the same, with `ViewOptions` for what is shown and
@@ -129,6 +129,22 @@ and the command says why. A run with a link always has a service history; one wi
 
 The figures are listed in `run_figures.py` and drawn in `run_maps.py` and `run_statistics.py`, all in
 `src/walkersim/plotting/figures/`.
+
+## The pictures in the README
+
+`docs/images/` holds them at two thirds of their size and in 256 colours, to keep the repository small. To make them again:
+
+```bash
+walkersim simulate default_walker_delta
+walkersim figure run runs/default_walker_delta --only Map_Mean_Sats --output runs/images
+walkersim view configs/arctic_ground_stations.toml --pole --users covered --output runs/images/ground_stations.png
+python -c "
+from pathlib import Path
+from PIL import Image
+for path in Path('runs/images').glob('*.png'):
+    Image.open(path).convert('RGB').resize((1200, 800)).quantize(256).save(Path('docs/images') / path.name)
+"
+```
 
 ## The sidecar
 

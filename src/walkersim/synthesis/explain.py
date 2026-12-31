@@ -1,6 +1,6 @@
 """Why one design does or does not cover the region: `walkersim synthesize explain`.
 
-    walkersim synthesize explain runs/Master_Sweep --orbit-height-km 1000 \\
+    walkersim synthesize explain runs/regional_delta --orbit-height-km 1000 \\
         --planes 4 --sats-per-plane 13 --inclination-deg 76.5 --phasing 2 --draw gap.png
 
 The design is simulated again as the search did it, with the same start times, so nothing but the folder's
@@ -23,6 +23,8 @@ from walkersim.config.synthesis import SynthesisConfig
 from walkersim.config.toml_files import load_config
 from walkersim.synthesis.candidates import candidate_grid
 from walkersim.synthesis.evaluation import Rejection, evaluate_candidate, evaluate_from
+from walkersim.synthesis.height_option import add_orbit_height_option
+from walkersim.synthesis.search_log import count_text
 from walkersim.synthesis.stages import Stage, draw_start_times, stage_samples, stages_of
 from walkersim.synthesis.sweep_files import SAMPLED_EVIDENCE
 
@@ -39,9 +41,13 @@ def find_candidate(
 ) -> np.void:
     """Return the element of `candidate_grid` with this architecture and the nearest inclination.
 
-    The nearest inclination must be within one step of the grid. `phasing` may be left out for a star, which
-    has only one.
+    The nearest inclination must be within one step of the grid. A delta needs its `phasing`; a star has none
+    to choose, so it must be None.
     """
+    if config.kind == "delta" and phasing is None:
+        raise ValueError(f"a Walker Delta needs its --phasing: a whole number from 0 to {num_planes - 1}")
+    if config.kind == "star" and phasing is not None:
+        raise ValueError("a Walker Star has no --phasing to choose: leave it out")
     grid = candidate_grid(config)
     is_same = (grid["num_planes"] == num_planes) & (grid["sats_per_plane"] == sats_per_plane)
     if config.kind == "delta":
@@ -51,8 +57,17 @@ def find_candidate(
     spacing = config.inclination_deg
     step_deg = (spacing.last - spacing.first) / max(spacing.count - 1, 1)
     if len(same) == 0 or distance_deg.min() > step_deg + 1e-9:
-        raise ValueError("the search did not include this design; see the ranges in its config.toml")
+        raise ValueError(f"the search did not include this design. It tried {_describe_ranges(config)}")
     return same[distance_deg.argmin()]
+
+
+def _describe_ranges(config: SynthesisConfig) -> str:
+    planes, sats, inclination = config.num_planes_range, config.sats_per_plane_range, config.inclination_deg
+    phasing = ", phasing 0 to planes - 1" if config.kind == "delta" else ""
+    return (
+        f"{planes[0]} to {planes[1]} planes, {sats[0]} to {sats[1]} satellites per plane, inclinations "
+        f"{inclination.first:g} to {inclination.last:g} degrees{phasing}"
+    )
 
 
 def explain_design(
@@ -66,14 +81,15 @@ def explain_design(
     if rejection is not None:
         return f"{name}\n{describe_rejection(config, stages, rejection)}", rejection
 
-    found = "No user was ever without a satellite"
+    found, meaning = "No gap found among the sampled users", SAMPLED_EVIDENCE
     if not all(stage.allows_no_gap for stage in stages):
-        found = "The worst-covered user met the threshold of every stage"
-    text = f"{name}\nPasses. {found}: {sum(evaluation.num_samples):,} samples (users times time steps) "
-    text += f"over {config.num_start_times} start time(s)."
+        found = "The worst-covered user met the coverage threshold of every stage"
+        meaning = "Such a threshold allows gaps."
+    text = f"{name}\n{found}: {sum(evaluation.num_samples):,} samples (users times time steps) "
+    text += f"over {count_text(config.num_start_times, 'start time')}. {meaning}"
     if config.backhaul is not None:
         text += f"\nThe requirement was {service_requirement(config.backhaul)}: "
-        text += f"{describe_backhaul(config.backhaul)}. {SAMPLED_EVIDENCE}"
+        text += f"{describe_backhaul(config.backhaul)}."
     return text, None
 
 
@@ -181,7 +197,7 @@ def simulation_of(
             inclination_deg=float(candidate["inclination_deg"]),
             num_planes=int(candidate["num_planes"]),
             sats_per_plane=int(candidate["sats_per_plane"]),
-            phasing=float(candidate["phasing"]),
+            phasing=float(candidate["phasing"]) if config.kind == "delta" else None,
         ),
         users=UserConfig(
             kind="equal_area", longitude_range_deg=config.longitude_range_deg, num_ues=stage.num_ues
@@ -198,10 +214,8 @@ def main(arguments: Sequence[str] | None = None) -> int:
     arguments = sys.argv[1:] if arguments is None else list(arguments)
     options = _parse_arguments(arguments)
     try:
-        config = load_config(options.folder / "config.toml")
-        if not isinstance(config, SynthesisConfig):
-            raise ValueError(f"{options.folder} is not the folder of a search")
-        orbit_height_m = _orbit_height_m(config, options.orbit_height_km)
+        config = _config_of_search(options.folder)
+        heights_km = _orbit_heights_km(config, options.orbit_height_km, options.draw)
         candidate = find_candidate(
             config, options.planes, options.sats_per_plane, options.inclination_deg, options.phasing
         )
@@ -209,26 +223,42 @@ def main(arguments: Sequence[str] | None = None) -> int:
         print(f"walkersim synthesize explain: {error}", file=sys.stderr)
         return 1
 
-    text, rejection = explain_design(config, orbit_height_m, candidate)
-    print(text)
-    if options.start_times:
-        num_passed = count_start_times_passed(config, orbit_height_m, candidate, options.start_times)
-        print(f"It passes from {num_passed} of {options.start_times} start times.")
+    for height_km in heights_km:
+        text, rejection = explain_design(config, height_km * 1e3, candidate)
+        print(text)
+        if options.start_times:
+            num_passed = count_start_times_passed(config, height_km * 1e3, candidate, options.start_times)
+            print(f"No gap is found from {num_passed} of {options.start_times} start times.")
     if options.draw and rejection is None:
         print("There is no gap to draw.")
     elif options.draw:
         command = shlex.join(["walkersim", "synthesize", "explain", *arguments])
-        draw_gap(config, orbit_height_m, candidate, rejection, options.draw, command)
+        draw_gap(config, heights_km[0] * 1e3, candidate, rejection, options.draw, command)
         print(f"Wrote {options.draw}")
     return 0
 
 
-def _orbit_height_m(config: SynthesisConfig, orbit_height_km: float | None) -> float:
-    if orbit_height_km is not None:
-        return orbit_height_km * 1e3
-    if config.orbit_heights_km.count > 1:
+def _config_of_search(folder: Path) -> SynthesisConfig:
+    path = folder / "config.toml"
+    config = load_config(path) if path.is_file() else None
+    if not isinstance(config, SynthesisConfig):
+        raise ValueError(
+            f"{folder} is not the folder of a search. walkersim synthesize numerical writes one, with its "
+            "config.toml"
+        )
+    return config
+
+
+def _orbit_heights_km(
+    config: SynthesisConfig, chosen_km: list[float] | None, draw: Path | None
+) -> list[float]:
+    """Return the heights to explain: the chosen ones, or the only one of the search."""
+    heights_km = chosen_km or config.orbit_height_values_km()
+    if chosen_km is None and len(heights_km) > 1:
         raise ValueError("the search has several orbit heights: say which with --orbit-height-km")
-    return config.orbit_heights_km.first * 1e3
+    if draw is not None and len(heights_km) > 1:
+        raise ValueError("--draw shows one gap: give one --orbit-height-km with it")
+    return heights_km
 
 
 def _parse_arguments(arguments: Sequence[str]) -> argparse.Namespace:
@@ -238,13 +268,15 @@ def _parse_arguments(arguments: Sequence[str]) -> argparse.Namespace:
         "satellite, or that it does not.",
     )
     parser.add_argument("folder", type=Path, metavar="FOLDER", help="folder of the search (its config.toml)")
-    parser.add_argument("--orbit-height-km", type=float, metavar="H", help="needed if the search has several")
+    add_orbit_height_option(parser, "needed if the search has several")
     parser.add_argument("--planes", type=int, required=True, metavar="P")
     parser.add_argument("--sats-per-plane", type=int, required=True, metavar="S")
     parser.add_argument(
         "--inclination-deg", type=float, required=True, metavar="I", help="the nearest one searched is taken"
     )
-    parser.add_argument("--phasing", type=float, metavar="F", help="Walker's F; a star has only one")
+    parser.add_argument(
+        "--phasing", type=float, metavar="F", help="Walker's F, 0 to P - 1; a delta needs it, a star has none"
+    )
     parser.add_argument(
         "--start-times", type=int, metavar="N", help="also count from how many of N start times it passes"
     )

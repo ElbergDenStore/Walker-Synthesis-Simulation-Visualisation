@@ -1,0 +1,101 @@
+"""What `walkersim synthesize numerical` prints: one table row per orbit height, and the totals at the end.
+
+The row answers what a person who watches a search wants to know: how many satellites it takes at this height,
+which design that is, whether there are others, and how the rest failed. With `--verbose` there is also a
+line per number of satellites (`rejections.describe_size`).
+"""
+
+from walkersim.config.backhaul import describe_backhaul, service_requirement
+from walkersim.config.synthesis import SynthesisConfig
+from walkersim.synthesis.sweep_files import SAMPLED_EVIDENCE, AltitudeResult, FilterPerformance
+
+COLUMNS = (
+    f"{'Orbit':>7}  {'Fewest':>10}  {'Design':>9}  {'':>7}  {'Incli-':>7}  {'Designs of':>10}  "
+    f"{'Candidates':>10}  {'Rejected in stage':^21}  {'':>7}\n"
+    f"{'height':>7}  {'satellites':>10}  {'(planes x':>9}  {'Phasing':>7}  {'nation':>7}  {'that size':>10}  "
+    f"{'tried':>10}  {'1':>9} {'2':>5} {'3':>5}  {'Time':>7}\n"
+    f"{'(km)':>7}  {'':>10}  {'sats)':>9}  {'':>7}  {'(deg)':>7}"
+)
+
+
+def table_head(config: SynthesisConfig) -> str:
+    """Return what is searched, and the heads of the columns."""
+    south_deg, north_deg = config.latitude_range_deg
+    num_heights = len(config.orbit_height_values_km())
+    requirement = ""
+    if config.backhaul is not None:
+        requirement = (
+            f"Service requirement: {service_requirement(config.backhaul)} "
+            f"({describe_backhaul(config.backhaul)}).\n"
+        )
+    order = ", highest first" if num_heights > 1 else ""
+    return (
+        f"Searching the smallest Walker {config.kind.capitalize()} for users at latitude {south_deg:.1f} to "
+        f"{north_deg:.1f}, minimum elevation {config.min_elevation_deg:g} degrees,\n"
+        f"at {count_text(num_heights, 'orbit height')}{order}.\n{requirement}\n{COLUMNS}"
+    )
+
+
+def table_row(altitude: AltitudeResult, is_stored: bool = False) -> str:
+    """Return the row of one orbit height. `is_stored`: it was read from the folder, not searched now."""
+    design = altitude.selected
+    found = f"{'none found':>10}  {'-':>9}  {'-':>7}  {'-':>7}  {'-':>10}"
+    if design is not None:
+        architecture = f"{design.num_planes} x {design.sats_per_plane}"
+        found = (
+            f"{design.num_sats:>10}  {architecture:>9}  {design.phasing:>7g}  "
+            f"{design.inclination_deg:>7.2f}  {len(altitude.passing):>10,}"
+        )
+    first, second, third = (stage.num_entered - stage.num_passed for stage in altitude.stages)
+    time = "stored" if is_stored else duration_text(altitude.wall_time_s)
+    return (
+        f"{altitude.orbit_height_km:>7g}  {found}  {altitude.stages[0].num_entered:>10,}  "
+        f"{first:>9,} {second:>5,} {third:>5,}  {time:>7}"
+    )
+
+
+def totals(config: SynthesisConfig, performance: FilterPerformance) -> str:
+    """Return the stages with their numbers over all orbit heights, and what the result means."""
+    designs = count_text(performance.num_valid_designs, "design")
+    outcome = f"No gap was found among the sampled users in {designs}.\n{SAMPLED_EVIDENCE}"
+    if not all(stage.min_coverage_pct == 100 for stage in config.stages()):
+        outcome = f"{designs} met the coverage threshold of every stage, which allows gaps."
+    if performance.num_valid_designs == 0:
+        outcome = "Every candidate was rejected: no design in the configured ranges covers the region."
+    heights = count_text(performance.num_altitudes, "orbit height")
+    return (
+        f"{format_filter_table(performance)}\n"
+        "A sample is one user at one time step.\n\n"
+        f"{heights} in {duration_text(performance.wall_time_s)}. {outcome}"
+    )
+
+
+def format_filter_table(performance: FilterPerformance) -> str:
+    """Return the paper's multi-stage filtering table as text."""
+    lines = ["Stage         Constellations  % of previous  Samples each  Mean time (s)"]
+    rows = [
+        ("Full grid", performance.full_grid_size, "-", "-"),
+        ("Reduced grid", performance.reduced_grid_size, "-", "-"),
+    ]
+    for stage in performance.stages:
+        samples = f"{stage.mean_num_samples:,.0f}" if stage.num_entered else "-"
+        mean_time = f"{stage.mean_evaluation_time_s:.2g}" if stage.num_entered else "-"
+        rows.append((stage.name, stage.num_entered, samples, mean_time))
+    previous = None
+    for name, count, samples, mean_time in rows:
+        share = f"{100 * count / previous:.2f}" if previous else "-"
+        lines.append(f"{name:12}  {count:14,}  {share:>13}  {samples:>12}  {mean_time:>13}")
+        previous = count
+    return "\n".join(lines)
+
+
+def count_text(count: int, noun: str) -> str:
+    """Return for example "1 design" or "14 designs"."""
+    return f"{count:,} {noun}{'' if count == 1 else 's'}"
+
+
+def duration_text(duration_s: float) -> str:
+    """Return a computing time in seconds, minutes or hours."""
+    if duration_s < 60:
+        return f"{duration_s:.1f} s"
+    return f"{duration_s / 60:.1f} min" if duration_s < 3600 else f"{duration_s / 3600:.1f} h"

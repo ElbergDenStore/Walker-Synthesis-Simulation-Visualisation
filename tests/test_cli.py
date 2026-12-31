@@ -12,7 +12,7 @@ def test_a_missing_command_says_it_is_not_implemented(name: str, capsys: pytest.
 
 
 def test_analytical_synthesis_gets_its_options(capsys: pytest.CaptureFixture[str]) -> None:
-    assert main(["synthesize", "analytical", "--heights-km", "1000"]) == 0
+    assert main(["synthesize", "analytical", "--orbit-height-km", "1000"]) == 0
     last_line = capsys.readouterr().out.splitlines()[-1]
     assert last_line.split()[:4] == ["1000", "4", "16", "64"]
 

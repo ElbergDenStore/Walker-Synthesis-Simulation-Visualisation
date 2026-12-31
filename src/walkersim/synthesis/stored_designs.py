@@ -38,5 +38,5 @@ def stored_design(kind: ConstellationKind, orbit_height_km: float) -> Constellat
         inclination_deg=design.inclination_deg,
         num_planes=design.num_planes,
         sats_per_plane=design.sats_per_plane,
-        phasing=design.phasing,
+        phasing=design.phasing if kind == "delta" else None,
     )

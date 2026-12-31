@@ -1,5 +1,6 @@
 // Python bindings for the downlink: beam patterns, their signals at the users, link_budget and throughput.
 
+#include <pybind11/native_enum.h>
 #include <pybind11/pybind11.h>
 
 #include <stdexcept>
@@ -32,7 +33,7 @@ void check_same_shape(const py::array& first, std::initializer_list<py::array> o
   }
 }
 
-py::dict link_budget(double frequency_Hz, double rx_gain_dBi, double noise_figure_dB, bool rx_steering_loss,
+py::dict link_budget(double frequency_Hz, RxAntenna rx_antenna, double rx_gain_dBi, double noise_figure_dB,
                      const DoubleArray& carrier_EIRP_density_dBm_Hz,
                      const DoubleArray& interference_EIRP_density_dBm_Hz, const DoubleArray& slant_range_m,
                      const DoubleArray& elevation_deg, const DoubleArray& atmospheric_loss_dB,
@@ -41,9 +42,8 @@ py::dict link_budget(double frequency_Hz, double rx_gain_dBi, double noise_figur
                                    elevation_deg, atmospheric_loss_dB, sky_temperature_K});
   const Receiver receiver = {
       .frequency_Hz = frequency_Hz,
-      .gain_dBi = rx_gain_dBi,
+      .antenna = {.kind = rx_antenna, .gain_dBi = rx_gain_dBi},
       .noise_figure_dB = noise_figure_dB,
-      .has_steering_loss = rx_steering_loss,
   };
   const LinkInputs inputs = {
       .carrier_EIRP_density_dBm_Hz = as_span(carrier_EIRP_density_dBm_Hz),
@@ -105,10 +105,13 @@ py::array_t<double> throughput(const DoubleArray& SINR_dB, const IndexArray& use
 }  // namespace
 
 void register_link(py::module_& module) {
-  module.def("link_budget", &link_budget, py::kw_only(), "frequency_Hz"_a, "rx_gain_dBi"_a,
-             "noise_figure_dB"_a, "rx_steering_loss"_a, "carrier_EIRP_density_dBm_Hz"_a,
-             "interference_EIRP_density_dBm_Hz"_a, "slant_range_m"_a, "elevation_deg"_a,
-             "atmospheric_loss_dB"_a, "sky_temperature_K"_a,
+  py::native_enum<RxAntenna>(module, "RxAntenna", "enum.Enum")
+      .value("flat_array", RxAntenna::flat_array)
+      .value("dish", RxAntenna::dish)
+      .finalize();
+  module.def("link_budget", &link_budget, py::kw_only(), "frequency_Hz"_a, "rx_antenna"_a, "rx_gain_dBi"_a,
+             "noise_figure_dB"_a, "carrier_EIRP_density_dBm_Hz"_a, "interference_EIRP_density_dBm_Hz"_a,
+             "slant_range_m"_a, "elevation_deg"_a, "atmospheric_loss_dB"_a, "sky_temperature_K"_a,
              "Losses, noise, SNR, SIR and SINR for each user and time (link_budget.hpp).");
   module.def("users_in_beam", &users_in_beam, "serving_satellite"_a, "serving_beam"_a,
              "Users that share the beam, for each user and time (throughput.hpp).");

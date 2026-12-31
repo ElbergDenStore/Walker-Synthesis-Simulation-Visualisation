@@ -1,6 +1,6 @@
 """The altitude sweep: the smallest constellation that covers a region, at each of many orbit heights.
 
-    result = sweep(load_preset("regional_delta"), "runs/Master_Sweep")
+    result = sweep(load_preset("regional_delta"), "runs/regional_delta")
 
 The sweep starts at the greatest height, because a design that fails there also fails below and need not be
 tried again (section III of the paper; `candidates_left` says when this is a proof). Every finished height is
@@ -13,24 +13,24 @@ import logging
 import os
 import sys
 from collections.abc import Sequence
-from dataclasses import replace
+from dataclasses import fields, replace
 from pathlib import Path
 from typing import Any
 
 import numpy as np
 
 from walkersim.config.backhaul import describe_backhaul, service_requirement
-from walkersim.config.presets import load_preset, preset_names
-from walkersim.config.synthesis import EvenlySpaced, SynthesisConfig
+from walkersim.config.presets import load_config_or_preset, preset_names
+from walkersim.config.synthesis import SynthesisConfig
 from walkersim.config.toml_files import load_config, save_config
 from walkersim.provenance import git_state, package_versions
 from walkersim.synthesis.candidates import candidate_grid
 from walkersim.synthesis.gridsearch import GridsearchResult, gridsearch
+from walkersim.synthesis.height_option import add_orbit_height_option, as_config_value
+from walkersim.synthesis.search_log import table_head, table_row, totals
 from walkersim.synthesis.stages import stages_of
 from walkersim.synthesis.sweep_files import (
-    SAMPLED_EVIDENCE,
     AltitudeResult,
-    FilterPerformance,
     PassingDesign,
     StageCount,
     SweepResult,
@@ -44,6 +44,10 @@ from walkersim.synthesis.sweep_files import (
 )
 
 logger = logging.getLogger(__name__)
+
+
+class OtherSearchError(ValueError):
+    """The folder holds a search with another configuration, which must not be mixed with this one."""
 
 
 def sweep(
@@ -67,11 +71,13 @@ def sweep(
     grid = candidate_grid(config)
     grid = grid[grid["num_sats"] >= config.min_num_sats]
 
+    logger.info(table_head(config))
     above: AltitudeResult | None = None
-    for orbit_height_km in sorted(config.orbit_heights_km.values().tolist(), reverse=True):
+    for orbit_height_km in sorted(set(config.orbit_height_values_km()), reverse=True):
         path = altitude_path(folder, orbit_height_km)
         if path.exists():
             above = read_altitude(path)
+            logger.info(table_row(above, is_stored=True))
             continue
         candidates = grid if above is None else candidates_left(config, grid, above.passing)
         search = gridsearch(config, orbit_height_km * 1e3, num_threads=num_threads, candidates=candidates)
@@ -80,7 +86,7 @@ def sweep(
             write_atomically(altitude_path(folder, orbit_height_km, ".h5"), search.candidates_to_hdf5)
         write_altitude(folder, above)
         write_overview(folder)
-        _log_altitude(above)
+        logger.info(table_row(above))
 
     write_overview(folder)
     return read_sweep(folder)
@@ -127,8 +133,11 @@ def _prepare_folder(config: SynthesisConfig, folder: Path, resume: bool) -> None
     config_path = folder / "config.toml"
     (folder / "altitudes").mkdir(parents=True, exist_ok=True)
     if resume and config_path.exists():
-        if load_config(config_path) != config:
-            raise ValueError(f"{config_path} is another configuration; use another folder or do not resume")
+        stored = load_config(config_path)
+        names = [field.name for field in fields(config)]
+        different = [name for name in names if getattr(stored, name, None) != getattr(config, name)]
+        if different:
+            raise OtherSearchError(f"{folder} holds a search with another {', '.join(different)}")
         return
     for orbit_height_file in (folder / "altitudes").glob("*km.*"):
         orbit_height_file.unlink()
@@ -174,15 +183,11 @@ def main(arguments: Sequence[str] | None = None) -> int:
         description="Search for the smallest constellation that covers a region, at each orbit height. "
         "A sweep that was stopped continues when the same command is given again.",
     )
-    parser.add_argument("config", help=f"a .toml file, or a preset: {', '.join(preset_names())}")
-    parser.add_argument("--output", type=Path, metavar="DIR", help="folder (default: runs/<run_name>)")
+    presets = ", ".join(preset_names(SynthesisConfig))
+    parser.add_argument("config", help=f"a .toml file, or a preset: {presets}")
+    parser.add_argument("--output", type=Path, metavar="DIR", help="folder (default: runs/<name of config>)")
     parser.add_argument("--threads", type=int, metavar="N", help="default: the number of processors")
-    parser.add_argument(
-        "--heights-km",
-        type=parse_heights,
-        metavar="FIRST:STEP:LAST",
-        help="other orbit heights than the configuration's, for example 500:10:1200, or a single one",
-    )
+    add_orbit_height_option(parser, "other orbit heights than the configuration's")
     parser.add_argument(
         "--no-resume", action="store_true", help="delete the finished orbit heights in the folder"
     )
@@ -191,14 +196,20 @@ def main(arguments: Sequence[str] | None = None) -> int:
         action="store_true",
         help="do not write the table that says why each candidate was rejected",
     )
+    parser.add_argument(
+        "--verbose",
+        action="store_true",
+        help="also say, for each number of satellites, how the candidates failed and which came closest",
+    )
     options = parser.parse_args(arguments)
 
-    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(message)s")
+    logging.basicConfig(format="%(message)s")
+    logging.getLogger("walkersim").setLevel(logging.DEBUG if options.verbose else logging.INFO)
     try:
-        config = _load(options.config)
-        if options.heights_km is not None:
-            config = replace(config, orbit_heights_km=options.heights_km)
-        folder = options.output or Path("runs") / config.run_name
+        config = load_config_or_preset(options.config, SynthesisConfig)
+        if options.orbit_height_km is not None:
+            config = replace(config, orbit_heights_km=as_config_value(options.orbit_height_km))
+        folder = options.output or Path("runs") / Path(options.config).stem
         sweep(
             config,
             folder,
@@ -206,66 +217,19 @@ def main(arguments: Sequence[str] | None = None) -> int:
             resume=not options.no_resume,
             store_candidates=not options.no_candidates,
         )
+    except OtherSearchError as error:
+        print(
+            f"walkersim synthesize numerical: {error}. Add --output DIR to write to another folder, or "
+            "--no-resume to delete that search and start again",
+            file=sys.stderr,
+        )
+        return 1
     except (ValueError, OSError) as error:
         print(f"walkersim synthesize numerical: {error}", file=sys.stderr)
         return 1
-    print(format_filter_table(filter_performance(folder)))
+    print(f"\n{totals(config, filter_performance(folder))}")
     print(f"Service requirement: {service_requirement(config.backhaul)}")
     if config.backhaul is not None:
-        print(f"  {describe_backhaul(config.backhaul)}\n  {SAMPLED_EVIDENCE}")
+        print(f"  {describe_backhaul(config.backhaul)}")
     print(f"Wrote {folder / 'optimal_constellations.csv'}")
     return 0
-
-
-def _load(name_or_path: str) -> SynthesisConfig:
-    """Load a TOML file or, without the ending .toml, a preset."""
-    config = load_config(name_or_path) if name_or_path.endswith(".toml") else load_preset(name_or_path)
-    if not isinstance(config, SynthesisConfig):
-        raise ValueError(f"{name_or_path} describes a simulation, not a search: use walkersim simulate")
-    return config
-
-
-def parse_heights(text: str) -> EvenlySpaced:
-    """Read orbit heights written as `first:step:last`, or as a single number."""
-    numbers = [float(part) for part in text.split(":")]
-    if len(numbers) == 1:
-        return EvenlySpaced(first=numbers[0], last=numbers[0], count=1)
-    first, step, last = numbers
-    count = round((last - first) / step) + 1
-    if not np.isclose(first + (count - 1) * step, last):
-        raise argparse.ArgumentTypeError(f"{text}: steps of {step:g} from {first:g} do not reach {last:g}")
-    return EvenlySpaced(first=first, last=last, count=count)
-
-
-def format_filter_table(performance: FilterPerformance) -> str:
-    """Return the paper's multi-stage filtering table as text."""
-    lines = ["Stage         Constellations  % of previous  Samples each  Mean time (s)"]
-    rows = [
-        ("Full grid", performance.full_grid_size, "-", "-"),
-        ("Reduced grid", performance.reduced_grid_size, "-", "-"),
-    ]
-    for stage in performance.stages:
-        samples = f"{stage.mean_num_samples:,.0f}" if stage.num_entered else "-"
-        mean_time = f"{stage.mean_evaluation_time_s:.2g}" if stage.num_entered else "-"
-        rows.append((stage.name, stage.num_entered, samples, mean_time))
-    previous = None
-    for name, count, samples, mean_time in rows:
-        share = f"{100 * count / previous:.2f}" if previous else "-"
-        lines.append(f"{name:12}  {count:14,}  {share:>13}  {samples:>12}  {mean_time:>13}")
-        previous = count
-    lines.append(
-        f"{performance.num_altitudes} orbit heights, {performance.wall_time_s / 3600:.2f} h, "
-        f"{performance.num_valid_designs} valid designs"
-    )
-    return "\n".join(lines)
-
-
-def _log_altitude(altitude: AltitudeResult) -> None:
-    size = "no design" if altitude.selected is None else f"{altitude.selected.num_sats} satellites"
-    logger.info(
-        "%g km: %s, %d passing, %.1f s",
-        altitude.orbit_height_km,
-        size,
-        len(altitude.passing),
-        altitude.wall_time_s,
-    )

@@ -1,7 +1,7 @@
 """Why candidates were rejected: a table with one row per candidate, and a summary per number of satellites.
 
 A sweep rejects hundreds of thousands of candidates. The table holds each of them in about 15 bytes on disk;
-the summary is a few lines per size and is what the log shows.
+the summary is a few lines per size and is what `walkersim synthesize numerical --verbose` shows.
 """
 
 from collections.abc import Sequence
@@ -131,7 +131,7 @@ def describe_size(summary: SizeSummary, latitude_range_deg: tuple[float, float])
     """Return the summary as one line for the log."""
     num_rejected = sum(summary.num_rejected)
     text = f"{summary.num_sats} satellites: {num_rejected + summary.num_passed} candidates, "
-    text += f"{summary.num_passed} pass"
+    text += f"no gap found in {summary.num_passed}"
     if summary.closest is None:
         return text
 

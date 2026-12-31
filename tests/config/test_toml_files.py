@@ -32,7 +32,7 @@ def load_edited_preset(folder: Path, name: str, old: str, new: str) -> object:
     ("old", "new", "message"),
     [
         ('task = "simulate"', "", "task is None, expected one of 'simulate', 'synthesize'"),
-        ("num_ues = 6", "num_users = 6", "unknown key 'users.num_users', known are: .*num_ues"),
+        ("num_ues = 500", "num_users = 500", "unknown key 'users.num_users', known are: .*num_ues"),
         ("sample_time_s = 60", "", "missing key 'sample_time_s'"),
         ("[link.beams]", "[link.beam]", "unknown key 'link.beam'"),
         ("num_planes = 4", "num_planes = 4.0", "key 'constellation.num_planes' is 4.0, expected .* int"),
@@ -45,8 +45,12 @@ def load_edited_preset(folder: Path, name: str, old: str, new: str) -> object:
             'use_P618 = false\ninterference = "x"',
             "LinkConfig.interference is 'x', expected",
         ),
-        ("[-60, 30]", "[-60, 0, 30]", "key 'users.longitude_range_deg' is .*, expected a list of 2"),
-        ("[-60, 30]", "-60", "key 'users.longitude_range_deg' is -60, expected a list of 2"),
+        (
+            "[-73.16666666666667, 33.5]",
+            "[-73, 0, 33]",
+            "longitude_range_deg' is .*, expected a list of 2",
+        ),
+        ("[-73.16666666666667, 33.5]", "-73", "key 'users.longitude_range_deg' is -73, expected a list of 2"),
         ("T12:00:00Z", "", "key 'start_time_utc' is .*, expected .* datetime"),
         ("T12:00:00Z", "T12:00:00", "SimulationConfig.start_time_utc is .*, expected a UTC time"),
         ('kind = "delta"', 'kind = "walkerdelta"', "ConstellationConfig.kind is 'walkerdelta', expected one"),
@@ -100,11 +104,30 @@ def test_population_users_need_a_file() -> None:
         UserConfig(kind="population", longitude_range_deg=(0, 1), people_per_ue=100)
 
 
-def test_a_star_accepts_any_phasing() -> None:
-    star = ConstellationConfig(
-        kind="star", orbit_height_m=1e6, inclination_deg=90, num_planes=5, sats_per_plane=13, phasing=2.5
-    )
-    assert star.num_sats == 65
+def test_settings_of_the_other_kind_of_constellation_are_refused() -> None:
+    size = {"orbit_height_m": 1e6, "inclination_deg": 90, "num_planes": 5, "sats_per_plane": 13}
+    assert ConstellationConfig(kind="star", **size).num_sats == 65
+    with pytest.raises(ValueError, match="phasing is 2.5, expected none: the planes of a star are always"):
+        ConstellationConfig(kind="star", phasing=2.5, **size)
+    with pytest.raises(ValueError, match="phasing is None, expected a whole number from 0 to 4 for a delta"):
+        ConstellationConfig(kind="delta", **size)
+    with pytest.raises(ValueError, match="seam_ratio is 0.8, expected none, because only a star has a seam"):
+        ConstellationConfig(kind="delta", phasing=2, seam_ratio=0.8, **size)
+
+
+def test_a_file_that_is_not_toml_and_a_missing_one_are_named(tmp_path: Path) -> None:
+    with pytest.raises(ValueError, match=r"edited.toml: Invalid value \(at line \d+"):
+        load_edited_preset(tmp_path, "default_walker_star", 'kind = "star"', "kind = star")
+    with pytest.raises(FileNotFoundError, match="there is no file .*missing.toml"):
+        load_config(tmp_path / "missing.toml")
+
+
+def test_orbit_heights_can_be_a_list(tmp_path: Path) -> None:
+    old = "orbit_heights_km = { first = 500, last = 1200, count = 71 }"
+    config = load_edited_preset(tmp_path, "regional_delta", old, "orbit_heights_km = [550, 1200, 800]")
+    assert config.orbit_height_values_km() == [550, 1200, 800]
+    save_config(config, tmp_path / "copy.toml")
+    assert load_config(tmp_path / "copy.toml") == config
 
 
 def test_a_single_value_cannot_have_two_ends() -> None:

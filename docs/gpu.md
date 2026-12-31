@@ -117,5 +117,8 @@ To test without a GPU: `sudo apt install pocl-opencl-icd ocl-icd-opencl-dev`, th
   C++ kernel took 31 s; that says nothing about a GPU.
 - **Results on a real GPU.** Intel's compiler accepts the kernel for this chip (`ocloc compile -device adlp`), but it has
   not run there. The benchmark checks the counts.
+- **Whether it stays worth it.** `docs/performance.md` lists ways to make the processor's kernel several times faster
+  that nobody has tried yet. Leaving out satellites below everybody's horizon would help both. The benchmark compares
+  with the kernel as it is at that commit.
 - **What the processor still does.** Positions, reading back and adding up take up to 3.5 s of the large case in the
   container (measured with one satellite, so that the device has little to do). A fast GPU will be limited by that; adding up on the device would be the next step then.

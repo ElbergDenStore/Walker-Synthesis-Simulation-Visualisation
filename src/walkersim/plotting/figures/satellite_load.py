@@ -222,6 +222,7 @@ def _population_run(name: str, folder: Path | None, tx_gain_dBi: float | None) -
     preset = load_preset("default_walker_delta")
     config = replace(
         preset,
+        duration_s=3599,
         include_stop_time=True,  # the report's busiest moment is the stop time itself, 12:59:59
         users=population_users_config(name, folder),
         link=replace(preset.link, tx_gain_dBi=tx_gain_dBi),

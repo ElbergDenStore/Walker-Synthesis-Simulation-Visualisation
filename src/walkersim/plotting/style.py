@@ -156,4 +156,5 @@ def add_colorbar(mappable: ScalarMappable, axes: Axes, quantity: str, unit: str 
 
     `mappable` is what the plotting call returned, for example the result of `axes.scatter(...)`.
     """
-    return axes.figure.colorbar(mappable, ax=axes, pad=0.02, label=axis_label(quantity, unit))
+    # Without `panchor`, a map with a fixed shape is pushed to the right, next to the bar, instead of centred.
+    return axes.figure.colorbar(mappable, ax=axes, pad=0.02, panchor=False, label=axis_label(quantity, unit))

@@ -5,7 +5,8 @@ from dataclasses import replace
 import numpy as np
 import pytest
 
-from walkersim.config import ConstellationConfig, SimulationConfig, UserConfig, load_preset
+from tests.quick_presets import quick_preset
+from walkersim.config import ConstellationConfig, SimulationConfig, UserConfig
 from walkersim.geodesy import ecef_to_geodetic
 from walkersim.link.beams import BeamGrid
 from walkersim.link.pfd import EIRP_density_for_PFD_dBm_Hz, max_tx_power_dBm
@@ -15,13 +16,13 @@ from walkersim.simulate import propagator_from_config, simulate
 
 def overhead_config() -> SimulationConfig:
     """Return one satellite at 1000 km, on the equator, and one user straight below it."""
-    default = load_preset("default_walker_delta")
+    default = quick_preset("default_walker_delta")
     config = replace(
         default,
         duration_s=0,
         latitude_range_deg=(0, 0),
         constellation=ConstellationConfig(
-            kind="delta", orbit_height_m=1e6, inclination_deg=0, num_planes=1, sats_per_plane=1
+            kind="delta", orbit_height_m=1e6, inclination_deg=0, num_planes=1, sats_per_plane=1, phasing=0
         ),
         link=replace(
             default.link,
