@@ -8,7 +8,7 @@ from pathlib import Path
 import numpy as np
 
 from walkersim.config.synthesis import SynthesisConfig
-from walkersim.synthesis.evaluation import Evaluation, margin_text
+from walkersim.synthesis.evaluation import UNDECIDED, Evaluation, margin_text
 from walkersim.synthesis.rejections import (
     NOT_REJECTED,
     SizeSummary,
@@ -52,6 +52,11 @@ class GridsearchResult:
     def is_passing(self) -> np.ndarray:
         """Whether each candidate passed every stage, `[candidate]`."""
         return self.rejections["stage"] == NOT_REJECTED
+
+    @property
+    def undecided_indices(self) -> tuple[int, ...]:
+        """The `index` of each candidate for which the exact check found neither a proof nor a gap."""
+        return tuple(self.candidates["index"][self.rejections["stage"] == UNDECIDED].tolist())
 
     @property
     def passed(self) -> np.ndarray:

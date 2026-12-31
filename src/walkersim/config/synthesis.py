@@ -180,7 +180,6 @@ class SynthesisConfig:
             self.propagator,
             self.earth_frame,
             self.longitude_range_deg,
-            self.min_elevation_deg,
             has_backhaul=self.backhaul is not None,
         )
         if self.allows_gaps:

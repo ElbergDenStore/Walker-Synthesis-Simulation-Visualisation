@@ -110,9 +110,11 @@ def exact_rows(performance: FilterPerformance) -> str:
         ("Full grid", performance.full_grid_size, None),
         (r"Reduced grid$^{\mathrm{a}}$", performance.reduced_grid_size, performance.full_grid_size),
         ("Decided exactly", exact.num_entered, performance.reduced_grid_size),
-        ("Rejected at a gap", exact.num_entered - exact.num_passed, None),
+        ("Rejected at a gap", exact.num_entered - exact.num_passed - performance.num_undecided, None),
         ("Proven to cover", exact.num_passed, None),
     ]
+    if performance.num_undecided:
+        rows.append(("Undecided", performance.num_undecided, None))
     lines = []
     for name, count, previous in rows:
         share = _share(count, previous) if previous else "--"

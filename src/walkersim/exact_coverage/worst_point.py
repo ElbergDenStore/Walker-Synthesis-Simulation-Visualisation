@@ -34,6 +34,9 @@ POINTS_OF_FIRST_LOOK = 64
 """Enough to meet the gaps of 19 of 20 designs that a search for the smallest one rejects."""
 RESOLUTION = np.radians(1e-7)
 """A centimetre on the ground. A lowest margin between 0 and this is not told apart from a gap."""
+MAX_POINTS = 2_000_000
+"""Where a search gives up. An ordinary design takes about 10 000 points. Many more are needed only if the
+margin is the same along a whole curve of places and times, as under a single plane above the equator."""
 PAIRS_PER_BLOCK = 65_536
 """Points times satellites that are computed at once. They fit in the processor's cache, and NumPy's matrix
 product uses one thread for so few, so designs can be checked side by side."""
@@ -127,20 +130,25 @@ def find_worst_point(
     point is covered, and the lower bound is then not negative, unless the lowest margin is below
     `RESOLUTION`: whether there is a gap then stays open. Otherwise the first uncovered point met is returned,
     which need not be the worst.
+
+    A search that would take more than `MAX_POINTS` ends early. What it returns is as true, but the lower
+    bound is then further below the margin than asked for.
     """
     ranges = np.array([latitude_range, longitude_range, phase_range])
     lowest = _LowestSoFar(pattern, geometry, stop_at_gap)
     lowest.look_at(first_look(tuple(ranges.ravel())))
-    if lowest.ends_the_search:
+    if lowest.is_the_answer:
         return lowest.as_worst_point(geometry.lowest_margin)
 
     middles, half_widths = first_boxes(ranges)
-    lower_bound = np.inf
+    lower_bound = kept_bound = np.inf
     while len(middles):
-        kept_middles, kept_widths = [], []
+        if lowest.num_points + len(middles) > MAX_POINTS:
+            return lowest.as_worst_point(min(lower_bound, kept_bound))
+        kept_middles, kept_widths, kept_bound = [], [], np.inf
         for batch in batches(len(middles)):
             margin = lowest.look_at(middles[batch])
-            if lowest.ends_the_search:
+            if lowest.is_the_answer:
                 return lowest.as_worst_point(geometry.lowest_margin)
 
             change = largest_change(middles[batch], half_widths[batch], geometry)
@@ -150,6 +158,7 @@ def find_worst_point(
                 drop_above = min(max(drop_above, 0.0), lowest.margin - RESOLUTION)
             is_kept = box_bound < drop_above
             lower_bound = min(lower_bound, box_bound[~is_kept].min(initial=np.inf))
+            kept_bound = min(kept_bound, box_bound[is_kept].min(initial=np.inf))
             halves = halve(middles[batch][is_kept], half_widths[batch][is_kept], change[is_kept])
             kept_middles.append(halves[0])
             kept_widths.append(halves[1])
@@ -164,15 +173,14 @@ class _LowestSoFar:
         self._pattern, self._geometry, self._stop_at_gap = pattern, geometry, stop_at_gap
         self._sin_elevation = np.inf
         self._point = np.zeros(3)
-        self._num_points = 0
+        self.num_points = 0
         self.margin = np.inf
 
     def look_at(self, points: np.ndarray) -> np.ndarray:
         """Return the margin of every point, and remember the lowest one."""
         sin_elevation = self._pattern.highest_satellite(points)
         margin = self._geometry.margin(sin_elevation)
-        self._num_points += len(points)
-        # The margin only grows with the elevation, but is the same for all elevations below the horizon.
+        self.num_points += len(points)
         worst = sin_elevation.argmin()
         if sin_elevation[worst] < self._sin_elevation:
             self._sin_elevation, self.margin = float(sin_elevation[worst]), float(margin[worst])
@@ -180,14 +188,14 @@ class _LowestSoFar:
         return margin
 
     @property
-    def ends_the_search(self) -> bool:
-        """Whether no other point can matter: a gap was asked for and met, or no margin can be lower."""
-        return (self._stop_at_gap and self.margin < 0) or self.margin <= self._geometry.lowest_margin
+    def is_the_answer(self) -> bool:
+        """Whether no other point can matter, because a gap was asked for and met."""
+        return self._stop_at_gap and self.margin < 0
 
     def as_worst_point(self, lower_bound: float) -> WorstPoint:
         """Return the point with what the search has proven."""
-        elevation = float(np.arcsin(min(self._sin_elevation, 1.0)))
-        return WorstPoint(self.margin, lower_bound, *self._point.tolist(), elevation, self._num_points)
+        elevation = float(np.arcsin(np.clip(self._sin_elevation, -1, 1)))
+        return WorstPoint(self.margin, lower_bound, *self._point.tolist(), elevation, self.num_points)
 
 
 @lru_cache(maxsize=64)

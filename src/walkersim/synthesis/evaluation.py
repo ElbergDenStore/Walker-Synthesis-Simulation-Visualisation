@@ -9,13 +9,18 @@ import math
 from dataclasses import dataclass
 from datetime import datetime
 
+UNDECIDED = -2
+"""In `Rejection.stage`: the exact check found neither a proof nor a gap that the simulation confirms. The
+candidate does not count as covering, nor as rejected. The rest of the record is then the place of the lowest
+margin."""
+
 
 @dataclass(frozen=True)
 class Rejection:
-    """Why a candidate was rejected: where and when a user had no satellite."""
+    """Why a candidate was not accepted: where and when a user had no satellite."""
 
     stage: int
-    """Index of the stage that found the gap."""
+    """Index of the stage that found the gap, or `UNDECIDED`."""
     start_time: int
     """Index of the start time from which it was found; 0 for the exact way, which has only one."""
     num_samples: int

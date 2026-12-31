@@ -22,7 +22,7 @@ from walkersim.exact_coverage.exact_check import (
     find_gap,
     is_confirmed_by_simulation,
 )
-from walkersim.synthesis.evaluation import Evaluation, Rejection
+from walkersim.synthesis.evaluation import UNDECIDED, Evaluation, Rejection
 
 logger = logging.getLogger(__name__)
 
@@ -41,10 +41,11 @@ def evaluate_exactly(config: SynthesisConfig, orbit_height_m: float, candidate: 
     if not (verdict.is_covered or is_confirmed_by_simulation(design, zone, verdict)):
         # The first gap met can be too shallow for two programs to agree on; the deepest place decides.
         verdict = check_exactly(design, zone, MARGIN_TOLERANCE_deg)
-        if not is_confirmed_by_simulation(design, zone, verdict):
-            logger.warning("Undecided, so counted as rejected: %s, with a margin of 0", design)
+    rejection = None if verdict.is_covered else rejection_of(config, design, verdict)
+    if rejection is not None and rejection.stage == UNDECIDED:
+        logger.warning("Undecided, %s: %s", margin_range_text(verdict), design)
     return Evaluation(
-        rejection=None if verdict.is_covered else rejection_of(config, verdict),
+        rejection=rejection,
         coverage_pct=[100.0 if verdict.is_covered else np.nan],
         num_samples=[verdict.num_points],
         evaluation_time_s=[time.perf_counter() - begin_s],
@@ -52,10 +53,10 @@ def evaluate_exactly(config: SynthesisConfig, orbit_height_m: float, candidate: 
     )
 
 
-def rejection_of(config: SynthesisConfig, verdict: ExactVerdict) -> Rejection:
-    """Return the gap of a verdict in the form in which the search records gaps."""
+def rejection_of(config: SynthesisConfig, design: Design, verdict: ExactVerdict) -> Rejection:
+    """Return a verdict that is no proof in the form in which the search records gaps."""
     return Rejection(
-        stage=0,
+        stage=0 if is_confirmed_by_simulation(design, zone_of(config), verdict) else UNDECIDED,
         start_time=0,
         num_samples=verdict.num_points,
         time_utc=config.start_time_utc + timedelta(seconds=verdict.seconds_since_start),
@@ -64,6 +65,11 @@ def rejection_of(config: SynthesisConfig, verdict: ExactVerdict) -> Rejection:
         best_elevation_deg=verdict.best_elevation_deg,
         num_in_view=0,
     )
+
+
+def margin_range_text(verdict: ExactVerdict) -> str:
+    """Return the two bounds of the lowest margin in words."""
+    return f"margin between {verdict.margin_lower_bound_deg:.2g} and {verdict.lowest_margin_deg:.2g} degrees"
 
 
 def design_of(config: SynthesisConfig, orbit_height_m: float, candidate: np.void) -> Design:

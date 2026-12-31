@@ -10,6 +10,8 @@ from walkersim.config.synthesis import SynthesisConfig
 from walkersim.synthesis.evaluation import margin_text
 from walkersim.synthesis.sweep_files import SAMPLED_EVIDENCE, AltitudeResult, FilterPerformance
 
+NOTHING_PASSED = "Every candidate was rejected: no design in the configured ranges covers the region."
+
 DESIGN_HEADS = (
     f"{'Orbit':>7}  {'Fewest':>10}  {'Design':>9}  {'':>7}  {'Incli-':>7}  {'Designs of':>10}  "
     f"{'Candidates':>10}",
@@ -80,21 +82,34 @@ def totals(config: SynthesisConfig, performance: FilterPerformance) -> str:
 
 def _meaning(config: SynthesisConfig, performance: FilterPerformance) -> str:
     """Return what is now known about the designs that passed."""
+    if config.verification == "exact":
+        return _what_is_proven(config, performance)
     designs = count_text(performance.num_valid_designs, "design")
     if performance.num_valid_designs == 0:
-        return "Every candidate was rejected: no design in the configured ranges covers the region."
-    if config.verification == "exact":
-        skipped = (
-            f" (fewer than {config.min_num_sats} satellites were not tried)" if config.min_num_sats else ""
-        )
-        return (
-            f"Proven for {designs}, on circular two-body orbits: every place in the region always has a "
-            f"satellite.\nEvery smaller design in the configured ranges has a gap{skipped}. "
-            "The margin is how far the footprints could shrink."
-        )
+        return NOTHING_PASSED
     if config.allows_gaps:
         return f"{designs} met the coverage threshold of every stage, which allows gaps."
     return f"No gap was found among the sampled users in {designs}.\n{SAMPLED_EVIDENCE}"
+
+
+def _what_is_proven(config: SynthesisConfig, performance: FilterPerformance) -> str:
+    if performance.num_undecided:
+        undecided = (
+            f"Undecided: {count_text(performance.num_undecided, 'candidate')}, with neither a proof nor a "
+            "gap. They do not count as covering, so a smaller design may exist."
+        )
+        others = "Every other smaller design"
+    else:
+        undecided, others = "", "Every smaller design"
+    if performance.num_valid_designs == 0:
+        return undecided or NOTHING_PASSED
+    skipped = f" (fewer than {config.min_num_sats} satellites were not tried)" if config.min_num_sats else ""
+    designs = count_text(performance.num_valid_designs, "design")
+    return (
+        f"Proven for {designs}, on circular two-body orbits: every "
+        f"place in the region always has a satellite.\n{others} in the configured ranges has a gap{skipped}. "
+        f"The margin is how far the footprints could shrink. {undecided}"
+    ).rstrip()
 
 
 def format_filter_table(performance: FilterPerformance) -> str:

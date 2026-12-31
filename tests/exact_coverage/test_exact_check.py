@@ -1,5 +1,6 @@
 """Verdicts on whole designs: the simulation kernel must agree with every gap and every cover."""
 
+import time
 from dataclasses import replace
 
 import numpy as np
@@ -19,6 +20,8 @@ from walkersim.exact_coverage.exact_check import (
     find_gap,
     is_confirmed_by_simulation,
 )
+from walkersim.exact_coverage.margin import margin_geometry
+from walkersim.exact_coverage.worst_point import Pattern
 from walkersim.propagation import kepler_propagator
 
 ZONE = ZoneRequirement(load_preset("regional_delta").latitude_range_deg, 20.0)
@@ -89,3 +92,62 @@ def test_the_exact_search_finds_the_smallest_design_of_a_small_grid(tmp_path):
     assert lines[2].startswith("1190.0,42,") and ",30,0," in lines[2]
     designs = (tmp_path / "small_designs.csv").read_text()
     assert "1200,42,7,6,2,72.500000" in designs
+
+
+@pytest.mark.parametrize("min_elevation_deg", [0.0, 1e-9, 5.0])
+def test_one_satellite_does_not_cover_the_equator_at_any_minimum_elevation(min_elevation_deg):
+    alone, zone = Design("delta", 1000e3, 60.0, 1, 1, 0), ZoneRequirement((-10.0, 10.0), min_elevation_deg)
+    for verdict in (check_exactly(alone, zone), find_gap(alone, zone)):
+        assert verdict.has_gap and not verdict.is_covered
+        assert is_confirmed_by_simulation(alone, zone, verdict)
+    # The worst place is where the satellite stands straight below, on the other side of the Earth.
+    assert check_exactly(alone, zone).best_elevation_deg < -85
+
+
+def test_a_design_can_cover_down_to_the_horizon():
+    many, zone = Design("delta", 1200e3, 55.0, 8, 8, 1), ZoneRequirement((-10.0, 10.0), 0.0)
+    verdict = check_exactly(many, zone)
+    assert verdict.is_covered and verdict.best_elevation_deg > 0
+    assert find_gap(many, zone).is_covered
+
+
+def test_a_phasing_between_two_whole_numbers_is_refused_for_a_delta():
+    with pytest.raises(ValueError, match="phasing is 1.5"):
+        Design("delta", 1000e3, 76.818182, 4, 14, 1.5)
+    assert Design("star", 1000e3, 90.0, 5, 13, 2.5).phasing == 2.5  # half a spacing, which a star always has
+
+
+def test_the_allowance_for_the_axis_uses_the_rate_of_the_satellites():
+    """Tilting the axis moves the points and their verticals together, as if the satellites moved."""
+    zone = replace(ZONE, earth_frame=PAPER_FRAME)
+    geometry = margin_geometry(COVERING.orbit_radius_m, 20.0, ZONE.latitude_range_deg)
+    allowance_deg = check_exactly(COVERING, zone).allowance_deg
+    assert allowance_deg == pytest.approx(geometry.rate_per_orbit_angle * zone.axis_motion_deg, rel=1e-12)
+    assert allowance_deg != pytest.approx(geometry.rate_per_ground_angle * zone.axis_motion_deg, rel=1e-4)
+
+
+# One plane above the equator: a satellite stands equally low for a whole curve of places and times.
+EQUATORIAL = Design("delta", 8000e3, 0.0, 1, 6, 0)
+
+
+def equatorial_zone(margin_deg: float) -> ZoneRequirement:
+    """Return a band around the equator in which the lowest margin of `EQUATORIAL` is about this."""
+    pattern = Pattern(EQUATORIAL.orbits(ZONE), np.eye(3))
+    corner = np.array([[np.radians(10), 0.0, np.radians(30)]])  # half way between two satellites
+    elevation_deg = float(np.degrees(np.arcsin(pattern.highest_satellite(corner)[0])))
+    slope = 1.7  # degrees of elevation per degree of central angle, about
+    return ZoneRequirement((-10.0, 10.0), elevation_deg - slope * margin_deg)
+
+
+@pytest.mark.parametrize("check", [check_exactly, find_gap])
+def test_a_margin_of_almost_zero_along_a_curve_ends_undecided_and_says_between_what(check):
+    begin_s = time.monotonic()
+    verdict = check(EQUATORIAL, equatorial_zone(1e-6))
+    assert time.monotonic() - begin_s < 30
+    assert verdict.is_undecided and not verdict.is_covered and not verdict.has_gap
+    assert -0.1 < verdict.margin_lower_bound_deg < 0 <= verdict.lowest_margin_deg < 0.1
+
+
+def test_the_same_design_is_decided_where_its_margin_is_clear():
+    assert find_gap(EQUATORIAL, equatorial_zone(0.5)).is_covered
+    assert find_gap(EQUATORIAL, equatorial_zone(-0.5)).has_gap

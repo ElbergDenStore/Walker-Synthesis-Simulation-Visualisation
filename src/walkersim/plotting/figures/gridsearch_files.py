@@ -62,6 +62,7 @@ def write_gridsearch(result: GridsearchResult, folder: Path | str, num_threads: 
         "reduced_grid_size": result.reduced_grid_size,
         "num_evaluated": len(result.candidates),
         "num_passing": len(result.passing),
+        "num_undecided": len(result.undecided_indices),
         "stages": [
             {
                 "name": name,

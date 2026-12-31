@@ -12,7 +12,7 @@ from typing import Any
 import h5py
 import numpy as np
 
-from walkersim.synthesis.evaluation import Evaluation
+from walkersim.synthesis.evaluation import UNDECIDED, Evaluation
 
 NOT_REJECTED = -1
 """In the column `stage` of a candidate that passed everything. Its other columns are then 0 or NaN."""
@@ -35,7 +35,7 @@ NUM_LATITUDE_BANDS = 6
 
 
 def rejection_table(evaluations: Sequence[Evaluation]) -> np.ndarray:
-    """Return why each candidate was rejected, `[candidate]` of `REJECTION_DTYPE`."""
+    """Return why each candidate was rejected, or left undecided, `[candidate]` of `REJECTION_DTYPE`."""
     table = np.zeros(len(evaluations), REJECTION_DTYPE)
     table["stage"] = NOT_REJECTED
     for name in ("latitude_deg", "longitude_deg", "best_elevation_deg"):
@@ -93,6 +93,9 @@ class SizeSummary:
     num_without_backhaul: int = 0
     """Of the candidates rejected, how many because of a user who saw satellites, but none that was connected
     to a ground station. The first gaps of the others were of users who saw no satellite."""
+    num_undecided: int = 0
+    """Candidates for which the exact check found neither a proof nor a gap. They count as neither passed nor
+    rejected."""
 
 
 def size_from_json(values: dict[str, Any]) -> SizeSummary:
@@ -112,19 +115,20 @@ def summarise_size(
 
     `candidates` and `rejections` are `[candidate]`, of `CANDIDATE_DTYPE` and `REJECTION_DTYPE`.
     """
-    is_rejected = rejections["stage"] != NOT_REJECTED
+    is_rejected = rejections["stage"] >= 0
     rejected = rejections[is_rejected]
     gaps_per_band, _ = np.histogram(
         rejected["latitude_deg"], bins=NUM_LATITUDE_BANDS, range=latitude_range_deg
     )
     return SizeSummary(
         num_sats=int(candidates["num_sats"][0]),
-        num_passed=int(np.count_nonzero(~is_rejected)),
+        num_passed=int(np.count_nonzero(rejections["stage"] == NOT_REJECTED)),
         num_rejected=tuple(np.bincount(rejected["stage"], minlength=len(stage_names)).tolist()),
         median_samples_to_rejection=float(np.median(rejected["num_samples"])) if len(rejected) else None,
         gaps_per_latitude_band=tuple(gaps_per_band.tolist()),
         closest=_closest_candidate(candidates[is_rejected], rejected, stage_names) if len(rejected) else None,
         num_without_backhaul=int(np.count_nonzero(rejected["num_in_view"])),
+        num_undecided=int(np.count_nonzero(rejections["stage"] == UNDECIDED)),
     )
 
 
@@ -152,8 +156,10 @@ def _closest_candidate(
 def describe_size(summary: SizeSummary, latitude_range_deg: tuple[float, float]) -> str:
     """Return the summary as one line for the log."""
     num_rejected = sum(summary.num_rejected)
-    text = f"{summary.num_sats} satellites: {num_rejected + summary.num_passed} candidates, "
-    text += f"no gap found in {summary.num_passed}"
+    num_candidates = num_rejected + summary.num_passed + summary.num_undecided
+    text = f"{summary.num_sats} satellites: {num_candidates} candidates, no gap found in {summary.num_passed}"
+    if summary.num_undecided:
+        text += f", {summary.num_undecided} undecided"
     if summary.closest is None:
         return text
 
@@ -185,8 +191,8 @@ def write_candidate_table(
 ) -> None:
     """Write one row per candidate that was tested to an HDF5 file, one compressed dataset per column.
 
-    The row of a candidate that passed has the stage -1. Times are milliseconds since 1970-01-01 UTC. The
-    attribute `stages` holds the names of the stages.
+    The row of a candidate that passed has the stage -1, that of an undecided one -2. Times are milliseconds
+    since 1970-01-01 UTC. The attribute `stages` holds the names of the stages.
     """
     columns = {name: candidates[name] for name in candidates.dtype.names}
     columns |= {name: rejections[name] for name in rejections.dtype.names if name != "time_utc"}

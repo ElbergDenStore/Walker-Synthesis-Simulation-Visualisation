@@ -11,8 +11,9 @@ Earth's own axis (`equator_of_date`) or, as in the published paper, in the axes 
 (`iau_2006`), against which the Earth's axis is tilted by 0.14 degrees in 2025. With the first, a verdict
 holds for all time, because that frame keeps the axis where it is at the start; with the second, for a year.
 
-A design whose lowest margin is 0 to within a centimetre on the ground is neither proven to cover nor shown to
-have a gap: `is_covered` and `has_gap` are then both false. This has not happened in 1.4 million checks.
+The third verdict is `is_undecided`: neither a proof nor a gap, but the two bounds between which the lowest
+margin lies. It is given if the margin is 0 to within a centimetre on the ground, and if a decision would take
+too long (`MAX_POINTS` in `worst_point.py`). No design of the paper's search is undecided.
 
 A design that fails comes with a witness: a place and a time that `simulate_coverage`, the kernel of the grid
 search, also finds uncovered.
@@ -29,7 +30,7 @@ from walkersim._core import CircularOrbit
 from walkersim.constants import EARTH_GRAVITATIONAL_PARAMETER_m3_s2, EARTH_RADIUS_EQUATOR_m
 from walkersim.coverage import simulate_coverage
 from walkersim.exact_coverage.margin import MarginGeometry, margin_geometry
-from walkersim.exact_coverage.worst_point import RESOLUTION, Pattern, WorstPoint, find_worst_point
+from walkersim.exact_coverage.worst_point import Pattern, WorstPoint, find_worst_point
 from walkersim.propagation import earth_frame_at, kepler_propagator, walker_delta_orbits, walker_star_orbits
 from walkersim.synthesis.plane_spacing import latitude_nearest_equator_deg
 
@@ -87,6 +88,11 @@ class Design:
     num_planes: int
     sats_per_plane: int
     phasing: float
+    """Walker's F, a whole number for a delta. A star has none to choose, and it is ignored."""
+
+    def __post_init__(self) -> None:
+        if self.kind == "delta" and self.phasing != int(self.phasing):
+            raise ValueError(f"phasing is {self.phasing}, expected a whole number for a Walker Delta")
 
     @property
     def orbit_radius_m(self) -> float:
@@ -142,13 +148,18 @@ class ExactVerdict:
         """Whether an uncovered point was found."""
         return self.lowest_margin_deg < 0
 
+    @property
+    def is_undecided(self) -> bool:
+        """Whether the lowest margin is only known to lie between the bound and the margin found, with 0
+        between them."""
+        return not (self.is_covered or self.has_gap)
+
 
 def check_exactly(design: Design, zone: ZoneRequirement, tolerance_deg: float = 1e-3) -> ExactVerdict:
     """Return the lowest margin of a design to within `tolerance_deg`, or closer if its sign needs it."""
     worst = _search(design, zone, tolerance_deg, stop_at_gap=False)
-    while worst.lower_bound < 0 <= worst.margin and np.radians(tolerance_deg) > RESOLUTION:
-        tolerance_deg /= 10
-        worst = _search(design, zone, tolerance_deg, stop_at_gap=False)
+    if worst.lower_bound < 0 <= worst.margin:
+        worst = _search(design, zone, tolerance_deg, stop_at_gap=True)
     return _verdict(design, zone, worst)
 
 
@@ -213,7 +224,8 @@ def _verdict(design: Design, zone: ZoneRequirement, worst: WorstPoint) -> ExactV
     return ExactVerdict(
         lowest_margin_deg=float(np.degrees(worst.margin)),
         margin_lower_bound_deg=float(np.degrees(worst.lower_bound)),
-        allowance_deg=_geometry(design, zone).rate_per_ground_angle * zone.axis_motion_deg,
+        # Tilting the axis moves the points and their verticals together, which is as if the satellites moved.
+        allowance_deg=_geometry(design, zone).rate_per_orbit_angle * zone.axis_motion_deg,
         # The clip undoes the rounding of radians, so that a place on an edge of the zone lies in the zone.
         latitude_deg=float(np.clip(np.degrees(worst.latitude), *zone.latitude_range_deg)),
         longitude_deg=float((np.degrees(longitude_rad) + 180) % 360 - 180),

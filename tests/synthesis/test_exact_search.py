@@ -28,9 +28,12 @@ from walkersim.synthesis.exact_evaluation import design_of, evaluate_exactly, zo
 from walkersim.synthesis.explain import find_candidate
 from walkersim.synthesis.explanation import explain_design
 from walkersim.synthesis.gridsearch import gridsearch
+from walkersim.synthesis.passing_designs import PassingDesign
+from walkersim.synthesis.rejections import describe_size
 from walkersim.synthesis.sampled_evaluation import evaluate_by_sampling
 from walkersim.synthesis.stages import stages_of
-from walkersim.synthesis.sweep import sweep
+from walkersim.synthesis.sweep import candidates_left, sweep
+from walkersim.synthesis.sweep_files import read_sweep
 
 PRESET = load_preset("regional_delta")
 ORBIT_HEIGHT_m = 1200e3
@@ -95,21 +98,59 @@ def test_the_simulation_sees_every_gap_on_record() -> None:
         assert simulate_coverage(propagator, *place, best_deg - 0.001).worst_coverage_pct == 100
 
 
-def test_a_margin_of_zero_ends_the_search_undecided_and_does_not_pass(caplog) -> None:
+@pytest.fixture(scope="module")
+def without_margin() -> SynthesisConfig:
+    """A search of 4 x 14 at 1000 km whose minimum elevation leaves one of its designs a margin of 0."""
     candidate = find_candidate(PRESET, 4, 14, 76.91, 2)
-    # The minimum elevation at which the worst place has no margin left: found by asking again there.
-    limited = PRESET
+    config = PRESET
     for _ in range(4):
-        design, zone = design_of(limited, 1000e3, candidate), zone_of(limited)
-        lowest = check_exactly(design, zone, tolerance_deg=1e-9)
-        limited = replace(limited, min_elevation_deg=lowest.best_elevation_deg)
+        # The lowest elevation of the highest satellite is itself the limit at which nothing is left.
+        verdict = check_exactly(design_of(config, 1000e3, candidate), zone_of(config), tolerance_deg=1e-9)
+        config = replace(config, min_elevation_deg=verdict.best_elevation_deg)
+    inclination_deg = float(candidate["inclination_deg"])
+    return replace(
+        config,
+        num_planes_range=(4, 4),
+        sats_per_plane_range=(13, 15),
+        inclination_deg=EvenlySpaced(first=inclination_deg, last=inclination_deg, count=1),
+        orbit_heights_km=(1000.0,),
+    )
+
+
+def test_an_undecided_design_does_not_count_as_covering_and_is_reported(
+    without_margin: SynthesisConfig, tmp_path: Path, capsys, caplog
+) -> None:
+    candidate = find_candidate(without_margin, 4, 14, without_margin.inclination_deg.first, 2)
     with caplog.at_level(logging.WARNING, logger="walkersim"):
-        evaluation = evaluate_exactly(limited, 1000e3, candidate)
-    assert evaluation.rejection is not None
-    assert evaluation.num_samples[0] < 100_000
-    assert "Undecided" in caplog.text
-    text, gap = explain_design(limited, 1000e3, candidate)
-    assert "Undecided" in text and gap is None
+        result = gridsearch(without_margin, 1000e3, num_threads=1)
+    assert "Undecided, margin between -" in caplog.text
+    assert result.undecided_indices == (candidate["index"],)
+    assert candidate["index"] not in result.passing["index"]
+    size = next(size for size in result.sizes if size.num_sats == 56)
+    assert (size.num_passed, size.num_undecided, sum(size.num_rejected)) == (0, 1, 3)
+    assert "4 candidates, no gap found in 0, 1 undecided" in describe_size(size, PRESET.latitude_range_deg)
+    text, gap = explain_design(without_margin, 1000e3, candidate)
+    assert "Undecided: " in text and gap is None
+
+    save_config(without_margin, tmp_path / "search.toml")
+    folder = tmp_path / "out"
+    assert (
+        walkersim_main(["synthesize", "numerical", str(tmp_path / "search.toml"), "--output", str(folder)])
+        == 0
+    )
+    assert "Undecided: 1 candidate, with neither a proof nor a gap" in capsys.readouterr().out
+    performance = json.loads((folder / "summary.json").read_text(encoding="utf-8"))["filter_performance"]
+    assert performance["num_undecided"] == 1
+    assert read_sweep(folder).altitudes[0].undecided_indices == (candidate["index"],)
+
+
+def test_an_undecided_design_is_tried_again_at_the_next_orbit_height() -> None:
+    grid = candidate_grid(PRESET)
+    assert candidates_left(PRESET, grid, [], undecided_above=[7])["index"].tolist() == [7]
+    row = grid[1000]
+    passing = [PassingDesign(**{name: row[name].item() for name in row.dtype.names})]
+    left = candidates_left(PRESET, grid, passing, undecided_above=[7])["index"].tolist()
+    assert left[:2] == [7, 1000]
 
 
 STATION = GroundStationConfig(name="Svalbard", latitude_deg=78.2, longitude_deg=15.4)
@@ -122,7 +163,6 @@ STATION = GroundStationConfig(name="Svalbard", latitude_deg=78.2, longitude_deg=
         ({"earth_frame": "iau_2006"}, 'earth_frame = "equator_of_date" would do'),
         ({"longitude_range_deg": (-73.0, 33.0)}, r"longitude_range_deg = \[-180, 180\] would do"),
         ({"backhaul": BackhaulConfig(ground_stations=(STATION,))}, r"without \[backhaul\]"),
-        ({"min_elevation_deg": 0}, "min_elevation_deg above 0"),
         ({"fast": StageConfig(num_ues=800, duration_s=180_000, min_coverage_pct=99.9)}, "allows gaps"),
     ],
 )

@@ -80,8 +80,9 @@ def test_every_satellite_of_a_delta_stands_higher_from_a_greater_orbit_height():
     assert np.all(higher > lower)
 
 
-def test_a_zone_without_any_satellite_in_view_ends_the_search():
+def test_a_zone_without_any_satellite_in_view_has_a_gap_as_deep_as_the_way_to_the_satellite():
     pattern = Pattern(walker_delta_orbits(600e3, 20.0, 4, 5, 1), np.eye(3))
     geometry = MarginGeometry(pattern.orbit_radius_m, 20.0, (70.0, 85.0))
     worst = find_worst_point(pattern, geometry, tuple(np.radians([70.0, 85.0])), (0.0, 1.0), (0.0, 1.0))
-    assert worst.margin == geometry.lowest_margin
+    assert worst.margin < -np.radians(30)
+    assert worst.lower_bound >= worst.margin - np.radians(1.01e-3)

@@ -80,7 +80,9 @@ def sweep(
             above = read_altitude(path)
             logger.info(table_row(above, is_stored=True))
             continue
-        candidates = grid if above is None else candidates_left(config, grid, above.passing)
+        candidates = (
+            grid if above is None else candidates_left(config, grid, above.passing, above.undecided_indices)
+        )
         search = gridsearch(config, orbit_height_km * 1e3, num_threads=num_threads, candidates=candidates)
         above = _altitude_result(search, made_with)
         if store_candidates:
@@ -94,9 +96,13 @@ def sweep(
 
 
 def candidates_left(
-    config: SynthesisConfig, grid: np.ndarray, passing_above: Sequence[PassingDesign]
+    config: SynthesisConfig,
+    grid: np.ndarray,
+    passing_above: Sequence[PassingDesign],
+    undecided_above: Sequence[int] = (),
 ) -> np.ndarray:
-    """Return the part of the grid that can still pass, given the smallest designs that passed above.
+    """Return the part of the grid that can still pass, given the smallest designs that passed above and the
+    `index` of those that were left undecided there.
 
     For a Walker Delta on circular two-body orbits, a gap at one height proves a gap at every lower one. The
     satellites pass through the same directions from the Earth's centre, whatever their height, and a
@@ -104,8 +110,8 @@ def candidates_left(
     the arrangement of satellites that made the gap make it again. This takes a region that spans all
     longitudes, or time enough for the Earth to turn every longitude under every arrangement.
 
-    What is left are the designs that passed above and the larger ones, which were not tried. The whole grid
-    is left in the other cases:
+    What is left are the designs that passed above or were undecided, and the larger ones, which were not
+    tried. The whole grid is left in the other cases:
 
     - The distance between the planes of a Walker Star is chosen for each height, so it is another design.
     - SGP4 moves satellites up and down by several kilometres, as much as heights differ in a sweep.
@@ -119,12 +125,12 @@ def candidates_left(
     if config.kind == "star" or config.propagator != "kepler" or config.backhaul is not None:
         return grid
     if not passing_above:
-        return grid if config.allows_gaps else grid[:0]
+        return grid if config.allows_gaps else grid[np.isin(grid["index"], undecided_above)]
     smallest_size = passing_above[0].num_sats
     is_larger = grid["num_sats"] > smallest_size
     if config.allows_gaps:
         return grid[is_larger | (grid["num_sats"] == smallest_size)]
-    indices_above = [design.index for design in passing_above]
+    indices_above = [*(design.index for design in passing_above), *undecided_above]
     return grid[is_larger | np.isin(grid["index"], indices_above)]
 
 
@@ -177,6 +183,7 @@ def _altitude_result(search: GridsearchResult, made_with: dict[str, Any]) -> Alt
         passing=passing,
         num_passed_in_total=len(all_passing),
         made_with=made_with,
+        undecided_indices=search.undecided_indices,
     )
 
 

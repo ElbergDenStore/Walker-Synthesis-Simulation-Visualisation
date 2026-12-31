@@ -1,15 +1,22 @@
 """Why one design does or does not cover the region, in words."""
 
 from collections.abc import Sequence
+from datetime import timedelta
 
 import numpy as np
 
 from walkersim.config.backhaul import describe_backhaul, service_requirement
 from walkersim.config.synthesis import SynthesisConfig
 from walkersim.constants import EARTH_RADIUS_EQUATOR_m
-from walkersim.exact_coverage.exact_check import check_exactly
-from walkersim.synthesis.evaluation import Rejection, margin_text
-from walkersim.synthesis.exact_evaluation import MARGIN_TOLERANCE_deg, design_of, rejection_of, zone_of
+from walkersim.exact_coverage.exact_check import ExactVerdict, check_exactly
+from walkersim.synthesis.evaluation import UNDECIDED, Rejection, margin_text
+from walkersim.synthesis.exact_evaluation import (
+    MARGIN_TOLERANCE_deg,
+    design_of,
+    margin_range_text,
+    rejection_of,
+    zone_of,
+)
 from walkersim.synthesis.sampled_evaluation import evaluate_by_sampling, evaluate_from
 from walkersim.synthesis.search_log import count_text
 from walkersim.synthesis.stages import Stage, draw_start_times, stages_of
@@ -34,29 +41,38 @@ def explain_design(
 def _explain_exactly(
     config: SynthesisConfig, orbit_height_m: float, candidate: np.void
 ) -> tuple[str, Rejection | None]:
-    verdict = check_exactly(
-        design_of(config, orbit_height_m, candidate), zone_of(config), MARGIN_TOLERANCE_deg
-    )
-    worst = rejection_of(config, verdict)
-    place = (
-        f"at latitude {worst.latitude_deg:.2f}, longitude {worst.longitude_deg:.2f}, "
-        f"first on {worst.time_utc:%Y-%m-%d at %H:%M:%S} UTC"
-    )
-    if verdict.has_gap:
+    design = design_of(config, orbit_height_m, candidate)
+    verdict = check_exactly(design, zone_of(config), MARGIN_TOLERANCE_deg)
+    if verdict.is_covered:
         return (
-            f"Fails. The worst gap is {place}: a user there had {_describe_view(config, worst)}.\n"
-            f"The margin is {verdict.lowest_margin_deg:.4f} degrees: the circle around that place without "
-            f"any footprint has a radius of {-verdict.lowest_margin_deg * KM_PER_DEGREE:.0f} km.",
-            worst,
+            "Covers the region: proven for every place and all time, on circular two-body orbits.\n"
+            f"The margin is {margin_text(verdict.margin_lower_bound_deg)} degrees: the footprints of the "
+            "satellites could shrink by that angle, seen from the Earth's centre. It is smallest at "
+            f"{_place_and_time(config, verdict)}, where the highest satellite stands at "
+            f"{verdict.best_elevation_deg:.4f} degrees.",
+            None,
         )
-    if not verdict.is_covered:
-        return f"Undecided: the lowest margin is 0 to within a centimetre on the ground. It is {place}.", None
+    worst = rejection_of(config, design, verdict)
+    if worst.stage == UNDECIDED:
+        return (
+            f"Undecided: the lowest margin is not known better than {margin_range_text(verdict)}, at "
+            f"{_place_and_time(config, verdict)}. It does not count as covering.",
+            None,
+        )
     return (
-        "Covers the region: proven for every place and all time, on circular two-body orbits.\n"
-        f"The margin is {margin_text(verdict.margin_lower_bound_deg)} degrees: the footprints of the "
-        "satellites could shrink by that angle, seen from the Earth's centre. It is smallest "
-        f"{place}, where the highest satellite stands at {worst.best_elevation_deg:.4f} degrees.",
-        None,
+        f"Fails. The worst gap is at {_place_and_time(config, verdict)}: a user there had "
+        f"{_describe_view(config, worst)}.\n"
+        f"The margin is {verdict.lowest_margin_deg:.4f} degrees: the circle around that place without any "
+        f"footprint has a radius of {-verdict.lowest_margin_deg * KM_PER_DEGREE:.0f} km.",
+        worst,
+    )
+
+
+def _place_and_time(config: SynthesisConfig, verdict: ExactVerdict) -> str:
+    time_utc = config.start_time_utc + timedelta(seconds=verdict.seconds_since_start)
+    return (
+        f"latitude {verdict.latitude_deg:.2f}, longitude {verdict.longitude_deg:.2f}, first on "
+        f"{time_utc:%Y-%m-%d at %H:%M:%S} UTC"
     )
 
 

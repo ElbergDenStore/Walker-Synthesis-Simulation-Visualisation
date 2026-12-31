@@ -83,6 +83,9 @@ class AltitudeResult:
     """Passing designs of all sizes evaluated; more than `passing` only if the target needed several sizes."""
     made_with: dict[str, Any]
     """Commit, package versions and number of threads."""
+    undecided_indices: tuple[int, ...] = ()
+    """Place in the full grid of each candidate for which the exact check found neither a proof nor a gap. If
+    one of them is smaller than the passing designs, a smaller design may exist."""
 
     @property
     def selected(self) -> PassingDesign | None:
@@ -110,6 +113,8 @@ class FilterPerformance:
     stages: tuple[StageCount, ...]
     wall_time_s: float
     num_valid_designs: int
+    num_undecided: int = 0
+    """Candidates for which the exact check found neither a proof nor a gap."""
 
 
 def altitude_path(folder: Path, orbit_height_km: float, suffix: str = ".json") -> Path:
@@ -138,6 +143,7 @@ def read_altitude(path: Path) -> AltitudeResult:
     values = json.loads(path.read_text(encoding="utf-8"))
     values["stages"] = tuple(StageCount(**stage) for stage in values["stages"])
     values["sizes"] = tuple(size_from_json(size) for size in values["sizes"])
+    values["undecided_indices"] = tuple(values.get("undecided_indices", ()))
     values["passing"] = tuple(PassingDesign(**design) for design in values["passing"])
     return AltitudeResult(**values)
 
@@ -173,6 +179,7 @@ def filter_performance(folder: Path | str) -> FilterPerformance:
         stages=stages,
         wall_time_s=sum(altitude.wall_time_s for altitude in altitudes),
         num_valid_designs=sum(altitude.num_passed_in_total for altitude in altitudes),
+        num_undecided=sum(len(altitude.undecided_indices) for altitude in altitudes),
     )
 
 

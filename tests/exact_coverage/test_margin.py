@@ -31,9 +31,17 @@ def test_the_rates_are_just_above_those_of_a_sphere(orbit_height_m):
         assert 1 < rate < 1.03
 
 
+def test_below_the_horizon_the_margin_goes_on_to_the_other_side_of_the_earth():
+    geometry = MarginGeometry(7378e3, 0.0, ZONE_deg)
+    margin = geometry.margin(np.sin(np.radians([-90.0, -30.0, -0.1, 0.0])))
+    assert np.all(np.diff(margin) > 0) and margin[2] < 0
+    assert margin[0] == geometry.lowest_margin == pytest.approx(geometry.margin(np.array(1.0)) - np.pi)
+
+
 @pytest.mark.parametrize("latitude_range_deg", [ZONE_deg, (-10.0, 40.0)])
-def test_no_random_motion_changes_the_margin_faster_than_the_bound(latitude_range_deg):
-    pattern = Pattern(walker_delta_orbits(700e3, 60.0, 8, 12, 3), np.eye(3))
+@pytest.mark.parametrize("architecture", [(8, 12, 3), (1, 1, 0)], ids=["many", "one below the horizon"])
+def test_no_random_motion_changes_the_margin_faster_than_the_bound(latitude_range_deg, architecture):
+    pattern = Pattern(walker_delta_orbits(700e3, 60.0, *architecture), np.eye(3))
     geometry = MarginGeometry(pattern.orbit_radius_m, 20.0, latitude_range_deg)
     random = np.random.default_rng(0)
     south, north = np.radians(latitude_range_deg)
