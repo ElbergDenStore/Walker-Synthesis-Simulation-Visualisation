@@ -11,12 +11,12 @@ from pathlib import Path
 import pytest
 
 from walkersim.config import SmallestSearchConfig, load_preset, save_config
-from walkersim.exact_coverage.exact_check import Design, ZoneRequirement, check_exactly
+from walkersim.exact_coverage.exact_check import Design, ExactVerdict, ZoneRequirement, check_exactly
 from walkersim.synthesis.smallest import best_angles, command, search
 from walkersim.synthesis.smallest.best_angles import LayoutResult, UndecidedError, first_design
 from walkersim.synthesis.smallest.command import family_of, find_smallest
 from walkersim.synthesis.smallest.found_design import FoundDesign, UndecidedLayout, unbeaten
-from walkersim.synthesis.smallest.layouts import DeltaFamily, DeltaLayout, Layout, delta_layout
+from walkersim.synthesis.smallest.layouts import STAR_FAMILIES, DeltaFamily, DeltaLayout, Layout, delta_layout
 from walkersim.synthesis.smallest.report import first_answer, meaning, tables
 from walkersim.synthesis.smallest.result_files import (
     FEWER_UNDECIDED,
@@ -186,8 +186,30 @@ def test_a_control_check_without_a_decision_contradicts_nothing(caplog: pytest.L
     with caplog.at_level("DEBUG", logger="walkersim"):
         result = first_design(EQUATORIAL, 1500e3, delta_layout(1, 84, 0, (0.0, 0.0)))
     assert result.best is None
-    (record,) = [message for message in caplog.messages if "no decision within its limit" in message]
+    (record,) = [message for message in caplog.messages if "did not come to a clear answer" in message]
     assert "at the latitude 30.2500 degrees" in record and "stands at 4.99" in record
+
+
+@pytest.mark.parametrize("min_elevation_deg", [0.0, 0.5, 20.0, 45.0, 62.0, 85.0])
+@pytest.mark.parametrize("layout", [delta_layout(3, 4, 1), STAR_FAMILIES["half-stagger"].layout(3, 4)])
+@pytest.mark.parametrize("lowest_margin_deg", [1e-9, -1e-9])  # undecided, and a gap that rounding may close
+def test_the_control_check_may_stay_open_at_any_elevation(
+    min_elevation_deg: float, layout: Layout, lowest_margin_deg: float, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def without_an_answer(design: Design, zone: ZoneRequirement, tolerance_deg: float = 1e-3) -> ExactVerdict:
+        verdict = check_exactly(design, zone, tolerance_deg)
+        return replace(verdict, lowest_margin_deg=lowest_margin_deg, margin_lower_bound_deg=-0.01)
+
+    monkeypatch.setattr(best_angles, "find_gap", without_an_answer)
+    monkeypatch.setattr(best_angles, "is_confirmed_by_simulation", lambda *arguments: False)
+    zone = ZoneRequirement((50.0, 60.0), min_elevation_deg)
+    assert first_design(zone, 1000e3, layout).best is None
+
+
+def test_a_shallow_rim_does_not_hide_the_deep_part_of_a_gap() -> None:
+    """It was undecided: the exact check stopped at a gap ten times shallower than the deepest one."""
+    paper = ZoneRequirement((54.58, 83.67), 16.43)
+    assert first_design(paper, 1000e3, delta_layout(4, 12, 2)).best is None
 
 
 def test_a_failed_check_of_the_program_ends_without_a_traceback(

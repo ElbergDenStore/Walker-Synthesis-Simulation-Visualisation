@@ -14,6 +14,7 @@ from walkersim.config.toml_files import read_task
 
 SIMULATION = "a simulation"
 SMALLEST_SEARCH = "a search for the smallest constellation"
+BEST_ELEVATION = "a search for the best elevation"
 SEARCH = "a grid search"
 """Over orbit heights, by `walkersim synthesize grid`."""
 GRIDSEARCH = "a grid search at one orbit height"
@@ -52,7 +53,12 @@ def content_of(folder: Path | str) -> str | None:
     if "config.toml" not in names:
         more = ", ..." if len(names) > NUM_FILES_NAMED else ""
         return f"files that are no result of walkersim ({', '.join(names[:NUM_FILES_NAMED])}{more})"
-    kinds = {"simulate": SIMULATION, "find_smallest": SMALLEST_SEARCH, "synthesize": SEARCH}
+    kinds = {
+        "simulate": SIMULATION,
+        "find_smallest": SMALLEST_SEARCH,
+        "find_best_elevation": BEST_ELEVATION,
+        "synthesize": SEARCH,
+    }
     return kinds.get(
         read_task(folder / "config.toml"), "a config.toml that is of no simulation and no search"
     )

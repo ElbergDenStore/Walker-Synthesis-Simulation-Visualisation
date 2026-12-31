@@ -31,7 +31,7 @@ def load_edited_preset(folder: Path, name: str, old: str, new: str) -> object:
 @pytest.mark.parametrize(
     ("old", "new", "message"),
     [
-        ('task = "simulate"', "", "task is None, expected one of 'simulate', 'find_smallest', 'synthesize'"),
+        ('task = "simulate"', "", "task is None, expected one of 'simulate', 'find_smallest', "),
         ("num_ues = 500", "num_users = 500", "unknown key 'users.num_users', known are: .*num_ues"),
         ("sample_time_s = 60", "", "missing key 'sample_time_s'"),
         ("[link.beams]", "[link.beam]", "unknown key 'link.beam'"),

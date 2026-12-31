@@ -281,6 +281,23 @@ From `walkersim.synthesis.smallest.size_bound`.
 | `fewest_satellites(zone, orbit_height_m, inclination_range_deg)` | a number of satellites below which nothing covers |
 | `planes_never_cover(zone, orbit_height_m, family, num_planes)` | whether so many planes leave a gap however many satellites they hold |
 
+The same search asked the other way round: the highest elevation at which at most so many satellites always keep one.
+
+From `walkersim.synthesis.best_elevation.command`. On the command line: `walkersim synthesize best-elevation`.
+
+| Name | What it does |
+|---|---|
+| `find_best_elevation(config, folder, num_threads, resume)` | search every height of a `BestElevationConfig`; returns a `BestElevationResult` with `best` and, per height, `designs` (the best for each number of planes that raises the elevation), `none_reaches_deg(num_planes)` (the other side: proven to be out of reach) and `uses_all` (the best with exactly so many satellites) |
+
+From `walkersim.synthesis.best_elevation.search`: the pieces.
+
+| Name | What it does |
+|---|---|
+| `best_elevations(zone, orbit_height_m, family, num_sats, map_in_order, uses_all)` | the same for one family and one height, as an `ElevationAnswer`. The search begins at the minimum elevation of `zone` |
+| `rated(design, zone, margin_deg)` | the highest hundredth of a degree that one design guarantees, as a `RatedDesign` |
+
+From `walkersim.synthesis.best_elevation.result_files`: `read_search(folder)` and `simulation_of(config, rated)`, as for the main search.
+
 From `walkersim.synthesis.gridsearch`: the grid search.
 
 | Name | What it does |

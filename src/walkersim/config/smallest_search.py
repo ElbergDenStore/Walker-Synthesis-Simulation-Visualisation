@@ -1,9 +1,12 @@
-"""Configuration of the main search: the fewest satellites that cover a region, and what fewer planes cost.
+"""Configurations of the two searches without a grid, for the two sides of one question:
 
-The search goes through every Walker constellation, from the fewest satellites upwards: every number of
-planes, every phasing, every inclination. So a configuration says what is wanted and nothing about how to
-search. It has two limits that a person may set for a reason of their own, and neither is set unless the file
-says so:
+- `SmallestSearchConfig`: how few satellites always keep one above a chosen elevation over a region, and what
+  do fewer planes cost?
+- `BestElevationConfig`: how high can a chosen number of satellites always keep one?
+
+Each search goes through every Walker constellation: every number of planes, every phasing, every inclination.
+So a configuration says what is wanted and nothing about how to search. It has two limits that a person may
+set for a reason of their own, and neither is set unless the file says so:
 
 - `max_num_planes`, because each plane takes a launch of its own;
 - `inclination_range_deg`, because a launch site reaches only some inclinations.
@@ -13,14 +16,14 @@ anything else there is the grid search (`SynthesisConfig`, `walkersim synthesize
 simulate chosen users and times.
 """
 
-from dataclasses import dataclass
+from dataclasses import dataclass, fields
 from typing import Annotated, Literal
 
 from walkersim.config.checks import (
     check,
     check_choices,
-    check_gaps_stay_at_lower_heights,
     check_inclination_is_in_degrees,
+    check_latitudes,
     check_min_satellites_in_view,
     check_region,
 )
@@ -33,10 +36,13 @@ EVERY_INCLINATION_deg = (0.0, 90.0)
 latitudes. So these stand for all inclinations."""
 STAR_INCLINATION_deg = 90.0
 
+LARGEST_NUM_SATS = 10_000
+"""Of a search for the best elevation. The time grows with the square of the number (docs/performance.md)."""
+
 
 @dataclass(frozen=True, kw_only=True)
-class SmallestSearchConfig:
-    """A search for the smallest constellations at one or more orbit heights."""
+class ZoneSearchConfig:
+    """What the two searches have in common: the region, the orbit heights and the constellations allowed."""
 
     kind: Literal["delta", "star", "both"]
     """`star` stands for polar orbits whose neighbouring planes are shifted by half a satellite spacing, with
@@ -45,9 +51,8 @@ class SmallestSearchConfig:
     """In a TOML file `{ first = 500, last = 1200, count = 8 }`, or a list such as `[550, 1200]`."""
     latitude_range_deg: tuple[float, float]
     """Region to cover, south to north, at all longitudes."""
-    min_elevation_deg: float
     min_satellites_in_view: int = 1
-    """How many satellites every place must have at or above `min_elevation_deg`, at all times."""
+    """How many satellites every place must have at or above the minimum elevation, at all times."""
     max_num_planes: int | None = None
     """None: as many as it takes."""
     inclination_range_deg: tuple[float, float] = EVERY_INCLINATION_deg
@@ -55,14 +60,11 @@ class SmallestSearchConfig:
 
     def __post_init__(self) -> None:
         check_choices(self)
-        check_region(self)
+        check_latitudes(self)
         check_min_satellites_in_view(self)
         check_ranges(self)
-        heights_km = self.orbit_heights_km
-        if isinstance(heights_km, EvenlySpaced):
-            heights_km = (heights_km.first, heights_km.last)
-        check(self, "orbit_heights_km", len(heights_km) > 0, "at least one orbit height")
-        check_gaps_stay_at_lower_heights(self, heights_km)
+        num_heights = 1 if isinstance(self.orbit_heights_km, EvenlySpaced) else len(self.orbit_heights_km)
+        check(self, "orbit_heights_km", num_heights > 0, "at least one orbit height")
         if self.max_num_planes is not None:
             check(self, "max_num_planes", self.max_num_planes >= 1, "at least 1")
         lowest_deg, highest_deg = self.inclination_range_deg
@@ -71,8 +73,6 @@ class SmallestSearchConfig:
         if self.kind == "star":
             is_open = self.inclination_range_deg == EVERY_INCLINATION_deg
             check(self, "inclination_range_deg", is_open, "none, because a Walker Star here is polar")
-        else:
-            check_inclination_is_in_degrees(self, highest_deg, max(heights_km) * 1e3)
 
     @property
     def kinds(self) -> tuple[ConstellationKind, ...]:
@@ -88,3 +88,40 @@ class SmallestSearchConfig:
         """Return the orbit heights to search, in the order of the configuration."""
         heights_km = self.orbit_heights_km
         return heights_km.values().tolist() if isinstance(heights_km, EvenlySpaced) else list(heights_km)
+
+
+@dataclass(frozen=True, kw_only=True)
+class SmallestSearchConfig(ZoneSearchConfig):
+    """A search for the smallest constellations at one or more orbit heights."""
+
+    min_elevation_deg: float
+
+    def __post_init__(self) -> None:
+        super().__post_init__()
+        check_region(self)
+        heights_km = self.orbit_heights_km
+        if isinstance(heights_km, EvenlySpaced):  # its ends are enough here, however many lie between them
+            heights_km = (heights_km.first, heights_km.last)
+        check_gaps_stay_at_lower_heights(self, heights_km)
+        if self.kind != "star":
+            check_inclination_is_in_degrees(self, self.inclination_range_deg[1], max(heights_km) * 1e3)
+
+
+@dataclass(frozen=True, kw_only=True)
+class BestElevationConfig(ZoneSearchConfig):
+    """A search for the constellations that keep a satellite highest above the horizon, at one or more orbit
+    heights."""
+
+    num_sats: int
+    """How many satellites there are at most."""
+
+    def __post_init__(self) -> None:
+        super().__post_init__()
+        is_valid = 1 <= self.num_sats <= LARGEST_NUM_SATS
+        check(self, "num_sats", is_valid, f"a whole number from 1 to {LARGEST_NUM_SATS}")
+        self.at_elevation(0.0)  # which refuses an inclination in radians
+
+    def at_elevation(self, min_elevation_deg: float) -> SmallestSearchConfig:
+        """Return the other question for the same region: how few satellites keep one above this elevation?"""
+        shared = {field.name: getattr(self, field.name) for field in fields(ZoneSearchConfig)}
+        return SmallestSearchConfig(min_elevation_deg=min_elevation_deg, **shared)

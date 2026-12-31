@@ -76,6 +76,21 @@ sets a limit. To look at one of the lines:
 uv run walkersim view runs/greenland/designs/1000km_delta_4x13.toml --users covered
 ```
 
+**Ask the other way round**: you can afford 45 satellites, so how high above the horizon can they always keep one?
+
+```bash
+uv run walkersim synthesize best-elevation greenland --num-sats 45
+```
+
+```
+1000 km: 20.43 degrees, with 45 satellites. Every place always has a satellite at least that high.
+  Walker Delta 45/9/5: 9 planes of 5, at 75.40192 degrees.
+  No constellation of those searched reaches 20.44 degrees.
+```
+
+Both sentences are proven. If fewer than 45 satellites did better, the answer would say so and also what exactly 45 do. A table
+shows what fewer planes cost, and the region, the orbit heights and the limits come from the same files as above.
+
 **Search a grid**, as the paper did, with a largest number of planes and inclinations in steps. It records why each of its
 designs fails, so you can ask. This one has 52 satellites; the answer is the place and time of its worst gap, and a picture of it.
 
@@ -110,6 +125,7 @@ uv run walkersim serve     # then open http://127.0.0.1:8000
 | `runs/default_walker_delta/figures/` | its maps and statistics; the `.json` beside each PNG says how it was made |
 | `runs/website/` | the queue of `walkersim serve` and its results |
 | `runs/greenland/` | a search: `designs.csv` has every design of the choice, `designs/` each as a configuration to simulate or view, `smallest_design.toml` the one with the fewest satellites |
+| `runs/greenland_45_satellites/` | a search for the best elevation: `designs.csv` and `designs/` as above, each design with the elevation that it guarantees, `best_design.toml` the highest |
 | `runs/grid_search_1000km/` | a grid search: `optimal_constellations.csv` has the smallest Walker Star of the street-of-coverage formula and the smallest design of the grid |
 
 A run is never overwritten unless you say so. A search that was stopped continues when you give the same command again.
@@ -129,6 +145,7 @@ uv run walkersim simulate my_constellation.toml
 | `configs/walker_star_ku_example.toml` | a Walker Star with a 12 GHz downlink |
 | `configs/walker_star_ka_12h.toml`, `configs/walker_delta_fr1.toml` | downlinks at 20 and 2.2 GHz |
 | `configs/smallest_with_limits.toml` | the smallest constellation with at most so many planes, or from a launch site that reaches only some inclinations |
+| `configs/best_elevation.toml` | the highest elevation that so many satellites can guarantee |
 | `configs/grid_search_1000km.toml` | a grid search at one orbit height |
 
 Names carry their units (`orbit_height_m`, `frequency_Hz`), and a number that looks like the wrong unit is refused with a

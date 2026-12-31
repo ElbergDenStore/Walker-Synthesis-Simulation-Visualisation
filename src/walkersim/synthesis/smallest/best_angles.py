@@ -38,7 +38,11 @@ from walkersim.exact_coverage.exact_check import (
 )
 from walkersim.synthesis.smallest.lasting_gaps import LastingGaps
 from walkersim.synthesis.smallest.layouts import DeltaLayout, Layout
-from walkersim.synthesis.smallest.quick_look import gap_seen, has_a_gap_at_every_inclination
+from walkersim.synthesis.smallest.quick_look import (
+    ROUNDING_deg,
+    gap_seen,
+    has_a_gap_at_every_inclination,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -326,27 +330,29 @@ def _halves(box: _Box, angle: int) -> list[tuple[np.ndarray, np.ndarray]]:
 def _draw_designs(zone: ZoneRequirement, orbit_height_m: float, layout: Layout, count: int) -> None:
     """Check that designs drawn at random have a gap, with the exact check and with the simulation.
 
-    If the exact check stays undecided, that contradicts nothing. The log then says what the simulation sees.
+    Two outcomes confirm nothing and contradict nothing: the exact check stays undecided, or the gap that it
+    meets first is so shallow that the simulation may round it away. The log then says what the simulation
+    sees elsewhere.
     """
     first_deg, last_deg = layout.angle_ranges_deg.T
     random = np.random.default_rng(layout.num_planes)
     for share in random.random((count, 3)):
         design = layout.at(orbit_height_m, first_deg + share * (last_deg - first_deg))
         verdict = find_gap(design, zone)
-        if verdict.is_undecided:
-            logger.debug(_control_undecided(design, zone))
+        if verdict.has_gap and is_confirmed_by_simulation(design, zone, verdict):
             continue
-        if not (verdict.has_gap and is_confirmed_by_simulation(design, zone, verdict)):
+        if verdict.is_covered or verdict.lowest_margin_deg < -ROUNDING_deg:
             raise ArithmeticError(f"{design} was ruled out, but no gap is found in it")
+        logger.debug(_without_confirmation(design, zone))
 
 
-def _control_undecided(design: Design, zone: ZoneRequirement) -> str:
-    """Return what is on record of a design that is ruled out, but in which the exact check found no gap."""
+def _without_confirmation(design: Design, zone: ZoneRequirement) -> str:
+    """Return what is on record of a design that is ruled out, but whose gap the control did not confirm."""
     name = (
         f"{design.num_planes} x {design.sats_per_plane} at {design.orbit_height_m / 1e3:g} km and "
         f"{full_angle(design.inclination_deg)} degrees is proven to have a gap"
     )
-    undecided = "the exact check, run again as a control, came to no decision within its limit"
+    undecided = "the exact check, run again as a control, did not come to a clear answer"
     gap = gap_seen(design, zone)
     if gap is None:
         return f"{name}; {undecided}."

@@ -209,6 +209,11 @@ three ways:
 No request becomes much slower either way; differences of some per cent are the machine's. The search does the second, because "up to twice the
 fewest satellites" is then the same for one kind and for two, and no kind has to be taken up again.
 
+**The deepest gap.** When the exact check meets a gap shallower than 0.02°, the search looks for the deepest one, because a shallow gap
+settles only a tiny range of angles. Asked about 60 random layouts at four limits each, 0.0003 to 0.01° above what their best angles reach, it
+settles all 240 in 192 s; before, one stayed undecided and all took 227 s. Eleven ordinary requests go through the same number of boxes to
+within half a per cent (paper's region, Greenland, the globe, Brazil, two in view, three of Stars), and take the same time.
+
 **Where the time goes.** The number of layouts up to N satellites is about 0.8 N² without a limit of planes, because every number of
 planes P has P phasings, and about N times the limit with one. Each takes 2 to 3 ms of processor time. So from about 150 satellites on, a limit of
 25 planes makes a search several times faster; below that it hardly matters. For the Stars of a zone at the equator or at the poles, the proofs take the time:
@@ -237,6 +242,29 @@ their margin is the same along whole curves of places.
 
 The grid search is as it was: both sweeps in `data/sweeps/` regenerate with the same `config.toml` and
 `optimal_constellations.csv`, byte for byte, and margins within 1e-13 degrees.
+
+### The best elevation for a number of satellites
+
+`walkersim synthesize best-elevation`, commit of issue 56, one process on a machine with five to seven programs on its four
+processors. "Exactly N" is the extra time for the best design with all satellites, where the best has fewer.
+
+| Request | Best | Delta | Star | Exactly N |
+|---|---|---|---|---|
+| The paper's region, 1000 km, 48 satellites | 18.24° with 47 (17.97° with 48) | 7.5 s | 1.4 s | 5.9 s |
+| 56 | 20.39° | 5.4 s | 1.3 s | |
+| 64 | 22.06° | 21.4 s | 1.3 s | |
+| 100 | 28.52° with 99 (28.31° with 100) | 15.7 s | 3.7 s | 14.6 s |
+| 100, at least two in view | 20.85° | 15.7 s | 1.9 s | |
+| 200, Delta only | 39.26° with 194 (39.07° with 200) | 98 s with "exactly N" | | |
+| 200, Delta only, up to 25 planes | 38.16° | 30 s | | |
+| Greenland, 1000 km, 45 satellites | 20.43° | 1.8 s | 1.0 s | |
+| The whole Earth, 1200 km, 100 satellites | 22.68° with 98 (20.37° with 100) | 21.4 s | 34.0 s | 35.7 s |
+
+**Why it costs about as much as one search at one elevation.** A bisection over the elevation asks "is there a design with at most N
+satellites?" about 12 times for steps of 0.01 degrees, and every no goes through all layouts. Here each layout is asked one hundredth above the best
+design so far, so it gets one no in all, and a yes only while it is the best (4 to 20 times in these searches). Most layouts are far too
+bad, and `quick_look.py` settles them in milliseconds as in the main search. Maximising the elevation of every layout would take
+the slow part, the search near a layout's best angles, for thousands of layouts instead of a few.
 
 ## Where the time goes in a simulation and in a sampled search
 

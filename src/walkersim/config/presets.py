@@ -8,15 +8,16 @@ from pathlib import Path
 from typing import TypeVar
 
 from walkersim.config.simulation import SimulationConfig
-from walkersim.config.smallest_search import SmallestSearchConfig
+from walkersim.config.smallest_search import BestElevationConfig, SmallestSearchConfig
 from walkersim.config.synthesis import SynthesisConfig
 from walkersim.config.toml_files import load_config
 
-Config = TypeVar("Config", SimulationConfig, SmallestSearchConfig, SynthesisConfig)
+Config = TypeVar("Config", SimulationConfig, SmallestSearchConfig, BestElevationConfig, SynthesisConfig)
 
 COMMANDS = {
     SimulationConfig: ("a simulation", "walkersim simulate"),
     SmallestSearchConfig: ("a search for the smallest constellation", "walkersim synthesize numerical"),
+    BestElevationConfig: ("a search for the best elevation", "walkersim synthesize best-elevation"),
     SynthesisConfig: ("a grid search", "walkersim synthesize grid"),
 }
 """What a configuration describes, and the command that does it."""
@@ -38,7 +39,7 @@ def preset_path(name: str) -> Path:
     return path
 
 
-def load_preset(name: str) -> SimulationConfig | SmallestSearchConfig | SynthesisConfig:
+def load_preset(name: str) -> SimulationConfig | SmallestSearchConfig | BestElevationConfig | SynthesisConfig:
     """Load the preset `name`."""
     return load_config(preset_path(name))
 
