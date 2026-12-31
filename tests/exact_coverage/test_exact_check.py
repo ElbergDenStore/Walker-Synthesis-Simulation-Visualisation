@@ -1,7 +1,9 @@
 """Verdicts on whole designs: the simulation kernel must agree with every gap and every cover."""
 
+import re
 import time
 from dataclasses import replace
+from math import inf, nan
 
 import numpy as np
 import pytest
@@ -151,3 +153,50 @@ def test_a_margin_of_almost_zero_along_a_curve_ends_undecided_and_says_between_w
 def test_the_same_design_is_decided_where_its_margin_is_clear():
     assert find_gap(EQUATORIAL, equatorial_zone(0.5)).is_covered
     assert find_gap(EQUATORIAL, equatorial_zone(-0.5)).has_gap
+
+
+ALONE = Design("delta", 1000e3, 60.0, 1, 1, 0)
+"""One satellite, so any verdict but a gap is wrong."""
+TROPICS = ZoneRequirement((-10.0, 10.0), 0.0)
+
+
+@pytest.mark.parametrize(
+    ("field", "value"),
+    [
+        *(("orbit_height_m", value) for value in (nan, inf, -100e3, 0.0)),
+        *(("inclination_deg", value) for value in (nan, inf, -inf)),
+        *((field, value) for field in ("num_planes", "sats_per_plane") for value in (0, -1, nan)),
+        *(("phasing", value) for value in (nan, inf)),
+        ("kind", "Star"),  # would be read as a delta
+    ],
+)
+def test_a_design_without_a_meaning_is_refused(field, value):
+    with pytest.raises(ValueError, match=f"Design.{field} is {value!r}, expected"):
+        replace(ALONE, **{field: value})
+
+
+@pytest.mark.parametrize(
+    ("field", "value"),
+    [
+        *(("min_elevation_deg", value) for value in (nan, inf, -91.0, 100.0)),
+        *(("latitude_range_deg", (-10.0, value)) for value in (nan, inf, 95.0, -20.0)),
+        *(("latitude_range_deg", (value, 10.0)) for value in (nan, -inf, -95.0, 20.0)),
+    ],
+)
+def test_a_zone_without_a_meaning_is_refused(field, value):
+    with pytest.raises(ValueError, match=re.escape(f"ZoneRequirement.{field} is {value!r}, expected")):
+        replace(TROPICS, **{field: value})
+
+
+@pytest.mark.parametrize("check", [check_exactly, find_gap])
+def test_the_ends_of_what_is_allowed_are_never_called_covered_wrongly(check):
+    assert check(ALONE, replace(TROPICS, latitude_range_deg=(10.0, 10.0))).has_gap  # a single parallel
+    assert check(ALONE, replace(TROPICS, latitude_range_deg=(-90.0, 90.0))).has_gap
+    assert check(ALONE, replace(TROPICS, min_elevation_deg=90.0)).has_gap
+    assert check(replace(ALONE, orbit_height_m=1.0), TROPICS).has_gap
+
+
+@pytest.mark.parametrize("check", [check_exactly, find_gap])
+@pytest.mark.parametrize("tolerance_deg", [-1.0, 0.0, nan, inf])
+def test_no_tolerance_makes_a_design_with_a_gap_covered(check, tolerance_deg):
+    assert not check(WITH_GAP, ZONE, tolerance_deg).is_covered
