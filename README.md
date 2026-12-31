@@ -65,8 +65,9 @@ uv run walkersim synthesize explain runs/single_altitude_search --planes 4 --sat
     --inclination-deg 76.3 --phasing 2 --draw runs/gap.png
 ```
 
-The search tests users at sampled places and times. A gap that it finds is real; that it finds none is strong evidence, but
-no proof (`data/sweeps/README.md` says how far it can be trusted).
+The search tests users at sampled places and times. A gap that it finds is real; that it finds none is evidence, not
+proof. `data/sweeps/README.md` says how far it can be trusted, and `docs/certificate.md` has the exact check and the proven
+counts.
 
 ## Where the results are
 
@@ -112,6 +113,7 @@ print(result.summary["worst_coverage_pct"])
 | `uv run walkersim COMMAND --help` | the options of `simulate`, `synthesize ...`, `figure` and `view` |
 | `uv run walkersim figure --list` | every figure and table of the paper and the report, one command each |
 | [docs/api.md](docs/api.md) | the Python functions on one page |
+| [docs/certificate.md](docs/certificate.md) | the exact coverage check: what is proven, and which published designs have gaps |
 | [docs/findings.md](docs/findings.md) | what was found that matters for the paper |
 | [data/sweeps/README.md](data/sweeps/README.md) | the smallest constellations from 500 to 1200 km |
 | [STATUS.md](STATUS.md) | where the work stands |
