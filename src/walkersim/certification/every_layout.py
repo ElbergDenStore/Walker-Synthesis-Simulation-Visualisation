@@ -68,6 +68,8 @@ def search_every_layout(
     layouts_path = path.with_name(f"{path.stem}_layouts.csv")
     rows, layout_rows = read_rows(path), read_rows(layouts_path)
     finished_km = {float(row["orbit_height_km"]) for row in rows}
+    # The layouts are written first, so a search that was stopped may have left some without their height.
+    layout_rows = [row for row in layout_rows if float(row["orbit_height_km"]) in finished_km]
     num_sats, left = 1, layouts(1)
     if rows:
         num_sats, lowest_km = int(rows[-1]["smallest_num_sats"]), rows[-1]["orbit_height_km"]
@@ -142,7 +144,7 @@ def _columns(layout: Layout, result: LayoutResult) -> dict:
 
 
 def _covered_in(row: dict, layout: Layout) -> bool:
-    """Return whether a row of the file of covering layouts is about this layout, given that it has its size."""
+    """Return whether a row of the file of covering layouts is about this layout of the same size."""
     if int(row["num_planes"]) != layout.num_planes:
         return False
     return isinstance(layout, StarLayout) or float(row["phasing"]) == layout.phasing

@@ -17,7 +17,7 @@ Each step is a turn, and its length depends on where the satellite was before al
 three is a true upper limit, for changes of any size.
 
 **A gap may ride along with a plane.** The region is a full band of latitudes, and it must be covered at every
-phase. So a place that turns with the constellation, and a phase that changes with it, show a gap just as well.
+phase. So a place that turns with the constellation, and a phase that changes with it, show a gap as well.
 Let the place turn with the node of plane r and the phase follow the satellites of plane r. Then dn = (p - r)
 times the change of the spacing and du = (p - r) times that of the shift: planes near r hardly move, seen from
 there. r need not be a whole number. This holds for the two planes at the seam as for all others: they are far
@@ -94,9 +94,7 @@ class LastingGaps:
         self._remember(places, middle_deg, half_widths_deg)
         return float(np.degrees(self._geometry.margin(sin_elevation.min())))
 
-    def prove(
-        self, middle_deg: np.ndarray, half_widths_deg: np.ndarray, tolerance_deg: float
-    ) -> float:
+    def prove(self, middle_deg: np.ndarray, half_widths_deg: np.ndarray, tolerance_deg: float) -> float:
         """Return the lowest margin that is proven for the constellation in the middle of a box.
 
         It is negative if there is a gap. The worst place is remembered like a gap.
@@ -119,8 +117,8 @@ class LastingGaps:
         return Pattern(orbits, inertial_to_earth=np.eye(3))  # the third axis is the Earth's either way
 
     def _remember(self, places: np.ndarray, middle_deg: np.ndarray, half_widths_deg: np.ndarray) -> None:
-        """Let each place `[place, (latitude, longitude, phase)]` ride with the plane with which it stays a gap
-        for longest, and remember it."""
+        """Remember each place `[place, (latitude, longitude, phase)]`, riding with the plane with which it
+        stays a gap for longest."""
         spacing, shift, _ = np.radians(middle_deg)
         planes = np.arange(0, self._layout.num_planes - 0.5, 0.5)
         found = []
@@ -139,7 +137,9 @@ class LastingGaps:
             found.append(riding[(margin_deg + rises_deg).max(axis=1).argmin()])
         self._gaps = np.concatenate([found, self._gaps])[:GAPS_REMEMBERED]
 
-    def _satellites_seen_from(self, gaps: np.ndarray, angles_deg: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    def _satellites_seen_from(
+        self, gaps: np.ndarray, angles_deg: np.ndarray
+    ) -> tuple[np.ndarray, np.ndarray]:
         """Return the margin that each satellite gives each gap, `[gap, satellite]` in degrees, and how far it
         moves per degree of each angle, `[angle, gap, satellite]`."""
         spacing, shift, inclination = np.radians(angles_deg)
