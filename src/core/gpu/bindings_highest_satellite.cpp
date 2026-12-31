@@ -37,7 +37,7 @@ Wave as_wave(const std::vector<double>& orbit_radius_m, const std::vector<Double
         "a wave needs one radius per pattern, points [point, 3], at least one, and "
         "one pattern per point");
   }
-  check_indices("pattern_of_point", pattern_of_point, 0, directions.size());
+  check_indices("pattern_of_point", as_span(pattern_of_point), 0, directions.size());
   Wave wave;
   for (std::size_t pattern = 0; pattern < directions.size(); ++pattern) {
     const DoubleArray& of_pattern = directions[pattern];
