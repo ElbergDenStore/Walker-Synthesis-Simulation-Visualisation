@@ -24,14 +24,14 @@ from pathlib import Path
 
 import numpy as np
 
-from walkersim.certification.exact_check import (
+from walkersim.config.synthesis import SynthesisConfig
+from walkersim.exact_coverage.exact_check import (
     Design,
     ZoneRequirement,
     check_exactly,
     find_gap,
     is_confirmed_by_simulation,
 )
-from walkersim.config.synthesis import SynthesisConfig
 from walkersim.synthesis.candidates import candidate_grid, tiers
 
 logger = logging.getLogger(__name__)

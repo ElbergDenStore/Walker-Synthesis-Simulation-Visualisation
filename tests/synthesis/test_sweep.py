@@ -37,6 +37,7 @@ from walkersim.synthesis.sweep_files import filter_performance, read_sweep
 # stages.
 SMALL_SWEEP = replace(
     load_preset("regional_delta"),
+    verification="sampled",
     orbit_heights_km=EvenlySpaced(first=1100, last=1200, count=5),
     num_planes_range=(4, 5),
     sats_per_plane_range=(12, 14),

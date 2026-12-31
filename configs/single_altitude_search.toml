@@ -4,6 +4,7 @@
 # MATLAB: run_single_gridsearch.m.
 task = "synthesize"
 kind = "delta"
+verification = "exact"
 orbit_heights_km = { first = 1000, last = 1000, count = 1 }
 latitude_range_deg = [54.583333333333336, 83.66666666666667]  # 54°35' N to 83°40' N
 min_elevation_deg = 20
@@ -12,18 +13,3 @@ sats_per_plane_range = [2, 35]
 inclination_deg = { first = 70, last = 80, count = 111 }
 target_num_candidates = 3
 min_num_sats = 50
-sample_time_s = 660
-
-[ultrafast]
-num_ues = 200
-duration_s = 10800  # 3 h
-
-[fast]
-num_ues = 800
-duration_s = 180000  # 50 h
-
-# 2146 users for 393.4 h
-[detailed]
-certainty = 0.99
-uncovered_area_fraction = 0.001
-uncovered_time_fraction = 0.001

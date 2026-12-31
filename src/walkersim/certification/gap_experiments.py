@@ -7,7 +7,6 @@ from pathlib import Path
 
 import numpy as np
 
-from walkersim.certification.exact_check import PAPER_FRAME, Design, ZoneRequirement
 from walkersim.certification.exact_search import design_columns, write_rows
 from walkersim.certification.gap_size import measure_gaps
 from walkersim.certification.planted_gaps import (
@@ -18,6 +17,7 @@ from walkersim.certification.planted_gaps import (
 from walkersim.certification.selected_designs import SelectedDesign, selected_designs
 from walkersim.config.synthesis import SynthesisConfig
 from walkersim.coverage import time_grid
+from walkersim.exact_coverage.exact_check import PAPER_FRAME, Design, ZoneRequirement
 from walkersim.synthesis.stages import stages_of
 from walkersim.users import equal_area_users
 

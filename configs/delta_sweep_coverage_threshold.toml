@@ -1,9 +1,12 @@
-# The Walker Delta sweep with the rule of the published paper: three coverage thresholds and one start time.
-# A candidate with a known gap goes on to the next stage if its worst-covered user still has 99 or 99.9 % of
-# the time covered. The preset regional_delta is the same search with the default rule, which allows no gap, and
-# with inclinations about the Earth's own axis; the paper gave them in the axes of the year 2000.
+# The Walker Delta sweep with the rule of the published paper, kept as the record of how its numbers were made: users
+# on 22 latitudes or fewer, three coverage thresholds and one start time. A candidate with a known gap goes on to
+# the next stage if its worst-covered user still has 99 or 99.9 % of the time covered, and gaps between the rows of
+# users are never seen. The preset regional_delta is the same search decided exactly, with inclinations about the
+# Earth's own axis; the paper gave them in the axes of the year 2000.
 task = "synthesize"
 kind = "delta"
+verification = "sampled"
+user_layout = "rings"
 orbit_heights_km = { first = 500, last = 1200, count = 71 }  # every 10 km
 latitude_range_deg = [54.583333333333336, 83.66666666666667]  # 54°35' N to 83°40' N
 min_elevation_deg = 20

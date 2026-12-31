@@ -31,6 +31,8 @@ They are 1.01 to 1.02 instead of 1. Elevations below 0 count as 0. The bound hol
 also holds for the highest one, and for the lowest margin within any set of points.
 """
 
+from functools import lru_cache
+
 import numpy as np
 
 from walkersim.constants import EARTH_FLATTENING, EARTH_RADIUS_EQUATOR_m
@@ -99,6 +101,14 @@ class MarginGeometry:
             RATE_ALLOWANCE * float((angle_per_elevation * ground_rate).max()),
             RATE_ALLOWANCE * float((angle_per_elevation * orbit_rate).max()),
         )
+
+
+@lru_cache(maxsize=16)
+def margin_geometry(
+    orbit_radius_m: float, min_elevation_deg: float, latitude_range_deg: tuple[float, float]
+) -> MarginGeometry:
+    """Return a `MarginGeometry`, kept for all designs at the same orbit height."""
+    return MarginGeometry(orbit_radius_m, min_elevation_deg, latitude_range_deg)
 
 
 def ellipsoid_point(latitude_rad: np.ndarray) -> tuple[np.ndarray, np.ndarray, np.ndarray]:

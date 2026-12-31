@@ -15,7 +15,10 @@ from dataclasses import asdict, dataclass, replace
 from functools import partial
 from pathlib import Path
 
-from walkersim.certification.exact_check import (
+from walkersim.certification.exact_search import design_columns, write_rows
+from walkersim.certification.gap_size import measure_gaps
+from walkersim.certification.strict_check import check_strictly
+from walkersim.exact_coverage.exact_check import (
     EARTH_AXIS_FRAME,
     PAPER_FRAME,
     Design,
@@ -23,9 +26,6 @@ from walkersim.certification.exact_check import (
     check_exactly,
     is_confirmed_by_simulation,
 )
-from walkersim.certification.exact_search import design_columns, write_rows
-from walkersim.certification.gap_size import measure_gaps
-from walkersim.certification.strict_check import check_strictly
 from walkersim.synthesis.sweep_files import read_sweep
 
 logger = logging.getLogger(__name__)

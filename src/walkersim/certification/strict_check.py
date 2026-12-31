@@ -17,9 +17,9 @@ from datetime import timedelta
 
 import numpy as np
 
-from walkersim.certification.exact_check import Design, ZoneRequirement
 from walkersim.config.synthesis import DetailedStageConfig
 from walkersim.coverage import simulate_coverage, time_grid
+from walkersim.exact_coverage.exact_check import Design, ZoneRequirement
 from walkersim.propagation import kepler_propagator
 from walkersim.users import equal_area_users
 

@@ -1,4 +1,5 @@
-"""The stages of a grid search: ever longer simulations that a candidate must pass one after the other.
+"""The stages of a sampled grid search: ever longer simulations that a candidate must pass one after the
+other.
 
 The first stage is short and coarse because nearly every candidate that fails does so at once: near the
 smallest size that covers the region, more than 9 of 10 already have a gap at the first time step, among 200
@@ -15,11 +16,11 @@ import numpy as np
 from walkersim import _core
 from walkersim.backhaul import create_backhaul
 from walkersim.config.simulation import EarthFrameName
-from walkersim.config.synthesis import SynthesisConfig
+from walkersim.config.synthesis import SynthesisConfig, UserLayout
 from walkersim.coverage import CoverageGap, find_first_gap, simulate_coverage, time_grid
 from walkersim.propagation import create_propagator, walker_delta_orbits, walker_star_orbits
 from walkersim.synthesis.plane_spacing import latitude_nearest_equator_deg
-from walkersim.users import Users, equal_area_users
+from walkersim.users import Users, equal_area_users, spiral_users
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -135,6 +136,7 @@ def stage_samples(config: SynthesisConfig, stage: Stage) -> tuple[Users, np.ndar
         stage.duration_s,
         config.sample_time_s,
         stage.include_stop_time,
+        config.user_layout,
     )
 
 
@@ -146,9 +148,11 @@ def _samples(
     duration_s: float,
     sample_time_s: float,
     include_stop_time: bool,
+    user_layout: UserLayout,
 ) -> tuple[Users, np.ndarray]:
     """Return users and time steps. They are kept, because all candidates of a search share them."""
-    users = equal_area_users(latitude_range_deg, longitude_range_deg, num_ues)
+    place_users = {"spiral": spiral_users, "rings": equal_area_users}[user_layout]
+    users = place_users(latitude_range_deg, longitude_range_deg, num_ues)
     return users, time_grid(duration_s, sample_time_s, include_stop_time)
 
 

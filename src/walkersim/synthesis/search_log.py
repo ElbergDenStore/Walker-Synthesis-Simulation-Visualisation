@@ -7,15 +7,18 @@ line per number of satellites (`rejections.describe_size`).
 
 from walkersim.config.backhaul import describe_backhaul, service_requirement
 from walkersim.config.synthesis import SynthesisConfig
+from walkersim.synthesis.evaluation import margin_text
 from walkersim.synthesis.sweep_files import SAMPLED_EVIDENCE, AltitudeResult, FilterPerformance
 
-COLUMNS = (
+DESIGN_HEADS = (
     f"{'Orbit':>7}  {'Fewest':>10}  {'Design':>9}  {'':>7}  {'Incli-':>7}  {'Designs of':>10}  "
-    f"{'Candidates':>10}  {'Rejected in stage':^21}  {'':>7}\n"
+    f"{'Candidates':>10}",
     f"{'height':>7}  {'satellites':>10}  {'(planes x':>9}  {'Phasing':>7}  {'nation':>7}  {'that size':>10}  "
-    f"{'tried':>10}  {'1':>9} {'2':>5} {'3':>5}  {'Time':>7}\n"
-    f"{'(km)':>7}  {'':>10}  {'sats)':>9}  {'':>7}  {'(deg)':>7}"
+    f"{'tried':>10}",
+    f"{'(km)':>7}  {'':>10}  {'sats)':>9}  {'':>7}  {'(deg)':>7}  {'':>10}  {'':>10}",
 )
+EXACT_HEADS = (f"{'Margin':>8}", f"{'(deg)':>8}", "")
+SAMPLED_HEADS = (f"{'Rejected in stage':^21}", f"{'1':>9} {'2':>5} {'3':>5}", "")
 
 
 def table_head(config: SynthesisConfig) -> str:
@@ -29,10 +32,19 @@ def table_head(config: SynthesisConfig) -> str:
             f"({describe_backhaul(config.backhaul)}).\n"
         )
     order = ", highest first" if num_heights > 1 else ""
+    how = {
+        "exact": "Every candidate is decided exactly, for every place and all time.",
+        "sampled": "Every candidate is tested with sampled users and times.",
+    }[config.verification]
+    outcome_heads = EXACT_HEADS if config.verification == "exact" else SAMPLED_HEADS
+    heads = [
+        f"{design}  {outcome}  {time:>7}".rstrip()
+        for design, outcome, time in zip(DESIGN_HEADS, outcome_heads, ("", "Time", ""), strict=True)
+    ]
     return (
         f"Searching the smallest Walker {config.kind.capitalize()} for users at latitude {south_deg:.1f} to "
         f"{north_deg:.1f}, minimum elevation {config.min_elevation_deg:g} degrees,\n"
-        f"at {count_text(num_heights, 'orbit height')}{order}.\n{requirement}\n{COLUMNS}"
+        f"at {count_text(num_heights, 'orbit height')}{order}. {how}\n{requirement}\n" + "\n".join(heads)
     )
 
 
@@ -46,28 +58,43 @@ def table_row(altitude: AltitudeResult, is_stored: bool = False) -> str:
             f"{design.num_sats:>10}  {architecture:>9}  {design.phasing:>7g}  "
             f"{design.inclination_deg:>7.2f}  {len(altitude.passing):>10,}"
         )
-    first, second, third = (stage.num_entered - stage.num_passed for stage in altitude.stages)
+    if len(altitude.stages) == 1:
+        outcome = f"{margin_text(design.margin_deg) if design else '-':>8}"
+    else:
+        first, second, third = (stage.num_entered - stage.num_passed for stage in altitude.stages)
+        outcome = f"{first:>9,} {second:>5,} {third:>5,}"
     time = "stored" if is_stored else duration_text(altitude.wall_time_s)
-    return (
-        f"{altitude.orbit_height_km:>7g}  {found}  {altitude.stages[0].num_entered:>10,}  "
-        f"{first:>9,} {second:>5,} {third:>5,}  {time:>7}"
-    )
+    num_tried = altitude.stages[0].num_entered
+    return f"{altitude.orbit_height_km:>7g}  {found}  {num_tried:>10,}  {outcome}  {time:>7}"
 
 
 def totals(config: SynthesisConfig, performance: FilterPerformance) -> str:
     """Return the stages with their numbers over all orbit heights, and what the result means."""
-    designs = count_text(performance.num_valid_designs, "design")
-    outcome = f"No gap was found among the sampled users in {designs}.\n{SAMPLED_EVIDENCE}"
-    if not all(stage.min_coverage_pct == 100 for stage in config.stages()):
-        outcome = f"{designs} met the coverage threshold of every stage, which allows gaps."
-    if performance.num_valid_designs == 0:
-        outcome = "Every candidate was rejected: no design in the configured ranges covers the region."
     heights = count_text(performance.num_altitudes, "orbit height")
     return (
         f"{format_filter_table(performance)}\n"
-        "A sample is one user at one time step.\n\n"
-        f"{heights} in {duration_text(performance.wall_time_s)}. {outcome}"
+        "A sample is one place at one time.\n\n"
+        f"{heights} in {duration_text(performance.wall_time_s)}. {_meaning(config, performance)}"
     )
+
+
+def _meaning(config: SynthesisConfig, performance: FilterPerformance) -> str:
+    """Return what is now known about the designs that passed."""
+    designs = count_text(performance.num_valid_designs, "design")
+    if performance.num_valid_designs == 0:
+        return "Every candidate was rejected: no design in the configured ranges covers the region."
+    if config.verification == "exact":
+        skipped = (
+            f" (fewer than {config.min_num_sats} satellites were not tried)" if config.min_num_sats else ""
+        )
+        return (
+            f"Proven for {designs}, on circular two-body orbits: every place in the region always has a "
+            f"satellite.\nEvery smaller design in the configured ranges has a gap{skipped}. "
+            "The margin is how far the footprints could shrink."
+        )
+    if config.allows_gaps:
+        return f"{designs} met the coverage threshold of every stage, which allows gaps."
+    return f"No gap was found among the sampled users in {designs}.\n{SAMPLED_EVIDENCE}"
 
 
 def format_filter_table(performance: FilterPerformance) -> str:

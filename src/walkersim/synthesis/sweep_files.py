@@ -31,6 +31,7 @@ from walkersim.config.backhaul import service_requirement
 from walkersim.config.synthesis import SynthesisConfig
 from walkersim.config.toml_files import load_config
 from walkersim.synthesis.analytical import sweep_walker_star
+from walkersim.synthesis.evaluation import margin_text
 from walkersim.synthesis.passing_designs import PassingDesign, representative_design
 from walkersim.synthesis.rejections import SizeSummary, size_from_json
 
@@ -38,18 +39,19 @@ SAMPLED_EVIDENCE = (
     "This is evidence, not proof: users were tested at sampled places and times, and a gap between them goes "
     "unnoticed."
 )
-"""Said wherever a design is reported in which the search found no gap."""
+"""Said wherever a design is reported in which a sampled search found no gap."""
 
 
 @dataclass(frozen=True)
 class StageCount:
-    """How many candidates one stage simulated, how many passed, and the samples and time that took."""
+    """How many candidates one stage tested, how many passed, and the samples and time that took. A search
+    that decides exactly has one stage, `exact`."""
 
     name: str
     num_entered: int
     num_passed: int
     num_samples: int
-    """Users times time steps, summed over all candidates and start times."""
+    """A sample is one place at one time. Summed over all candidates and start times."""
     evaluation_time_s: float
 
     @property
@@ -180,19 +182,22 @@ def write_overview(folder: Path) -> None:
     table = _optimal_constellations(sweep)
     write_atomically(folder / "optimal_constellations.csv", lambda path: path.write_text(table, "utf-8"))
 
+    is_sampled = sweep.config.verification == "sampled"
     software = [altitude.made_with for altitude in sweep.altitudes]
     summary = {
         "kind": sweep.config.kind,
-        "seed": sweep.config.seed,
+        "verification": sweep.config.verification,
+        "seed": sweep.config.seed if is_sampled else None,
         "num_altitudes_in_config": len(sweep.config.orbit_height_values_km()),
         "filter_performance": asdict(filter_performance(folder)),
         # One entry, unless the sweep was resumed with other software or another number of threads.
         "made_with": [entry for i, entry in enumerate(software) if entry not in software[:i]],
     }
+    if is_sampled:
+        summary["evidence"] = SAMPLED_EVIDENCE
     # A summary without this entry is of a search in which every satellite could serve.
     if sweep.config.backhaul is not None:
         summary["service_requirement"] = service_requirement(sweep.config.backhaul)
-        summary["evidence"] = SAMPLED_EVIDENCE
     _write_json(folder / "summary.json", summary)
 
 
@@ -201,28 +206,36 @@ def _optimal_constellations(sweep: SweepResult) -> str:
 
     The first seven columns are those of data/optimal_constellations.csv. `constellation_type` is
     `walker_star_analytical` for the street-of-coverage formula, and `walker_delta` or
-    `walker_star_numerical` for the result of the search, of which `representative_design` picks one. The last
-    three columns describe all designs of that size that passed, whatever their planes and phasing: their
+    `walker_star_numerical` for the result of the search, of which `representative_design` picks one.
+    `margin_deg` is its proven margin, empty in a sampled search and for the formula. The last three columns
+    describe all designs of that size that passed, whatever their planes and phasing: their
     number, and their lowest and highest inclination.
     """
     file = io.StringIO()
     writer = csv.writer(file, lineterminator="\n")
     writer.writerow(
         "orbit_height_km constellation_type num_planes sats_per_plane num_sats inclination_deg phasing "
-        "num_passing min_passing_inclination_deg max_passing_inclination_deg".split()
+        "margin_deg num_passing min_passing_inclination_deg max_passing_inclination_deg".split()
     )
     numerical_type = "walker_delta" if sweep.config.kind == "delta" else "walker_star_numerical"
     for altitude in reversed(sweep.altitudes):
         star = _analytical_star(sweep.config, altitude.orbit_height_km)
         if star is not None:
             writer.writerow(
-                [f"{altitude.orbit_height_km:g}", "walker_star_analytical", *_columns(star), *[""] * 3]
+                [f"{altitude.orbit_height_km:g}", "walker_star_analytical", *_columns(star), *[""] * 4]
             )
         if altitude.selected is not None:
             inclinations_deg = [design.inclination_deg for design in altitude.passing]
-            band = [len(inclinations_deg), min(inclinations_deg), max(inclinations_deg)]
             writer.writerow(
-                [f"{altitude.orbit_height_km:g}", numerical_type, *_columns(altitude.selected), *band]
+                [
+                    f"{altitude.orbit_height_km:g}",
+                    numerical_type,
+                    *_columns(altitude.selected),
+                    margin_text(altitude.selected.margin_deg),
+                    len(inclinations_deg),
+                    min(inclinations_deg),
+                    max(inclinations_deg),
+                ]
             )
     return file.getvalue()
 

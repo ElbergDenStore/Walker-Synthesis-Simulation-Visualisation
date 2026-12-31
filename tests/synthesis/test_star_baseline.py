@@ -6,7 +6,7 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from walkersim.certification.exact_check import ZoneRequirement
+from walkersim.exact_coverage.exact_check import ZoneRequirement
 from walkersim.synthesis import star_baseline
 from walkersim.synthesis.analytical import design_walker_star
 from walkersim.synthesis.plane_spacing import designed_seam_ratio

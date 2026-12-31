@@ -4,7 +4,6 @@ from pathlib import Path
 
 import pytest
 
-from walkersim.certification.exact_check import Design, ZoneRequirement
 from walkersim.certification.planted_gaps import (
     detection_in_stages,
     detection_of_mask,
@@ -15,6 +14,7 @@ from walkersim.certification.selected_designs import _run_key, selected_designs
 from walkersim.certification.strict_check import STRICT_SAMPLING, check_strictly
 from walkersim.config.presets import load_preset
 from walkersim.config.synthesis import DetailedStageConfig
+from walkersim.exact_coverage.exact_check import Design, ZoneRequirement
 from walkersim.synthesis.stages import stages_of
 
 CONFIG = load_preset("regional_delta")

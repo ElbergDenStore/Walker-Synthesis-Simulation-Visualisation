@@ -12,7 +12,7 @@ from typing import Any
 import h5py
 import numpy as np
 
-from walkersim.synthesis.stages import Stage
+from walkersim.synthesis.evaluation import Evaluation
 
 NOT_REJECTED = -1
 """In the column `stage` of a candidate that passed everything. Its other columns are then 0 or NaN."""
@@ -32,6 +32,28 @@ REJECTION_DTYPE = np.dtype(
 """The fields of `evaluation.Rejection` as columns."""
 
 NUM_LATITUDE_BANDS = 6
+
+
+def rejection_table(evaluations: Sequence[Evaluation]) -> np.ndarray:
+    """Return why each candidate was rejected, `[candidate]` of `REJECTION_DTYPE`."""
+    table = np.zeros(len(evaluations), REJECTION_DTYPE)
+    table["stage"] = NOT_REJECTED
+    for name in ("latitude_deg", "longitude_deg", "best_elevation_deg"):
+        table[name] = np.nan
+    for row, evaluation in enumerate(evaluations):
+        rejection = evaluation.rejection
+        if rejection is not None:
+            table[row] = (
+                rejection.stage,
+                rejection.start_time,
+                rejection.num_samples,
+                rejection.time_utc.replace(tzinfo=None),  # NumPy's dates are UTC and take no time zone
+                rejection.latitude_deg,
+                rejection.longitude_deg,
+                rejection.best_elevation_deg,
+                rejection.num_in_view,
+            )
+    return table
 
 
 @dataclass(frozen=True)
@@ -83,7 +105,7 @@ def size_from_json(values: dict[str, Any]) -> SizeSummary:
 def summarise_size(
     candidates: np.ndarray,
     rejections: np.ndarray,
-    stages: Sequence[Stage],
+    stage_names: Sequence[str],
     latitude_range_deg: tuple[float, float],
 ) -> SizeSummary:
     """Return the summary of candidates that all have the same number of satellites.
@@ -98,16 +120,16 @@ def summarise_size(
     return SizeSummary(
         num_sats=int(candidates["num_sats"][0]),
         num_passed=int(np.count_nonzero(~is_rejected)),
-        num_rejected=tuple(np.bincount(rejected["stage"], minlength=len(stages)).tolist()),
+        num_rejected=tuple(np.bincount(rejected["stage"], minlength=len(stage_names)).tolist()),
         median_samples_to_rejection=float(np.median(rejected["num_samples"])) if len(rejected) else None,
         gaps_per_latitude_band=tuple(gaps_per_band.tolist()),
-        closest=_closest_candidate(candidates[is_rejected], rejected, stages) if len(rejected) else None,
+        closest=_closest_candidate(candidates[is_rejected], rejected, stage_names) if len(rejected) else None,
         num_without_backhaul=int(np.count_nonzero(rejected["num_in_view"])),
     )
 
 
 def _closest_candidate(
-    candidates: np.ndarray, rejections: np.ndarray, stages: Sequence[Stage]
+    candidates: np.ndarray, rejections: np.ndarray, stage_names: Sequence[str]
 ) -> ClosestCandidate:
     row = int(np.argmax(rejections["num_samples"]))
     candidate, rejection = candidates[row], rejections[row]
@@ -116,7 +138,7 @@ def _closest_candidate(
             name: candidate[name].item()
             for name in ("num_planes", "sats_per_plane", "inclination_deg", "phasing")
         },
-        stage=stages[rejection["stage"]].name,
+        stage=stage_names[rejection["stage"]],
         start_time=int(rejection["start_time"]),
         num_samples=int(rejection["num_samples"]),
         time_utc=f"{rejection['time_utc']}Z",
@@ -139,6 +161,7 @@ def describe_size(summary: SizeSummary, latitude_range_deg: tuple[float, float])
     band = int(np.argmax(summary.gaps_per_latitude_band))
     share_pct = 100 * summary.gaps_per_latitude_band[band] / num_rejected
     closest = summary.closest
+    per_stage = "per stage: " if len(summary.num_rejected) > 1 else ""
     reasons = closest_reason = ""
     if summary.num_without_backhaul:
         num_nothing_in_view = num_rejected - summary.num_without_backhaul
@@ -147,7 +170,7 @@ def describe_size(summary: SizeSummary, latitude_range_deg: tuple[float, float])
     if closest.num_in_view:
         closest_reason = f", {closest.num_in_view} in view but none connected to a ground station"
     return (
-        f"{text}; rejected per stage: {' / '.join(map(str, summary.num_rejected))}, "
+        f"{text}; rejected {per_stage}{' / '.join(map(str, summary.num_rejected))}, "
         f"half of them within {summary.median_samples_to_rejection:.0f} samples; {reasons}"
         f"most gaps at latitude {edges_deg[band]:.1f} to {edges_deg[band + 1]:.1f} ({share_pct:.0f} %); "
         f"closest: {closest.num_planes} x {closest.sats_per_plane}, phasing {closest.phasing:g}, "
@@ -158,9 +181,9 @@ def describe_size(summary: SizeSummary, latitude_range_deg: tuple[float, float])
 
 
 def write_candidate_table(
-    path: Path, candidates: np.ndarray, rejections: np.ndarray, stages: Sequence[Stage]
+    path: Path, candidates: np.ndarray, rejections: np.ndarray, stage_names: Sequence[str]
 ) -> None:
-    """Write one row per simulated candidate to an HDF5 file, one compressed dataset per column.
+    """Write one row per candidate that was tested to an HDF5 file, one compressed dataset per column.
 
     The row of a candidate that passed has the stage -1. Times are milliseconds since 1970-01-01 UTC. The
     attribute `stages` holds the names of the stages.
@@ -169,7 +192,7 @@ def write_candidate_table(
     columns |= {name: rejections[name] for name in rejections.dtype.names if name != "time_utc"}
     columns["time_utc_ms"] = rejections["time_utc"].astype(np.int64)
     with h5py.File(path, "w") as file:
-        file.attrs["stages"] = [stage.name for stage in stages]
+        file.attrs["stages"] = list(stage_names)
         for name, values in columns.items():
             # Single precision holds a latitude to half a metre and an elevation to 2e-6 degrees.
             stored = values.astype(np.float32) if values.dtype == np.float64 else values

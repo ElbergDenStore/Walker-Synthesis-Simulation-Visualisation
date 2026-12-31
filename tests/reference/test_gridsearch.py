@@ -31,6 +31,8 @@ def ladder_config(kind: str, start_time_posix: float) -> SynthesisConfig:
     """Return the exported search: every candidate is evaluated, and all start at the same time."""
     return replace(
         LADDER_CONFIGS[kind],
+        verification="sampled",
+        user_layout="rings",
         earth_frame="iau_2006",
         start_time_utc=datetime.fromtimestamp(start_time_posix, UTC),
         start_time_window_s=0,
@@ -95,12 +97,15 @@ def test_every_stage_gives_matlabs_coverage(matlab_reference, monkeypatch, kind:
 def test_the_example_file_has_the_thresholds_of_matlab() -> None:
     config = load_config(Path(__file__).parents[2] / "configs/delta_sweep_coverage_threshold.toml")
     assert [stage.min_coverage_pct for stage in config.stages()] == [99, 99.9, 99.999]
+    assert (config.verification, config.user_layout) == ("sampled", "rings")
     assert config.num_start_times == 1
     assert config.earth_frame == "iau_2006"
     preset = load_preset("regional_delta")
     assert (
         replace(
             config,
+            verification=preset.verification,
+            user_layout=preset.user_layout,
             num_start_times=preset.num_start_times,
             earth_frame=preset.earth_frame,
             ultrafast=preset.ultrafast,

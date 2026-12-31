@@ -11,25 +11,32 @@ that.)
 **How the worst point is found.** Branch and bound on boxes of latitude, longitude and phase. The margin at
 the middle of a box, less the largest possible change to its corners (`margin.py`), is a lower bound for the
 whole box. Boxes that cannot hold the worst point are dropped, the others are halved. What remains is the
-lowest margin to within a tolerance, for every point and every phase, not only for the ones evaluated. The
-only thing the proof leaves out is the rounding of double precision, about 1e-14 against margins of 1e-5 and
-more.
+lowest margin to within a tolerance, for every point and every phase, not only for the ones evaluated. A
+gap, once met, needs no proof, so a search that only asks whether there is one ends there. The only thing the
+proof leaves out is the rounding of double precision, about 1e-14 against margins of 1e-5 and more.
 """
 
 from collections.abc import Sequence
 from dataclasses import dataclass
+from functools import lru_cache
 from itertools import pairwise
 
 import numpy as np
 
 from walkersim._core import CircularOrbit
-from walkersim.certification.margin import MarginGeometry, ellipsoid_point
+from walkersim.exact_coverage.margin import MarginGeometry, ellipsoid_point
 
 FIRST_BOX_WIDTH = np.radians([3.0, 6.0, 3.0])
 """Latitude, longitude and phase; affects only the speed."""
 POINTS_PER_BATCH = 4096
 POINTS_IN_FIRST_BATCH = 512
-"""Enough to meet the gaps of a design that is clearly too small."""
+POINTS_OF_FIRST_LOOK = 64
+"""Enough to meet the gaps of 19 of 20 designs that a search for the smallest one rejects."""
+RESOLUTION = np.radians(1e-7)
+"""A centimetre on the ground. A lowest margin between 0 and this is not told apart from a gap."""
+PAIRS_PER_BLOCK = 65_536
+"""Points times satellites that are computed at once. They fit in the processor's cache, and NumPy's matrix
+product uses one thread for so few, so designs can be checked side by side."""
 
 
 class Pattern:
@@ -57,6 +64,12 @@ class Pattern:
 
         `points` are `[point, (latitude, longitude, phase)]` in radians.
         """
+        points_per_block = max(PAIRS_PER_BLOCK // self._now.shape[1], 1)
+        blocks = [points[i : i + points_per_block] for i in range(0, len(points), points_per_block)]
+        return np.concatenate([self._sin_elevations(block).max(axis=1) for block in blocks])
+
+    def _sin_elevations(self, points: np.ndarray) -> np.ndarray:
+        """Return the sine of the elevation of every satellite, `[point, satellite]`."""
         latitude, longitude, phase = points.T
         axis_distance_m, height_m, _ = ellipsoid_point(latitude)
         cos_longitude, sin_longitude = np.cos(longitude), np.sin(longitude)
@@ -72,7 +85,7 @@ class Pattern:
         user_up_m = np.sum(up * user_m, axis=1)[:, None]
         user_squared_m2 = np.sum(user_m**2, axis=1)[:, None]
         slant_range_m = np.sqrt(orbit_m**2 + user_squared_m2 - 2 * user_to_satellite_m2)
-        return ((up_to_satellite_m - user_up_m) / slant_range_m).max(axis=1)
+        return (up_to_satellite_m - user_up_m) / slant_range_m
 
     def _dot(self, vectors: np.ndarray, phase: np.ndarray) -> np.ndarray:
         """Return each vector times each satellite's direction at that phase, `[point, satellite]`."""
@@ -93,6 +106,8 @@ class WorstPoint:
     longitude: float
     """In the axes of `Pattern`, which do not turn with the Earth."""
     phase: float
+    elevation: float
+    """Of the satellite that stands highest there."""
     num_points: int
     """How many points were evaluated."""
 
@@ -106,36 +121,88 @@ def find_worst_point(
     tolerance: float = np.radians(1e-3),
     stop_at_gap: bool = False,
 ) -> WorstPoint:
-    """Return the point of lowest margin within the ranges (radians).
+    """Return the point of lowest margin within the ranges (radians). A single phase is a range of width 0.
 
-    The margin is at most `tolerance` above the true lowest one. With `stop_at_gap` the question is only
-    whether there is an uncovered point: the search returns the first one it meets, or ends as soon as the
-    lower bound is 0. A single phase is a range of width 0.
+    The margin is at most `tolerance` above the true lowest one. With `stop_at_gap` that is so only if every
+    point is covered, and the lower bound is then not negative, unless the lowest margin is below
+    `RESOLUTION`: whether there is a gap then stays open. Otherwise the first uncovered point met is returned,
+    which need not be the worst.
     """
     ranges = np.array([latitude_range, longitude_range, phase_range])
+    lowest = _LowestSoFar(pattern, geometry, stop_at_gap)
+    lowest.look_at(first_look(tuple(ranges.ravel())))
+    if lowest.ends_the_search:
+        return lowest.as_worst_point(geometry.lowest_margin)
+
     middles, half_widths = first_boxes(ranges)
-    lowest, where, num_points = np.inf, middles[0], 0
     lower_bound = np.inf
     while len(middles):
         kept_middles, kept_widths = [], []
         for batch in batches(len(middles)):
-            margin = geometry.margin(pattern.highest_satellite(middles[batch]))
-            num_points += len(margin)
-            if margin.min() < lowest:
-                lowest, where = float(margin.min()), middles[batch][margin.argmin()]
-            if (stop_at_gap and lowest < 0) or lowest <= geometry.lowest_margin:
-                return WorstPoint(lowest, geometry.lowest_margin, *where.tolist(), num_points)
+            margin = lowest.look_at(middles[batch])
+            if lowest.ends_the_search:
+                return lowest.as_worst_point(geometry.lowest_margin)
 
             change = largest_change(middles[batch], half_widths[batch], geometry)
             box_bound = margin - np.hypot(change[:, 0], change[:, 1]) - change[:, 2]
-            drop_above = 0.0 if stop_at_gap else lowest - tolerance
+            drop_above = lowest.margin - tolerance
+            if stop_at_gap:
+                drop_above = min(max(drop_above, 0.0), lowest.margin - RESOLUTION)
             is_kept = box_bound < drop_above
             lower_bound = min(lower_bound, box_bound[~is_kept].min(initial=np.inf))
             halves = halve(middles[batch][is_kept], half_widths[batch][is_kept], change[is_kept])
             kept_middles.append(halves[0])
             kept_widths.append(halves[1])
         middles, half_widths = np.concatenate(kept_middles), np.concatenate(kept_widths)
-    return WorstPoint(lowest, lower_bound, *where.tolist(), num_points)
+    return lowest.as_worst_point(lower_bound)
+
+
+class _LowestSoFar:
+    """The point of lowest margin among all that a search has looked at."""
+
+    def __init__(self, pattern: Pattern, geometry: MarginGeometry, stop_at_gap: bool) -> None:
+        self._pattern, self._geometry, self._stop_at_gap = pattern, geometry, stop_at_gap
+        self._sin_elevation = np.inf
+        self._point = np.zeros(3)
+        self._num_points = 0
+        self.margin = np.inf
+
+    def look_at(self, points: np.ndarray) -> np.ndarray:
+        """Return the margin of every point, and remember the lowest one."""
+        sin_elevation = self._pattern.highest_satellite(points)
+        margin = self._geometry.margin(sin_elevation)
+        self._num_points += len(points)
+        # The margin only grows with the elevation, but is the same for all elevations below the horizon.
+        worst = sin_elevation.argmin()
+        if sin_elevation[worst] < self._sin_elevation:
+            self._sin_elevation, self.margin = float(sin_elevation[worst]), float(margin[worst])
+            self._point = points[worst]
+        return margin
+
+    @property
+    def ends_the_search(self) -> bool:
+        """Whether no other point can matter: a gap was asked for and met, or no margin can be lower."""
+        return (self._stop_at_gap and self.margin < 0) or self.margin <= self._geometry.lowest_margin
+
+    def as_worst_point(self, lower_bound: float) -> WorstPoint:
+        """Return the point with what the search has proven."""
+        elevation = float(np.arcsin(min(self._sin_elevation, 1.0)))
+        return WorstPoint(self.margin, lower_bound, *self._point.tolist(), elevation, self._num_points)
+
+
+@lru_cache(maxsize=64)
+def first_look(ranges: tuple[float, ...]) -> np.ndarray:
+    """Return `[point, (latitude, longitude, phase)]`, spread at random, to look at before all boxes.
+
+    A third of them lie on the southern edge of the zone and a third on the northern one, because that is
+    where most designs that are too small have a gap. `ranges` holds first and last latitude, longitude and
+    phase.
+    """
+    first, last = np.reshape(ranges, (3, 2)).T
+    points = first + np.random.default_rng(0).random((POINTS_OF_FIRST_LOOK, 3)) * (last - first)
+    points[0::3, 0] = first[0]
+    points[1::3, 0] = last[0]
+    return points
 
 
 def batches(count: int) -> list[slice]:

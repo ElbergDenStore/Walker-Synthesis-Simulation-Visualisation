@@ -11,6 +11,9 @@ Earth's own axis (`equator_of_date`) or, as in the published paper, in the axes 
 (`iau_2006`), against which the Earth's axis is tilted by 0.14 degrees in 2025. With the first, a verdict
 holds for all time, because that frame keeps the axis where it is at the start; with the second, for a year.
 
+A design whose lowest margin is 0 to within a centimetre on the ground is neither proven to cover nor shown to
+have a gap: `is_covered` and `has_gap` are then both false. This has not happened in 1.4 million checks.
+
 A design that fails comes with a witness: a place and a time that `simulate_coverage`, the kernel of the grid
 search, also finds uncovered.
 """
@@ -23,10 +26,10 @@ import numpy as np
 
 from walkersim import _core
 from walkersim._core import CircularOrbit
-from walkersim.certification.margin import MarginGeometry
-from walkersim.certification.worst_point import Pattern, WorstPoint, find_worst_point
-from walkersim.constants import EARTH_GRAVITATIONAL_PARAMETER_m3_s2
+from walkersim.constants import EARTH_GRAVITATIONAL_PARAMETER_m3_s2, EARTH_RADIUS_EQUATOR_m
 from walkersim.coverage import simulate_coverage
+from walkersim.exact_coverage.margin import MarginGeometry, margin_geometry
+from walkersim.exact_coverage.worst_point import RESOLUTION, Pattern, WorstPoint, find_worst_point
 from walkersim.propagation import earth_frame_at, kepler_propagator, walker_delta_orbits, walker_star_orbits
 from walkersim.synthesis.plane_spacing import latitude_nearest_equator_deg
 
@@ -85,6 +88,11 @@ class Design:
     sats_per_plane: int
     phasing: float
 
+    @property
+    def orbit_radius_m(self) -> float:
+        """Distance of every satellite from the Earth's centre."""
+        return EARTH_RADIUS_EQUATOR_m + self.orbit_height_m
+
     def orbits(self, zone: ZoneRequirement) -> list[CircularOrbit]:
         """Return the orbit of every satellite, as the grid search makes them."""
         if self.kind == "star":
@@ -115,6 +123,8 @@ class ExactVerdict:
     longitude_deg: float
     seconds_since_start: float
     """The worst place, and the first time after the start at which it is reached."""
+    best_elevation_deg: float
+    """Elevation of the satellite that stands highest there."""
     num_points: int
 
     @property
@@ -136,15 +146,19 @@ class ExactVerdict:
 def check_exactly(design: Design, zone: ZoneRequirement, tolerance_deg: float = 1e-3) -> ExactVerdict:
     """Return the lowest margin of a design to within `tolerance_deg`, or closer if its sign needs it."""
     worst = _search(design, zone, tolerance_deg, stop_at_gap=False)
-    while worst.lower_bound < 0 <= worst.margin:
+    while worst.lower_bound < 0 <= worst.margin and np.radians(tolerance_deg) > RESOLUTION:
         tolerance_deg /= 10
         worst = _search(design, zone, tolerance_deg, stop_at_gap=False)
     return _verdict(design, zone, worst)
 
 
-def find_gap(design: Design, zone: ZoneRequirement) -> ExactVerdict:
-    """Return a verdict that only answers whether the design covers: much faster if it does not."""
-    return _verdict(design, zone, _search(design, zone, 0.0, stop_at_gap=True))
+def find_gap(design: Design, zone: ZoneRequirement, tolerance_deg: float = 1e-3) -> ExactVerdict:
+    """Return the same verdict on a design that covers, and on one with a gap only the first gap met.
+
+    That takes a fraction of a millisecond for most designs that are too small. A verdict with a gap says
+    nothing about the lowest margin, except that it is as low or lower.
+    """
+    return _verdict(design, zone, _search(design, zone, tolerance_deg, stop_at_gap=True))
 
 
 def is_confirmed_by_simulation(design: Design, zone: ZoneRequirement, verdict: ExactVerdict) -> bool:
@@ -176,11 +190,10 @@ def longitudes_to_search(design: Design, zone: ZoneRequirement) -> tuple[float, 
 
 
 def _search(design: Design, zone: ZoneRequirement, tolerance_deg: float, stop_at_gap: bool) -> WorstPoint:
-    pattern = Pattern(design.orbits(zone), zone.inertial_to_earth)
     south_deg, north_deg = zone.latitude_range_deg
     return find_worst_point(
-        pattern,
-        MarginGeometry(pattern.orbit_radius_m, zone.min_elevation_deg, zone.latitude_range_deg),
+        Pattern(design.orbits(zone), zone.inertial_to_earth),
+        _geometry(design, zone),
         latitude_range=(np.radians(south_deg), np.radians(north_deg)),
         longitude_range=longitudes_to_search(design, zone),
         phase_range=(0.0, 2 * np.pi / design.sats_per_plane),
@@ -189,19 +202,23 @@ def _search(design: Design, zone: ZoneRequirement, tolerance_deg: float, stop_at
     )
 
 
+def _geometry(design: Design, zone: ZoneRequirement) -> MarginGeometry:
+    return margin_geometry(design.orbit_radius_m, zone.min_elevation_deg, zone.latitude_range_deg)
+
+
 def _verdict(design: Design, zone: ZoneRequirement, worst: WorstPoint) -> ExactVerdict:
     """Express a worst point as a place on the turning Earth and a time."""
-    orbit_radius_m = design.orbits(zone)[0].radius_m
-    seconds = worst.phase / mean_motion_rad_s(orbit_radius_m)
+    seconds = worst.phase / mean_motion_rad_s(design.orbit_radius_m)
     longitude_rad = worst.longitude + _turn_of_the_earth(zone, seconds)
-    geometry = MarginGeometry(orbit_radius_m, zone.min_elevation_deg, zone.latitude_range_deg)
     return ExactVerdict(
         lowest_margin_deg=float(np.degrees(worst.margin)),
         margin_lower_bound_deg=float(np.degrees(worst.lower_bound)),
-        allowance_deg=geometry.rate_per_ground_angle * zone.axis_motion_deg,
-        latitude_deg=float(np.degrees(worst.latitude)),
+        allowance_deg=_geometry(design, zone).rate_per_ground_angle * zone.axis_motion_deg,
+        # The clip undoes the rounding of radians, so that a place on an edge of the zone lies in the zone.
+        latitude_deg=float(np.clip(np.degrees(worst.latitude), *zone.latitude_range_deg)),
         longitude_deg=float((np.degrees(longitude_rad) + 180) % 360 - 180),
         seconds_since_start=seconds,
+        best_elevation_deg=float(np.degrees(worst.elevation)),
         num_points=worst.num_points,
     )
 

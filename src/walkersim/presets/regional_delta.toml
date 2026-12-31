@@ -2,6 +2,7 @@
 # MATLAB: synthesis_preset("regional_delta") and numerical_walker_synthesis.m, which repeats the same values.
 task = "synthesize"
 kind = "delta"
+verification = "exact"  # every place and all time, with a proof
 orbit_heights_km = { first = 500, last = 1200, count = 71 }  # every 10 km
 # The paper's region also has longitudes, 73°10' W to 33°30' E. Over time the Earth turns every longitude under the
 # same satellites, so covering the region means covering the whole band, and users stand all the way round it.
@@ -11,6 +12,8 @@ num_planes_range = [2, 25]
 sats_per_plane_range = [2, 25]
 inclination_deg = { first = 70, last = 80, count = 111 }
 target_num_candidates = 1
+
+# From here on: only for verification = "sampled", the simulation of users at chosen places and times.
 sample_time_s = 660
 
 [ultrafast]

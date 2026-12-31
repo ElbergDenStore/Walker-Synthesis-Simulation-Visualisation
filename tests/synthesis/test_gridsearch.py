@@ -1,4 +1,7 @@
-"""The search in tiers: the same outcome as trying everything, whatever the number of threads."""
+"""The search in tiers, with sampled stages: what trying everything gives, whatever the number of processors.
+
+`test_exact_search.py` tests what the exact search does differently.
+"""
 
 import csv
 import logging
@@ -14,7 +17,8 @@ from walkersim.config.synthesis import DetailedStageConfig, EvenlySpaced, StageC
 from walkersim.coverage import simulate_coverage
 from walkersim.propagation import create_propagator
 from walkersim.synthesis.candidates import candidate_grid
-from walkersim.synthesis.gridsearch import GridsearchResult, gridsearch
+from walkersim.synthesis.gridsearch import gridsearch
+from walkersim.synthesis.gridsearch_result import GridsearchResult
 from walkersim.synthesis.rejections import NOT_REJECTED, describe_size
 from walkersim.synthesis.stages import (
     Stage,
@@ -31,6 +35,7 @@ ORBIT_HEIGHT_m = 1200e3
 # 54 candidates of 48 to 70 satellites. The stages have fewer users and time steps than the real ones.
 SMALL_SEARCH = replace(
     load_preset("regional_delta"),
+    verification="sampled",
     num_planes_range=(4, 5),
     sats_per_plane_range=(12, 14),
     inclination_deg=EvenlySpaced(first=76, last=77, count=2),
@@ -141,7 +146,7 @@ def test_an_accepted_candidate_has_seen_every_sample_from_every_start_time() -> 
     result = gridsearch(SMALL_SEARCH, ORBIT_HEIGHT_m)
     all_samples = [
         SMALL_SEARCH.num_start_times * len(users) * len(times_s)
-        for users, times_s in (stage_samples(SMALL_SEARCH, stage) for stage in result.stages)
+        for users, times_s in (stage_samples(SMALL_SEARCH, stage) for stage in stages_of(SMALL_SEARCH))
     ]
     assert (result.num_samples[result.is_passing] == all_samples).all()
     assert (result.num_samples[~result.is_passing].sum(axis=1) < sum(all_samples)).all()

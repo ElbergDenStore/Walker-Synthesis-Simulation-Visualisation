@@ -1,19 +1,24 @@
 """Configuration of the numerical synthesis: the search for the smallest constellation that covers a region.
 
-At each orbit height the search simulates candidates from the smallest number of satellites upwards. Each
-candidate passes through three stages, from a quick look to a statistically sound check, and is dropped at
-the first stage it fails. What a stage asks for is its `min_coverage_pct`:
+At each orbit height the search takes candidates from the smallest number of satellites upwards, and asks of
+each whether it leaves any user without a satellite at any time. `verification` says how that is decided:
 
-- 100, the default, is the requirement itself: no gap at all. A candidate is rejected at the first user and
-  time without a satellite, and nothing after that is simulated.
-- Less than 100 is a coverage threshold, which lets candidates with known gaps go on. The published paper used
-  99, 99.9 and 99.999 percent (configs/delta_sweep_coverage_threshold.toml).
+- `exact`: for every place and all time, with a proof. A design that covers comes with its margin. It applies
+  to circular orbits and a band of latitudes; `walkersim/exact_coverage/applicability.py` has the full list.
+- `sampled`: by simulating users at chosen places and times, in three stages from a quick look to a long one.
+  A gap that is found is certain; that none is found is evidence, not proof. This works for every propagator,
+  region and ground network.
+
+What a sampled stage asks for is its `min_coverage_pct`. 100, the default, is the requirement itself: a
+candidate is rejected at the first user and time without a satellite. Less than 100 is a coverage threshold,
+which lets candidates with known gaps go on. The published paper used 99, 99.9 and 99.999 percent
+(configs/delta_sweep_coverage_threshold.toml).
 """
 
 import math
 from dataclasses import dataclass
 from datetime import UTC, datetime
-from typing import Annotated
+from typing import Annotated, Literal
 
 import numpy as np
 
@@ -30,7 +35,15 @@ from walkersim.config.checks import (
 )
 from walkersim.config.plausible import ORBIT_HEIGHT, Between, check_ranges
 from walkersim.config.simulation import ConstellationKind, EarthFrameName, PropagatorName
+from walkersim.exact_coverage.applicability import obstacles_to_proof
 from walkersim.numerics import linspace
+
+Verification = Literal["exact", "sampled"]
+"""How a search decides that a constellation covers the region."""
+
+UserLayout = Literal["spiral", "rings"]
+"""Where sampled users stand: each on a latitude of its own (`spiral_users`), or in rows on common latitudes
+(`equal_area_users`), between which gaps go unseen. The published paper used rows."""
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -102,6 +115,8 @@ class SynthesisConfig:
     """
 
     kind: ConstellationKind
+    verification: Verification
+    """See the top of this file. Asking for `exact` where it does not apply is an error."""
     orbit_heights_km: Annotated[EvenlySpaced | tuple[float, ...], ORBIT_HEIGHT]
     """In a TOML file `{ first = 500, last = 1200, count = 8 }`, or a list such as `[550, 1200]`."""
     latitude_range_deg: tuple[float, float]
@@ -113,28 +128,34 @@ class SynthesisConfig:
     """Smallest and largest number of satellites per plane, both included."""
     inclination_deg: Annotated[EvenlySpaced, Between("0 degrees", "180 degrees")]
     target_num_candidates: int
-    """The search stops at the number of satellites at which this many constellations in total have passed the
-    last stage. It tries all candidates of that size, so it can return more."""
-    sample_time_s: Annotated[float, Between("1 ms", "1 days")]
-    ultrafast: StageConfig
-    fast: StageConfig
-    detailed: DetailedStageConfig
+    """The search stops at the number of satellites at which this many constellations in total have passed. It
+    tries all candidates of that size, so it can return more."""
     min_num_sats: int = 0
     """Candidates with fewer satellites are not tried."""
     longitude_range_deg: tuple[float, float] = (-180.0, 180.0)
     start_time_utc: datetime = datetime(2025, 6, 1, tzinfo=UTC)
-    """Middle of the window from which each candidate's start times are drawn at random."""
-    start_time_window_s: float = 172_800.0
-    """Length of that window, 48 h; 0 starts every candidate at `start_time_utc`."""
-    num_start_times: int = 3
-    """A candidate must pass every stage from each of this many random start times. A design at the edge of
-    what covers the region has rare, short gaps, which one start time can miss."""
-    seed: int = 0
+    """The time from which `exact` counts the time of a gap. For `sampled`, the middle of the window from
+    which each candidate's start times are drawn at random."""
     propagator: PropagatorName = "kepler"
     earth_frame: EarthFrameName = "equator_of_date"
     """The axes in which the inclinations are given, as in `SimulationConfig`."""
     backhaul: BackhaulConfig | None = None
     """How a satellite must reach the ground network to serve users, as in `SimulationConfig`."""
+
+    # Only `sampled` uses what follows. The values are those of the published paper, but for the first two.
+    user_layout: UserLayout = "spiral"
+    num_start_times: int = 3
+    """A candidate must pass every stage from each of this many random start times. A design at the edge of
+    what covers the region has rare, short gaps, which one start time can miss."""
+    start_time_window_s: float = 172_800.0
+    """Length of the window of start times, 48 h; 0 starts every candidate at `start_time_utc`."""
+    seed: int = 0
+    sample_time_s: Annotated[float, Between("1 ms", "1 days")] = 660.0
+    ultrafast: StageConfig = StageConfig(num_ues=200, duration_s=3 * 3600.0)
+    fast: StageConfig = StageConfig(num_ues=800, duration_s=50 * 3600.0)
+    detailed: DetailedStageConfig = DetailedStageConfig(
+        certainty=0.99, uncovered_area_fraction=0.001, uncovered_time_fraction=0.001
+    )
 
     def __post_init__(self) -> None:
         check_choices(self)
@@ -151,6 +172,29 @@ class SynthesisConfig:
         check(self, "orbit_heights_km", len(heights_km) > 0, "at least one orbit height")
         check_inclination_is_in_degrees(self, self.inclination_deg.last, max(heights_km) * 1e3)
         check_links_are_below_orbit(self.backhaul, min(heights_km) * 1e3)
+        if self.verification == "exact":
+            self._check_that_a_proof_is_possible()
+
+    def _check_that_a_proof_is_possible(self) -> None:
+        obstacles = obstacles_to_proof(
+            self.propagator,
+            self.earth_frame,
+            self.longitude_range_deg,
+            self.min_elevation_deg,
+            has_backhaul=self.backhaul is not None,
+        )
+        if self.allows_gaps:
+            obstacles.append("a min_coverage_pct below 100 allows gaps (leave it out)")
+        if obstacles:
+            raise ValueError(
+                f'verification = "exact" is not possible here: {"; ".join(obstacles)}. '
+                'Or choose verification = "sampled", which gives evidence instead of a proof'
+            )
+
+    @property
+    def allows_gaps(self) -> bool:
+        """Whether a sampled stage lets a candidate pass that has been seen to have a gap."""
+        return any(stage.min_coverage_pct < 100 for stage in self.stages())
 
     def orbit_height_values_km(self) -> list[float]:
         """Return the orbit heights to search, in the order of the configuration."""

@@ -18,13 +18,14 @@ from walkersim.plotting.figures.gridsearch_files import (
     write_gridsearch,
 )
 from walkersim.synthesis.candidates import candidate_grid
-from walkersim.synthesis.gridsearch import GridsearchResult
+from walkersim.synthesis.gridsearch_result import GridsearchResult
 from walkersim.synthesis.rejections import NOT_REJECTED, REJECTION_DTYPE, summarise_size
 from walkersim.synthesis.stages import stages_of
 
 # 2 or 3 planes of 3 or 4 satellites at two inclinations. The search skips 6 satellites and ends after 9.
 CONFIG = replace(
     load_preset("regional_delta"),
+    verification="sampled",
     num_planes_range=(2, 3),
     sats_per_plane_range=(3, 4),
     inclination_deg=EvenlySpaced(first=70, last=80, count=2),
@@ -46,15 +47,16 @@ def result() -> GridsearchResult:
     rejections["stage"] = np.where(has_passed, NOT_REJECTED, 0)
     rejections["latitude_deg"] = 60
     num_samples = np.where(has_passed[:, None], 1000, [200, 0, 0])
-    stages = stages_of(CONFIG)
+    stage_names = tuple(stage.name for stage in stages_of(CONFIG))
     return GridsearchResult(
         config=CONFIG,
         orbit_height_m=1000e3,
-        stages=stages,
+        stage_names=stage_names,
         full_grid_size=len(grid),
         reduced_grid_size=int(np.count_nonzero(grid["num_sats"] >= 8)),
         candidates=evaluated,
         rejections=rejections,
+        margin_deg=np.full(len(evaluated), np.nan),
         coverage_pct=np.where(has_passed[:, None], 100.0, np.nan) * np.ones(3),
         num_samples=num_samples,
         evaluation_time_s=np.where(num_samples == 0, np.nan, 0.5),
@@ -62,7 +64,7 @@ def result() -> GridsearchResult:
             summarise_size(
                 evaluated[evaluated["num_sats"] == size],
                 rejections[evaluated["num_sats"] == size],
-                stages,
+                stage_names,
                 CONFIG.latitude_range_deg,
             )
             for size in (8, 9)

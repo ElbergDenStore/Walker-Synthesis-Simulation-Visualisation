@@ -15,6 +15,9 @@ class PassingDesign:
     num_sats: int
     inclination_deg: float
     phasing: float
+    margin_deg: float | None = None
+    """Proven margin: no place has a smaller one at any time (`Evaluation.margin_deg`). None if the design was
+    accepted because no sampled user met a gap."""
 
 
 SMALLEST_TOLERANT_BAND = 3
@@ -22,12 +25,23 @@ SMALLEST_TOLERANT_BAND = 3
 
 
 def representative_design(passing: Sequence[PassingDesign]) -> PassingDesign:
+    """Return the design to show, of designs of equal size that all pass the search, in the order of the grid.
+
+    Where margins are proven, it is the design with the largest one (decision D42): the margin is what the
+    errors of a real orbit use up. In a sampled search it is `design_in_tolerant_band`.
+    """
+    if all(design.margin_deg is not None for design in passing):
+        return max(passing, key=lambda design: design.margin_deg)
+    return design_in_tolerant_band(passing)
+
+
+def design_in_tolerant_band(passing: Sequence[PassingDesign]) -> PassingDesign:
     """Return the design with the fewest planes that tolerates a small error in inclination (decision D33).
 
-    `passing` holds designs of equal size, in the order of the grid. By the criterion of the search they are
-    equally good. Fewer planes mean fewer launches, but no satellite flies at exactly the designed
-    inclination, and a design at the edge of what covers the region may have a gap that the search missed. A
-    design that passes at one inclination and fails at the next is therefore no design to show. The rule:
+    By the criterion of a sampled search all of `passing` are equally good. Fewer planes mean fewer launches,
+    but no satellite flies at exactly the designed inclination, and a design at the edge of what covers the
+    region may have a gap that the search missed. A design that passes at one inclination and fails at the
+    next is therefore no design to show. The rule:
 
     1. A band is a run of neighbouring inclinations that all pass, for the same planes, satellites per plane
        and phasing.

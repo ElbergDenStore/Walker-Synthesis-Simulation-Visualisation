@@ -3,8 +3,8 @@
 import numpy as np
 import pytest
 
-from walkersim.certification.margin import MarginGeometry
-from walkersim.certification.worst_point import Pattern
+from walkersim.exact_coverage.margin import MarginGeometry
+from walkersim.exact_coverage.worst_point import Pattern
 from walkersim.propagation import walker_delta_orbits
 
 ZONE_deg = (54.6, 83.7)

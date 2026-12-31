@@ -8,9 +8,9 @@ from walkersim.certification.brute_force import (
     worst_elevation_by_grid_deg,
     worst_elevation_deg,
 )
-from walkersim.certification.exact_check import ZoneRequirement
-from walkersim.certification.margin import MarginGeometry
-from walkersim.certification.worst_point import Pattern, find_worst_point
+from walkersim.exact_coverage.exact_check import ZoneRequirement
+from walkersim.exact_coverage.margin import MarginGeometry
+from walkersim.exact_coverage.worst_point import Pattern, find_worst_point
 from walkersim.propagation import walker_delta_orbits
 
 SOUTH, NORTH = np.radians([50.0, 70.0])

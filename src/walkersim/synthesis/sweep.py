@@ -25,10 +25,10 @@ from walkersim.config.synthesis import SynthesisConfig
 from walkersim.config.toml_files import load_config, save_config
 from walkersim.provenance import git_state, package_versions
 from walkersim.synthesis.candidates import candidate_grid
-from walkersim.synthesis.gridsearch import GridsearchResult, gridsearch
+from walkersim.synthesis.gridsearch import gridsearch
+from walkersim.synthesis.gridsearch_result import GridsearchResult
 from walkersim.synthesis.height_option import add_orbit_height_option, as_config_value
 from walkersim.synthesis.search_log import table_head, table_row, totals
-from walkersim.synthesis.stages import stages_of
 from walkersim.synthesis.sweep_files import (
     AltitudeResult,
     PassingDesign,
@@ -62,7 +62,8 @@ def sweep(
 
     With `resume`, orbit heights that the folder already holds are not searched again; the folder must then
     have been made with an equal configuration. Without it, the orbit heights in the folder are deleted.
-    `store_candidates` also writes the table that says of every candidate why it was rejected.
+    `store_candidates` also writes the table that says of every candidate why it was rejected. `num_threads`
+    is how many processors to use, by default all.
     """
     folder = Path(folder)
     _prepare_folder(config, folder, resume)
@@ -117,12 +118,11 @@ def candidates_left(
     """
     if config.kind == "star" or config.propagator != "kepler" or config.backhaul is not None:
         return grid
-    allows_no_gap = all(stage.allows_no_gap for stage in stages_of(config))
     if not passing_above:
-        return grid[:0] if allows_no_gap else grid
+        return grid if config.allows_gaps else grid[:0]
     smallest_size = passing_above[0].num_sats
     is_larger = grid["num_sats"] > smallest_size
-    if not allows_no_gap:
+    if config.allows_gaps:
         return grid[is_larger | (grid["num_sats"] == smallest_size)]
     indices_above = [design.index for design in passing_above]
     return grid[is_larger | np.isin(grid["index"], indices_above)]
@@ -148,14 +148,18 @@ def _altitude_result(search: GridsearchResult, made_with: dict[str, Any]) -> Alt
     """Collect what is stored of one search."""
     all_passing = search.passing
     smallest = all_passing[all_passing["num_sats"] == all_passing["num_sats"][:1]]
+    margins_deg = search.margin_deg[search.is_passing][: len(smallest)]
     passing = tuple(
-        PassingDesign(**{name: design[name].item() for name in PassingDesign.__dataclass_fields__})
-        for design in smallest
+        PassingDesign(
+            **{name: design[name].item() for name in design.dtype.names},
+            margin_deg=None if np.isnan(margin_deg) else float(margin_deg),
+        )
+        for design, margin_deg in zip(smallest, margins_deg, strict=True)
     )
     stages = tuple(
-        StageCount(stage.name, *numbers)
-        for stage, *numbers in zip(
-            search.stages,
+        StageCount(name, *numbers)
+        for name, *numbers in zip(
+            search.stage_names,
             search.num_entered.tolist(),
             search.num_passed.tolist(),
             search.num_samples.sum(axis=0).tolist(),
@@ -186,7 +190,7 @@ def main(arguments: Sequence[str] | None = None) -> int:
     presets = ", ".join(preset_names(SynthesisConfig))
     parser.add_argument("config", help=f"a .toml file, or a preset: {presets}")
     parser.add_argument("--output", type=Path, metavar="DIR", help="folder (default: runs/<name of config>)")
-    parser.add_argument("--threads", type=int, metavar="N", help="default: the number of processors")
+    parser.add_argument("--threads", type=int, metavar="N", help="processors to use (default: all)")
     add_orbit_height_option(parser, "other orbit heights than the configuration's")
     parser.add_argument(
         "--no-resume", action="store_true", help="delete the finished orbit heights in the folder"

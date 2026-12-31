@@ -55,6 +55,7 @@ def test_high_precision_is_regional_delta_at_one_height_with_more_samples() -> N
     regional, precise = load_preset("regional_delta"), load_preset("high_precision")
     assert precise == replace(
         regional,
+        verification="sampled",
         orbit_heights_km=EvenlySpaced(first=1030, last=1030, count=1),
         fast=replace(regional.fast, num_ues=1600),
         detailed=DetailedStageConfig(

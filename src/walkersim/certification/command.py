@@ -6,11 +6,11 @@ walkersim certify search regional_delta --output data/certificate/exact_delta_ea
 import argparse
 import logging
 from collections.abc import Sequence
+from dataclasses import replace
 from pathlib import Path
 
 from walkersim.certification.brute_force import compare
 from walkersim.certification.corrected_counts import write_corrected_counts
-from walkersim.certification.exact_check import EARTH_AXIS_FRAME, PAPER_FRAME
 from walkersim.certification.exact_search import search_exactly, write_rows
 from walkersim.certification.gap_experiments import (
     paper_zone,
@@ -27,6 +27,7 @@ from walkersim.certification.selected_designs import (
 )
 from walkersim.config.presets import load_preset
 from walkersim.config.synthesis import SynthesisConfig
+from walkersim.exact_coverage.exact_check import EARTH_AXIS_FRAME, PAPER_FRAME
 
 
 def main(argv: Sequence[str] | None = None) -> int:
@@ -92,7 +93,8 @@ def _parser() -> argparse.ArgumentParser:
 
 
 def _delta_search() -> SynthesisConfig:
-    return load_preset("regional_delta")
+    """Return the sampled search whose claims are examined, with the published paper's rows of users."""
+    return replace(load_preset("regional_delta"), verification="sampled", user_layout="rings")
 
 
 def _search(options: argparse.Namespace) -> None:

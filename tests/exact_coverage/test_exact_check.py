@@ -5,7 +5,12 @@ from dataclasses import replace
 import numpy as np
 import pytest
 
-from walkersim.certification.exact_check import (
+from walkersim.certification.exact_search import search_exactly
+from walkersim.certification.gap_size import measure_gaps
+from walkersim.config.presets import load_preset
+from walkersim.config.synthesis import EvenlySpaced
+from walkersim.coverage import simulate_coverage
+from walkersim.exact_coverage.exact_check import (
     EARTH_AXIS_FRAME,
     PAPER_FRAME,
     Design,
@@ -14,11 +19,6 @@ from walkersim.certification.exact_check import (
     find_gap,
     is_confirmed_by_simulation,
 )
-from walkersim.certification.exact_search import search_exactly
-from walkersim.certification.gap_size import measure_gaps
-from walkersim.config.presets import load_preset
-from walkersim.config.synthesis import EvenlySpaced
-from walkersim.coverage import simulate_coverage
 from walkersim.propagation import kepler_propagator
 
 ZONE = ZoneRequirement(load_preset("regional_delta").latitude_range_deg, 20.0)

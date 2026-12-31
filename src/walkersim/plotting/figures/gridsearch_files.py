@@ -6,7 +6,8 @@
 The folder holds:
 
     config.toml            the configuration of the search
-    passing_designs.csv    the designs that passed every stage, with their coverage in each
+    passing_designs.csv    the designs that passed, with their proven margin or, from a sampled search, their
+                           coverage in each stage
     tiers.csv              for each satellite count: candidates evaluated, and passed per stage
     sizes.json             for each satellite count: how soon and where rejected candidates had a gap
     summary.json           orbit height, stage counts, times, and how the result was made
@@ -28,7 +29,7 @@ from walkersim.config import load_config, save_config
 from walkersim.config.synthesis import SynthesisConfig
 from walkersim.provenance import git_state, package_versions
 from walkersim.synthesis.candidates import candidate_grid
-from walkersim.synthesis.gridsearch import GridsearchResult
+from walkersim.synthesis.gridsearch_result import GridsearchResult
 
 
 @dataclass(frozen=True, eq=False)
@@ -38,7 +39,7 @@ class StoredGridsearch:
     config: SynthesisConfig
     orbit_height_m: float
     evaluated: np.ndarray
-    """Every candidate that was simulated, `[candidate]` of `CANDIDATE_DTYPE`, the smallest first."""
+    """Every candidate that was tested, `[candidate]` of `CANDIDATE_DTYPE`, the smallest first."""
     passing: np.ndarray
     """Those that passed every stage, in the same form and order."""
 
@@ -55,21 +56,22 @@ def write_gridsearch(result: GridsearchResult, folder: Path | str, num_threads: 
     (folder / "sizes.json").write_text(json.dumps(sizes, indent=2) + "\n", encoding="utf-8")
     summary = {
         "orbit_height_m": result.orbit_height_m,
-        "seed": result.config.seed,
+        "verification": result.config.verification,
+        "seed": result.config.seed if result.config.verification == "sampled" else None,
         "full_grid_size": result.full_grid_size,
         "reduced_grid_size": result.reduced_grid_size,
         "num_evaluated": len(result.candidates),
         "num_passing": len(result.passing),
         "stages": [
             {
-                "name": stage.name,
+                "name": name,
                 "num_entered": int(num_entered),
                 "num_passed": int(num_passed),
                 "num_samples": int(num_samples),
                 "total_evaluation_time_s": round(float(time_s), 1),
             }
-            for stage, num_entered, num_passed, num_samples, time_s in zip(
-                result.stages,
+            for name, num_entered, num_passed, num_samples, time_s in zip(
+                result.stage_names,
                 result.num_entered,
                 result.num_passed,
                 result.num_samples.sum(axis=0),
@@ -109,7 +111,7 @@ def _write_tiers(result: GridsearchResult, path: Path) -> None:
     num_sats = result.candidates["num_sats"]
     with open(path, "w", newline="", encoding="utf-8") as file:
         writer = csv.writer(file, lineterminator="\n")
-        writer.writerow(["num_sats", "num_evaluated", *[f"passed_{stage.name}" for stage in result.stages]])
+        writer.writerow(["num_sats", "num_evaluated", *[f"passed_{name}" for name in result.stage_names]])
         for size in np.unique(num_sats):
             passed_in_tier = result.passed[num_sats == size]
             writer.writerow([size, len(passed_in_tier), *passed_in_tier.sum(axis=0)])

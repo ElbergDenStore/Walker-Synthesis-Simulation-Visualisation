@@ -11,11 +11,11 @@ from functools import partial
 
 import numpy as np
 
-from walkersim.certification.exact_check import ZoneRequirement, find_gap
 from walkersim.certification.exact_search import design_of
 from walkersim.config.synthesis import SynthesisConfig
-from walkersim.synthesis.evaluation import evaluate_from
+from walkersim.exact_coverage.exact_check import ZoneRequirement, find_gap
 from walkersim.synthesis.gridsearch import gridsearch
+from walkersim.synthesis.sampled_evaluation import evaluate_from
 from walkersim.synthesis.stages import draw_start_times, stages_of
 
 
@@ -31,7 +31,9 @@ def reexamine_rejected(
     sizes = search.candidates["num_planes"] * search.candidates["sats_per_plane"]
     found_size = int(sizes[search.is_passing].min())
     is_smaller = sizes < found_size
-    failed_in = [is_smaller & (search.rejections["stage"] == stage) for stage in range(len(search.stages))]
+    failed_in = [
+        is_smaller & (search.rejections["stage"] == stage) for stage in range(len(search.stage_names))
+    ]
 
     random = np.random.default_rng(config.seed)
     first_stage_failures = np.flatnonzero(failed_in[0])
@@ -58,8 +60,8 @@ def reexamine_rejected(
         "size_found": found_size,
         "num_smaller": int(is_smaller.sum()),
         **{
-            f"num_failed_{stage.name}": int(failed.sum())
-            for stage, failed in zip(search.stages, failed_in, strict=True)
+            f"num_failed_{name}": int(failed.sum())
+            for name, failed in zip(search.stage_names, failed_in, strict=True)
         },
         "num_starts": num_starts,
         "num_resampled_ultrafast": num_from_first_stage,

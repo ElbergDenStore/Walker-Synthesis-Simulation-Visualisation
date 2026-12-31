@@ -22,9 +22,9 @@ from datetime import timedelta
 
 import numpy as np
 
-from walkersim.certification.exact_check import Design, ZoneRequirement, check_exactly
 from walkersim.certification.gap_size import GapSize, measure_gaps
 from walkersim.coverage import find_first_gap, time_grid
+from walkersim.exact_coverage.exact_check import Design, ZoneRequirement, check_exactly
 from walkersim.propagation import kepler_propagator
 from walkersim.synthesis.stages import Stage
 from walkersim.users import equal_area_users

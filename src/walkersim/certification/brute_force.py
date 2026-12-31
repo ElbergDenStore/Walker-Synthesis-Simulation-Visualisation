@@ -9,10 +9,10 @@ from pathlib import Path
 
 import numpy as np
 
-from walkersim.certification.exact_check import Design, ZoneRequirement, mean_motion_rad_s
 from walkersim.certification.exact_search import design_columns, write_rows
-from walkersim.certification.margin import MarginGeometry
-from walkersim.certification.worst_point import Pattern, find_worst_point
+from walkersim.exact_coverage.exact_check import Design, ZoneRequirement, mean_motion_rad_s
+from walkersim.exact_coverage.margin import MarginGeometry
+from walkersim.exact_coverage.worst_point import Pattern, find_worst_point
 from walkersim.propagation import kepler_propagator
 from walkersim.reference.visibility import look_angles
 

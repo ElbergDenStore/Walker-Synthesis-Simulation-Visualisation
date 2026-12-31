@@ -1,7 +1,9 @@
-# regional_delta at one height, with 100 times as many samples in the last stage.
+# regional_delta at one height by simulation, with 100 times as many samples in the last stage. It can miss a gap
+# all the same; regional_delta itself proves its answer and is faster.
 # MATLAB: synthesis_preset("high_precision").
 task = "synthesize"
 kind = "delta"
+verification = "sampled"
 orbit_heights_km = { first = 1030, last = 1030, count = 1 }
 latitude_range_deg = [54.583333333333336, 83.66666666666667]  # 54°35' N to 83°40' N
 min_elevation_deg = 20

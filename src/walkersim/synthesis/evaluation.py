@@ -1,19 +1,13 @@
-"""One candidate on its way through the stages: accepted without any gap, or rejected with the proof.
+"""What the search learns about one candidate: accepted, or rejected with the place and time of a gap.
 
-A candidate must pass each stage from several start times. The cheap stage comes first for all start times,
-so that an unlucky first start time does not cost a detailed simulation. A gap from any start time rejects the
-candidate, also if other start times found none: the gap is real, the others missed it.
+There are two ways to find out, and both return an `Evaluation`: `exact_evaluation.py` decides with a proof,
+`sampled_evaluation.py` simulates chosen users and times in stages. The exact way counts as one stage,
+`exact`. A sample is one place on the ground at one time.
 """
 
-import time
-from collections.abc import Sequence
+import math
 from dataclasses import dataclass
-from datetime import datetime, timedelta
-
-import numpy as np
-
-from walkersim.config.synthesis import SynthesisConfig
-from walkersim.synthesis.stages import Stage, check_stage, draw_start_times, stage_samples
+from datetime import datetime
 
 
 @dataclass(frozen=True)
@@ -23,9 +17,9 @@ class Rejection:
     stage: int
     """Index of the stage that found the gap."""
     start_time: int
-    """Index of the start time from which it was found."""
+    """Index of the start time from which it was found; 0 for the exact way, which has only one."""
     num_samples: int
-    """Users times time steps that were simulated until then, over all stages and start times."""
+    """Samples that were looked at until then, over all stages and start times."""
     time_utc: datetime
     latitude_deg: float
     longitude_deg: float
@@ -47,60 +41,13 @@ class Evaluation:
     first gap, because the coverage was then not counted."""
     num_samples: list[int]
     evaluation_time_s: list[float]
+    margin_deg: float | None = None
+    """For a candidate that was proven to cover: no place has a smaller margin at any time. The margin is the
+    central angle by which the footprints of the satellites could shrink, see `exact_coverage/margin.py`."""
 
 
-def evaluate_candidate(
-    config: SynthesisConfig,
-    orbit_height_m: float,
-    stages: Sequence[Stage],
-    candidate: np.void,
-    num_threads: int | None = 1,
-) -> Evaluation:
-    """Take a candidate, an element of `candidate_grid`, through the stages until it fails one.
-
-    Its `config.num_start_times` start times follow from the seed and its index.
-    """
-    start_times_utc = draw_start_times(config, int(candidate["index"]), config.num_start_times)
-    return evaluate_from(config, orbit_height_m, stages, candidate, start_times_utc, num_threads)
-
-
-def evaluate_from(
-    config: SynthesisConfig,
-    orbit_height_m: float,
-    stages: Sequence[Stage],
-    candidate: np.void,
-    start_times_utc: Sequence[datetime],
-    num_threads: int | None = 1,
-) -> Evaluation:
-    """Do the same from the given start times. `num_threads` None means one per processor."""
-    coverage_pct = [np.nan] * len(stages)
-    num_samples = [0] * len(stages)
-    evaluation_time_s = [np.nan] * len(stages)
-    rejection = None
-
-    for column, stage in enumerate(stages):
-        begin_s = time.perf_counter()
-        checks = []
-        for start_time_utc in start_times_utc:
-            checks.append(check_stage(config, orbit_height_m, candidate, stage, start_time_utc, num_threads))
-            if not checks[-1].passed:
-                break
-        coverage_pct[column] = float(np.min([check.coverage_pct for check in checks]))  # NaN if one is NaN
-        num_samples[column] = sum(check.num_samples for check in checks)
-        evaluation_time_s[column] = time.perf_counter() - begin_s
-
-        if not checks[-1].passed:
-            users, times_s = stage_samples(config, stage)
-            gap = checks[-1].gap
-            rejection = Rejection(
-                stage=column,
-                start_time=len(checks) - 1,
-                num_samples=sum(num_samples),
-                time_utc=start_time_utc + timedelta(seconds=float(times_s[gap.time_step])),
-                latitude_deg=float(users.latitude_deg[gap.ue]),
-                longitude_deg=float(users.longitude_deg[gap.ue]),
-                best_elevation_deg=gap.best_elevation_deg,
-                num_in_view=gap.num_in_view,
-            )
-            break
-    return Evaluation(rejection, coverage_pct, num_samples, evaluation_time_s)
+def margin_text(margin_deg: float | None) -> str:
+    """Return a proven margin with four decimals, rounded down so that it stays proven; "" without one."""
+    if margin_deg is None or math.isnan(margin_deg):
+        return ""
+    return f"{math.floor(margin_deg * 1e4) / 1e4:.4f}"

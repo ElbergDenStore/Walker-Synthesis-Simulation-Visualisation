@@ -1,20 +1,25 @@
-"""How many candidates each filter stage of an altitude sweep simulated, and how long it took (paper Table 3).
+"""How many candidates an altitude sweep decided, how, and how long it took (paper Table 3).
 
 The definitions are those of plot_sweep_delta.m, summed over all orbit heights:
 
-- *Constellations* of a stage are the candidates simulated in it, whether they passed or not;
+- *Constellations* of a stage are the candidates tested in it, whether they passed or not;
 - *% of Prev.* is relative to the row above;
-- *Avg. Samples*, users times time steps, and *Avg. Time* are per candidate simulated in that stage, over all
-  its start times. The time is measured on the thread that simulated it;
+- *Avg. Samples*, places times time steps, and *Avg. Time* are per candidate tested in that stage, over all
+  its start times. The time is measured on the processor that tested it;
 - *Valid Constellations* are all candidates that passed the last stage, not one per orbit height.
 
-A search that rejects at the first gap leaves a stage as soon as it can, so the samples say what a stage
-really costs. With the coverage thresholds of the paper every candidate takes all samples of a stage. The
-table then has no such column and is laid out as in the paper.
+The table has one of three forms, and its caption says which rule made the numbers:
+
+- An exact search has no stages. Its rows are the candidates rejected at a gap and those proven to cover.
+- A sampled search that rejects at the first gap leaves a stage as soon as it can, so the samples say what a
+  stage really costs.
+- With the coverage thresholds of the paper every candidate takes all samples of a stage. There is then no
+  column of samples, and the table is laid out as in the paper.
 """
 
 import argparse
 import json
+import re
 from pathlib import Path
 
 from walkersim.plotting.figures.output import figure_command, write_table
@@ -47,14 +52,19 @@ def make(output_dir: Path, sweep: Path = DELTA_SWEEP_FOLDER) -> list[Path]:
     check_sweep_folder(sweep)
     performance = filter_performance(sweep)
     config = read_sweep(sweep).config
-    shows_samples = all(stage.min_coverage_pct == 100 for stage in config.stages())
+    if config.verification == "exact":
+        template, rows = EXACT_TABLE, exact_rows(performance)
+    elif config.allows_gaps:
+        template, rows = TABLE, table_rows(performance, shows_samples=False)
+    else:
+        template, rows = TABLE_WITH_SAMPLES, table_rows(performance, shows_samples=True)
     table = (
-        (TABLE_WITH_SAMPLES if shows_samples else TABLE)
-        .replace("ROWS", table_rows(performance, shows_samples))
+        template.replace("ROWS", rows)
         .replace("NUM_START_TIMES", f"{config.num_start_times}")
         .replace("NUM_ALTITUDES", f"{performance.num_altitudes}")
         .replace("HARDWARE", hardware(sweep))
         .replace("WALL_TIME", f"{performance.wall_time_s / 3600:.2f}")
+        .replace("WALL_MINUTES", f"{performance.wall_time_s / 60:.1f}")
         .replace("NUM_VALID", f"{performance.num_valid_designs}")
     )
     path = write_table(
@@ -91,6 +101,26 @@ def table_rows(performance: FilterPerformance, shows_samples: bool) -> str:
         times,
     ]
     return "\n".join(f"        {' & '.join(cells)} \\\\" for cells in zip(*columns, strict=True))
+
+
+def exact_rows(performance: FilterPerformance) -> str:
+    """Return one line for the full grid, the reduced grid, and each outcome of the exact check."""
+    (exact,) = performance.stages
+    rows = [
+        ("Full grid", performance.full_grid_size, None),
+        (r"Reduced grid$^{\mathrm{a}}$", performance.reduced_grid_size, performance.full_grid_size),
+        ("Decided exactly", exact.num_entered, performance.reduced_grid_size),
+        ("Rejected at a gap", exact.num_entered - exact.num_passed, None),
+        ("Proven to cover", exact.num_passed, None),
+    ]
+    lines = []
+    for name, count, previous in rows:
+        share = _share(count, previous) if previous else "--"
+        samples, time = "--", "--"
+        if name == "Decided exactly":
+            samples, time = _whole(exact.mean_num_samples), _two_digits(exact.mean_evaluation_time_s)
+        lines.append(f"        {name} & {count:,} & {share} & {samples} & {time} \\\\")
+    return "\n".join(lines)
 
 
 def hardware(sweep: Path) -> str:
@@ -145,3 +175,13 @@ TABLE_WITH_SAMPLES = (
     .replace(r"\textbf{Avg.\ Time (s)}", r"\textbf{Avg.\ Samples} & \textbf{Avg.\ Time (s)}")
     .replace(r"\multicolumn{4}", r"\multicolumn{5}")
 )
+
+EXACT_CAPTION = r"""
+    \caption{Performance of the Exact Search (NUM_ALTITUDES altitude runs, aggregated).
+    The first two rows are search-space sizes. A constellation is rejected at the first uncovered place
+    and time that is met, and accepted once its coverage margin is proven to be positive in the whole
+    latitude band at all times. A sample is one place at one time.}"""
+
+EXACT_TABLE = re.sub(
+    r"\n    \\caption\{.*?\}(?=\n    \\label)", lambda _: EXACT_CAPTION, TABLE_WITH_SAMPLES, flags=re.DOTALL
+).replace("WALL_TIME~h", "WALL_MINUTES~min")

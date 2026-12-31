@@ -9,10 +9,10 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from walkersim.certification.exact_check import Design, ZoneRequirement, check_exactly, longitudes_to_search
-from walkersim.certification.margin import MarginGeometry, ellipsoid_point
-from walkersim.certification.worst_point import Pattern, batches, first_boxes, halve, largest_change
 from walkersim.constants import EARTH_FLATTENING
+from walkersim.exact_coverage.exact_check import Design, ZoneRequirement, check_exactly, longitudes_to_search
+from walkersim.exact_coverage.margin import MarginGeometry, ellipsoid_point
+from walkersim.exact_coverage.worst_point import Pattern, batches, first_boxes, halve, largest_change
 
 MAX_BOXES = 20_000
 NUM_POINTS = 200_000

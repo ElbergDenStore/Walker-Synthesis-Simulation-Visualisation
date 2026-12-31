@@ -1,11 +1,12 @@
-"""Why one design does or does not cover the region: `walkersim synthesize explain`.
+"""The command `walkersim synthesize explain`: why one design does or does not cover the region.
 
     walkersim synthesize explain runs/regional_delta --orbit-height-km 1000 \\
         --planes 4 --sats-per-plane 13 --inclination-deg 76.5 --phasing 2 --draw gap.png
 
-The design is simulated again as the search did it, with the same start times, so nothing but the folder's
-configuration is needed. `--start-times 20` also tries 20 start times and counts from how many no gap is
-found. For a design at the edge of what covers the region this is a number between 0 and 20.
+The design is judged again, so nothing but the folder's configuration is needed. After an exact search, the
+answer is the worst place and time of all and the margin there. After a sampled search, it is the gap that the
+search found, from the same start times; `--start-times 20` then also tries 20 start times and counts from how
+many no gap is found. For a design at the edge of what covers the region this is a number between 0 and 20.
 """
 
 import argparse
@@ -17,16 +18,14 @@ from pathlib import Path
 
 import numpy as np
 
-from walkersim.config.backhaul import describe_backhaul, service_requirement
 from walkersim.config.simulation import ConstellationConfig, SimulationConfig, UserConfig
 from walkersim.config.synthesis import SynthesisConfig
 from walkersim.config.toml_files import load_config
 from walkersim.synthesis.candidates import candidate_grid
-from walkersim.synthesis.evaluation import Rejection, evaluate_candidate, evaluate_from
+from walkersim.synthesis.evaluation import Rejection
+from walkersim.synthesis.explanation import count_start_times_passed, explain_design
 from walkersim.synthesis.height_option import add_orbit_height_option
-from walkersim.synthesis.search_log import count_text
 from walkersim.synthesis.stages import Stage, draw_start_times, stage_samples, stages_of
-from walkersim.synthesis.sweep_files import SAMPLED_EVIDENCE
 
 CAMERA_DISTANCE_M = 9_500e3
 """From the Earth's centre: near enough to see the footprints around a gap."""
@@ -70,85 +69,6 @@ def _describe_ranges(config: SynthesisConfig) -> str:
     )
 
 
-def explain_design(
-    config: SynthesisConfig, orbit_height_m: float, candidate: np.void
-) -> tuple[str, Rejection | None]:
-    """Simulate one design as the search does. Return the outcome in words, and the gap if it has one."""
-    stages = stages_of(config)
-    evaluation = evaluate_candidate(config, orbit_height_m, stages, candidate, num_threads=None)
-    name = describe_design(config, orbit_height_m, candidate)
-    rejection = evaluation.rejection
-    if rejection is not None:
-        return f"{name}\n{describe_rejection(config, stages, rejection)}", rejection
-
-    found, meaning = "No gap found among the sampled users", SAMPLED_EVIDENCE
-    if not all(stage.allows_no_gap for stage in stages):
-        found = "The worst-covered user met the coverage threshold of every stage"
-        meaning = "Such a threshold allows gaps."
-    text = f"{name}\n{found}: {sum(evaluation.num_samples):,} samples (users times time steps) "
-    text += f"over {count_text(config.num_start_times, 'start time')}. {meaning}"
-    if config.backhaul is not None:
-        text += f"\nThe requirement was {service_requirement(config.backhaul)}: "
-        text += f"{describe_backhaul(config.backhaul)}."
-    return text, None
-
-
-def count_start_times_passed(
-    config: SynthesisConfig, orbit_height_m: float, candidate: np.void, num_start_times: int
-) -> int:
-    """Return from how many start times the design passes every stage; the search used the first of them."""
-    start_times_utc = draw_start_times(config, int(candidate["index"]), num_start_times)
-    stages = stages_of(config)
-    evaluations = [
-        evaluate_from(config, orbit_height_m, stages, candidate, [start_time_utc], num_threads=None)
-        for start_time_utc in start_times_utc
-    ]
-    return sum(evaluation.rejection is None for evaluation in evaluations)
-
-
-def describe_design(config: SynthesisConfig, orbit_height_m: float, candidate: np.void) -> str:
-    """Return the name of a design, for example "Walker Delta 4 x 14 = 56 satellites, ..."."""
-    phasing = f"phasing {candidate['phasing']:g}, " if config.kind == "delta" else ""
-    return (
-        f"Walker {config.kind.capitalize()} {candidate['num_planes']} x {candidate['sats_per_plane']} = "
-        f"{candidate['num_sats']} satellites, {phasing}"
-        f"inclination {candidate['inclination_deg']:.2f} degrees, at {orbit_height_m / 1e3:g} km"
-    )
-
-
-def describe_rejection(config: SynthesisConfig, stages: Sequence[Stage], rejection: Rejection) -> str:
-    """Return the reason of a rejection in plain words."""
-    stage = stages[rejection.stage]
-    reason = "" if stage.allows_no_gap else f" The coverage was below {stage.min_coverage_pct:g} %."
-    return (
-        f"Fails.{reason} On {rejection.time_utc:%Y-%m-%d at %H:%M:%S} UTC a user at latitude "
-        f"{rejection.latitude_deg:.2f}, longitude {rejection.longitude_deg:.2f} had "
-        f"{_describe_view(config, rejection)}.\n"
-        f"Found in stage {rejection.stage + 1} of {len(stages)} ({stage.name}: {stage.num_ues} users over "
-        f"{stage.duration_s / 3600:.0f} h), from start time {rejection.start_time + 1} of "
-        f"{config.num_start_times}, after {rejection.num_samples:,} samples (users times time steps)."
-    )
-
-
-def _describe_view(config: SynthesisConfig, rejection: Rejection) -> str:
-    """Return which requirement failed: a satellite that is high enough, or one that is connected."""
-    best_deg, limit_deg = rejection.best_elevation_deg, config.min_elevation_deg
-    if rejection.num_in_view == 0:
-        return (
-            f"no satellite: the highest stood at {best_deg:.4f} degrees, {limit_deg - best_deg:.2g} below "
-            f"the limit of {limit_deg:g}"
-        )
-    failure = {
-        "ground_station_in_view": "none of them in view of a ground station",
-        "ground_station_through_links": "none of them connected to a ground station",
-    }[service_requirement(config.backhaul)]
-    return (
-        f"no satellite that could serve: {rejection.num_in_view} stood at or above the limit of "
-        f"{limit_deg:g} degrees, the highest at {best_deg:.4f}, but {failure} "
-        f"({describe_backhaul(config.backhaul)})"
-    )
-
-
 def draw_gap(
     config: SynthesisConfig,
     orbit_height_m: float,
@@ -157,15 +77,18 @@ def draw_gap(
     path: Path,
     command: str,
 ) -> None:
-    """Draw the constellation at the moment of the gap, with the users of the stage that found it."""
+    """Draw the constellation at the moment of a gap, among the users of a sampled stage: the one that found
+    the gap, or the second one if it was found exactly."""
     # The viewer needs PyVista, which takes a second to import.
     from walkersim.plotting.viewer import render_constellation
     from walkersim.plotting.viewer_scene import Camera, ViewOptions
 
-    stage = stages_of(config)[rejection.stage]
-    start_time_utc = draw_start_times(config, int(candidate["index"]), config.num_start_times)[
-        rejection.start_time
-    ]
+    if config.verification == "exact":
+        stage, start_time_utc = stages_of(config)[1], config.start_time_utc
+    else:
+        stage = stages_of(config)[rejection.stage]
+        start_times_utc = draw_start_times(config, int(candidate["index"]), config.num_start_times)
+        start_time_utc = start_times_utc[rejection.start_time]
     render_constellation(
         simulation_of(config, orbit_height_m, candidate, stage, start_time_utc),
         path,
@@ -177,7 +100,7 @@ def draw_gap(
             distance_m=CAMERA_DISTANCE_M,
         ),
         users=stage_samples(config, stage)[0],
-        notes=describe_rejection(config, stages_of(config), rejection),
+        notes=explain_design(config, orbit_height_m, candidate)[0],
     )
 
 
@@ -216,6 +139,10 @@ def main(arguments: Sequence[str] | None = None) -> int:
     try:
         config = _config_of_search(options.folder)
         heights_km = _orbit_heights_km(config, options.orbit_height_km, options.draw)
+        if options.start_times and config.verification == "exact":
+            raise ValueError(
+                "--start-times is for sampled searches; this one was exact, which holds for every start"
+            )
         candidate = find_candidate(
             config, options.planes, options.sats_per_plane, options.inclination_deg, options.phasing
         )
@@ -264,7 +191,7 @@ def _orbit_heights_km(
 def _parse_arguments(arguments: Sequence[str]) -> argparse.Namespace:
     parser = argparse.ArgumentParser(
         prog="walkersim synthesize explain",
-        description="Simulate one design of a search again and say where and when it leaves a user without a "
+        description="Judge one design of a search again and say where and when it leaves a user without a "
         "satellite, or that it does not.",
     )
     parser.add_argument("folder", type=Path, metavar="FOLDER", help="folder of the search (its config.toml)")
@@ -278,7 +205,10 @@ def _parse_arguments(arguments: Sequence[str]) -> argparse.Namespace:
         "--phasing", type=float, metavar="F", help="Walker's F, 0 to P - 1; a delta needs it, a star has none"
     )
     parser.add_argument(
-        "--start-times", type=int, metavar="N", help="also count from how many of N start times it passes"
+        "--start-times",
+        type=int,
+        metavar="N",
+        help="after a sampled search: also count from how many of N start times it passes",
     )
     parser.add_argument("--draw", type=Path, metavar="PNG", help="draw the gap in 3D")
     return parser.parse_args(arguments)
