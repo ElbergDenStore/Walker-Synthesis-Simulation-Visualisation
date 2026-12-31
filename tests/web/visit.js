@@ -237,6 +237,37 @@ async function main() {
   await first.waitForFunction(areResultsLoaded);
   await picture(first, "nearest-miss");
 
+  // From the result it is one tap to the other question about the same region, and from there one back.
+  const third = await open(PHONE);
+  await third.goto(resultAddress);
+  seen.suggestedNumber = await third.inputValue(".ask-on [name=num_sats]");
+  await third.click(".ask-on button");
+  await third.waitForURL((url) => String(url) !== resultAddress);
+  await third.waitForSelector(".engineers", { timeout: 120000 });
+  await third.waitForFunction(() => !document.querySelector("[data-live]"), null, { timeout: 120000 });
+  await third.waitForFunction(areResultsLoaded);
+  seen.bestElevation = await third.innerText("h1");
+  seen.bestElevationInWords = await third.innerText(".lead");
+  seen.phoneIsTooWide ||= await isWiderThanScreen(third);
+  await picture(third, "best-elevation-phone");
+  await third.setViewportSize(DESKTOP);
+  await picture(third, "best-elevation");
+  await third.setViewportSize(PHONE);
+  seen.suggestedElevation = await third.inputValue(".ask-on [name=min_elevation_deg]");
+
+  // On the first page, whatever was answered stays when somebody asks the other question, also with the links above.
+  await third.goto(address);
+  await addPlace(third, "ice", "Iceland");
+  await third.check("[name=in_view][value=two]");
+  await third.click("header [data-question=elevation]");
+  await third.waitForFunction(() => document.querySelector("[name=text]").value.includes("num_sats = 60"));
+  seen.elevationHeadline = await third.locator("h1:visible").allTextContents();
+  seen.elevationText = await third.inputValue("[name=text]");
+  await picture(third, "start-elevation-phone");
+  await third.click(".questions label:has([value=satellites])");
+  await third.waitForFunction(() => document.querySelector("[name=text]").value.includes("min_elevation_deg = 20"));
+  seen.placesAfterBothQuestions = await chosenPlaces(third);
+
   // Without scripts, a link still leads to the section, and places are chosen from a plain list.
   const plain = await browser.newContext({ viewport: PHONE, javaScriptEnabled: false });
   const reading = await plain.newPage();

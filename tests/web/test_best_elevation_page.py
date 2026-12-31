@@ -194,7 +194,7 @@ def test_from_each_result_the_other_question_is_one_click(anna: TestClient, resu
 
 def test_the_limit_of_the_site_is_said_before_and_not_carried_over(tmp_path: Path) -> None:
     visitor = TestClient(create_app(tmp_path, dataclasses.replace(SETTINGS, max_minutes=2)))
-    large = {"use": "answers", "question": "elevation", "places": "Greenland", "num_sats": "250"}
+    large = {"use": "answers", "question": "elevation", "places": "Greenland", "num_sats": "150"}
     before = visitor.post("/two-views", data=large).json()
     assert f"will look at up to {LIMIT_OF_SITE} orbital planes" in text_of(before["limit"])
     job = visitor.post("/searches", data=large).url.path
@@ -202,10 +202,12 @@ def test_the_limit_of_the_site_is_said_before_and_not_carried_over(tmp_path: Pat
     assert known["has_plane_limit_of_site"] and "max_num_planes = 25" in known["configuration"]
     smallest = visitor.post(f"/api{job}/smallest", json={"min_elevation_deg": 10}).json()
     assert "max_num_planes" not in smallest["configuration"]
-    largest = visitor.post("/two-views", data=large | {"num_sats": "900"}).json()["limit"]
-    assert "mostly an elevation that is guaranteed" in text_of(largest)
-    refused = visitor.post("/two-views", data=large | {"num_sats": "9000"}).json()["problem"]
-    assert "9,000 satellites" in refused
+    many = visitor.post("/two-views", data=large | {"height": "compare"}).json()["limit"]
+    assert "the answers for the greatest orbit heights, which come first" in text_of(many)
+    refused = visitor.post("/two-views", data=large | {"num_sats": "1900"}).json()["problem"]
+    most = int(re.search(r"up to about (\d+) satellites are, and not 1,900\.", refused)[1])
+    assert "limit" in visitor.post("/two-views", data=large | {"num_sats": str(most)}).json()
+    assert "problem" in visitor.post("/two-views", data=large | {"num_sats": str(most + 10)}).json()
 
 
 def test_too_few_satellites_are_an_answer(anna: TestClient) -> None:
@@ -300,8 +302,8 @@ def test_what_could_not_be_decided_and_what_exactly_so_many_do_is_said() -> None
     height = height_result(kind_result("delta", None), doubtful)
     limited = dataclasses.replace(QUESTION, max_num_planes=6)
     assert nothing_reaches(height, limited) == (
-        "With at most 60, no constellation of the kinds searched in up to 6 orbital planes guarantees 22.54°. "
-        "What lies between is too close to call."
+        "With at most 60, no constellation of the kinds searched in up to 6 orbital planes guarantees "
+        "22.54°. What lies between is too close to call."
     )
     assert fewer_planes(height, QUESTION) == [
         "With 2 orbital planes or fewer, nothing always keeps a satellite above the horizon."

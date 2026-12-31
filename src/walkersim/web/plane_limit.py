@@ -8,7 +8,8 @@ visitor can also set a limit of their own, because every plane needs launches of
 
 from dataclasses import replace
 
-from walkersim.config.smallest_search import ZoneSearchConfig
+from walkersim.config import BestElevationConfig
+from walkersim.config.smallest_search import LARGEST_NUM_SATS, ZoneSearchConfig
 from walkersim.web.search_cost import expected_seconds
 from walkersim.web.settings import ServerSettings
 
@@ -40,3 +41,24 @@ def with_more_planes(config: ZoneSearchConfig, settings: ServerSettings) -> Zone
 def will_finish(config: ZoneSearchConfig, settings: ServerSettings) -> bool:
     """Return whether a search is expected to finish in the time that a job has for it."""
     return expected_seconds(config) <= 60 * settings.minutes_to_finish
+
+
+def most_satellites(config: BestElevationConfig, settings: ServerSettings) -> int:
+    """Return the largest number of satellites, rounded down to tens, of which this website can find out how
+    good they are from one orbit height: with the visitor's limit of planes, or its own.
+
+    What a search with more has found when its time is over is no answer: it has come to a few planes only,
+    and says less of 500 satellites than a finished one says of 250.
+    """
+    planes = config.max_num_planes or LIMIT_OF_SITE
+    one_height = replace(
+        config, orbit_heights_km=(config.orbit_height_values_km()[0],), max_num_planes=planes
+    )
+    most, too_many = 0, LARGEST_NUM_SATS // 10 + 1
+    while too_many - most > 1:
+        middle = (most + too_many) // 2
+        if will_finish(replace(one_height, num_sats=10 * middle), settings):
+            most = middle
+        else:
+            too_many = middle
+    return max(10 * most, 1)

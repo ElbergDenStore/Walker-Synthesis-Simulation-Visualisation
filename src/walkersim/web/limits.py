@@ -24,7 +24,7 @@ from walkersim.config.smallest_search import LARGEST_NUM_SATS, ZoneSearchConfig
 from walkersim.config.toml_files import config_from_table
 from walkersim.plotting.plain_words import TERMS
 from walkersim.web.configuration_text import AnyConfig, as_text
-from walkersim.web.plane_limit import will_finish, with_limit_if_needed
+from walkersim.web.plane_limit import most_satellites, will_finish, with_limit_if_needed
 from walkersim.web.search_cost import expected_seconds, num_designs_per_height
 from walkersim.web.settings import ServerSettings
 
@@ -161,13 +161,25 @@ def _check_zone_search(
     """Return a search without a grid, with a limit of orbital planes if it would not finish without."""
     _check_num_heights(config, settings)
     if isinstance(config, BestElevationConfig):
-        _check_limit(config.num_sats, settings.max_satellites, "satellites", "Lower the number")
+        _check_num_sats(config, settings)
         advice = FEWER_SATELLITES[advice]
     searched = with_limit_if_needed(config, settings)
     seconds = _check_time(searched, settings.max_expected_minutes, advice)
     return CheckedConfiguration(
         searched, as_text(searched), seconds, searched != config, not will_finish(searched, settings)
     )
+
+
+def _check_num_sats(config: BestElevationConfig, settings: ServerSettings) -> None:
+    """Refuse more satellites than the search for their highest elevation can go through."""
+    _check_limit(config.num_sats, settings.max_satellites, "satellites", "Lower the number")
+    most = most_satellites(config, settings)
+    if config.num_sats > most:
+        planes = f" in up to {config.max_num_planes} {TERMS.plane}s" if config.max_num_planes else ""
+        raise Refusal(
+            f"For this {TERMS.latitude_band}, this website has the time to find out how good up to about "
+            f"{most} satellites{planes} are, and not {config.num_sats:,}. Choose fewer satellites."
+        )
 
 
 def _check_num_heights(config: SynthesisConfig | ZoneSearchConfig, settings: ServerSettings) -> None:

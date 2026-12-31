@@ -17,8 +17,8 @@ def about_limit(checked: CheckedConfiguration, settings: ServerSettings) -> str:
             f"{checked.config.max_num_planes} {TERMS.orbital_plane}s."
         )
     if checked.is_too_long_to_finish:
-        what = (
-            f"mostly an {TERMS.elevation} that is guaranteed, but not whether more {TERMS.plane}s do better."
+        what = (  # each orbit height by itself would finish (limits.py)
+            f"the answers for the greatest {TERMS.orbit_height}s, which come first."
             if isinstance(checked.config, BestElevationConfig)
             else f"mostly a number of satellites that is enough, but not whether fewer are, or not every "
             f"choice with fewer {TERMS.plane}s."

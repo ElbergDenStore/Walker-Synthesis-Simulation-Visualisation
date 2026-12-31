@@ -5,6 +5,7 @@ Skipped where Node, its package Playwright or a browser is missing.
 
 import json
 import os
+import re
 import shutil
 import subprocess
 from collections.abc import Iterator
@@ -74,5 +75,12 @@ def test_two_people_search_wait_and_read_their_results(address: str, tmp_path: P
     assert seen["words"].startswith("2 orbital planes of 11 satellites, inclination")
     assert seen["numPictures"] == 2
     assert seen["miss"].endswith("are not enough")
+    assert seen["suggestedNumber"] == "30"
+    assert re.fullmatch(r"\d+\.\d\d° above the horizon", seen["bestElevation"])
+    assert seen["bestElevationInWords"].startswith("With at most 30 satellites, one always stands at least")
+    assert float(seen["suggestedElevation"]) > float(seen["bestElevation"].partition("°")[0])
+    assert seen["elevationHeadline"] == ["How good can N satellites be for YOUR region?"]
+    assert "min_satellites_in_view = 2" in seen["elevationText"]
+    assert seen["placesAfterBothQuestions"] == ["Iceland"]
     assert seen["loopsWhileClosed"] == 0
     assert "earth-turns.avif" in seen["loopsOnceOpen"]

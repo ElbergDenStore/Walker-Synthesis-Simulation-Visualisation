@@ -1,10 +1,12 @@
 """How long a search takes, before it is run. The limits and the waiting times are based on it.
 
-A search settles constellations from the fewest satellites upwards until a number is enough. So it takes long
+A search for the smallest constellation settles sizes from the fewest satellites upwards until a number is
+enough. So it takes long
 if many satellites are needed: from a low orbit, for a wide band, for several in view, or if satellites count
 only high in the sky. A closed formula gives about how many are needed (`expected_num_sats`), and from that
 follows how many layouts are smaller. A layout is a number of planes, of satellites in each and a phasing; all
-its inclinations are settled together.
+its inclinations are settled together. A search for the highest elevation is told the number of satellites, so
+nothing has to be guessed (`_seconds_for_best_elevation`).
 
 The numbers were fitted to measured searches; docs/server.md compares the two. The unit is a second of one
 processor of the machine on which they were measured.
@@ -15,6 +17,7 @@ import math
 import numpy as np
 
 from walkersim.config import BestElevationConfig, SmallestSearchConfig, SynthesisConfig
+from walkersim.geometry.northern_image import northern_image_deg
 from walkersim.geometry.satellite_view import earth_central_angle_deg
 
 MEAN_NUM_IN_VIEW = 2.2
@@ -35,6 +38,16 @@ SECONDS_PER_HEIGHT = 0.8
 SATS_THAT_ADD_A_SECOND = 75
 """For each kind of constellation at each height: the proofs of the designs that cover or nearly do, and the
 search for larger margins. This grows with the square of the number of satellites."""
+
+SECONDS_PER_SAT, SATS_THAT_DOUBLE_PROOFS = 0.08, 250
+SECONDS_PER_BEST_DELTA = 0.0008
+SECONDS_PER_BEST_STAR, STAR_IN_WIDE_BAND = 0.00045, 6
+"""Of the search for the highest elevation of so many satellites (`_seconds_for_best_elevation`)."""
+NEAR_EQUATOR_deg, LONGER_NEAR_EQUATOR = 30.0, 2.5
+"""It takes so many times as long for a band that ends before this latitude. There many designs are about
+equally good, and each takes a proof."""
+SHARE_FOR_EXACTLY_SO_MANY = 0.15
+"""If fewer satellites do better than all, it also looks for the best that uses all."""
 
 SECONDS_PER_GRID_LAYOUT = 0.0004
 SATS_OF_ONE_GRID_LAYOUT = 3000
@@ -94,14 +107,28 @@ def expected_seconds(config: SmallestSearchConfig | BestElevationConfig | Synthe
 
 
 def _seconds_for_best_elevation(config: BestElevationConfig) -> float:
-    n = config.num_sats
-    planes = min(n, config.max_num_planes or n)
-    seconds = 1.0
+    """Return about how long the search for the highest elevation of so many satellites takes.
+
+    It goes through every number of planes with nearly all satellites, whatever the orbit height is. A Delta
+    has as many phasings as planes, so its layouts grow with the number of satellites times that of planes. To
+    these comes the proof of each better design, which grows with its satellites. A Star has one phasing, but
+    the best distance between its planes takes long to prove for a wide band.
+    """
+    num_sats, num_planes = config.num_sats, min(config.num_sats, config.max_num_planes or config.num_sats)
+    near_deg, far_deg = northern_image_deg(config.latitude_range_deg)
+    share_of_earth = math.sin(math.radians(far_deg)) - math.sin(math.radians(near_deg))
+    seconds = 0.0
     if "delta" in config.kinds:
-        seconds += 0.0018 * n * planes * (1 + n / 300) + 0.3 * n
+        per_layout = SECONDS_PER_BEST_DELTA * (1 + num_sats / SATS_THAT_DOUBLE_IT)
+        seconds += per_layout * num_sats * num_planes
+        proofs = SECONDS_PER_SAT * num_sats * (1 + (num_sats / SATS_THAT_DOUBLE_PROOFS) ** 2)
+        seconds += proofs * (1 + share_of_earth)
     if "star" in config.kinds:
-        seconds += 0.002 * n**2
-    return seconds * len(set(config.orbit_height_values_km()))
+        seconds += SECONDS_PER_BEST_STAR * (1 + STAR_IN_WIDE_BAND * share_of_earth) * num_sats**2
+    if far_deg <= NEAR_EQUATOR_deg:
+        seconds *= LONGER_NEAR_EQUATOR
+    num_heights = len(set(config.orbit_height_values_km()))
+    return num_heights * (SECONDS_PER_HEIGHT + (1 + SHARE_FOR_EXACTLY_SO_MANY) * seconds)
 
 
 def _num_deltas(first_size: float, last_size: float, most_planes: int | None) -> float:

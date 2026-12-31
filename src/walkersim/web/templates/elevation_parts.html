@@ -83,6 +83,9 @@
 <div class="limit">
   {% if several_heights %}<p>At {{ "%g" | format(height.orbit_height_km) }} km:</p>{% endif %}
   <ul>{% for said in found.what_is_open(height, is_over) %}<li>{{ said }}</li>{% endfor %}</ul>
+  {% if height.planes_settled is none and not is_over %}
+  <p>The answer is found: nothing does better. Now it looks at what exactly {{ config.num_sats }} satellites do.</p>
+  {% endif %}
 </div>
 {% endfor %}
 {% if several_heights %}

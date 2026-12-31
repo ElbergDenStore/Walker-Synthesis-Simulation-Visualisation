@@ -48,6 +48,53 @@ def test_the_estimate_is_near_what_was_measured(
     assert 0.5 < expected_seconds(config) / seconds < 3.5
 
 
+MEASURED_BEST_ELEVATIONS = [
+    ({"num_sats": "60"}, 9.9),
+    ({"num_sats": "100"}, 21.1),
+    ({"num_sats": "200", "planes": "own", "most_planes": "25"}, 51.5),
+    ({"num_sats": "200"}, 107.2),
+    ({"num_sats": "300"}, 324.1),
+    ({"num_sats": "100", "height": "low"}, 19.2),
+    ({"num_sats": "200", "places": "Denmark"}, 89.3),
+    ({"num_sats": "100", "places": "Africa"}, 34.6),
+    ({"num_sats": "100", "places": "Africa", "height": "low"}, 29.4),
+    ({"num_sats": "100", "places": "India"}, 36.5),
+    ({"num_sats": "100", "places": "The tropics"}, 107.5),
+    ({"num_sats": "150", "places": "The tropics", "planes": "own", "most_planes": "25"}, 144.8),
+    ({"num_sats": "200", "places": "Kenya", "height": "low"}, 356.3),
+    (EARTH | {"num_sats": "60"}, 45.9),
+    (EARTH | {"num_sats": "150"}, 135.3),
+    (EARTH | {"num_sats": "150", "in_view": "two"}, 96.9),
+    (EARTH | {"num_sats": "150", "height": "low"}, 92.1),
+    ({"num_sats": "500", "height": "low", "planes": "own", "most_planes": "25"}, 303.2),
+    ({"num_sats": "200", "places": "Kenya", "planes": "own", "most_planes": "25"}, 308.4),
+    (EARTH | {"num_sats": "300", "height": "low", "arrangement": "delta"}, 210.4),
+    (EARTH | {"num_sats": "250", "height": "low", "planes": "own", "most_planes": "25"}, 248.5),
+]
+"""The same for "How good can N satellites be?": the answers, and the seconds."""
+
+
+@pytest.mark.parametrize(("fields", "seconds"), MEASURED_BEST_ELEVATIONS)
+def test_the_estimate_for_so_many_satellites_is_near_what_was_measured(
+    fields: dict[str, str], seconds: float
+) -> None:
+    expected = expected_seconds(configuration_from(read_answers({"question": "elevation"} | fields)))
+    # A search is taken to finish if it is expected to take 0.6 of its time (settings.py).
+    assert 0.4 < expected / seconds < 2.5
+
+
+def test_a_public_website_finishes_the_second_question_for_every_place_and_height() -> None:
+    public = load_settings(is_public=True)
+    for place, height, in_view in product(COMMON_PLACES, HEIGHT_CHOICES[:-1], IN_VIEW_CHOICES):
+        for num_sats, planes in (("60", None), ("150", None), ("190", 25)):
+            fields = {"question": "elevation", "places": place, "height": height.key, "num_sats": num_sats}
+            config = configuration_from(read_answers(fields | {"in_view": in_view.key}))
+            checked = check_configuration(as_text(config), public)
+            is_near_equator = place == "The tropics"
+            assert not checked.is_too_long_to_finish, fields
+            assert checked.config.max_num_planes in (None, planes) or is_near_equator, fields
+
+
 @pytest.mark.parametrize(
     ("fields", "found"),
     [

@@ -62,9 +62,13 @@ def _what_is_open(height: HeightResult) -> list[str]:
         elif settled == 0:
             lines.append(f"  - {name}s were not searched;")
         else:
+            limit_deg = kind.answer.none_reaches_deg(settled)
+            reaches = "stays above the horizon"
+            if limit_deg > 0:
+                reaches = f"reaches {limit_deg:.2f} degrees"
             lines.append(
-                f"  - no {name} with up to {count_text(settled, 'plane')} reaches "
-                f"{kind.answer.none_reaches_deg(settled):.2f} degrees, and more planes were not settled;"
+                f"  - no {name} with up to {count_text(settled, 'plane')} {reaches}, and more planes were "
+                "not settled;"
             )
     return [*lines[:-1], f"{lines[-1][:-1]}."]
 

@@ -15,11 +15,10 @@ also because the time that it was given is over, continues where it was.
 import argparse
 import logging
 import sys
-import time
 from collections.abc import Sequence
 from dataclasses import fields, replace
 from pathlib import Path
-from typing import Any, get_args
+from typing import get_args
 
 from walkersim.config.presets import load_config_or_preset, preset_names
 from walkersim.config.result_folder import BEST_ELEVATION, OtherContentError, check_folder
@@ -27,30 +26,25 @@ from walkersim.config.smallest_search import BestElevationConfig, SmallestSearch
 from walkersim.config.toml_files import load_config, save_config
 from walkersim.processors import threads_or_all_processors
 from walkersim.provenance import git_state, package_versions
+from walkersim.synthesis.best_elevation.one_height import nothing_known, search_height
 from walkersim.synthesis.best_elevation.progress import Progress
 from walkersim.synthesis.best_elevation.report import answer, meaning, question, tables
 from walkersim.synthesis.best_elevation.result_files import (
     BestElevationResult,
-    HeightResult,
-    not_searched_yet,
     read_height,
     read_search,
     write_designs,
 )
-from walkersim.synthesis.best_elevation.search import best_elevations, fewest_at
 from walkersim.synthesis.height_option import add_orbit_height_option, as_config_value
-from walkersim.synthesis.parallel import MapInOrder, parallel_map
+from walkersim.synthesis.parallel import parallel_map
 from walkersim.synthesis.sides import Side
-from walkersim.synthesis.smallest.command import LAYOUTS_PER_PROCESSOR, QUICKEST_FIRST, family_of
+from walkersim.synthesis.smallest.command import LAYOUTS_PER_PROCESSOR
 from walkersim.synthesis.smallest.progress import TimeIsUpError
-from walkersim.synthesis.smallest.result_files import height_path, zone_of
+from walkersim.synthesis.smallest.result_files import height_path
 from walkersim.synthesis.sweep import OtherSearchError
 from walkersim.synthesis.sweep_files import write_atomically
 
 logger = logging.getLogger(__name__)
-
-HORIZON_deg = 0.0
-"""Where the search begins. A satellite below the horizon serves nobody, so nothing lower is an answer."""
 
 
 def find_best_elevation(
@@ -82,74 +76,14 @@ def find_best_elevation(
         try:
             for height_km in sorted(set(config.orbit_height_values_km()), reverse=True):
                 path = height_path(folder, height_km)
-                height = read_height(path) if path.exists() else _nothing_known(config, height_km, made_with)
+                height = read_height(path) if path.exists() else nothing_known(config, height_km, made_with)
                 if not height.is_finished:
-                    _search_height(config, height, progress.watched(map_in_order, at_once), progress)
+                    search_height(config, height, progress.watched(map_in_order, at_once), progress)
         except TimeIsUpError:
             logger.info(f"Stopped after {max_minutes:g} minutes, as asked.")
     search = read_search(folder)
     write_designs(search, side)
     return search
-
-
-def _nothing_known(config: BestElevationConfig, height_km: float, made_with: dict[str, Any]) -> HeightResult:
-    """Return the result of an orbit height before its search begins."""
-    at_horizon = config.at_elevation(HORIZON_deg)
-    zone, height_m = zone_of(at_horizon), height_km * 1e3
-    kinds = tuple(
-        not_searched_yet(kind, HORIZON_deg, fewest_at(zone, height_m, family_of(at_horizon, kind)))
-        for kind in config.kinds
-    )
-    return HeightResult(height_km, kinds, None, HORIZON_deg, 0.0, made_with, is_finished=False)
-
-
-def _search_height(
-    config: BestElevationConfig, known: HeightResult, map_in_order: MapInOrder, progress: Progress
-) -> None:
-    """Find the best designs of all kinds at one orbit height, and the best that uses all satellites, beyond
-    what is `known`. The kind that is searched quickest comes first."""
-    zone, height_m = zone_of(config.at_elevation(HORIZON_deg)), known.orbit_height_km * 1e3
-    progress.write(known)
-    for kind in sorted(known.kinds, key=lambda kind: QUICKEST_FIRST.index(kind.kind)):
-        if kind.is_finished:
-            continue
-        logger.info("Walker %s, %g km", kind.kind.capitalize(), known.orbit_height_km)
-        family = family_of(config.at_elevation(HORIZON_deg), kind.kind)
-        follow = progress.follower_of(kind.kind)
-        follow(
-            best_elevations(
-                zone, height_m, family, config.num_sats, map_in_order, known=kind.answer, follow=follow
-            )
-        )
-    height = _with_all_satellites(config, progress.height, map_in_order)
-    progress.write(replace(height, is_finished=True))
-
-
-def _with_all_satellites(
-    config: BestElevationConfig, height: HeightResult, map_in_order: MapInOrder
-) -> HeightResult:
-    """Return a result with the best design that uses all satellites, given the best with at most so many."""
-    if height.best is None:
-        return height
-    if height.best.design.num_sats == config.num_sats:
-        return replace(height, uses_all=height.best, none_that_uses_all_reaches_deg=height.none_reaches_deg())
-
-    logger.info("With exactly %d satellites, %g km", config.num_sats, height.orbit_height_km)
-    at_horizon = config.at_elevation(HORIZON_deg)
-    zone, height_m = zone_of(at_horizon), height.orbit_height_km * 1e3
-    begin_s, uses_all = time.perf_counter(), None
-    for kind in config.kinds:
-        family = family_of(at_horizon, kind)
-        found = best_elevations(zone, height_m, family, config.num_sats, map_in_order, uses_all=True)
-        uses_all = found.best or uses_all
-        # The next kind matters only if it does better.
-        zone = replace(zone, min_elevation_deg=found.none_reaches_deg())
-    return replace(
-        height,
-        uses_all=uses_all,
-        none_that_uses_all_reaches_deg=zone.min_elevation_deg,
-        uses_all_time_s=time.perf_counter() - begin_s,
-    )
 
 
 def _prepare_folder(config: BestElevationConfig, folder: Path, resume: bool) -> None:

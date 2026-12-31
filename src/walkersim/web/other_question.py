@@ -14,6 +14,7 @@ from walkersim.web.about_limit import about_limit
 from walkersim.web.choices import NUMBERS
 from walkersim.web.configuration_text import as_text
 from walkersim.web.limits import Refusal, check_configuration, checked_number, mistakes_refused
+from walkersim.web.plane_limit import most_satellites
 from walkersim.web.settings import ServerSettings
 
 FIRST_ELEVATION_deg = 10.0
@@ -69,8 +70,10 @@ def suggestion_after(
     if isinstance(search, SmallestSearchConfig):
         if answer is None:
             return None
-        number = more_satellites(answer)
         question = best_elevation_question
+        number = min(more_satellites(answer), most_satellites(question(search, answer), settings))
+        if number <= answer:
+            return None
     else:
         number = higher_elevation(answer)
         question = smallest_question

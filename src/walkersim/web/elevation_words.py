@@ -140,8 +140,8 @@ def too_few(height: HeightResult, config: BestElevationConfig) -> str:
         return f"{said} That takes at least {fewest}."
     if (limit_deg := height.none_reaches_deg()) > 0:
         return (
-            f"Nothing was found, and nothing guarantees {degrees(limit_deg)}. Whether less is possible is too "
-            "close to call."
+            f"Nothing was found, and nothing guarantees {degrees(limit_deg)}. Whether less is possible is "
+            "too close to call."
         )
     return f"{said} Every {TERMS.constellation} of that many or fewer was looked at."
 

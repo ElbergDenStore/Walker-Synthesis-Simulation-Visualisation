@@ -246,7 +246,8 @@ def test_what_is_proven_is_on_disk_while_the_search_runs(
     assert best == sorted(best) and len(set(best)) > 2
     assert [search.is_finished for search in known].count(True) == 1 and known[-1].is_finished
     kinds = [[kind.is_finished for kind in search.heights[0].kinds] for search in known]
-    assert [False, True] in kinds and [True, False] not in kinds  # the Stars come first
+    settled = [[kind.answer.planes_settled for kind in search.heights[0].kinds] for search in known]
+    assert [6, 6] in settled and kinds[-1] == [True, True]  # the kinds take turns
 
 
 def test_the_users_of_the_designs_can_stand_in_the_south(tmp_path: Path) -> None:
