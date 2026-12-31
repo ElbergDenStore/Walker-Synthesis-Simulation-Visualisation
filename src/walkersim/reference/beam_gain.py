@@ -25,8 +25,13 @@ def EIRP_density_mW_Hz(beam_grid: BeamGrid, beam: np.ndarray, u: np.ndarray, v: 
 
 def co_channel_EIRP_density_mW_Hz(beam_grid: BeamGrid, beam: int, u: float, v: float) -> float:
     """Return the sum of all beams on the channel of `beam`, that beam included, towards one direction."""
-    beams = np.flatnonzero(beam_grid.channel == beam_grid.channel[beam])
+    beams = beams_on_channel_of(beam_grid, beam)
     return float(np.sum(EIRP_density_mW_Hz(beam_grid, beams, u, v)))
+
+
+def beams_on_channel_of(beam_grid: BeamGrid, beam: int) -> np.ndarray:
+    """Return the beams that use the channel of `beam`, that beam included."""
+    return np.flatnonzero(beam_grid.channel == beam_grid.channel[beam])
 
 
 def relative_gain(beam_grid: BeamGrid, beam: np.ndarray, u: np.ndarray, v: np.ndarray) -> np.ndarray:

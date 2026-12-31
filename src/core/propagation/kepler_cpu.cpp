@@ -14,15 +14,10 @@ KeplerCpu::KeplerCpu(const std::vector<CircularOrbit>& orbits, const EarthFrame&
 std::size_t KeplerCpu::num_sats() const { return circles_.size(); }
 
 KeplerCpu::OrbitCircle KeplerCpu::orbit_circle(const CircularOrbit& orbit) {
-  const double r = orbit.radius_m;
-  const double cos_node = std::cos(orbit.ascending_node_rad);
-  const double sin_node = std::sin(orbit.ascending_node_rad);
-  const double cos_inclination = std::cos(orbit.inclination_rad);
-  const double sin_inclination = std::sin(orbit.inclination_rad);
+  const OrbitAxes axes_m = orbit_axes(orbit.radius_m, orbit.inclination_rad, orbit.ascending_node_rad);
   return {
-      .to_ascending_node_m = {r * cos_node, r * sin_node, 0},
-      .to_quarter_orbit_m = {-r * cos_inclination * sin_node, r * cos_inclination * cos_node,
-                             r * sin_inclination},
+      .to_ascending_node_m = axes_m.to_ascending_node,
+      .to_quarter_orbit_m = axes_m.to_quarter_orbit,
       .start_angle_rad = orbit.argument_of_latitude_rad,
       .mean_motion_rad_s = mean_motion_rad_s(orbit),
   };

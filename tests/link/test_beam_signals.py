@@ -5,7 +5,7 @@ from datetime import UTC, datetime
 
 import numpy as np
 import pytest
-from walkersim._core import CircularOrbit
+from walkersim._core import CircularOrbit, KeplerCpu, UniformRotation
 
 from tests.link.beam_grids import GRIDS, ORBIT_HEIGHT_m, grid_of
 from walkersim.config import load_preset
@@ -117,6 +117,31 @@ def test_equal_beams_add_up_and_scale_with_the_resource_utilisation() -> None:
     np.testing.assert_allclose(half.interference_EIRP_density_dBm_Hz, half.carrier_EIRP_density_dBm_Hz)
 
 
+def test_a_beam_alone_on_its_channel_has_no_interference() -> None:
+    """From one satellite with a beam on each of two channels, for users in 1000 directions around it."""
+    latitude_deg, longitude_deg = np.random.default_rng(0).uniform(-5, 5, (2, 1000))
+    orbits = [CircularOrbit(RADIUS_m, 0, 0, 0)]
+    # Without the Earth's rotation, the satellite stands over latitude 0, longitude 0 at time 0.
+    propagator = KeplerCpu(orbits, UniformRotation(0.0, 0.0))
+    serving = np.zeros((1000, 1), dtype=np.int32)
+    grid = grid_of([0, 0.05], [0, 0], channel=[0, 1])
+    signals = (
+        beam_signals(propagator, grid, LINK, latitude_deg, longitude_deg, np.zeros(1), serving),
+        twin.beam_signals(
+            propagator.positions_ecef([0.0]),
+            velocities_ecef(propagator, [0.0]),
+            grid,
+            LINK,
+            latitude_deg,
+            longitude_deg,
+            serving,
+        ),
+    )
+    for version in signals:
+        assert set(np.unique(version.serving_beam)) == {0, 1}
+        assert (version.interference_EIRP_density_dBm_Hz == -np.inf).all()
+
+
 def wide_beam_interference_dB(angles_deg: list[float], serving: int = 0) -> float:
     """Return interference relative to the carrier, for satellites with one beam as wide as its element and a
     user whose antenna receives alike from the whole sky, but for its element."""
@@ -146,8 +171,7 @@ def test_another_satellite_counts_with_its_distance_and_both_antennas() -> None:
 def test_satellites_below_the_horizon_do_not_interfere() -> None:
     """At 1000 km a satellite sets when it is arccos(6378 / 7378) = 30.2 degrees away."""
     assert np.isfinite(wide_beam_interference_dB([0, 30.1]))
-    # Without another beam, the difference of two equal numbers is left: nothing, but for rounding.
-    assert wide_beam_interference_dB([0, 30.3]) < -140
+    assert wide_beam_interference_dB([0, 30.3]) == -np.inf
 
 
 def test_a_flat_receiving_array_suppresses_other_directions() -> None:

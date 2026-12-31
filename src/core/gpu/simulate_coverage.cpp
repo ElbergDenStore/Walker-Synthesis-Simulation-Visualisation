@@ -38,10 +38,10 @@ void add_counts(const Simulation& simulation, const UsableSatellites& usable,
   for (std::size_t step = usable.steps.begin; step < usable.steps.end; ++step) {
     const auto of_step = num_visible.subspan((step - usable.steps.begin) * num_ues, num_ues);
     for (std::size_t ue = user_group.begin; ue < user_group.end; ++ue) {
-      const std::int32_t count = of_step[ue] != UNDECIDED
-                                     ? of_step[ue]
-                                     : count_visible(usable.at(step), simulation.users.subspan(ue, 1),
-                                                     simulation.min_elevation_deg)[0];
+      const std::int32_t count =
+          of_step[ue] != UNDECIDED ? of_step[ue]
+                                   : count_visible(usable.at(step).positions, simulation.users.subspan(ue, 1),
+                                                   simulation.min_elevation_deg)[0];
       tally.add(ue, count);
     }
   }

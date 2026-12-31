@@ -3,6 +3,9 @@
 #include <pybind11/pybind11.h>
 #include <pybind11/stl.h>
 
+#include <stdexcept>
+#include <string>
+
 #include "bindings_numpy.hpp"
 #include "physics/geodesy.hpp"
 #include "physics/walker_elements.hpp"
@@ -125,12 +128,22 @@ void register_sgp4(py::module_& module) {
           "seconds_since_epoch"_a, "Positions in metres in TEME axes, [time, satellite, xyz].");
 }
 
+/// The number of points in an array that holds three numbers for each.
+py::ssize_t num_points(const DoubleArray& points) {
+  if (points.ndim() != 2) throw std::invalid_argument("the points must be a table, [point, coordinate]");
+  if (points.shape(1) != 3) {
+    throw std::invalid_argument("a point must have three numbers in its row, not " +
+                                std::to_string(points.shape(1)));
+  }
+  return points.shape(0);
+}
+
 void register_geodesy(py::module_& module) {
   module.def(
       "geodetic_to_ecef",
       [](const DoubleArray& geodetic) {
+        py::array_t<double> positions({num_points(geodetic), py::ssize_t{3}});
         const auto input = geodetic.unchecked<2>();
-        py::array_t<double> positions({input.shape(0), py::ssize_t{3}});
         auto output = positions.mutable_unchecked<2>();
         for (py::ssize_t point = 0; point < input.shape(0); ++point) {
           const Vector3 ecef = geodetic_to_ecef({input(point, 0), input(point, 1), input(point, 2)});
@@ -142,8 +155,8 @@ void register_geodesy(py::module_& module) {
   module.def(
       "ecef_to_geodetic",
       [](const DoubleArray& positions_m) {
+        py::array_t<double> geodetic({num_points(positions_m), py::ssize_t{3}});
         const auto input = positions_m.unchecked<2>();
-        py::array_t<double> geodetic({input.shape(0), py::ssize_t{3}});
         auto output = geodetic.mutable_unchecked<2>();
         for (py::ssize_t point = 0; point < input.shape(0); ++point) {
           const GeodeticPosition position =

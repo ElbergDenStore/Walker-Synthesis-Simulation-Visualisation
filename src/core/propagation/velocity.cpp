@@ -14,9 +14,13 @@ void velocities_ecef(const Propagator& propagator, std::span<const double> secon
   for (double& seconds : after) seconds += HALF_A_SECOND;
 
   std::vector<double> positions_before_m(velocities_m_s.size());
+  std::vector<double> positions_after_m(velocities_m_s.size());
   propagator.positions_ecef(before, positions_before_m);
-  propagator.positions_ecef(after, velocities_m_s);
-  for (std::size_t i = 0; i < velocities_m_s.size(); ++i) velocities_m_s[i] -= positions_before_m[i];
+  propagator.positions_ecef(after, positions_after_m);
+  // The two times are one second apart, so the metres moved are the metres per second.
+  for (std::size_t i = 0; i < velocities_m_s.size(); ++i) {
+    velocities_m_s[i] = positions_after_m[i] - positions_before_m[i];
+  }
 }
 
 }  // namespace walkersim

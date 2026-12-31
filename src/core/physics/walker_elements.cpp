@@ -49,6 +49,20 @@ double mean_motion_rad_s(const CircularOrbit& orbit) {
   return std::sqrt(EARTH_GRAVITATIONAL_PARAMETER_m3_s2 / (r * r * r));
 }
 
+OrbitAxes orbit_axes(double radius, double inclination_rad, double ascending_node_rad) {
+  const double r = radius;
+  const double cos_node = std::cos(ascending_node_rad);
+  const double sin_node = std::sin(ascending_node_rad);
+  const double cos_inclination = std::cos(inclination_rad);
+  const double sin_inclination = std::sin(inclination_rad);
+  return {
+      .to_ascending_node = {r * cos_node, r * sin_node, 0},
+      .to_quarter_orbit = {-r * cos_inclination * sin_node, r * cos_inclination * cos_node,
+                           r * sin_inclination},
+      .normal = {r * sin_inclination * sin_node, -r * sin_inclination * cos_node, r * cos_inclination},
+  };
+}
+
 std::vector<CircularOrbit> walker_delta_orbits(const WalkerDelta& constellation) {
   const int num_sats = constellation.num_planes * constellation.sats_per_plane;
   const PlaneLayout layout = {

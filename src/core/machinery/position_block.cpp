@@ -2,13 +2,6 @@
 
 namespace walkersim {
 
-namespace {
-
-/// How many time steps one thread asks for at a time. Affects only the speed.
-constexpr std::size_t TIME_STEPS_PER_PROPAGATOR_CALL = 32;
-
-}  // namespace
-
 SatellitePositions PositionBlock::at(std::size_t step) const {
   const std::size_t first = (step - steps.begin) * num_sats;
   return {std::span(x_m).subspan(first, num_sats), std::span(y_m).subspan(first, num_sats),

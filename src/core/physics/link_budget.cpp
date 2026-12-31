@@ -44,31 +44,31 @@ double power_flux_density_dBW_m2_MHz(double EIRP_density_dBm_Hz, double distance
 void compute_link_budget(const Receiver& receiver, const LinkInputs& inputs, const LinkResults& results) {
   for (std::size_t cell = 0; cell < inputs.slant_range_m.size(); ++cell) {
     const double distance_m = inputs.slant_range_m[cell];
-    const double carrier_EIRP = inputs.carrier_EIRP_density_dBm_Hz[cell];
-    const double interference_EIRP = inputs.interference_EIRP_density_dBm_Hz[cell];
+    const double carrier_EIRP_dBm_Hz = inputs.carrier_EIRP_density_dBm_Hz[cell];
+    const double interference_EIRP_dBm_Hz = inputs.interference_EIRP_density_dBm_Hz[cell];
 
-    const double path_loss = free_space_path_loss_dB(distance_m, receiver.frequency_Hz);
-    const double rx_steering_loss = receiver.antenna.kind == RxAntenna::flat_array
-                                        ? zenith_array_steering_loss_dB(inputs.elevation_deg[cell])
-                                        : 0;
-    const double total_loss = path_loss + inputs.atmospheric_loss_dB[cell] + rx_steering_loss;
+    const double path_loss_dB = free_space_path_loss_dB(distance_m, receiver.frequency_Hz);
+    const double rx_steering_loss_dB = receiver.antenna.kind == RxAntenna::flat_array
+                                           ? zenith_array_steering_loss_dB(inputs.elevation_deg[cell])
+                                           : 0;
+    const double total_loss_dB = path_loss_dB + inputs.atmospheric_loss_dB[cell] + rx_steering_loss_dB;
 
     // The interference is given as if the serving satellite sent it, so it has the losses of the carrier.
-    const double carrier = carrier_EIRP + receiver.antenna.gain_dBi - total_loss;
-    const double interference = interference_EIRP + receiver.antenna.gain_dBi - total_loss;
-    const double noise =
+    const double carrier_dBm_Hz = carrier_EIRP_dBm_Hz + receiver.antenna.gain_dBi - total_loss_dB;
+    const double interference_dBm_Hz = interference_EIRP_dBm_Hz + receiver.antenna.gain_dBi - total_loss_dB;
+    const double noise_dBm_Hz =
         thermal_noise_density_dBm_Hz(inputs.sky_temperature_K[cell], receiver.noise_figure_dB);
 
-    results.path_loss_dB[cell] = path_loss;
-    results.rx_steering_loss_dB[cell] = rx_steering_loss;
-    results.total_loss_dB[cell] = total_loss;
-    results.PFD_dBW_m2_MHz[cell] = power_flux_density_dBW_m2_MHz(carrier_EIRP, distance_m);
-    results.carrier_density_dBm_Hz[cell] = carrier;
-    results.noise_density_dBm_Hz[cell] = noise;
-    results.SNR_dB[cell] = carrier - noise;
-    results.interference_density_dBm_Hz[cell] = interference;
-    results.SIR_dB[cell] = carrier - interference;
-    results.SINR_dB[cell] = carrier - to_dB(from_dB(interference) + from_dB(noise));
+    results.path_loss_dB[cell] = path_loss_dB;
+    results.rx_steering_loss_dB[cell] = rx_steering_loss_dB;
+    results.total_loss_dB[cell] = total_loss_dB;
+    results.PFD_dBW_m2_MHz[cell] = power_flux_density_dBW_m2_MHz(carrier_EIRP_dBm_Hz, distance_m);
+    results.carrier_density_dBm_Hz[cell] = carrier_dBm_Hz;
+    results.noise_density_dBm_Hz[cell] = noise_dBm_Hz;
+    results.SNR_dB[cell] = carrier_dBm_Hz - noise_dBm_Hz;
+    results.interference_density_dBm_Hz[cell] = interference_dBm_Hz;
+    results.SIR_dB[cell] = carrier_dBm_Hz - interference_dBm_Hz;
+    results.SINR_dB[cell] = carrier_dBm_Hz - to_dB(from_dB(interference_dBm_Hz) + from_dB(noise_dBm_Hz));
   }
 }
 

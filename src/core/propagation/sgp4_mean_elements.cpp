@@ -5,6 +5,11 @@
 #include "physics/vectors.hpp"
 #include "propagation/teme.hpp"
 
+// The orbits are given in the axes of an Earth frame, and SGP4 wants its elements in TEME, whose axes are
+// turned against those by a small rotation. Angles cannot be multiplied by a rotation matrix, but vectors
+// can. So each orbit goes from angles to two vectors (`to_vectors`), these are turned (`inertial_to_teme`),
+// and the angles in TEME are read off them (`to_angles`). The other elements do not depend on the axes.
+
 namespace walkersim {
 
 namespace {
@@ -16,51 +21,33 @@ struct OrbitAngles {
   double argument_of_latitude_rad;
 };
 
-/// The same as two unit vectors. Unlike angles, vectors can be turned into other axes by a matrix.
+/// The same as two unit vectors.
 struct OrbitVectors {
   Vector3 to_satellite;  ///< from the Earth's centre
   Vector3 normal;        ///< of the orbital plane
 };
 
-/// The axes that an orbital plane has, as unit vectors.
-struct PlaneAxes {
-  Vector3 to_node;           ///< the ascending node, where the satellite crosses the equator northward
-  Vector3 to_quarter_orbit;  ///< where it is a quarter of an orbit later
-  Vector3 normal;            ///< completes the right-handed set
-};
-
-PlaneAxes plane_axes(double inclination_rad, double ascending_node_rad) {
-  const double cos_node = std::cos(ascending_node_rad);
-  const double sin_node = std::sin(ascending_node_rad);
-  const double cos_inclination = std::cos(inclination_rad);
-  const double sin_inclination = std::sin(inclination_rad);
-  return {
-      .to_node = {cos_node, sin_node, 0},
-      .to_quarter_orbit = {-cos_inclination * sin_node, cos_inclination * cos_node, sin_inclination},
-      .normal = {sin_inclination * sin_node, -sin_inclination * cos_node, cos_inclination},
-  };
-}
-
 OrbitVectors to_vectors(const OrbitAngles& orbit) {
-  const PlaneAxes plane = plane_axes(orbit.inclination_rad, orbit.ascending_node_rad);
+  const OrbitAxes axes = orbit_axes(1, orbit.inclination_rad, orbit.ascending_node_rad);
   return {
-      .to_satellite = add(scale(std::cos(orbit.argument_of_latitude_rad), plane.to_node),
-                          scale(std::sin(orbit.argument_of_latitude_rad), plane.to_quarter_orbit)),
-      .normal = plane.normal,
+      .to_satellite = add(scale(std::cos(orbit.argument_of_latitude_rad), axes.to_ascending_node),
+                          scale(std::sin(orbit.argument_of_latitude_rad), axes.to_quarter_orbit)),
+      .normal = axes.normal,
   };
 }
 
-/// The inverse of `to_vectors`.
+/// The inverse of `to_vectors`. The normal is (sin i sin W, -sin i cos W, cos i) for an inclination i and an
+/// ascending node at W, which gives both. The angle to the satellite is then measured from the node.
 OrbitAngles to_angles(const OrbitVectors& orbit) {
   const Vector3& normal = orbit.normal;
   const double inclination_rad = std::atan2(std::hypot(normal[0], normal[1]), normal[2]);
   const double ascending_node_rad = std::atan2(normal[0], -normal[1]);
-  const PlaneAxes plane = plane_axes(inclination_rad, ascending_node_rad);
+  const OrbitAxes axes = orbit_axes(1, inclination_rad, ascending_node_rad);
   return {
       .inclination_rad = inclination_rad,
       .ascending_node_rad = ascending_node_rad,
-      .argument_of_latitude_rad =
-          std::atan2(dot(orbit.to_satellite, plane.to_quarter_orbit), dot(orbit.to_satellite, plane.to_node)),
+      .argument_of_latitude_rad = std::atan2(dot(orbit.to_satellite, axes.to_quarter_orbit),
+                                             dot(orbit.to_satellite, axes.to_ascending_node)),
   };
 }
 

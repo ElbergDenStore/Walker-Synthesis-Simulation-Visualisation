@@ -12,7 +12,8 @@
 ///
 /// All powers are EIRP densities, before any loss on the way. src/walkersim/reference/beam_gain.py writes the
 /// model out in Python. The questions about many beams at once (which is nearest, what do all on one channel
-/// radiate together) are answered by machinery/beam_pattern.hpp.
+/// radiate together) are answered by machinery/beam_pattern.hpp. Its sums use the formula in another order;
+/// if the formula of `EIRP_density_mW_Hz` changes, change machinery/channel_table.cpp as well.
 namespace walkersim {
 
 /// Marks a user without a serving beam.

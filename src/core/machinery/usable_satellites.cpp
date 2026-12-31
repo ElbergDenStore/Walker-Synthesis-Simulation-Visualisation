@@ -16,16 +16,17 @@ void list_usable(const SatellitePositions& satellites, const Backhaul* backhaul,
                  UsableSatellites& usable) {
   const auto is_usable = backhaul == nullptr ? std::vector<std::uint8_t>(usable.num_sats, 1)
                                              : satellites_with_backhaul(satellites, *backhaul);
-  std::size_t place = row * usable.num_sats;
+  const std::size_t start_of_row = row * usable.num_sats;
+  std::size_t next = start_of_row;
   for (std::size_t sat = 0; sat < usable.num_sats; ++sat) {
     if (!is_usable[sat]) continue;
-    usable.x_m[place] = satellites.x_m[sat];
-    usable.y_m[place] = satellites.y_m[sat];
-    usable.z_m[place] = satellites.z_m[sat];
-    usable.number[place] = static_cast<std::int32_t>(sat);
-    ++place;
+    usable.x_m[next] = satellites.x_m[sat];
+    usable.y_m[next] = satellites.y_m[sat];
+    usable.z_m[next] = satellites.z_m[sat];
+    usable.index_in_constellation[next] = static_cast<std::int32_t>(sat);
+    ++next;
   }
-  usable.num_usable[row] = place - row * usable.num_sats;
+  usable.num_usable[row] = next - start_of_row;
 }
 
 DistanceRange distance_range(const PositionBlock& positions) {
@@ -41,15 +42,19 @@ DistanceRange distance_range(const PositionBlock& positions) {
 
 }  // namespace
 
-SatellitePositions UsableSatellites::at(std::size_t step) const {
-  const std::size_t row = step - steps.begin;
-  const std::size_t first = row * num_sats;
-  return {std::span(x_m).subspan(first, num_usable[row]), std::span(y_m).subspan(first, num_usable[row]),
-          std::span(z_m).subspan(first, num_usable[row])};
+std::int32_t SatelliteList::constellation_index_of(std::int32_t place) const {
+  return place == NO_SATELLITE ? NO_SATELLITE : index_in_constellation[place];
 }
 
-std::int32_t UsableSatellites::number_at(std::size_t step, std::int32_t place) const {
-  return place == NO_SATELLITE ? NO_SATELLITE : number[(step - steps.begin) * num_sats + place];
+SatelliteList UsableSatellites::at(std::size_t step) const {
+  const std::size_t row = step - steps.begin;
+  const std::size_t first = row * num_sats;
+  const std::size_t count = num_usable[row];
+  return {
+      .positions = {std::span(x_m).subspan(first, count), std::span(y_m).subspan(first, count),
+                    std::span(z_m).subspan(first, count)},
+      .index_in_constellation = std::span(index_in_constellation).subspan(first, count),
+  };
 }
 
 UsableSatellites usable_satellites(const PositionBlock& positions, const Backhaul* backhaul,
@@ -64,7 +69,7 @@ UsableSatellites usable_satellites(const PositionBlock& positions, const Backhau
       .x_m = zeros,
       .y_m = zeros,
       .z_m = zeros,
-      .number = std::vector<std::int32_t>(num_steps * positions.num_sats),
+      .index_in_constellation = std::vector<std::int32_t>(num_steps * positions.num_sats),
   };
   pool.parallel_for_ranges(num_steps, TIME_STEPS_PER_ITEM, [&](const IndexRange& rows) {
     for (std::size_t row = rows.begin; row < rows.end; ++row) {
