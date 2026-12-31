@@ -326,8 +326,15 @@ smallest design of several searches.
 | `read_stated_designs(folder)` | read them again. A `StatedDesign` also says how many satellites it keeps in view, `min_satellites_in_view` |
 | `smallest_of(designs)` | the one with the fewest satellites |
 
-Which smaller design comes closest to covering? On the command line: `walkersim synthesize nearest-miss DIR`. For a search without a
-grid it is the best with one satellite less of `best_elevations`. For grid searches, from `walkersim.plotting.nearest_miss_search`:
+Which smaller design comes closest to covering? On the command line: `walkersim synthesize nearest-miss DIR`.
+
+From `walkersim.plotting.nearest_miss`, for a search without a grid, by `best_elevations` with one satellite less:
+
+| Name | What it does |
+|---|---|
+| `closest_design(zone, orbit_height_m, families, fewer_than)` | the `Design` with fewer satellites that guarantees the highest elevation |
+
+From `walkersim.plotting.nearest_miss_search`, for grid searches:
 
 | Name | What it does |
 |---|---|
