@@ -28,8 +28,10 @@ by m, its margin rises by at most k m, with the rate k proven in `walkersim/exac
 1.04). So over a box of angles, the margin at that place stays below the largest of (margin + k m) over all
 satellites, with m for the corner of the box. If that is negative, no constellation in the box covers.
 
-If n satellites are needed, the margin of a place is that of its n-th highest satellite. No satellite exceeds
-its own (margin + k m) in the box, so the n-th largest margin does not exceed the n-th largest of these.
+If n satellites are needed, the margin of a place is that of its n-th highest satellite. If no satellite moves
+by more than m, no satellite's margin rises by more than k m, and so neither does the n-th largest of them:
+fewer than n satellites had a larger margin before, and all others stay at or below that margin plus k m. With
+an m for each satellite, the n-th largest margin in the box is at most the n-th largest (margin + k m).
 """
 
 import numpy as np

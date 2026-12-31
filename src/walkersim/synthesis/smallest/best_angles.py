@@ -74,6 +74,12 @@ class LayoutResult:
     num_checks: int
     """How many boxes of angles settled all others."""
 
+    def __post_init__(self) -> None:
+        if self.best is not None and not self.margin_deg >= 0:
+            raise ArithmeticError(
+                f"{self.best} is given as covering with a margin of {self.margin_deg} degrees"
+            )
+
 
 @dataclass(order=True)
 class _Box:

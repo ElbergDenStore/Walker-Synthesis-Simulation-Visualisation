@@ -26,6 +26,10 @@ class FoundDesign:
     margin_deg: float
     """Proven: every footprint could shrink by this angle, seen from the Earth's centre."""
 
+    def __post_init__(self) -> None:
+        if not self.margin_deg >= 0:
+            raise ArithmeticError(f"a design that covers cannot have a margin of {self.margin_deg} degrees")
+
     @property
     def walker_notation(self) -> str:
         """Satellites, planes and phasing, for example "56/4/2"."""
