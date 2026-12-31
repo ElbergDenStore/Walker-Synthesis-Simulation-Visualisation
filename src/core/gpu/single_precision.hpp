@@ -27,6 +27,11 @@
 /// rounding of the double precision kernel (1e-8 of it).
 ///
 /// At 1000 km height D is 13 800 km, so the bound is 16 m: 0.0005 degrees at a slant range of 2000 km.
+///
+/// Satellites that no user can see are not sent to the device at all (machinery/nearby_satellites.hpp). The
+/// bound has no part in that. The processor leaves them out, in double precision, and only if they are below
+/// the limit for certain. So the count is right without them, and a cell need not be decided again because of
+/// them, even if they are closer to the limit than the bound.
 namespace walkersim::gpu {
 
 constexpr double SINGLE_PRECISION_ROUNDING = 0x1p-24;

@@ -203,6 +203,8 @@ about 15 %. "Same" means that the check against the stored results passed; "-" t
 | Link: work out the receiving antenna's size and the direction it points in once | - | link 1366 → 1483, 1383 → 1453 ms | - | no measurable gain. It spares 2 % of the work |
 | Link: turn the table, so that the inner loop runs over the 53 lines of v, not the 31 of u | - | link 1432 → 1441, 1380 → 1558 ms | - | no |
 | Link: the dot product of each row with `std::transform_reduce`, without the list of partial sums | - | link 1188 → 1575, 1326 → 1577 ms | - | no: shorter to read, but slower |
+| GPU loop: one list of satellites for all users at each time step, instead of all 60 | `1e5118c` | the large case of `tools/gpu_benchmark.py` on PoCL, which runs on the processor, four threads: 21.0 → 6.5 s. The processor kernel takes 4.1 s | same counts as the processor kernel | yes. No real GPU was measured |
+| GPU loop: a list for each group of 64 neighbouring users | - | 2000 time steps on PoCL, against one list: the device's part 0.6 → 0.31 s, but 0.11 s more on one processor thread to make the lists. Groups of 32: 0.24 and 0.20 s; of 256 and more: little or no gain | same totals | not now: on a device ten times faster than this processor it would save 0.03 s, about what the lists cost even if four threads share them, and the kernel needs a second index. Decide after the run on a real GPU |
 
 ## Ideas worth trying
 
@@ -211,7 +213,7 @@ The gains are estimates from the profile.
 | Idea | Why | Expected gain | Likely to pay? |
 |---|---|---|---|
 | Sort the users by place before they are cut into groups, and give the results back in the old order | users in random order gain little or nothing from the short lists of satellites | random users: up to 4 times in coverage; no effect on users that come in rows | only if such runs become long; it belongs in `machinery/` |
-| Give the GPU loop the satellites that the whole region can see | it still tests all usable satellites. One list for all users keeps its kernel as it is | GPU coverage of a region: 16 of 56 satellites remain, up to 3 times; nothing for the whole globe | yes: `NearbySatellites` with all users makes that list |
+| Add up the counts on the GPU | with a GPU, the processor still computes positions, reads back every cell and adds up: 1.7 s of the large case, against 4.1 s for the whole case without a GPU | a GPU can be at most 2.4 times faster than this processor until then | only if the run on a real GPU shows that this part is what is left. The cells that the processor recounts must then be sent back separately |
 | Leave out interfering satellites whose signal cannot matter | the link simulation spends 0.75 µs on each of 8 satellites per user and time step | unknown: nobody has looked at how many are negligible | first the user must decide what may be neglected: it changes results |
 | Link simulation on the GPU | the sum over the beams is long, regular and the same for every user | large, but needs double precision or a tolerance | see `docs/gpu.md` |
 | Smaller batches of candidates in the search | one thread gets nearly all expensive candidates | search with four threads: about 2 times | yes, and it is one number |

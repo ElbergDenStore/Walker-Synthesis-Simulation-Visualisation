@@ -1,6 +1,6 @@
 """The P.618 lookup and the tables made with ITU-Rpy, against MATLAB.
 
-The lookup is compared with the P.618 case of link_kernels.mat. There MATLAB was told to use the 13.5 GHz
+The lookup is compared with the P.618 case of link_kernels.h5. There MATLAB was told to use the 13.5 GHz
 table for a 12 GHz link, and about 10 % of the cells have no link, that is a NaN elevation.
 """
 

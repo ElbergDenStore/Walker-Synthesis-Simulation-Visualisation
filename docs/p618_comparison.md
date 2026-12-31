@@ -30,7 +30,7 @@ At 2.2 GHz the editions differ by at most 0.03 dB.
 
 | MATLAB source | Points | Editions set in ITU-Rpy | Largest difference in total loss |
 |---|---|---|---|
-| R2026b (`p618.mat`): 7 sites, 4 frequencies, 5 elevations | 140 | P.618-14, P.676-13, P.840-9 | 0.0014 dB |
+| R2026b (`p618.h5`): 7 sites, 4 frequencies, 5 elevations | 140 | P.618-14, P.676-13, P.840-9 | 0.0014 dB |
 | Older Aalborg study: 2, 12, 20 GHz, 20 to 90 degrees | 213 | P.618-13, P.676-12, P.840-8 | 0.0000002 dB |
 | Older Arctic table, 13.5 GHz | 28 890 | the same | 0.003 dB (97 % of points within 0.0001) |
 | Older Arctic table, 20 GHz | 28 890 | the same | 0.007 dB (94 % of points within 0.0001) |

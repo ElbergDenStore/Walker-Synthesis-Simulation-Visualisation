@@ -47,7 +47,7 @@ def test_oneweb_beams(matlab_reference):
 
 
 def test_beam_grid_of_the_link_kernel_reference(matlab_reference):
-    """The inputs are those of `export_link_kernels` in port/export_matlab_reference.m."""
+    """The inputs are those of `export_link_kernels` in data/export_matlab_reference.txt."""
     reference = matlab_reference("link_kernels")
     tx_gain_dBi = matlab_reference("beam_grids").hexagonal[0].G_tx_dBi
     beams = hexagonal_beams_of_matlab(tx_gain_dBi, 1_000_000, 20, -125, 3)

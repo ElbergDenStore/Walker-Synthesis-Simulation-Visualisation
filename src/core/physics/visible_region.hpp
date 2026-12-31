@@ -26,8 +26,9 @@ struct DistanceRange {
 
 /// The space in which satellites can be visible to these users, who stand on the ground.
 ///
-/// It is a little too large on purpose, by about 0.01 degrees seen from the Earth's centre, or 1 km on the
-/// ground. Rounding moves things by nanometres, so it cannot put a visible satellite below the plane.
+/// It is a little too large on purpose. How much depends on the elevation limit: about 1 km at 20 degrees,
+/// 100 m at 80 degrees, and only centimetres at 90 degrees. Rounding moves things by nanometres, so it cannot
+/// put a visible satellite below the plane.
 ///
 /// Users far apart have a large space: with users all over the Earth, everything is in it.
 SpaceAbovePlane space_visible_from(std::span<const GroundUser> users, double min_elevation_deg,

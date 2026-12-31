@@ -6,6 +6,7 @@
 #include <string>
 
 #include "gpu/single_precision.hpp"
+#include "machinery/nearby_satellites.hpp"
 #include "physics/constants.hpp"
 
 namespace walkersim::gpu {
@@ -44,10 +45,11 @@ VisibilityCounter::VisibilityCounter(const cl::Device& device, std::span<const G
     : context_(device),
       queue_(context_, device),
       count_visible_(compile(context_, device), "count_visible"),
-      num_ues_(users.size()),
+      users_(users),
+      min_elevation_deg_(min_elevation_deg),
       largest_user_distance_m_(0),
       sine_limit_(static_cast<float>(std::sin(min_elevation_deg * RADIANS_PER_DEGREE))),
-      num_visible_(max_steps_per_block * num_ues_) {
+      num_visible_(max_steps_per_block * users.size()) {
   std::vector<cl_float4> users_m, users_up;
   for (const GroundUser& user : users) {
     users_m.push_back(to_single(user.position_m));
@@ -63,26 +65,25 @@ VisibilityCounter::VisibilityCounter(const cl::Device& device, std::span<const G
 std::span<const std::int32_t> VisibilityCounter::count(const UsableSatellites& usable) {
   const std::size_t num_steps = usable.steps.size();
   std::vector<cl_float4> positions_m(num_steps * usable.num_sats);
-  std::vector<cl_int> num_usable(num_steps);
-  double largest_satellite_distance_m = 0;
+  std::vector<cl_int> num_nearby(num_steps);
+  NearbySatellites nearby(usable, users_, min_elevation_deg_);
   for (std::size_t row = 0; row < num_steps; ++row) {
-    const SatellitePositions satellites = usable.at(usable.steps.begin + row);
-    num_usable[row] = static_cast<cl_int>(satellites.x_m.size());
+    const SatellitePositions satellites = nearby.at(usable.steps.begin + row);
+    num_nearby[row] = static_cast<cl_int>(satellites.x_m.size());
     for (std::size_t sat = 0; sat < satellites.x_m.size(); ++sat) {
-      const Vector3 position_m = {satellites.x_m[sat], satellites.y_m[sat], satellites.z_m[sat]};
-      positions_m[row * usable.num_sats + sat] = to_single(position_m);
-      largest_satellite_distance_m = std::max(largest_satellite_distance_m, distance_from_centre(position_m));
+      positions_m[row * usable.num_sats + sat] =
+          to_single({satellites.x_m[sat], satellites.y_m[sat], satellites.z_m[sat]});
     }
   }
 
   const cl::Buffer satellites_m = copy_to_device(context_, positions_m);
-  const cl::Buffer num_usable_on_device = copy_to_device(context_, num_usable);
-  const double error_m = largest_error_m(largest_satellite_distance_m, largest_user_distance_m_);
-  count_visible_(cl::EnqueueArgs(queue_, cl::NDRange(num_ues_, num_steps)), satellites_m,
-                 num_usable_on_device, static_cast<cl_int>(usable.num_sats), users_m_, users_up_, sine_limit_,
+  const cl::Buffer num_nearby_on_device = copy_to_device(context_, num_nearby);
+  const double error_m = largest_error_m(usable.distance_from_center.largest_m, largest_user_distance_m_);
+  count_visible_(cl::EnqueueArgs(queue_, cl::NDRange(users_.size(), num_steps)), satellites_m,
+                 num_nearby_on_device, static_cast<cl_int>(usable.num_sats), users_m_, users_up_, sine_limit_,
                  static_cast<float>(error_m), num_visible_on_device_);
 
-  const std::span<std::int32_t> result = std::span(num_visible_).first(num_steps * num_ues_);
+  const std::span<std::int32_t> result = std::span(num_visible_).first(num_steps * users_.size());
   queue_.enqueueReadBuffer(num_visible_on_device_, CL_TRUE, 0, result.size_bytes(), result.data());
   return result;
 }

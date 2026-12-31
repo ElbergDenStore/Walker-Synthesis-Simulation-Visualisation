@@ -27,7 +27,7 @@ float height_above_limit_m(float3 satellite_m, float3 user_m, float3 up, float s
 
 // Runs once for every user and time step. Vectors have a fourth, unused number, as OpenCL wants them.
 kernel void count_visible(global const float4* satellites_m,  // [time, satellite], Earth-fixed
-                          global const int* num_usable,       // [time], satellites that can serve
+                          global const int* num_nearby,       // [time], satellites to test
                           const int num_sats,                 // places per time step in satellites_m
                           global const float4* users_m,       // [ue], Earth-fixed
                           global const float4* users_up,      // [ue], unit vector
@@ -41,7 +41,7 @@ kernel void count_visible(global const float4* satellites_m,  // [time, satellit
 
   int count = 0;
   int num_too_close = 0;
-  for (int sat = 0; sat < num_usable[step]; ++sat) {
+  for (int sat = 0; sat < num_nearby[step]; ++sat) {
     const float3 satellite_m = satellites_m[step * num_sats + sat].xyz;
     const float above_m = height_above_limit_m(satellite_m, user_m, up, sine_limit);
     count += above_m >= 0 ? 1 : 0;

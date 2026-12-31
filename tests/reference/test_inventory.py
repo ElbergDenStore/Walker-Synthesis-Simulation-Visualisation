@@ -1,9 +1,10 @@
-"""Every file of the MATLAB export holds the variables that the export script says it writes."""
+"""Every file of MATLAB's reference results holds the variables that expected_inventory.py lists."""
 
 import re
 from types import SimpleNamespace
 from typing import Any
 
+import h5py
 import numpy as np
 import pytest
 
@@ -39,13 +40,25 @@ def test_file_holds_the_expected_variables(matlab_reference, name):
     assert {path: describe(look_up(content, path)) for path in expected} == expected
 
 
-def test_no_export_file_is_unlisted():
-    assert {path.stem for path in REFERENCE_FOLDER.glob("*.mat")} <= set(EXPECTED_CONTENT)
+def test_no_reference_file_is_unlisted():
+    assert {path.stem for path in REFERENCE_FOLDER.glob("*.h5")} <= set(EXPECTED_CONTENT)
 
 
 def test_missing_file_skips_and_names_the_file(matlab_reference):
-    with pytest.raises(pytest.skip.Exception, match=r"^no reference: not_exported\.mat$"):
+    with pytest.raises(pytest.skip.Exception, match=r"^no reference: not_exported\.h5$"):
         matlab_reference("not_exported")
+
+
+@pytest.mark.parametrize("path", sorted(REFERENCE_FOLDER.glob("*.h5")), ids=lambda path: path.stem)
+def test_every_file_says_where_it_came_from(path):
+    with h5py.File(path) as file:
+        assert set(file.attrs) == {
+            "source_file",
+            "source_commit",
+            "written_by",
+            "matlab_version",
+            "written_local_time",
+        }
 
 
 def test_arrays_are_read_only(matlab_reference):
