@@ -109,7 +109,13 @@ def first_design(zone: ZoneRequirement, orbit_height_m: float, layout: Layout) -
         _draw_designs(zone, orbit_height_m, layout, count=1)
         return LayoutResult(None, None, num_checks=1)
     search = _AngleSearch(
-        zone, orbit_height_m, layout, ANY_MARGIN_deg, climbs=False, max_failed_proofs=MAX_FAILED_PROOFS
+        zone,
+        orbit_height_m,
+        layout,
+        ANY_MARGIN_deg,
+        climbs=False,
+        max_failed_proofs=MAX_FAILED_PROOFS,
+        seeks_deepest=True,
     )
     search.run(is_enough=lambda: search.best_deg is not None)
     if search.best_deg is None:
@@ -177,11 +183,15 @@ class _AngleSearch:
         known_margin_deg: float | None = None,
         climbs: bool = True,
         max_failed_proofs: float = math.inf,
+        seeks_deepest: bool = False,
     ) -> None:
+        """`seeks_deepest` says whether to look for the deepest gap where the exact check met a shallow one
+        (`LastingGaps.prove`). It is worth it where the question is only whether any design covers."""
         self._zone, self._orbit_height_m, self._layout = zone, orbit_height_m, layout
         self._gaps = LastingGaps(layout, orbit_height_m, zone)
         self._tolerance_deg = layout.margin_tolerance_deg if tolerance_deg is None else tolerance_deg
         self._max_failed_proofs, self._num_failed_proofs = max_failed_proofs, 0
+        self._seeks_deepest = seeks_deepest
         self._climbs = climbs and self._tolerance_deg > WORTH_CLIMBING_deg
         self.best_deg: np.ndarray | None = None
         """The angles of the best covering design so far."""
@@ -215,7 +225,9 @@ class _AngleSearch:
         if lowest_deg < self.to_beat_deg and not is_nearly_settled:
             return
         # Either this design may be the best, or the deepest gap was missed. A proof settles both.
-        proven_deg = self._gaps.prove(middle_deg, half_widths_deg, self._tolerance_deg / 5)
+        proven_deg = self._gaps.prove(
+            middle_deg, half_widths_deg, self._tolerance_deg / 5, self._seeks_deepest
+        )
         if proven_deg < 0:
             self._count_failed_proof(middle_deg)
             return

@@ -110,15 +110,21 @@ class LastingGaps:
         self._remember(places, middle_deg, half_widths_deg)
         return float(np.degrees(self._geometry.margin(sin_elevation.min())))
 
-    def prove(self, middle_deg: np.ndarray, half_widths_deg: np.ndarray, tolerance_deg: float) -> float:
+    def prove(
+        self,
+        middle_deg: np.ndarray,
+        half_widths_deg: np.ndarray,
+        tolerance_deg: float,
+        seeks_deepest: bool = False,
+    ) -> float:
         """Return the lowest margin that is proven for the constellation in the middle of a box.
 
         It is negative if there is a gap. The worst place is remembered like a gap. The exact check stops at
         the first gap it meets, which may be the shallow rim of a deeper one, and a shallow gap lasts over a
-        tiny box only. So the deepest gap is then looked for, which settles more.
+        tiny box only. With `seeks_deepest`, the deepest gap is then looked for, which settles more.
         """
         worst = self._worst_point(middle_deg, tolerance_deg, stop_at_gap=True)
-        if -SHALLOW_GAP_deg < np.degrees(worst.margin) < 0:
+        if seeks_deepest and -SHALLOW_GAP_deg < np.degrees(worst.margin) < 0:
             worst = min(worst, self._deepest_gap(middle_deg), key=lambda point: point.margin)
         place = np.array([worst.latitude, worst.longitude, worst.phase])
         self._remember(place[None], middle_deg, half_widths_deg)
