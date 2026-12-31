@@ -154,7 +154,7 @@ def pictures_of(folder: Path, duration_s: float) -> list[Picture]:
     return sorted(pictures, key=lambda picture: not picture.is_for_everyone)
 
 
-def printed_by(folder: Path, number: int = 1) -> str:
+def printed_by(folder: Path, number: int) -> str:
     """Return what a command of the job printed, counted from 1; empty if it has not run."""
     path = folder / f"printed-{number}.txt"
     return path.read_text(encoding="utf-8", errors="replace") if path.is_file() else ""

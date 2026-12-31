@@ -51,13 +51,13 @@ def draw_map(run: SavedRun, title: str, label_distance_pt: float) -> tuple[Figur
     axes.set_ylim(outline.vertices[:, 1].min(), outline.vertices[:, 1].max())
     axes.set_boundary(outline)
 
-    if shown_deg != latitude_range_deg:
+    is_polar = isinstance(projection, ccrs.LambertAzimuthalEqualArea)
+    if shown_deg != latitude_range_deg and not is_polar:
         axes.hlines(latitude_range_deg, *longitude_range_deg, color=COASTLINE_COLOR, transform=PLATE)
     land = _land(shown_deg)
     axes.add_geometries(land, PLATE, facecolor=LAND_COLOR, edgecolor="none")
     # The coastlines go over the users, which would hide the land where they are close together.
     axes.add_geometries(land, PLATE, facecolor="none", edgecolor=COASTLINE_COLOR, linewidth=0.6, zorder=4)
-    is_polar = isinstance(projection, ccrs.LambertAzimuthalEqualArea)
     grid = axes.gridlines(
         draw_labels=True, linestyle=":", color="black", linewidth=0.6, x_inline=False, y_inline=False
     )
@@ -102,12 +102,15 @@ def projection_for(
 def shown_latitudes_deg(
     latitude_range_deg: tuple[float, float], longitude_range_deg: tuple[float, float]
 ) -> tuple[float, float]:
-    """Return the latitudes that the map shows: those of the region, or more to either side if it is so
-    narrow that nobody could tell where it lies."""
+    """Return the latitudes that the map shows: those of the region, on a polar map everything up to the pole,
+    and elsewhere more to either side if the region is so narrow that nobody could tell where it lies."""
     south_deg, north_deg = latitude_range_deg
+    is_high_latitude = _is_high_latitude(latitude_range_deg)
+    if is_high_latitude and _goes_half_way_around(longitude_range_deg):
+        return (south_deg, 90.0) if south_deg > 0 else (-90.0, north_deg)
     west_deg, east_deg = longitude_range_deg
     missing_deg = SMALLEST_HEIGHT_TO_WIDTH * (east_deg - west_deg) - (north_deg - south_deg)
-    if missing_deg <= 0 or _is_high_latitude(latitude_range_deg):
+    if missing_deg <= 0 or is_high_latitude:
         return latitude_range_deg
     return max(south_deg - missing_deg / 2, -90.0), min(north_deg + missing_deg / 2, 90.0)
 

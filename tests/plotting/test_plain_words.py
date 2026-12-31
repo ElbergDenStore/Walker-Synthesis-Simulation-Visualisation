@@ -85,7 +85,9 @@ def test_a_narrow_strip_is_shown_with_its_surroundings() -> None:
     around_the_earth = (-180.0, 180.0)
     assert run_map_base.shown_latitudes_deg((0, 0), around_the_earth) == (-45, 45)
     assert run_map_base.shown_latitudes_deg((-80, 80), around_the_earth) == (-80, 80)
-    assert run_map_base.shown_latitudes_deg((60, 62), around_the_earth) == (60, 62)  # a map of the pole
+    assert run_map_base.shown_latitudes_deg((60, 62), around_the_earth) == (60, 90)
+    assert run_map_base.shown_latitudes_deg((-62, -60), around_the_earth) == (-90, -60)
+    assert run_map_base.shown_latitudes_deg((54.6, 83.7), (-73.2, 33.5)) == (54.6, 83.7)
     axes = run_maps.draw_mean_satellites(small_run((0, 0))).axes[0]
     assert axes.get_extent()[3] - axes.get_extent()[2] > 5e6  # metres
 

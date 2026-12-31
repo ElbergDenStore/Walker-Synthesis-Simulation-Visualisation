@@ -86,9 +86,12 @@ ARRANGEMENT_CHOICES = (
 
 OWN = "own"
 """The key of the choice that has fields of its own to fill in."""
-VIEW_KEYS = (*(choice.key for choice in VIEW_CHOICES), OWN)
-HEIGHT_KEYS = (*(choice.key for choice in HEIGHT_CHOICES), OWN)
-ARRANGEMENT_KEYS = tuple(choice.key for choice in ARRANGEMENT_CHOICES)
+CHOICES = {
+    "view": ("views of the sky", (*(choice.key for choice in VIEW_CHOICES), OWN)),
+    "height": ("heights", (*(choice.key for choice in HEIGHT_CHOICES), OWN)),
+    "arrangement": ("arrangements of the rings", tuple(choice.key for choice in ARRANGEMENT_CHOICES)),
+}
+"""The questions with a list to choose from: what a message calls the list, and the keys in it."""
 
 NUMBERS = {
     "south_deg": ("The southern edge", -90, 90),

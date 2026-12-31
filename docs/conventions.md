@@ -190,6 +190,41 @@ To give the file to others:
 4. As an example, put it in `configs/`; as a preset, which a user can name on the command line, in
    `src/walkersim/presets/`. The tests find it there and check that it loads.
 
+## Adding a question to the first page of the website
+
+The questions and the text under "Advanced" say the same search, so a question is translated both ways. An example is
+`min_elevation_deg`. To offer another answer to a question that exists, such as another height, add it to its list in
+`choices.py`; nothing else is needed.
+
+1. `src/walkersim/web/form.py`: a field in `Answers`. Its default is what the page opens with.
+2. `src/walkersim/web/choices.py`: what is allowed. A number gets a line in `NUMBERS`; a list to choose from is a list of its
+   own there, with a line in `CHOICES`.
+3. `src/walkersim/web/form.py`: `_configurations_of` puts the answer into the configuration, and `answers_from` reads it back.
+4. `src/walkersim/web/templates/start.html`: the field, with the macro `number` or a loop over the list. A list has to be
+   handed to the template in `_start_page` (`start_page.py`).
+
+The scripts take every field from the form, so they need no change. `tests/web/test_form.py` fails if a step is missing for the
+default; add another value of the new answer to `test_every_place_view_and_height_makes_an_accepted_search_and_comes_back`.
+
+## Adding a kind of job to the website
+
+A job is one or more commands of `walkersim`, so the command comes first and is tested without the website (D56). An example is
+`nearest_miss`.
+
+1. `src/walkersim/web/job_types.py`: its name in `JobKind`, and a field in `JobRequest` if it needs more than a configuration.
+2. `src/walkersim/web/job_commands.py`: a function that returns its commands, and a line in `COMMANDS_OF_KIND`. Pictures for
+   everybody go to the folder `pictures/`, drawn with `--plain`. `files_to_write` says where the configuration goes, and
+   `FOLDERS_OF_RESULTS` in `job_folder.py` which folders can be downloaded.
+3. `src/walkersim/web/templates/<name>.html`: the page of the result. Begin with a copy of `nearest_miss.html`. A new picture
+   needs its title and caption in `CAPTIONS` in `job_folder.py`; without them it is not shown.
+4. `src/walkersim/web/job_pages.py`: a function that reads what the page shows, a line in `RESULTS`, and a route for the button
+   that asks for the job.
+5. `src/walkersim/web/service.py`: `ask_...`, which checks the request and queues it; the route in `job_pages.py` and one in
+   `api.py`, for scripts, call it.
+6. `src/walkersim/web/wording.py`: what the job is called in lists, in `title_of`.
+
+`tests/web/test_pages.py` fails if steps 2 to 4 are missing. Waiting, stopping, limits, downloads and the queue are the same for every kind.
+
 ## Tests
 
 - `tests/` mirrors `src/walkersim/`. Tests against MATLAB's results are in `tests/reference/`.

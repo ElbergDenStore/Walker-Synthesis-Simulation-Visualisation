@@ -145,13 +145,16 @@
   </p>
   <form method="post" action="/jobs/{{ job.id }}/explain" class="numbers">
     <label class="number">Orbit height <span><select name="orbit_height_km">
-      {% for height_km in config.orbit_height_values_km() %}<option value="{{ height_km }}">{{ "%g" | format(height_km) }}</option>{% endfor %}
+      {% for height_km in config.orbit_height_values_km() %}<option value="{{ height_km }}" {{ "selected" if smallest is not none and smallest.orbit_height_km == height_km }}>{{ "%g" | format(height_km) }}</option>{% endfor %}
     </select> km</span></label>
+    {% set example = {} if smallest is none else {"num_planes": smallest.num_planes,
+      "sats_per_plane": smallest.sats_per_plane, "inclination_deg": smallest.inclination_deg,
+      "phasing": "%g" | format(smallest.phasing) if smallest.kind == "delta" else ""} %}
     {% for name, label in [("num_planes", "Planes"), ("sats_per_plane", "Satellites per plane"),
       ("inclination_deg", "Inclination"), ("phasing", "Phasing")] if name != "phasing" or config.kind == "delta" %}
     <label class="number">{{ label }} <span><input type="number" step="any" name="{{ name }}"
       {{ "required" if name != "phasing" }}
-      value="{{ smallest[name] if smallest is not none and not (name == 'phasing' and smallest.kind == 'star') else '' }}">{{ " °" if name == "inclination_deg" }}</span></label>
+      value="{{ example.get(name, "") }}">{{ " °" if name == "inclination_deg" }}</span></label>
     {% endfor %}
     <button class="quiet">Explain</button>
   </form>

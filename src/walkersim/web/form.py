@@ -12,13 +12,11 @@ from dataclasses import asdict, dataclass, replace
 from walkersim.config import EvenlySpaced, SynthesisConfig
 from walkersim.web.choices import (
     ARRANGEMENT_CHOICES,
-    ARRANGEMENT_KEYS,
+    CHOICES,
     HEIGHT_CHOICES,
-    HEIGHT_KEYS,
     NUMBERS,
     OWN,
     VIEW_CHOICES,
-    VIEW_KEYS,
 )
 from walkersim.web.limits import Refusal, checked_number, mistakes_refused
 from walkersim.web.places import all_places
@@ -104,13 +102,7 @@ def _with_answer(answers: Answers, name: str, sent: str) -> Answers:
     if name in NUMBERS:
         is_whole = isinstance(getattr(answers, name), int)
         return replace(answers, **{name: checked_number(sent, *NUMBERS[name], is_whole=is_whole)})
-    choices = {
-        "place": all_places(),
-        "view": VIEW_KEYS,
-        "height": HEIGHT_KEYS,
-        "arrangement": ARRANGEMENT_KEYS,
-    }[name]
-    if sent not in choices:
+    if sent not in (all_places() if name == "place" else CHOICES[name][1]):
         raise Refusal(f"There is no such {name}.")
     return replace(answers, **{name: sent})
 
@@ -122,14 +114,11 @@ def _check(answers: Answers) -> None:
             "The southern edge must be south of the northern edge. South of the equator the numbers are "
             "negative: the South Pole is -90."
         )
-    if answers.view not in VIEW_KEYS:
-        raise Refusal("Choose one of the views of the sky.")
-    if answers.height not in HEIGHT_KEYS:
-        raise Refusal("Choose one of the heights.")
+    for name, (called, keys) in CHOICES.items():
+        if getattr(answers, name) not in keys:
+            raise Refusal(f"Choose one of the {called}.")
     if answers.lowest_km > answers.highest_km:
         raise Refusal("The lowest height must not be above the greatest height.")
-    if answers.arrangement not in ARRANGEMENT_KEYS:
-        raise Refusal("Choose one of the arrangements of the rings.")
     if answers.first_tilt_deg > answers.last_tilt_deg:
         raise Refusal("The smallest tilt must not be above the largest.")
     if answers.num_tilts == 1 and answers.first_tilt_deg != answers.last_tilt_deg:

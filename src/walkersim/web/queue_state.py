@@ -18,7 +18,7 @@ from walkersim.web.queue_order import (
 )
 
 SECONDS_KEPT = 1.0
-SOONEST_LOOK_S, LATEST_LOOK_S = 2, 30
+SOONEST_LOOK_S, LATEST_LOOK_S = 1, 30
 
 
 @dataclass(frozen=True)

@@ -95,7 +95,7 @@ table { border-collapse: collapse; width: 100%; margin: 1rem 0; font-variant-num
 th, td { text-align: left; vertical-align: top; padding: 0.45rem 1rem 0.45rem 0; border-bottom: 1px solid var(--line); }
 th { color: var(--soft); font-weight: normal; }
 td:first-child { min-width: 5rem; }
-table form { margin: 0; }
+table form { margin: 0; white-space: nowrap; }
 dt { margin-top: 1rem; }
 dt span { color: var(--soft); }
 dd { margin: 0.15rem 0 0 1.25rem; }

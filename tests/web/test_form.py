@@ -1,11 +1,13 @@
 """The questions of the first page and the text are two views of the same search."""
 
 import dataclasses
+from pathlib import Path
 
 import pytest
 
 from walkersim.config import EvenlySpaced, load_preset
-from walkersim.web.choices import ARRANGEMENT_CHOICES, HEIGHT_CHOICES, VIEW_CHOICES
+from walkersim.web import form
+from walkersim.web.choices import ARRANGEMENT_CHOICES, CHOICES, HEIGHT_CHOICES, NUMBERS, VIEW_CHOICES
 from walkersim.web.configuration_text import as_text
 from walkersim.web.field_notes import all_notes
 from walkersim.web.form import (
@@ -36,6 +38,13 @@ def test_every_place_view_and_height_makes_an_accepted_search_and_comes_back() -
         first = configurations_of(answers)[0]
         checked = check_configuration(as_text(first), ServerSettings())
         assert answers_from(checked.config, answers.place, answers.arrangement) == answers, entered
+
+
+def test_every_answer_can_be_checked_and_has_a_field_on_the_page() -> None:
+    names = [field.name for field in dataclasses.fields(Answers)]
+    assert sorted(names) == sorted(["place", *CHOICES, *NUMBERS])
+    page = (Path(form.__file__).parent / "templates/start.html").read_text(encoding="utf-8")
+    assert [name for name in names if f'name="{name}"' not in page and f'number("{name}"' not in page] == []
 
 
 def test_a_changed_text_keeps_the_wish_for_both_arrangements_if_there_are_both() -> None:

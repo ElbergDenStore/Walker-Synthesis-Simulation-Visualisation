@@ -49,7 +49,7 @@ def _job_page(request: Request, job: Job, is_own: bool, service: Service) -> Res
     }
     if job.state == "done" or (job.state == "running" and job_folder.has_answer(folder)):
         result = RESULTS[job.request.kind]
-        content |= {"files": job_folder.files_of(folder), "printed": job_folder.printed_by(folder)}
+        content |= {"files": job_folder.files_of(folder), "printed": _printed(folder, job)}
         return page(request, result.template, **content, **result.content(folder, job))
     return _waiting_page(request, job, is_own, service, content)
 
@@ -72,7 +72,7 @@ def _waiting_page(
         elapsed_s=elapsed_s,
         next_look_s=next_look_s(outlook.wait_s if outlook else elapsed_s),
         max_minutes=service.settings.max_minutes,
-        size_tried=job_folder.size_tried(folder) if job.state == "running" else None,
+        size_tried=job_folder.size_tried(folder),
         num_heights_to_search=_num_searches(job),
         num_heights_done=sum(len(search.altitudes) for search in searches),
         table=found_so_far(searches),
@@ -217,6 +217,12 @@ def found_so_far(searches: Sequence[SweepResult]) -> list[dict[str, Any]]:
             row = rows.setdefault(altitude.orbit_height_km, {"height_km": altitude.orbit_height_km})
             row[search.config.kind] = altitude.selected and altitude.selected.num_sats
     return [rows[height_km] for height_km in sorted(rows)]
+
+
+def _printed(folder: Path, job: Job) -> str:
+    """Return what the commands printed that did the work: one, or two searches."""
+    numbers = range(1, len(job.request.configurations) + 1)
+    return "\n\n".join(job_folder.printed_by(folder, number).strip() for number in numbers)
 
 
 def _kinds_searched(job: Job) -> list[str]:

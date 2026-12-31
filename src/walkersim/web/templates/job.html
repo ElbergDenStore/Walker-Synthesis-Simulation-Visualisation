@@ -72,6 +72,8 @@
   {% if table and kinds %}
   <p>This was found before:</p>
   {% call(row) parts.counts(table, kinds) %}{% endcall %}
+  {% elif size_tried %}
+  <p>Until then, nothing with up to {{ size_tried }} satellites was enough.</p>
   {% endif %}
   <p><a href="/?job={{ job.id }}">Change it and try again</a></p>
   {% endif %}
