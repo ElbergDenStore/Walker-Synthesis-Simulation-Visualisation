@@ -13,10 +13,10 @@ repository, after
 | File | Command | Seed | Wall time |
 |---|---|---|---|
 | `exact_delta_earth_axis.csv` | `certify search regional_delta --output FILE` | none | 11 min |
-| `exact_delta_year_2000_axes.csv` | the same with `--frame iau_2006` | none | 16 min |
+| `exact_delta_year_2000_axes.csv` | the same with `--frame iau_2006` | none | 9 min |
 | `exact_star_*.csv` | `certify search star`, with and without `--frame iau_2006` | none | 1 min each |
-| `designs.csv` | `certify designs --output FILE` | 0 (gap shares only) | 3 min |
-| `corrected_counts.csv` | `certify counts --output FILE` | none | 1 s |
+| `designs.csv` | `certify designs --output FILE` | 0 (gap shares only) | 2 min |
+| `corrected_counts.csv` | `certify counts --data ../sampled/data --output FILE`, see below | none | 1 s |
 | `false_acceptance.csv` | `certify false-acceptance --output FILE` | 0 | 4 min |
 | `planted_gaps.csv` | `certify planted-gaps --output FILE` | 0 | 1 min |
 | `masks.csv` | `certify masks --output FILE` | 0 | 15 s |
@@ -25,8 +25,19 @@ repository, after
 | `strict.csv` | `certify strict --output FILE` (continues when started again) | 29 | 1.1 h |
 
 `designs` and `counts` read the results of `search`, so `search` comes first. The seeds are in the code. The commits: the
-one that last changed the code in `src/walkersim/certification/` before the file, except
-`exact_delta_year_2000_axes*.csv` and `brute_force.csv`, which are older (the check itself has not changed since).
+one that last changed the code of the check or the experiment before the file, except `brute_force.csv`, which is older.
+
+`designs.csv` and `exact_*_year_2000_axes*.csv` were made again on 31 December, after the correction of what the motion of the
+Earth's axis can take away (`docs/certificate.md`, "Independent check"). No verdict changed. The other `exact_*` files came out
+the same, but for 0.0001° in some margins, and were left as they are. In `designs.csv` the rows `regional_delta` and `star` are
+the designs of the present, exact sweeps. The verdicts on the designs of the sampled sweeps are in the version of commit
+a1999882.
+
+The columns `*_sampled_sweep` of `corrected_counts.csv` describe the sampled sweeps, which `data/sweeps/` no longer holds. The
+command refuses the exact ones. It needs the older folder:
+
+    git worktree add ../sampled a1999882
+    certify counts --data ../sampled/data --output FILE
 
 ## The two choices of axes
 
