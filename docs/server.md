@@ -50,22 +50,43 @@ that are still being sent after 5 seconds are cut off.
 "My searches" lists what was asked for from the same browser. Everybody who has the address of a result can open it; the
 addresses cannot be guessed. A script uses the same jobs as JSON: the page `/scripts` has an example.
 
-**What a visitor waits for.** From the click, on one processor of a shared machine with four, on 31 December 2026, with nobody
-ahead:
+**What a visitor waits for.** From the click until the page shows it, one job at a time on one processor of a shared machine with
+four, on 31 December 2026, with nobody ahead:
 
-| Search (first page, 1000 km and 20° unless said) | The number | The globe | The map | Everything |
+| Search (first page, 1000 km and 20° unless said) | Satellites | The number | The globe | Everything |
 |---|---|---|---|---|
-| Greenland | 1.7 s | 4.5 s | 7.3 s | 12 s |
-| Denmark | 1.6 s | 4.3 s | 7.2 s | 12 s |
-| Kenya | 5.6 s | 8.4 s | 12 s | 16 s |
-| The whole Earth | 4.7 s | 7.9 s | 12 s | 18 s |
-| The whole Earth, 550 km | 14 s | 18 s | 22 s | 28 s |
-| Greenland, eight heights | 8.4 s | 11 s | 15 s | 19 s |
-| The whole Earth, eight heights, blocked view: the most that the choices ask for | 56 s | 59 s | 64 s | 71 s |
+| Greenland | 46 | 4 s | 7 s | 10 s |
+| Denmark | 39 | 4 s | 7 s | 10 s |
+| Kenya | 13 | 26 s | 28 s | 32 s |
+| The whole Earth | 112 | 13 s | 17 s | 21 s |
+| The whole Earth, 550 km | 252 | 26 s | 30 s | 34 s |
+| The whole Earth, 550 km, blocked view | 510 | 75 s | 81 s | 83 s |
+| Greenland, eight heights | 36 | 13 s | 15 s | 19 s |
+| The whole Earth, eight heights, blocked view: the most that the choices ask for | 153 | 194 s | | 194 s |
 
-The pictures take the same ten seconds for every search. Every command starts Python and its libraries anew, about 1 s; the globe is
-about 0.5 s of drawing and 1.5 s of preparing the scene and writing the file; a map is projected and laid out in 1 to 2 s, and six more
-pictures for engineers follow. Only a program that stays in memory, or fewer pictures, would change much.
+An open page looks again after a tenth of the time that it has waited, so a number is seen up to that much later than it is there. The
+pictures take about six seconds for every search. Every command starts Python and its libraries anew, about 1 s; the globe is about
+0.5 s of drawing and 1.5 s of preparing the scene and writing the file; a map is projected and laid out in 1 to 2 s. Only a program that
+stays in memory would change much. At the equator there is little to search, but dozens of arrangements are enough with the same number
+of satellites, and each is proven.
+
+**The limit of rings.** A search tries every number of rings up to a limit, 25 on the first page. A visitor is never left to find out by
+themselves that this limit was the reason for an answer (`ring_limit.py`): if nothing is found, or if the answer has as many rings
+as were allowed, the page says so in the same place and offers the same search with up to 40 rings, and the waiting page names the limit.
+The numbers behind the 25, in processor time of both arrangements with one process:
+
+| Search | 12 rings | 25 rings | 40 rings |
+|---|---|---|---|
+| Greenland, 1000 km | 48 satellites, 1.4 s | 46, 1.9 s | 46, 2.5 s |
+| Norway, eight heights (at 1200 km) | 36, 6 s | 34, 8 s | 34, 11 s |
+| Norway, eight heights, blocked view (at 1200 km) | 60, 12 s | 60, 23 s | 60, 35 s |
+| The whole Earth, 550 km, blocked view | **none**, 16 s | 510, 74 s | 510, 127 s |
+| The whole Earth, eight heights, blocked view | none at 500 and 600 km, 47 s | an answer at every height, 188 s | the same, 239 s |
+| Memory of the largest search | 0.2 GB | 0.5 GB | 0.9 GB |
+
+With 25, every choice of the first page has an answer, and none for the whole Earth uses more than 19 rings. 40 rings took off at most
+7 satellites of 143 in these searches, mostly with one to four satellites in a ring, and cost a quarter to three quarters more time: not
+worth it for everybody, but one click for who wants it.
 
 **The words.** Visitors see pictures drawn with `--plain` (`src/walkersim/plotting/plain_words.py`): the same commands and the same
 drawing, with other titles and legends. Only the map of the satellites in view has colours of its own. They are in the folder `pictures/` of a result. The pictures in the words of the trade
@@ -116,21 +137,23 @@ file given with `--settings` goes before both.
 **Why these public values.** They were measured on 31 December 2026 on a shared machine of four processors, with the search of
 decision D57.
 
-- *One processor per job, three jobs at once.* The search itself is now the smaller part of most jobs; the rest is a simulated day and
-  the pictures ("What a visitor waits for"). A job for Greenland took 12.6 s with one processor and 11.9 s with three, when it
-  searched tilted rings only. With more
+- *One processor per job, three jobs at once.* The search itself is a small part of most jobs; the rest is a simulated day and
+  the pictures. A job for Greenland took 12.6 s with one processor and 11.9 s with three, when it searched one arrangement only. With more
   processors, raise `--workers`, one less than there are.
-- *5 minutes, 2 GB.* These jobs needed at most 0.85 GB. 400 000 layouts are about three minutes, and nearly three times what the first
-  page's choices need. The largest simulation with a link takes about two and a half minutes.
-- *The queue.* 60 jobs of at most 5 minutes, three at a time, are at most 100 minutes; ordinary ones are done in five. One address has
+- *10 minutes, 2 GB.* The most that the first page's choices ask for takes three and a half minutes and 0.5 GB here, and the same with 40
+  rings four and a half minutes and 0.9 GB. A slower machine, or one that others use, may need twice that. 800 000 layouts are about
+  six minutes. The largest simulation with a link takes about two and a half minutes.
+- *The queue.* 60 jobs of at most 10 minutes, three at a time, are at most 200 minutes; ordinary ones are done in five. One address has
   at most 10 of them. 30 requests an hour are many for a person and few for a script, but an office or a mobile network behind one
   address shares them: raise that first if visitors complain.
-- The room on the disk is the owner's to decide. A result takes about 20 MB, so 20 GB are the 1000 results that are kept.
+- The room on the disk is the owner's to decide. A result takes about 2 MB, and the engineers' figures 20 MB where somebody asks for them, so 20 GB
+  are enough for the 1000 results that are kept.
 
 **How much work a search is** (`search_cost.py`). It tries designs from the fewest satellites upwards, so it takes long when many
 satellites are needed. A closed formula, from the area of a footprint and of the band and the time that satellites spend over it,
 estimates how many. The layouts up to that number are counted: a number of planes, of satellites per plane and a phasing, for which all
-inclinations are decided together. Large ones count several times. A job for both arrangements counts both. At 0.4 ms for each, against searches of one arrangement with one process:
+inclinations are decided together. Large ones count several times. A job for both arrangements counts both. At 0.4 ms for each, against searches of one arrangement with one process and at most 12 rings,
+unless said:
 
 | Search (first page, 1000 km and 20° unless said) | Satellites, expected | found | Processor time, expected | measured |
 |---|---|---|---|---|
@@ -147,10 +170,12 @@ inclinations are decided together. Large ones count several times. A job for bot
 | The whole Earth, 550 km, 30° (none found) | 569 | | 14 s | 12 s |
 | The whole Earth, 300 km, up to 30 rings of 66 | 759 | 861 | 88 s | 103 s |
 | Kenya, 10° | 12 | 9 | 0.05 s | 14 s |
-| The whole Earth, rings over the poles, 550 km | 284 | 252 | 0.2 s | 1.7 s |
+| Kenya, up to 25 rings | 13 | 13 | 0.2 s | 16 to 24 s |
+| The whole Earth, 550 km, 30°, up to 25 rings | 569 | 646 | 42 s | 66 s |
+| The whole Earth, side-by-side rings, 550 km | 284 | 252 | 0.2 s | 1.7 s |
 
-It is right to a factor of two for tilted rings, over a range of 200. Two kinds do not fit. At the equator some designs take far
-longer to decide; rings over the poles are few, and proving the last one is most of their time. Both are quick enough not to
+It is right to a factor of two for criss-cross rings, over a range of 200. Two kinds do not fit. At the equator some designs take far
+longer to decide; side-by-side rings are few, and proving the last one is most of their time. Both are quick enough not to
 matter for the limit, and waiting times are taken from finished jobs. A sampled search takes far longer than its estimate, which is good
 only for comparing it with others; the time limit stops it.
 
@@ -454,8 +479,8 @@ running Docker, so no image could be built, and an untested recipe would help no
 
 `tools/load_test.py` lets visitors come within a minute. Each opens the first page, chooses for 5 to 20 seconds, asks for a search,
 waits as a browser does until the page says the number, and four of five also wait for the last picture. Half of the answers are those
-that the first page opens with; one visitor in twenty asks for the whole Earth from 550 km with a blocked view, for which the page allows
-too few satellites. All go through nginx, each from an address of their own (every address that begins with 127 is this machine), so
+that the first page opens with; one visitor in twenty asks for the whole Earth from 550 km with a blocked view, which takes the
+search longest. All go through nginx, each from an address of their own (every address that begins with 127 is this machine), so
 all limits are those of the real website.
 
 Run on 31 December 2026 against the service of the last section, with its 3 jobs at once, on a machine of four processors
@@ -488,17 +513,21 @@ programs, so these numbers are the least that such a machine can do.
   ten times as many should be its limit; that was not tried.
 - (With 150, the pictures seem to come before the number. The two rows are not about the same visitors: some leave at the number.)
 
-**The pictures limit it, not the searches.** Processor time of the commands of four jobs, one thread, load 8 to 10:
+The table is from before two changes of the same day. Up to 25 rings are searched in place of 12, so the search for the whole Earth from 550
+km with a blocked view costs 74 s and not 20 s, and ends with an answer. And the pictures for engineers are drawn only for those who ask, so
+an ordinary job costs less, as follows. The test was not run again.
 
-| Job (first page, 1000 km and 20° unless said) | Searches | Globe, day, maps | Pictures for engineers | All |
+**The pictures limit it, not the searches.** Processor time of the commands of four jobs, one thread, load 4 to 6:
+
+| Job (first page, 1000 km and 20° unless said) | Searches | Globe, day, maps | The job | Figures for engineers, only if asked for |
 |---|---|---|---|---|
-| Greenland, which the page opens with | 1.8 s | 6.9 s | 4.6 s | 13.3 s |
-| The whole Earth | 6.1 s | 8.1 s | 8.8 s | 23.0 s |
-| Greenland, eight heights | 8.3 s | 7.3 s | 5.0 s | 20.6 s |
-| The whole Earth, 550 km, blocked view: nothing is enough | 20.4 s | 0 | 0 | 20.4 s |
+| Greenland, which the page opens with | 2.1 s | 6.2 s | 8.4 s | 5.4 s |
+| The whole Earth | 10.4 s | 9.1 s | 19.5 s | 8.2 s |
+| Greenland, eight heights | 11.5 s | 7.9 s | 19.4 s | 5.3 s |
+| The whole Earth, 550 km, blocked view | 77.7 s | 16.4 s | 94.0 s | 9.2 s |
 
-If the pictures for engineers were drawn only for those who open "For engineers", an ordinary job would take a quarter to four tenths less, and the
-same machine would serve 1.3 to 1.6 times as many visitors. That is not built.
+When every job drew the figures for engineers, the first cost 12.9 s and the second 26.8 s. About one second of the last column is
+the day that is simulated again, so that this job needs nothing from the other.
 
 **What to expect of a larger machine.** Each job at once needs one processor and adds 3 to 4 searches a minute, if the processors are as
 fast as here and nobody else uses them. With 15 jobs at once that would be about 50 a minute, so 100 visitors in a minute would wait
@@ -534,8 +563,8 @@ a second of one processor, going by the time in `docs/gpu.md`.
 The setting is there for the day when this changes: `device = "gpu"` for the first GPU, or its name. Then
 
 - the simulations without a link are done by it: the day after each search, and those that a visitor asks for;
-- two diagrams for engineers are missing, the height of the serving satellite and the angle at which it points its beam. A GPU counts
-  satellites, but does not say which one serves;
+- the figures for engineers are still made by the processor. Two of them show which satellite serves whom, which a GPU does not say: it
+  counts satellites;
 - the website does not start if there is no such GPU, and says which there are.
 
 It takes `make gpu` in place of `make` and the driver (`docs/gpu.md`), and the line `PrivateDevices=yes` must go from the service file, because it hides
