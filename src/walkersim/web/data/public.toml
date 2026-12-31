@@ -12,7 +12,3 @@ max_waiting_per_visitor = 5
 max_waiting_per_address = 10
 max_waiting = 60
 max_requests_per_address_per_hour = 30
-
-max_search_work = 2_000_000
-max_satellites = 2_500
-max_simulation_work = 1_000_000_000

@@ -32,6 +32,8 @@ class DesignChoice:
     inclination_deg: float
     phasing: float | None
     """None for a Walker Star, which has none to choose."""
+    plane_spacing_deg: float | None = None
+    """Between neighbouring planes of a Walker Star after a search without a grid. None for all others."""
 
 
 @dataclass(frozen=True)
@@ -50,19 +52,17 @@ class JobRequest:
     they need is in the configuration."""
     design: DesignChoice | None = None
     """For an explanation, the one to explain. For a nearest miss, the smallest one that is enough."""
-    second_configuration: str | None = None
-    """Of a search that is made as well: the same question for the other kind of constellation. The answer
-    is then the smaller of the two results."""
+    has_plane_limit_of_site: bool = False
+    """Whether the largest number of orbital planes in the configuration is this website's and not the
+    visitor's, because the search would take too long without one (plane_limit.py)."""
     min_satellites_in_view: int = 1
     """For a day with a design of a search, or the figures of it: how many satellites the search wanted in
     view at once. The configuration of a search says it itself (`configuration_text.satellites_needed`)."""
     asked_from: str | None = None
     """The id of the search on whose page this was asked for, to link back to it."""
-
-    @property
-    def configurations(self) -> tuple[str, ...]:
-        """The configuration, and the second one if there is one."""
-        return tuple(text for text in (self.configuration, self.second_configuration) if text is not None)
+    is_outdated: bool = False
+    """Whether an older version of the program stored something here that this one does not know. Its files
+    are still there, but its page cannot be shown."""
 
     def fingerprint(self, program: str) -> str:
         """Return the same text for the same request to the same version of the program."""

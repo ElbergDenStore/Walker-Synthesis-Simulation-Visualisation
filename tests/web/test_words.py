@@ -3,7 +3,7 @@
 import pytest
 
 from walkersim.web.configuration_text import as_text
-from walkersim.web.form import configurations_of, read_answers
+from walkersim.web.form import configuration_from, read_answers
 from walkersim.web.job_types import DesignChoice, Job, JobRequest
 from walkersim.web.places import all_places
 from walkersim.web.titles import title_of
@@ -13,9 +13,8 @@ from walkersim.web.wording import latitude_on_map, not_quite
 def title_with(kind: str = "search", design: DesignChoice | None = None, **fields: str) -> str:
     """Return the title of a job that was asked for with these answers."""
     answers = read_answers({"places": "The whole Earth", "height": "low"} | fields)
-    first, *others = map(as_text, configurations_of(answers))
-    second = others[0] if others else None
-    request = JobRequest(kind, first, places=answers.places, design=design, second_configuration=second)
+    text = as_text(configuration_from(answers))
+    request = JobRequest(kind, text, places=answers.places, design=design)
     return title_of(Job("x", request, "done", 0.0, None, None, 0, ""))
 
 
@@ -31,11 +30,10 @@ def test_every_answer_that_differs_is_in_the_title() -> None:
         {"height": "compare"},
         {"arrangement": "delta"},
         {"arrangement": "star"},
-        {"most_rings": "40"},
-        {"most_per_ring": "30"},
-        {"first_tilt_deg": "30"},
-        {"last_tilt_deg": "80"},
-        {"num_tilts": "46"},
+        {"planes": "six"},
+        {"planes": "own", "most_planes": "40"},
+        {"lowest_inclination_deg": "30"},
+        {"highest_inclination_deg": "80"},
     ]
     ten = list(all_places())[10:20]
     differences += [

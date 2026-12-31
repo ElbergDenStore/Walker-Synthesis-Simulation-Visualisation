@@ -50,10 +50,8 @@ def lengths_made(monkeypatch: pytest.MonkeyPatch) -> list[int]:
     "fields",
     [
         OWN_HEIGHTS | {"num_heights": TOO_MANY},
-        {"num_tilts": TOO_MANY},
-        {"most_rings": TOO_MANY},
-        {"most_per_ring": TOO_MANY},
-        {"num_tilts": "1e300"},
+        {"planes": "own", "most_planes": TOO_MANY},
+        {"planes": "own", "most_planes": "1e300"},
         OWN_HEIGHTS | {"num_heights": "9999"},
     ],
 )
@@ -220,7 +218,8 @@ def test_half_a_character_is_refused(server: TestClient) -> None:
 
 @pytest.mark.parametrize("address", ["/two-views", "/searches"])
 @pytest.mark.parametrize(
-    "fields", [{"num_tilts": "1e300"}, {"first_tilt_deg": "0", "last_tilt_deg": "1", "num_tilts": "2"}]
+    "fields",
+    [{"lowest_inclination_deg": "1e300"}, {"highest_inclination_deg": "0.5", "arrangement": "delta"}],
 )
 def test_an_impossible_answer_gives_a_sentence_and_no_error(
     server: TestClient, address: str, fields: dict[str, str]
@@ -228,7 +227,7 @@ def test_an_impossible_answer_gives_a_sentence_and_no_error(
     answer = server.post(address, data={"use": "answers"} | fields)
     assert answer.status_code < 500
     said = re.sub(r"</?a\b[^>]*>", "", answer.text)  # some words are links
-    assert "inclinations must be between" in said or "Allow a larger inclination" in said
+    assert "inclination must be between" in said or "Allow a larger inclination" in said
 
 
 @pytest.mark.parametrize(

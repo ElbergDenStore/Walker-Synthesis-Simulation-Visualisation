@@ -14,7 +14,7 @@ What a job costs beyond the estimate is caught while it runs (worker.py): time, 
 
 import math
 import tomllib
-from collections.abc import Iterator, Mapping
+from collections.abc import Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass
 from typing import Any
@@ -22,8 +22,9 @@ from typing import Any
 from walkersim.config import BackhaulConfig, SimulationConfig, SmallestSearchConfig, SynthesisConfig
 from walkersim.config.toml_files import config_from_table
 from walkersim.plotting.plain_words import TERMS
-from walkersim.web.configuration_text import as_text
-from walkersim.web.search_cost import expected_work
+from walkersim.web.configuration_text import AnyConfig, as_text
+from walkersim.web.plane_limit import will_finish, with_limit_if_needed
+from walkersim.web.search_cost import expected_seconds, num_designs_per_height
 from walkersim.web.settings import ServerSettings
 
 
@@ -35,47 +36,25 @@ class TooBusy(Refusal):
     """What was asked is fine, but not now."""
 
 
-WORDS_OF_THE_TEXT = {
-    "heights": ("orbit heights", "Search fewer"),
-    "satellites": (
-        "satellites in the largest design",
-        "Lower the end of num_planes_range or sats_per_plane_range",
-    ),
-    "designs": (
-        "designs at each orbit height",
-        "Narrow num_planes_range or sats_per_plane_range, or lower the count of inclination_deg",
-    ),
-    "work": (
-        "layouts that would probably have to be tried, large ones counted several times",
-        "Search fewer orbit heights or greater ones, a narrower latitude_range_deg, a lower "
-        "min_elevation_deg, a lower min_satellites_in_view or fewer inclinations",
-    ),
-}
-"""What a refusal calls each limit of a search, and what it advises, to somebody who wrote a configuration."""
-WORDS_OF_THE_FORM = {
-    "heights": (f"{TERMS.orbit_height}s", "Choose fewer"),
-    "satellites": (
-        f"satellites, with the most {TERMS.orbital_plane}s and the most satellites in each",
-        f"Allow fewer {TERMS.plane}s, or fewer satellites in a {TERMS.plane}",
-    ),
-    "designs": (
-        f"{TERMS.constellation}s to try at each {TERMS.orbit_height}",
-        f"Allow fewer {TERMS.plane}s or fewer satellites in a {TERMS.plane}, or try fewer "
-        f"{TERMS.inclination}s",
-    ),
-    "work": (
-        f"{TERMS.constellation}s that would probably have to be tried, large ones counted several times",
-        f"Choose greater {TERMS.orbit_height}s or fewer of them, a narrower {TERMS.latitude_band}, a "
-        f"smaller {TERMS.minimum_elevation}, or fewer satellites {TERMS.in_view} at once",
-    ),
-}
-"""The same to somebody who answered the questions of the first page."""
+TOO_LONG_TEXT = (
+    "Search fewer orbit heights or greater ones, a narrower latitude_range_deg, a lower min_elevation_deg or "
+    "a lower min_satellites_in_view"
+)
+"""What to change in a search that would take too long, for somebody who wrote a configuration."""
+TOO_LONG_FORM = (
+    f"Choose greater {TERMS.orbit_height}s or fewer of them, a narrower {TERMS.latitude_band}, a smaller "
+    f"{TERMS.minimum_elevation}, or fewer satellites {TERMS.in_view} at once"
+)
+"""The same for somebody who answered the questions of the first page."""
+
+WHAT_IS_RUN = 'It runs "find_smallest", "simulate" and "synthesize" (/settings says what each means).'
 
 LARGEST_NUMBER = 1e15
 """No quantity in a configuration comes near this: the largest are frequencies, about 1e11 Hz."""
 LARGEST_COUNTS = {
     "count": 10_000,
     "num_planes": 5_000,
+    "max_num_planes": 5_000,
     "sats_per_plane": 5_000,
     "num_planes_range": 5_000,
     "sats_per_plane_range": 5_000,
@@ -101,12 +80,16 @@ SETTINGS_THAT_NAME_A_FILE = {
 class CheckedConfiguration:
     """A configuration that this server accepts."""
 
-    config: SynthesisConfig | SimulationConfig
+    config: AnyConfig
     text: str
     """The configuration as the loader understood it, written again. What the visitor typed is not kept."""
     work: float
-    """How much there is to do, to compare jobs with each other: the designs that a search has to try
+    """How much there is to do, to compare jobs with each other: the seconds that a search will probably take
     (search_cost.py), comparisons of a satellite with something else (`_simulation_work`) for a simulation."""
+    has_plane_limit_of_site: bool = False
+    """Whether this website had to set a limit of orbital planes, which is then in the configuration."""
+    is_too_long_to_finish: bool = False
+    """Whether the search will probably be stopped when its time is over, and show what is proven by then."""
 
 
 def checked_number(
@@ -146,9 +129,10 @@ def mistakes_refused() -> Iterator[None]:
 
 
 def check_configuration(
-    text: str, settings: ServerSettings, words: Mapping[str, tuple[str, str]] = WORDS_OF_THE_TEXT
+    text: str, settings: ServerSettings, advice: str = TOO_LONG_TEXT
 ) -> CheckedConfiguration:
-    """Return the configuration in `text`, or raise a `Refusal`, which speaks of the limits in `words`."""
+    """Return the configuration in `text`, or raise a `Refusal`. `advice` is what to change in a search that
+    would take too long."""
     try:
         num_bytes = len(text.encode("utf-8"))
     except UnicodeEncodeError as error:  # half of a character, which JSON can hold and nothing else
@@ -159,14 +143,46 @@ def check_configuration(
         table = tomllib.loads(text)
         _check_numbers(table)
         config = config_from_table(table)
+        if not isinstance(config, AnyConfig):  # the package can do more than this website
+            raise Refusal(f'This website does not run task = "{table["task"]}" yet. {WHAT_IS_RUN}')
         if isinstance(config, SmallestSearchConfig):
-            raise Refusal(
-                'This website cannot run task = "find_smallest" yet. Use the questions of the first page, or '
-                "walkersim synthesize numerical on your own computer."
-            )
+            return _check_smallest_search(config, settings, advice)
         _check_files(config)
-        work = _check_work(config, settings, words)
+        work = _check_work(config, settings, advice)
         return CheckedConfiguration(config, as_text(config), work)
+
+
+def _check_smallest_search(
+    config: SmallestSearchConfig, settings: ServerSettings, advice: str
+) -> CheckedConfiguration:
+    """Return a search, with a limit of orbital planes if it would not finish without."""
+    _check_num_heights(config, settings)
+    searched = with_limit_if_needed(config, settings)
+    seconds = _check_time(searched, settings.max_expected_minutes, advice)
+    return CheckedConfiguration(
+        searched, as_text(searched), seconds, searched != config, not will_finish(searched, settings)
+    )
+
+
+def _check_num_heights(config: SynthesisConfig | SmallestSearchConfig, settings: ServerSettings) -> None:
+    num_heights = len(set(config.orbit_height_values_km()))
+    _check_limit(num_heights, settings.max_orbit_heights, f"{TERMS.orbit_height}s", "Search fewer")
+
+
+def _check_time(config: SynthesisConfig | SmallestSearchConfig, max_minutes: float, advice: str) -> float:
+    """Return how many seconds a search will probably take, or refuse it."""
+    seconds = expected_seconds(config)
+    if seconds > 60 * max_minutes:
+        raise Refusal(
+            f"This search would probably take {_minutes_in_words(seconds)}. This website takes searches of "
+            f"up to {max_minutes:g} minutes. {advice}."
+        )
+    return seconds
+
+
+def _minutes_in_words(seconds: float) -> str:
+    """Return a time that is only roughly known, also one that nobody would wait for."""
+    return f"about {seconds / 60:,.0f} minutes" if seconds < 86_400 else "days"
 
 
 def _check_numbers(value: Any, key: str = "") -> None:
@@ -199,14 +215,10 @@ def _check_files(config: SynthesisConfig | SimulationConfig) -> None:
                 raise Refusal(f"{setting} names a file, and this server opens none for visitors: {instead}.")
 
 
-def _check_work(
-    config: SynthesisConfig | SimulationConfig,
-    settings: ServerSettings,
-    words: Mapping[str, tuple[str, str]],
-) -> float:
-    """Return how much work a configuration is, or refuse it."""
+def _check_work(config: SynthesisConfig | SimulationConfig, settings: ServerSettings, advice: str) -> float:
+    """Return how much work a grid search or a simulation is, or refuse it."""
     if isinstance(config, SynthesisConfig):
-        return _check_search(config, settings, words)
+        return _check_grid_search(config, settings, advice)
     num_steps = config.duration_s // config.sample_time_s + 1
     num_users = config.users.num_ues or 0
     num_sats = config.constellation.num_sats
@@ -250,16 +262,23 @@ def _num_backhaul_partners(
     return num_stations + 2 + across_seam
 
 
-def _check_search(
-    config: SynthesisConfig, settings: ServerSettings, words: Mapping[str, tuple[str, str]]
-) -> float:
-    num_heights = len(set(config.orbit_height_values_km()))
+def _check_grid_search(config: SynthesisConfig, settings: ServerSettings, advice: str) -> float:
     num_sats = config.num_planes_range[1] * config.sats_per_plane_range[1]
-    _check_limit(num_heights, settings.max_orbit_heights, *words["heights"])
-    _check_limit(num_sats, settings.max_satellites, *words["satellites"])
-    _check_limit(num_designs_per_height(config), settings.max_designs_per_height, *words["designs"])
-    work = expected_work(config)
-    _check_limit(work, settings.max_search_work, *words["work"])
+    _check_num_heights(config, settings)
+    _check_limit(
+        num_sats,
+        settings.max_satellites,
+        "satellites in the largest design",
+        "Lower the end of num_planes_range or sats_per_plane_range",
+    )
+    _check_limit(
+        num_designs_per_height(config),
+        settings.max_designs_per_height,
+        "designs at each orbit height",
+        "Narrow num_planes_range or sats_per_plane_range, or lower the count of inclination_deg",
+    )
+    # It says nothing when it is stopped, so it is taken only if it will finish.
+    seconds = _check_time(config, settings.minutes_to_finish, advice)
     if config.verification == "sampled":
         num_planes, sats_per_plane = config.num_planes_range[1], config.sats_per_plane_range[1]
         partners = _num_backhaul_partners(config.backhaul, config.kind, num_planes, sats_per_plane)
@@ -267,17 +286,7 @@ def _check_search(
             num_steps = stage.duration_s // config.sample_time_s + 1
             _check_users_and_steps(stage.num_ues, num_steps, settings)
             _simulation_work(num_steps, num_planes * sats_per_plane, partners, settings)
-    return work
-
-
-def num_designs_per_height(config: SynthesisConfig) -> int:
-    """Return how many rows `candidate_grid` makes. A Delta with P planes has P phasings, a Star one."""
-    first, last = config.num_planes_range
-    num_layouts = last - first + 1
-    if config.kind == "delta":
-        num_layouts = (first + last) * num_layouts // 2
-    fewest, most = config.sats_per_plane_range
-    return num_layouts * (most - fewest + 1) * config.inclination_deg.count
+    return seconds
 
 
 def _check_users_and_steps(num_users: float, num_steps: float, settings: ServerSettings) -> None:

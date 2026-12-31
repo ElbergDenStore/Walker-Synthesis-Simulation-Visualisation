@@ -106,7 +106,8 @@ requirement (`src/walkersim/config/exact_search.py`). For anything else, such as
 finds is real; that it finds none is evidence, not proof. `docs/certificate.md` explains the proof.
 
 **In a browser**, for people who do not work with satellites: on the website "Optimal Walker Constellation Synthesis" one
-chooses a region and gets the smallest constellation that always keeps a satellite above it. Several people can ask at once
+chooses a region and gets the smallest constellation that always keeps a satellite above it, and how many more satellites it
+takes with fewer orbital planes, which are cheaper to launch. Several people can ask at once
 and wait in a queue. [docs/server.md](docs/server.md) says how to run it, and what strangers can and cannot do.
 
 ```bash

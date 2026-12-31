@@ -206,4 +206,21 @@ def test_a_design_of_a_search_without_a_grid_is_explained(tmp_path: Path, capsys
     assert walkersim_main([*asked, "--sats-per-plane", "12", "--phasing", "3"]) == 0
     assert "Fails. The worst gap is at latitude" in capsys.readouterr().out
     assert walkersim_main([*asked, "--sats-per-plane", "13"]) == 1
-    assert "only a Walker Delta can be explained" in capsys.readouterr().err
+    assert "a Walker Delta with its --phasing, or a Walker Star with its" in capsys.readouterr().err
+
+
+def test_a_star_with_any_distance_between_its_planes_is_explained_and_drawn(tmp_path: Path, capsys) -> None:
+    config = SmallestSearchConfig(
+        kind="star", orbit_heights_km=(1000,), latitude_range_deg=(59.8, 83.6), min_elevation_deg=20
+    )
+    save_config(config, tmp_path / "config.toml")
+    star = ["--planes", "4", "--inclination-deg", "90", "--plane-spacing-deg", "46.49"]
+    asked = ["synthesize", "explain", str(tmp_path), *star]
+    assert walkersim_main([*asked, "--sats-per-plane", "13"]) == 0
+    said = capsys.readouterr().out
+    assert "planes 46.49 degrees apart" in said and "Covers the region" in said
+    assert walkersim_main([*asked, "--sats-per-plane", "12", "--draw", str(tmp_path / "gap.png")]) == 0
+    assert "Fails. The worst gap is at latitude" in capsys.readouterr().out
+    sidecar = json.loads((tmp_path / "gap.json").read_text(encoding="utf-8"))
+    ratio = sidecar["config"]["simulation"]["constellation"]["seam_ratio"]
+    assert 180 / (3 + ratio) == pytest.approx(46.49)

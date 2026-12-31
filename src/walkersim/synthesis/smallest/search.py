@@ -12,10 +12,11 @@ that number can fly.
 **Fewer planes.** Then the search goes on upwards, with only the layouts that have fewer planes than that. The
 sizes below are settled for all of them already. So each find has the fewest satellites of its family for its
 number of planes or any lower one. The search ends when every lower number of planes is proven never to cover,
-or at `LARGEST_SIZE_IN_TRADE` times the smallest size. `complete_up_to` says how far the finds are complete.
+or at `LARGEST_SIZE_IN_TRADE` times the smallest size. `searched_to` and `is_complete_at_any_size` say
+how far the finds are complete.
 
-**Two families** are compared only as far as both are searched. So the second one is told the smallest size of
-the first (`smallest_known`), and ends at `LARGEST_SIZE_IN_TRADE` times the smaller of the two.
+**Two families** are compared only as far as both are searched. So once both have their smallest design, each
+is told the smaller of the two sizes (`smallest_known`), and ends at `LARGEST_SIZE_IN_TRADE` times that.
 
 **Undecided layouts.** Now and then neither a covering design nor a gap at every choice of angles can be
 shown. Such a layout is kept in `undecided`, or in `undecided_with_fewer_planes` once the smallest design is
@@ -98,51 +99,52 @@ class FamilySearch:
         with as many planes are not searched."""
         self.undecided_with_fewer_planes: list[Layout] = []
         """Those layouts."""
+        self.smallest_known = math.inf
+        """A number of satellites that is enough in another family at the present height. The search for fewer
+        planes ends at `LARGEST_SIZE_IN_TRADE` times this, if that is earlier. Set it once the first design is
+        given."""
         self.lower_bound = 1.0
         """Fewer satellites are never enough at the present height."""
         self.searched_to = 0
         """The largest size of which every layout with few enough planes is settled at the present height."""
-        self.complete_up_to = 0.0
-        """The designs given so far at the present height are complete up to this size: for any constellation
-        of the family with no more satellites that covers, one of them needs no more satellites and no more
-        planes. Undecided layouts are left out of this, and larger ones with as many planes as one of
-        `undecided_with_fewer_planes`. Infinite if it holds for any size."""
+        self.is_complete_at_any_size = False
+        """Whether the search at the present height ended because no lower number of planes can cover with any
+        number of satellites. If not, nothing is known of designs with more than `searched_to`. Numbers of
+        planes that were given up as undecided are left out of this."""
         self.num_layouts = self.num_checks = 0
         """How many layouts were settled at the present height, and how many boxes of angles that took."""
 
-    def designs_at(self, orbit_height_m: float, smallest_known: float = math.inf) -> Iterator[FoundDesign]:
+    def designs_at(self, orbit_height_m: float) -> Iterator[FoundDesign]:
         """Give the smallest design, and then those with fewer planes and more satellites, as far as there are
         any.
 
-        The angles are the first that cover, not the best (`with_larger_margin`). `smallest_known` is a number
-        of satellites that is enough in another family. It can end the search for fewer planes earlier.
+        The angles are the first that cover, not the best (`with_larger_margin`).
         """
         self.undecided, self.num_layouts, self.num_checks, self.searched_to = [], 0, 0, 0
         self._hopeful_planes, self.undecided_planes = set(), set()
         self.undecided_with_fewer_planes = []
+        self.smallest_known, self.is_complete_at_any_size = math.inf, False
         self.lower_bound = fewest_satellites(self._zone, orbit_height_m, self._family.inclination_range_deg)
         if math.isinf(self.lower_bound):
-            self.complete_up_to = math.inf
+            self.is_complete_at_any_size = True
             return
         most_planes = self._family.num_planes_range[1]
         size = max(int(self.lower_bound), self.smallest_above)
         largest_size = max(LARGEST_SIZE * self.lower_bound, size)
-        self._is_first, self.complete_up_to = True, size - 1
+        self._is_first = True
         while size <= largest_size:
             if not self._may_cover(orbit_height_m, most_planes):
-                self.complete_up_to = math.inf
+                self.is_complete_at_any_size = True
                 return
             found = self.first_design_between(orbit_height_m, size, largest_size, most_planes)
             if found is None:
-                self.complete_up_to = int(largest_size)
                 return
-            self.complete_up_to = found.num_sats
             if self._is_first:
-                largest_size = LARGEST_SIZE_IN_TRADE * min(found.num_sats, smallest_known)
-                self._is_first = False
+                self._is_first, smallest_size = False, found.num_sats
                 if not self.undecided:
                     self.smallest_above = found.num_sats
             yield found
+            largest_size = LARGEST_SIZE_IN_TRADE * min(smallest_size, self.smallest_known)
             size, most_planes = found.num_sats + 1, found.num_planes - 1
 
     def _may_cover(self, orbit_height_m: float, most_planes: float) -> bool:

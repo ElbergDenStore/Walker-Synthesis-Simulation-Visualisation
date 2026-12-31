@@ -1,57 +1,46 @@
-"""The limit of orbital planes: every choice on the first page can be searched again with a larger one."""
+"""The limit of orbital planes: this website sets one only where it has to, and offers more where it can."""
 
-import dataclasses
-from types import SimpleNamespace
+from dataclasses import replace
 
-import pytest
+from walkersim.config import SmallestSearchConfig
+from walkersim.web.form import configuration_from, read_answers
+from walkersim.web.plane_limit import LIMIT_OF_SITE, with_limit_if_needed, with_more_planes
+from walkersim.web.search_cost import expected_seconds
+from walkersim.web.settings import SHARE_FOR_SEARCH, SHARE_THAT_IS_SURE, ServerSettings
 
-from walkersim.web.choices import HEIGHT_CHOICES, VIEW_CHOICES
-from walkersim.web.configuration_text import as_text, configuration_of
-from walkersim.web.form import Answers, configurations_of, read_answers
-from walkersim.web.job_types import JobRequest
-from walkersim.web.plane_limit import FIRST_LIMIT, is_every_smaller_size_tried, with_more_planes
-from walkersim.web.settings import ServerSettings, load_settings
+LARGE = {"places": "The whole Earth", "view": "blocked", "height": "low"}
 
 
-def request_of(**fields: str) -> JobRequest:
-    first, second = configurations_of(read_answers(fields))
-    return JobRequest("search", as_text(first), second_configuration=as_text(second), places=("Norway",))
+def search(**fields: str) -> SmallestSearchConfig:
+    return configuration_from(read_answers(LARGE | fields))
 
 
-@pytest.mark.parametrize("settings", [ServerSettings(), load_settings(is_public=True)])
-def test_every_choice_can_be_searched_again_with_more_planes(settings: ServerSettings) -> None:
-    for view in VIEW_CHOICES:
-        for height in HEIGHT_CHOICES:
-            request = request_of(places="The whole Earth", view=view.key, height=height.key)
-            wider = with_more_planes(request, settings)
-            assert wider is not None, (view.key, height.key)
-            assert [configuration_of(text).num_planes_range for text in wider.configurations] == [
-                (1, 40),
-                (2, 40),
-            ]
-            assert (
-                dataclasses.replace(
-                    wider,
-                    configuration=request.configuration,
-                    second_configuration=request.second_configuration,
-                    work=request.work,
-                )
-                == request
-            )
+def server_for(seconds: float) -> ServerSettings:
+    """Return the settings of a server on which a search of so many expected seconds just finishes."""
+    return ServerSettings(max_minutes=seconds / 60 / (SHARE_FOR_SEARCH * SHARE_THAT_IS_SURE))
 
 
-def test_a_smaller_limit_goes_to_that_of_the_first_page() -> None:
-    wider = with_more_planes(request_of(most_rings="7"), ServerSettings())
-    assert configuration_of(wider.configuration) == configurations_of(Answers())[0]
-    assert configuration_of(wider.configuration).num_planes_range[1] == FIRST_LIMIT
+def test_no_limit_is_set_where_none_is_needed() -> None:
+    small = search(places="Greenland")
+    assert with_limit_if_needed(small, ServerSettings()) == small
 
 
-def test_what_the_server_does_not_take_is_not_offered() -> None:
-    assert with_more_planes(request_of(most_rings="60"), ServerSettings()) is None
-    assert with_more_planes(request_of(), ServerSettings(max_satellites=1500)) is None
+def test_a_search_that_would_not_finish_gets_the_limit_of_the_site() -> None:
+    assert with_limit_if_needed(search(), server_for(1)).max_num_planes == LIMIT_OF_SITE
+    enough = server_for(expected_seconds(search()) + 1)
+    assert with_limit_if_needed(search(), enough).max_num_planes is None
 
 
-def test_more_planes_cannot_help_when_each_already_holds_one_satellite_or_none() -> None:
-    configs = configurations_of(Answers())
-    assert is_every_smaller_size_tried(SimpleNamespace(num_sats=26), configs)
-    assert not is_every_smaller_size_tried(SimpleNamespace(num_sats=27), configs)
+def test_the_limit_of_a_visitor_is_not_changed() -> None:
+    own = search(planes="own", most_planes="40")
+    for server in (ServerSettings(), server_for(1)):
+        assert with_limit_if_needed(own, server) == own
+
+
+def test_more_planes_are_offered_as_far_as_the_search_will_finish() -> None:
+    limited = search(planes="six")
+    assert with_more_planes(limited, server_for(1e9)).max_num_planes is None
+    enough_for_40 = server_for(expected_seconds(replace(limited, max_num_planes=40)) + 1)
+    assert with_more_planes(limited, enough_for_40).max_num_planes == 40
+    assert with_more_planes(limited, server_for(expected_seconds(limited))) is None
+    assert with_more_planes(search(), server_for(1e9)) is None  # it has no limit

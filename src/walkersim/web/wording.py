@@ -5,13 +5,14 @@ all of this `words`.
 """
 
 import math
-from collections.abc import Collection, Mapping, Sequence
+from collections.abc import Mapping
 from typing import Any
 
 from walkersim.angle_text import full_angle, latitude_text
 from walkersim.plotting import plain_words
-from walkersim.plotting.plain_words import ARRANGEMENTS, TERMS
-from walkersim.plotting.stated_search import StatedDesign, smallest_of
+from walkersim.plotting.plain_words import TERMS
+from walkersim.plotting.stated_search import StatedDesign
+from walkersim.synthesis.smallest.found_design import FoundDesign
 
 
 def latitude_in_words(latitude_deg: float) -> str:
@@ -49,9 +50,12 @@ def heights_in_words(heights_km: list[float]) -> str:
     return f"{lowest:g} km" if lowest == highest else f"{lowest:g} to {highest:g} km"
 
 
-def planes_in_words(design: StatedDesign) -> str:
+def planes_in_words(design: FoundDesign | StatedDesign) -> str:
     """Return for example "4 orbital planes of 14 satellites, inclination 76.91°"."""
-    return plain_words.planes_in_words(design.num_planes, design.sats_per_plane, design.inclination_deg)
+    inclination = design.inclination_deg
+    if isinstance(design, FoundDesign):
+        inclination = full_angle(design.inclination_deg)
+    return plain_words.planes_in_words(design.num_planes, design.sats_per_plane, inclination)
 
 
 def planes_of_miss(miss: Mapping[str, Any]) -> str:
@@ -72,35 +76,6 @@ def about(number: float) -> str:
     """Return a number with two digits that count: 471.9 is "470"."""
     size = 10 ** max(math.floor(math.log10(max(number, 1))) - 1, 0)
     return f"{max(round(number / size) * size, 1):,}"
-
-
-def comparison_in_words(
-    smallest: StatedDesign,
-    designs: Sequence[StatedDesign],
-    kinds_searched: Collection[str],
-    most_planes: int,
-) -> str:
-    """Return which kind of constellation the answer is, and what the other needs at the same height.
-
-    `most_planes` is how many orbital planes the search allowed.
-    """
-    own = ARRANGEMENTS[smallest.kind]
-    if len(kinds_searched) == 1:
-        return f"Only {own}s were tried."
-    kind = "star" if smallest.kind == "delta" else "delta"
-    other = ARRANGEMENTS[kind]
-    if smallest.num_planes == 1:
-        found = f"One {TERMS.orbital_plane} is enough here, which is the simplest {own}"
-    else:
-        found = f"This is a {own}"
-    at_this_height = [one for one in designs if one.orbit_height_km == smallest.orbit_height_km]
-    best = smallest_of(one for one in at_this_height if one.kind == kind)
-    if best is None:
-        return f"{found}. No {other} was enough, even with the most satellites that were tried."
-    if best.num_sats == smallest.num_sats:
-        return f"{found}. A {other} takes as many satellites here."
-    limit = f", with at most {most_planes} {TERMS.plane}s" if best.num_planes == most_planes else ""
-    return f"{found}. A {other} would need {best.num_sats} satellites{limit}."
 
 
 def not_quite(best_elevation_deg: float, min_elevation_deg: float) -> str:

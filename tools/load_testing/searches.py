@@ -7,7 +7,7 @@ on a real day, some visitors ask the same question, and then share one job.
 import random
 from dataclasses import asdict
 
-from walkersim.web.choices import ARRANGEMENT_CHOICES, HEIGHT_CHOICES, VIEW_CHOICES
+from walkersim.web.choices import ARRANGEMENT_CHOICES, HEIGHT_CHOICES, PLANES_CHOICES, VIEW_CHOICES
 from walkersim.web.form import Answers
 from walkersim.web.places import AREAS, all_places
 
@@ -29,6 +29,7 @@ def random_answers(chance: random.Random) -> dict[str, str]:
         "places": _places(is_large_area=chance.random() < SHARE_OF_LARGE_AREAS),
         "view": [choice.key for choice in VIEW_CHOICES],
         "height": [choice.key for choice in HEIGHT_CHOICES],
+        "planes": [choice.key for choice in PLANES_CHOICES],
         "arrangement": [choice.key for choice in ARRANGEMENT_CHOICES],
     }
     chosen = {

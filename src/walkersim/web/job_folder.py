@@ -10,32 +10,46 @@ from collections.abc import Iterator
 from dataclasses import dataclass
 from pathlib import Path
 
+from walkersim.config import SmallestSearchConfig
 from walkersim.plotting.plain_words import TERMS
 from walkersim.plotting.stated_search import StatedDesign, read_stated_designs
+from walkersim.synthesis.smallest.found_design import FoundDesign
+from walkersim.synthesis.smallest.result_files import SmallestSearchResult, file_name, read_search
 from walkersim.synthesis.sweep_files import SweepResult, read_sweep
+from walkersim.web.configuration_text import configuration_of
 from walkersim.web.job_commands import (
     CONFIGURATION,
     ENGINEERS,
     PICTURES,
-    SEARCHES,
-    SEARCHES_ASKED_ABOUT,
-    SECOND_CONFIGURATION,
+    RESULT,
+    SEARCH_ASKED_ABOUT,
     SMALLEST_DESIGN,
 )
-from walkersim.web.job_types import DesignChoice
+from walkersim.web.job_types import DesignChoice, JobRequest
 from walkersim.web.wording import clock_in_words
 
 ALL_FILES = "everything.zip"
 """The address of all files in one, which is made while it is sent (`packed`) and never stored."""
 PIECE_BYTES = 1024**2
 ERRORS = "errors.txt"
-"""Where the worker keeps the warnings and errors of the commands, for the owner of the server only. A search
-also says there which sizes it has tried."""
+"""Where the worker keeps the warnings and errors of the commands, for the owner of the server only. A grid
+search also says there which sizes it has tried."""
 LAST_BYTES = 4000
 """Of that file, enough for its last lines."""
-FILES_OF_COMMANDS = (CONFIGURATION, SECOND_CONFIGURATION, SMALLEST_DESIGN)
-"""What the commands of a job name, so that they can be repeated with the files as they were downloaded."""
-FOLDERS_OF_RESULTS = (PICTURES, *SEARCHES, "simulation", ENGINEERS, *SEARCHES_ASKED_ABOUT)
+SECOND_OF_OLDER_VERSION = ("second.toml", "second", "smallest_design.toml", "second-search")
+"""Jobs of an older version of the program had two searches. Their files can still be downloaded."""
+FOLDERS_OF_RESULTS = (
+    CONFIGURATION,
+    PICTURES,
+    RESULT,
+    "simulation",
+    ENGINEERS,
+    SEARCH_ASKED_ABOUT,
+    *SECOND_OF_OLDER_VERSION,
+)
+"""The files and folders in the folder of a job that can be downloaded."""
+FoundSearch = SmallestSearchResult | SweepResult
+Found = FoundDesign | StatedDesign
 
 
 @dataclass(frozen=True)
@@ -105,10 +119,8 @@ def files_of(folder: Path) -> list[str]:
     Links are left out, so nothing outside the folder can be reached. What the server itself writes there,
     such as the log of errors, is not in the list.
     """
-    results = [name for name in FOLDERS_OF_RESULTS if (folder / name).is_dir()]
     paths = [
-        *(folder / name for name in FILES_OF_COMMANDS),
-        *(path for name in results for path in sorted((folder / name).rglob("*"))),
+        path for name in FOLDERS_OF_RESULTS for path in [folder / name, *sorted((folder / name).rglob("*"))]
     ]
     return [
         path.relative_to(folder).as_posix()
@@ -188,14 +200,17 @@ def printed_by(folder: Path, number: int) -> str:
     return path.read_text(encoding="utf-8", errors="replace") if path.is_file() else ""
 
 
-def searches_in(folder: Path) -> list[SweepResult]:
-    """Return the searches of a job, one per kind of constellation, also while they run. None for a job of
-    another kind."""
-    return [read_sweep(folder / name) for name in SEARCHES if (folder / name / "altitudes").is_dir()]
+def search_in(folder: Path, request: JobRequest) -> FoundSearch | None:
+    """Return the search of a job, also while it runs. None for a job of another kind and before its search
+    has written anything."""
+    if request.kind != "search" or not (folder / RESULT / "config.toml").is_file():
+        return None
+    is_grid = not isinstance(configuration_of(request.configuration), SmallestSearchConfig)
+    return read_sweep(folder / RESULT) if is_grid else read_search(folder / RESULT)
 
 
 def size_tried(folder: Path) -> int | None:
-    """Return the number of satellites up to which nothing was enough so far, while a search runs."""
+    """Return the number of satellites up to which nothing was enough so far, while a grid search runs."""
     path = folder / ERRORS
     if not path.is_file():
         return None
@@ -206,20 +221,40 @@ def size_tried(folder: Path) -> int | None:
     return int(sizes[-1]) if sizes else None
 
 
-def stated_designs(folder: Path) -> list[StatedDesign]:
-    """Return the designs of the searches of a job as they are stated (D55), once all have finished: those of
-    the first search, lowest orbit first, and then those of the second."""
-    if not has_answer(folder):
-        return []
-    return [design for name in SEARCHES for design in read_stated_designs(folder / name)]
+def is_searched(folder: Path) -> bool:
+    """Return whether the search of a job is over and has found something: the next command has begun. The
+    pictures may come later."""
+    return (folder / SMALLEST_DESIGN).is_file() and (folder / "printed-2.txt").is_file()
 
 
-def has_answer(folder: Path) -> bool:
-    """Return whether the searches have found something and compared it. The pictures may come later."""
-    return (folder / SMALLEST_DESIGN).is_file()
+def designs_in(folder: Path, request: JobRequest) -> list[Found]:
+    """Return the designs of the search of a job, lowest orbit first and there the fewest satellites first.
+    After a search without a grid these are all that no other beats in both satellites and planes."""
+    search = search_in(folder, request)
+    if isinstance(search, SmallestSearchResult):
+        return [design for height in search.heights for design in height.designs]
+    return [] if search is None else read_stated_designs(folder / RESULT)
 
 
-def as_choice(design: StatedDesign) -> DesignChoice:
+def design_in(
+    folder: Path, request: JobRequest, orbit_height_km: float, num_planes: int | None = None
+) -> Found | None:
+    """Return the design with so many planes at an orbit height, or without `num_planes` the smallest one.
+    None if the search has found no such design."""
+    fitting = (
+        design
+        for design in designs_in(folder, request)
+        if design.orbit_height_km == orbit_height_km and num_planes in (None, design.num_planes)
+    )
+    return min(fitting, key=lambda design: design.num_sats, default=None)
+
+
+def smallest_in(folder: Path, request: JobRequest) -> Found | None:
+    """Return the design with the fewest satellites. Of several, the lowest orbit."""
+    return min(designs_in(folder, request), key=lambda design: design.num_sats, default=None)
+
+
+def as_choice(design: Found) -> DesignChoice:
     """Return a design of a result as numbers, to ask something about it."""
     return DesignChoice(
         orbit_height_km=design.orbit_height_km,
@@ -227,10 +262,12 @@ def as_choice(design: StatedDesign) -> DesignChoice:
         sats_per_plane=design.sats_per_plane,
         inclination_deg=float(design.inclination_deg),
         phasing=design.phasing if design.kind == "delta" else None,
+        plane_spacing_deg=getattr(design, "plane_spacing_deg", None),
     )
 
 
-def configuration_of_design(folder: Path, design: StatedDesign) -> Path:
+def configuration_of_design(folder: Path, design: Found) -> Path:
     """Return the file with a day of a design, which the search wrote beside its result."""
-    (search,) = [one for one in searches_in(folder) if one.config.kind == design.kind]
-    return search.folder / f"designs/{design.orbit_height_km:g}km.toml"
+    is_stated = isinstance(design, StatedDesign)
+    name = f"{design.orbit_height_km:g}km.toml" if is_stated else file_name(design)
+    return folder / RESULT / "designs" / name

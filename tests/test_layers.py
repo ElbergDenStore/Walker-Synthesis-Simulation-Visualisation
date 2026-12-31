@@ -10,7 +10,7 @@ COMPILED = {"_core", "_gpu"}
 
 KNOWN_EXCEPTIONS = {
     (
-        "synthesis/explain.py",
+        "synthesis/gap_picture.py",
         "plotting",
     ): "`synthesize explain --draw` draws, and imports the viewer only then",
 }

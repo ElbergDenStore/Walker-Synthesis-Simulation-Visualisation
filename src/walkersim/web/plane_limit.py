@@ -1,61 +1,42 @@
-"""The largest number of orbital planes that a search may use: when it matters, and one click that raises it.
+"""The largest number of orbital planes of a search: when this website sets one, and how it is raised.
 
-A search tries every number of orbital planes up to a limit. If it finds nothing, or if its answer has as
-many planes as it was allowed to use, the limit may be the reason. A visitor is always told so,
-beside the result, and offered the same search with more planes.
+A search without a limit goes through every number of planes, so the layouts to settle grow with the square
+of the number of satellites (search_cost.py). Most searches take seconds all the same. One that would not
+finish in the time of a job gets a limit from this website, which says so before, and beside the answer too. A
+visitor can also set a limit of their own, because every plane needs launches of its own.
 """
 
-from collections.abc import Sequence
 from dataclasses import replace
 
-from walkersim.config import SynthesisConfig
-from walkersim.plotting.stated_search import StatedDesign
-from walkersim.web.configuration_text import as_text, configuration_of
-from walkersim.web.job_types import JobRequest
-from walkersim.web.limits import Refusal, check_configuration
+from walkersim.config import SmallestSearchConfig
+from walkersim.web.search_cost import expected_seconds
 from walkersim.web.settings import ServerSettings
 
-FIRST_LIMIT = 25
-"""On the first page. With it every choice there has an answer; docs/server.md has the measurements."""
-STEPS = (FIRST_LIMIT, 40, 60)
-"""One click goes from any limit to the next of these, if the server takes such a search."""
+LIMIT_OF_SITE = 25
+"""Enough for every choice of the first page: with 12, nothing covers the whole Earth from 550 km if
+satellites count from 30 degrees upwards. More take off few satellites (docs/server.md)."""
+WIDER = (None, 100, 60, 40, 25)
+"""One click goes from any limit to the first of these that is larger and with which a search will finish.
+None is no limit."""
 
 
-def with_more_planes(request: JobRequest, settings: ServerSettings) -> JobRequest | None:
-    """Return the same search with the next larger limit, or None if this server does not take it."""
-    if request.kind != "search":
+def with_limit_if_needed(config: SmallestSearchConfig, settings: ServerSettings) -> SmallestSearchConfig:
+    """Return a search as it is, or with a limit of planes if it has none and would not finish without."""
+    if config.max_num_planes is not None or will_finish(config, settings):
+        return config
+    return replace(config, max_num_planes=LIMIT_OF_SITE)
+
+
+def with_more_planes(config: SmallestSearchConfig, settings: ServerSettings) -> SmallestSearchConfig | None:
+    """Return the same search with the largest limit, or none, with which it will finish. None if that is no
+    larger one."""
+    if config.max_num_planes is None:
         return None
-    configs = [configuration_of(text) for text in request.configurations]
-    larger = [step for step in STEPS if step > configs[0].num_planes_range[1]]
-    if not larger:
-        return None
-    try:
-        first, *others = [
-            check_configuration(as_text(_with_most_planes(config, larger[0])), settings) for config in configs
-        ]
-    except Refusal:
-        return None
-    return replace(
-        request,
-        configuration=first.text,
-        second_configuration=others[0].text if others else None,
-        work=sum(checked.work for checked in (first, *others)),
-    )
+    larger = (limit for limit in WIDER if limit is None or limit > config.max_num_planes)
+    wider = (replace(config, max_num_planes=limit) for limit in larger)
+    return next((one for one in wider if will_finish(one, settings)), None)
 
 
-def _with_most_planes(config: SynthesisConfig, most_planes: int) -> SynthesisConfig:
-    return replace(config, num_planes_range=(config.num_planes_range[0], most_planes))
-
-
-def uses_all_planes(num_planes: int, config: SynthesisConfig) -> bool:
-    """Return whether an answer has as many planes as its search was allowed to use."""
-    return num_planes == config.num_planes_range[1]
-
-
-def is_every_smaller_size_tried(smallest: StatedDesign, configs: Sequence[SynthesisConfig]) -> bool:
-    """Return whether no limit hides a smaller answer: fewer satellites than this fit into the planes that
-    were allowed, even with one satellite in each plane, or with all of them in one."""
-    return all(
-        smallest.num_sats - 1 <= min(config.num_planes_range[1], config.sats_per_plane_range[1])
-        for config in configs
-    )
+def will_finish(config: SmallestSearchConfig, settings: ServerSettings) -> bool:
+    """Return whether a search is expected to finish in the time that a job has for it."""
+    return expected_seconds(config) <= 60 * settings.minutes_to_finish

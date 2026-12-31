@@ -70,8 +70,8 @@ def test_two_people_search_wait_and_read_their_results(address: str, tmp_path: P
     assert not seen["isOpenAtFirst"]
     assert 0 <= seen["entryTop"] < 200
     assert seen["scrolledWithoutScripts"]
-    assert seen["result"] == "24 satellites"
-    assert seen["words"].startswith("2 orbital planes of 12 satellites, inclination")
+    assert seen["result"] == "22 satellites"
+    assert seen["words"].startswith("2 orbital planes of 11 satellites, inclination")
     assert seen["numPictures"] == 2
     assert seen["miss"].endswith("are not enough")
     assert seen["loopsWhileClosed"] == 0

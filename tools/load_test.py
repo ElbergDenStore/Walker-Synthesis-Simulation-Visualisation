@@ -6,9 +6,9 @@ Run on the machine of the website, against a website of its own with an empty da
     uv run --no-sync python -m tools.load_test http://127.0.0.1:8080 --visitors 20
 
 Each visitor opens the first page, chooses for some seconds, asks for a search, waits on the page of the job
-as a browser does until it says the number, and most of them also for the pictures. All go through the proxy,
-each from an address of their own on this machine (tools/load_testing/browser.py), so every limit is that of
-the real website.
+as a browser does until it names a number that is enough, and most of them also for the pictures. All go
+through the proxy, each from an address of their own on this machine (tools/load_testing/browser.py), so every
+limit is that of the real website.
 
 A website that has already answered the same questions gives them again at once. So use a new data folder for
 every run, and never the website that is in use: its visitors would wait, and its results be replaced.

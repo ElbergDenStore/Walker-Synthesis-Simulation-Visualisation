@@ -7,13 +7,16 @@ from pathlib import Path
 import pytest
 
 from tests.web.conftest import SMALL_SEARCH
-from walkersim.config import SimulationConfig, SynthesisConfig, preset_names, preset_path
+from walkersim.config import SimulationConfig, SynthesisConfig, load_preset, preset_names, preset_path
+from walkersim.config.toml_files import CONFIG_CLASSES
 from walkersim.synthesis.candidates import candidate_grid
-from walkersim.web.limits import Refusal, check_configuration, num_designs_per_height
-from walkersim.web.search_cost import expected_work
+from walkersim.web.configuration_text import AnyConfig
+from walkersim.web.limits import WHAT_IS_RUN, Refusal, check_configuration
+from walkersim.web.search_cost import expected_seconds, num_designs_per_height
 from walkersim.web.settings import ServerSettings, load_settings
 
 SETTINGS = ServerSettings()
+REPOSITORY = Path(__file__).parents[2]
 SIMULATION = preset_path("default_walker_delta").read_text(encoding="utf-8")
 
 
@@ -28,7 +31,7 @@ def test_a_search_is_accepted_and_written_again() -> None:
     assert "script" not in checked.text
     again = check_configuration(checked.text, SETTINGS)
     assert (again.config, again.text) == (checked.config, checked.text)
-    assert checked.work == expected_work(checked.config) > 0
+    assert checked.work == expected_seconds(checked.config) > 0
 
 
 @pytest.mark.parametrize("kind", ["delta", "star"])
@@ -46,8 +49,27 @@ def test_a_preset_is_accepted_or_refused_for_its_size(name: str) -> None:
         assert check_configuration(text, SETTINGS).work > 0
 
 
-def test_the_search_that_this_website_cannot_run_is_refused_in_words() -> None:
-    assert "walkersim synthesize numerical" in refusal_of(preset_path("greenland").read_text("utf-8"))
+def test_a_task_that_only_the_command_line_knows_is_refused_with_a_sentence() -> None:
+    best_elevation = (REPOSITORY / "configs/best_elevation.toml").read_text(encoding="utf-8")
+    assert 'does not run task = "find_best_elevation" yet. It runs "find_smallest"' in refusal_of(
+        best_elevation
+    )
+    for task, config_class in CONFIG_CLASSES.items():
+        assert (f'"{task}"' in WHAT_IS_RUN) == issubclass(config_class, AnyConfig), task
+    for wrong in ('task = "x"', "a = 1", "task = [1]"):
+        assert "task is" in refusal_of(wrong)
+
+
+def test_a_search_without_a_grid_gets_a_limit_of_planes_only_if_it_would_take_too_long() -> None:
+    text = preset_path("greenland").read_text(encoding="utf-8")
+    checked = check_configuration(text, SETTINGS)
+    assert checked.config == load_preset("greenland") and not checked.has_plane_limit_of_site
+    hurried = dataclasses.replace(SETTINGS, max_minutes=0.5, max_expected_minutes=1)
+    large = text.replace("[59.8, 83.6]", "[0, 90]")
+    checked = check_configuration(large, hurried)
+    assert checked.has_plane_limit_of_site and checked.config.max_num_planes == 25
+    message = refusal_of(large.replace("[1000]", "[200]"), hurried)
+    assert "would probably take about" in message and "min_elevation_deg" in message
 
 
 @pytest.mark.parametrize(

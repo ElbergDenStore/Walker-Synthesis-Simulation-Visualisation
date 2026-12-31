@@ -5,7 +5,10 @@
 
 It answers "why not fewer?". Every design has a worst moment: the place and time at which its highest
 satellite stands lowest, or the k-th highest, if the search wants k satellites in view. The nearest miss is
-the design with fewer satellites whose worst moment is the least bad. nearest_miss_search.py finds it.
+the design with fewer satellites whose worst moment is the least bad. After a grid search,
+nearest_miss_search.py finds it among the designs of the grid; after a search without a grid
+(`walkersim synthesize numerical`), it is the design with fewer satellites that guarantees the highest
+elevation, among all there are (synthesis/best_elevation/search.py).
 
 With `--output`, the folder gets
 
@@ -16,32 +19,41 @@ With `--output`, the folder gets
 
 import argparse
 import json
+import math
 import shlex
 import sys
 from collections.abc import Sequence
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, replace
 from pathlib import Path
 
 import numpy as np
 
-from walkersim.config import SynthesisConfig
+from walkersim.config import SmallestSearchConfig, SynthesisConfig
 from walkersim.config.toml_files import load_config
 from walkersim.constants import EARTH_RADIUS_EQUATOR_m
 from walkersim.coverage import simulate_service
+from walkersim.exact_coverage.exact_check import Design, ZoneRequirement
 from walkersim.geometry.satellite_view import earth_central_angle_deg
 from walkersim.plotting.nearest_miss_search import nearest_miss_of
 from walkersim.plotting.plain_words import rank_in_words
 from walkersim.plotting.viewer_scene import Camera, FIELD_OF_VIEW_deg, ViewOptions
 from walkersim.propagation import kepler_propagator
+from walkersim.synthesis.best_elevation.search import best_elevations
 from walkersim.synthesis.candidates import design_of, zone_of
 from walkersim.synthesis.evaluation import Rejection
-from walkersim.synthesis.explain import simulation_of
-from walkersim.synthesis.explanation import explain_design
-from walkersim.users import Users, spiral_users
+from walkersim.synthesis.exact_gap import simulation_of_gap, users_around_gap
+from walkersim.synthesis.explanation import explain_exactly
+from walkersim.synthesis.smallest.command import family_of
+from walkersim.synthesis.smallest.layouts import Family
+from walkersim.synthesis.smallest.result_files import zone_of as zone_of_smallest
 
 KM_PER_DEGREE = np.radians(1) * EARTH_RADIUS_EQUATOR_m / 1e3
 LONGEST_WAIT_s = 3600
+FIRST_LOWERING_deg = 1.0
+"""How far below the wanted elevation the first look goes. Each further one goes twice as far."""
 NUM_USERS_AROUND_GAP = 1500
+Miss = tuple[Design, ZoneRequirement]
+"""A design, and what it should cover and does not."""
 FOOTPRINTS_SHOWN = 1.7
 """How far the picture reaches from the gap, in radii of a footprint."""
 
@@ -73,47 +85,46 @@ class NearestMiss:
     """How long somebody at that place has fewer than are needed; None if it is an hour or more."""
 
 
-def describe_miss(
-    config: SynthesisConfig, orbit_height_m: float, candidate: np.void, gap: Rejection
-) -> NearestMiss:
+def describe_miss(design: Design, zone: ZoneRequirement, gap: Rejection) -> NearestMiss:
     """Return a design with its worst gap in numbers."""
-    limit_deg, stood_deg = config.min_elevation_deg, gap.best_elevation_deg
+    limit_deg, stood_deg = zone.min_elevation_deg, gap.best_elevation_deg
     # From the place of the gap, the edge of the nearest footprint is as far as the satellite is too far away.
-    radius_deg = earth_central_angle_deg(orbit_height_m, stood_deg) - earth_central_angle_deg(
-        orbit_height_m, limit_deg
+    radius_deg = earth_central_angle_deg(design.orbit_height_m, stood_deg) - earth_central_angle_deg(
+        design.orbit_height_m, limit_deg
     )
-    layout = {name: candidate[name].item() for name in candidate.dtype.names if name != "index"}
     return NearestMiss(
-        kind=config.kind,
-        orbit_height_km=orbit_height_m / 1e3,
-        **layout,
+        kind=design.kind,
+        orbit_height_km=design.orbit_height_m / 1e3,
+        num_sats=design.num_planes * design.sats_per_plane,
+        num_planes=design.num_planes,
+        sats_per_plane=design.sats_per_plane,
+        phasing=design.phasing,
+        inclination_deg=design.inclination_deg,
         time_utc=f"{gap.time_utc:%Y-%m-%d %H:%M:%S}",
         latitude_deg=gap.latitude_deg,
         longitude_deg=gap.longitude_deg,
-        min_satellites_in_view=config.min_satellites_in_view,
-        elevation_is_of=f"the {rank_in_words(config.min_satellites_in_view)} satellite",
+        min_satellites_in_view=zone.min_satellites_in_view,
+        elevation_is_of=f"the {rank_in_words(zone.min_satellites_in_view)} satellite",
         best_elevation_deg=stood_deg,
         min_elevation_deg=limit_deg,
         gap_radius_km=float(radius_deg * KM_PER_DEGREE),
-        wait_s=_wait_s(config, orbit_height_m, candidate, gap),
+        wait_s=_wait_s(design, zone, gap),
     )
 
 
-def _wait_s(config: SynthesisConfig, orbit_height_m: float, candidate: np.void, gap: Rejection) -> int | None:
+def _wait_s(design: Design, zone: ZoneRequirement, gap: Rejection) -> int | None:
     """Return for how many seconds somebody at the place of a gap has fewer satellites than are needed; None
     from an hour on."""
-    design, zone = design_of(config, orbit_height_m, candidate), zone_of(config)
-    middle_s = (gap.time_utc - config.start_time_utc).total_seconds()
     seconds = np.arange(-LONGEST_WAIT_s, LONGEST_WAIT_s + 1)
     num_visible = simulate_service(
         kepler_propagator(design.orbits(zone), zone.start_time_utc, zone.earth_frame),
         np.array([gap.latitude_deg]),
         np.array([gap.longitude_deg]),
-        middle_s + seconds,
-        config.min_elevation_deg,
+        gap.seconds_since_start + seconds,
+        zone.min_elevation_deg,
         num_threads=1,
     ).num_visible[0]
-    is_covered = num_visible >= config.min_satellites_in_view
+    is_covered = num_visible >= zone.min_satellites_in_view
     covered_before, covered_after = (seconds[is_covered & side] for side in (seconds < 0, seconds > 0))
     if len(covered_before) == 0 or len(covered_after) == 0:
         return None
@@ -122,9 +133,8 @@ def _wait_s(config: SynthesisConfig, orbit_height_m: float, candidate: np.void, 
 
 
 def draw_miss(
-    config: SynthesisConfig,
-    orbit_height_m: float,
-    candidate: np.void,
+    design: Design,
+    zone: ZoneRequirement,
     gap: Rejection,
     path: Path,
     *,
@@ -135,21 +145,19 @@ def draw_miss(
     """Draw a design at its worst moment, from so far above the gap that the satellites around it show."""
     from walkersim.plotting.viewer import render_constellation  # takes a second, and only for the picture
 
-    around = spiral_users(config.latitude_range_deg, config.longitude_range_deg, NUM_USERS_AROUND_GAP)
-    simulation = simulation_of(config, orbit_height_m, candidate, gap)
     shown_rad = FOOTPRINTS_SHOWN * np.radians(
-        earth_central_angle_deg(orbit_height_m, config.min_elevation_deg)
+        earth_central_angle_deg(design.orbit_height_m, zone.min_elevation_deg)
     )
     half_view_rad = np.radians(FIELD_OF_VIEW_deg / 2)
     ground_m = EARTH_RADIUS_EQUATOR_m * np.array([np.cos(shown_rad), np.sin(shown_rad)])
     render_constellation(
-        simulation,
+        simulation_of_gap(design, zone, gap),
         path,
         command=command,
         options=ViewOptions(
-            time_s=(gap.time_utc - simulation.start_time_utc).total_seconds(),
+            time_s=gap.seconds_since_start,
             users="covered",
-            min_satellites_in_view=config.min_satellites_in_view,
+            min_satellites_in_view=zone.min_satellites_in_view,
             mark_center="The gap" if is_plain else "Worst Gap",
             plain_words=is_plain,
         ),
@@ -158,12 +166,45 @@ def draw_miss(
             longitude_deg=gap.longitude_deg,
             distance_m=float(ground_m[0] + ground_m[1] / np.tan(half_view_rad)),
         ),
-        users=Users(
-            np.append(around.latitude_deg, gap.latitude_deg),
-            np.append(around.longitude_deg, gap.longitude_deg),
-        ),
+        users=users_around_gap(zone, gap, NUM_USERS_AROUND_GAP),
         notes=f"{notes}\nThe last user stands at that place, the others are spread over the region.",
     )
+
+
+def closest_design(
+    zone: ZoneRequirement, orbit_height_m: float, families: Sequence[Family], fewer_than: int
+) -> Design:
+    """Return the design of these families with fewer than `fewer_than` satellites that guarantees the highest
+    elevation. It is looked for a little below the wanted one first, and then lower and lower."""
+    lowering_deg = FIRST_LOWERING_deg
+    limit_deg = zone.min_elevation_deg
+    while limit_deg > 0 and fewer_than > 1:
+        limit_deg = max(math.floor(100 * (zone.min_elevation_deg - lowering_deg)) / 100, 0.0)
+        lowered = replace(zone, min_elevation_deg=limit_deg)
+        answers = [best_elevations(lowered, orbit_height_m, one, fewer_than - 1) for one in families]
+        if found := [answer.best for answer in answers if answer.best is not None]:
+            best = max(found, key=lambda rated: rated.min_elevation_deg)
+            return best.design.design()
+        lowering_deg *= 2
+    raise ValueError(f"no design with fewer than {fewer_than} satellites comes near to covering")
+
+
+def nearest_miss_in(folders: Sequence[Path], orbit_height_m: float, fewer_than: int) -> Miss:
+    """Return the nearest miss of the searches in these folders, and the region that it misses."""
+    configs = [load_config(folder / "config.toml") for folder in folders]
+    if len(configs) == 1 and isinstance(configs[0], SmallestSearchConfig):
+        (config,) = configs
+        zone = zone_of_smallest(config)
+        families = [family_of(config, kind) for kind in config.kinds]
+        return closest_design(zone, orbit_height_m, families, fewer_than), zone
+    if not all(isinstance(config, SynthesisConfig) for config in configs):
+        raise ValueError("give the folder of one search, or those of several grid searches")
+    if len({(config.latitude_range_deg, config.min_elevation_deg) for config in configs}) > 1:
+        raise ValueError("the searches are not of the same region")
+    if len({config.min_satellites_in_view for config in configs}) > 1:
+        raise ValueError("the searches do not want the same number of satellites in view")
+    config, candidate = nearest_miss_of(configs, orbit_height_m, fewer_than)
+    return design_of(config, orbit_height_m, candidate), zone_of(config)
 
 
 def main(arguments: Sequence[str] | None = None) -> int:
@@ -171,16 +212,8 @@ def main(arguments: Sequence[str] | None = None) -> int:
     arguments = sys.argv[1:] if arguments is None else list(arguments)
     options = _parser().parse_args(arguments)
     try:
-        configs = [load_config(folder / "config.toml") for folder in options.folders]
-        if not all(isinstance(config, SynthesisConfig) for config in configs):
-            raise ValueError("give the folders of searches, not of simulations")
-        if len({(config.latitude_range_deg, config.min_elevation_deg) for config in configs}) > 1:
-            raise ValueError("the searches are not of the same region")
-        if len({config.min_satellites_in_view for config in configs}) > 1:
-            raise ValueError("the searches do not want the same number of satellites in view")
-        orbit_height_m = options.orbit_height_km * 1e3
-        config, candidate = nearest_miss_of(configs, orbit_height_m, options.fewer_than)
-        text, gap = explain_design(config, orbit_height_m, candidate)
+        design, zone = nearest_miss_in(options.folders, options.orbit_height_km * 1e3, options.fewer_than)
+        text, gap = explain_exactly(design, zone)
         if gap is None:  # so shallow that the simulation cannot confirm it
             raise ValueError(f"the nearest miss is too close to tell from a design that covers. {text}")
     except (ValueError, OSError) as error:
@@ -191,14 +224,12 @@ def main(arguments: Sequence[str] | None = None) -> int:
         return 0
 
     options.output.mkdir(parents=True, exist_ok=True)
-    miss = describe_miss(config, orbit_height_m, candidate, gap)
+    miss = describe_miss(design, zone, gap)
     numbers = options.output / "nearest_miss.json"
     numbers.write_text(json.dumps(asdict(miss), indent=2) + "\n", encoding="utf-8")
     command = shlex.join(["walkersim", "synthesize", "nearest-miss", *arguments])
     picture = options.output / "Gap.png"
-    draw_miss(
-        config, orbit_height_m, candidate, gap, picture, command=command, notes=text, is_plain=options.plain
-    )
+    draw_miss(design, zone, gap, picture, command=command, notes=text, is_plain=options.plain)
     print(f"Wrote {numbers} and {picture}")
     return 0
 

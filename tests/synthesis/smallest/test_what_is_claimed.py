@@ -18,7 +18,9 @@ from walkersim.synthesis.smallest.command import family_of, find_smallest
 from walkersim.synthesis.smallest.found_design import FoundDesign, UndecidedLayout, unbeaten
 from walkersim.synthesis.smallest.layouts import STAR_FAMILIES, DeltaFamily, DeltaLayout, Layout, delta_layout
 from walkersim.synthesis.smallest.report import first_answer, meaning, tables
-from walkersim.synthesis.smallest.result_files import (
+from walkersim.synthesis.smallest.result_files import zone_of
+from walkersim.synthesis.smallest.search import FamilySearch
+from walkersim.synthesis.smallest.search_result import (
     FEWER_UNDECIDED,
     NONE_FOUND,
     NONE_FOUND_SOME_UNDECIDED,
@@ -27,9 +29,7 @@ from walkersim.synthesis.smallest.result_files import (
     HeightResult,
     KindResult,
     SmallestSearchResult,
-    zone_of,
 )
-from walkersim.synthesis.smallest.search import FamilySearch
 
 GREENLAND = load_preset("greenland")
 STEEP_ORBITS = SmallestSearchConfig(
@@ -137,7 +137,7 @@ def test_a_smaller_undecided_layout_is_named_with_the_first_number(
         "45 satellites are enough as a Walker Delta, in 9 planes. Whether fewer are could not" in first_line
     )
     assert "44 satellites in 4 planes" in first_line and "no smaller" not in first_line
-    assert found.answer_is == FEWER_UNDECIDED
+    assert found.answer_is == FEWER_UNDECIDED and found.heights[0].may_improve
     assert json.loads((tmp_path / "answer.json").read_text())["answer_is"] == "enough, fewer undecided"
     said = meaning(found)
     assert "45 satellites are enough. Whether fewer are could not be decided for 4 layouts." in said
@@ -239,17 +239,17 @@ def test_a_kind_that_never_comes_near_the_region_leaves_the_other_one_in_full(tm
     assert "With 1 or 2 planes nothing covers, however many satellites they hold." in text
 
 
-def kind_result(kind: str, num_sats: int | None, complete_up_to: int | None) -> KindResult:
+def kind_result(kind: str, num_sats: int | None, searched_to: int) -> KindResult:
     """Return a result with one design of one plane, or none."""
     designs = ()
     if num_sats is not None:
         designs = (FoundDesign(1000.0, kind, num_sats, 1, num_sats, 0, 90.0, None, 0.1),)
-    return KindResult(kind, designs, 1, 0, (), 0, (), 0, 1.0, complete_up_to=complete_up_to)
+    return KindResult(kind, designs, 1, searched_to, (), 0, (), 0, 1.0)
 
 
 def test_the_first_number_is_not_called_the_smallest_before_all_is_searched() -> None:
     config = replace(GREENLAND, orbit_heights_km=(1000, 1100))
-    delta, star = kind_result("delta", 68, 136), kind_result("star", 60, None)
+    delta, star = kind_result("delta", 68, 136), kind_result("star", 60, 120)
     line = first_answer(1000, delta, come_next=["star"])
     assert "Walker Stars come next, and may need fewer." in line
     height = HeightResult(1000.0, (delta, star), True, {})
@@ -260,8 +260,24 @@ def test_the_first_number_is_not_called_the_smallest_before_all_is_searched() ->
     assert both.answer_is == THE_SMALLEST
 
 
+def test_a_search_that_was_stopped_shows_what_covers_and_claims_no_more() -> None:
+    stars = kind_result("star", 510, 1020)
+    fewer_planes = replace(stars.designs[0], num_sats=540)
+    stars = replace(
+        stars, designs=(replace(stars.designs[0], num_planes=2, plane_spacing_deg=90.0), fewer_planes)
+    )
+    deltas = replace(kind_result("delta", None, 300), is_finished=False)
+    height = HeightResult(1000.0, (stars, deltas), False, {})
+    assert (height.answer_is, height.may_improve) == (SMALLEST_SO_FAR, True)
+    assert numbers(height.designs) == [(510, 2, "star"), (540, 1, "star")]
+    text = tables(SmallestSearchResult(Path(), GREENLAND, (height,)))
+    assert "Every line covers. Whether it is the fewest for its number of planes is open." in text
+    past_the_smallest = replace(height, kinds=(stars, replace(deltas, searched_to=509)))
+    assert (past_the_smallest.answer_is, past_the_smallest.may_improve) == (THE_SMALLEST, False)
+
+
 def test_a_kind_that_was_not_searched_far_enough_leaves_the_number_open() -> None:
-    delta, star = kind_result("delta", None, 50), kind_result("star", 60, None)
+    delta, star = kind_result("delta", None, 50), kind_result("star", 60, 120)
     height = HeightResult(1000.0, (delta, star), True, {})
     assert height.answer_is == SMALLEST_SO_FAR
     found = SmallestSearchResult(Path(), GREENLAND, (height,))

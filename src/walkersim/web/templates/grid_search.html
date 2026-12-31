@@ -1,0 +1,175 @@
+{# The result of a grid search, which somebody described in the text under "Advanced": in words, then in pictures, then for
+   engineers. It is shown as soon as the number is known.
+   The parts marked data-part are those that change while the pictures are drawn (static/refresh.js). #}
+{% extends "base.html" %}
+{% block title %}{{ title_of(job) }}{% endblock %}
+{% block head %}
+{% import "parts.html" as parts %}
+{% if is_drawing or (figures is not none and not figures.is_over) %}{{ parts.reload_without_scripts() }}{% endif %}
+{% endblock %}
+
+{% block main %}
+{% import "parts.html" as parts %}
+{% set is_proven = config.verification == "exact" %}
+{% set band = latitude_bands.served_in_words(job.request.places, config.latitude_range_deg) %}
+{% set by_name = {} %}
+{% for shown in pictures if shown.is_for_everyone %}{% set _ = by_name.update({shown.title: shown}) %}{% endfor %}
+{% set limits = "%d %ss, with up to %d satellites in each" | format(config.num_planes_range[1], t.orbital_plane, config.sats_per_plane_range[1]) %}
+
+<p class="over">{{ title_of(job) }}</p>
+
+{% if smallest is none %}
+<h1>No answer with up to {{ config.num_planes_range[1] }} {{ t.orbital_plane }}s</h1>
+<p class="lead">
+  {% if num_undecided %}
+  For no {{ t.constellation }} that was tried, lasting {{ t.coverage }} {{ band }} is {{ t.proven }}. For
+  {{ num_undecided }} of them it is too close to call.
+  {% else %}
+  Every {{ t.constellation }} that was tried has {{ words.gap_in_words(needed) }} {{ band }}.
+  {% endif %}
+</p>
+<p>
+  That does not mean that it cannot be done. This grid search only went up to {{ limits }}. More may be enough.
+</p>
+<p>
+  Fewer satellites are enough if they fly higher, with a smaller {{ t.minimum_elevation }}, for a narrower {{ t.latitude_band }}{% if needed > 1 %},
+  or if fewer than {{ needed }} have to be {{ t.in_view }} at once{% endif %}.
+  <a href="/?job={{ job.id }}">Change the search</a>
+</p>
+
+{% else %}
+<h1>{{ smallest.num_sats }} satellite{{ "" if smallest.num_sats == 1 else "s" }}</h1>
+<p class="lead">{{ words.planes_in_words(smallest) }}, {{ t.orbit_height }} {{ "%g" | format(smallest.orbit_height_km) }} km.</p>
+<div class="limit">
+  <p>
+    This is the answer of a grid search: only the {{ t.constellation }}s of its text were tried, with up to {{ limits }}. A search
+    from the questions of the <a href="/">first page</a> goes through all of them.
+  </p>
+</div>
+<p>
+  {% if is_proven %}
+  {{ parts.always_in_view(config, needed, band) }}
+  {% elif config.allows_gaps %}
+  This search allows short {{ t.coverage_gap }}s.
+  {% else %}
+  No {{ t.coverage_gap }} was found {{ band }}, at the places and times that were tried. That there is none is not {{ t.proven }}.
+  {% endif %}
+</p>
+{% if job.request.places | length > latitude_bands.MOST_NAMES + 1 %}
+<p>The same satellites cover all of these: {{ latitude_bands.names_in_words(job.request.places) }}.</p>
+{% endif %}
+{% if config.backhaul is none and config.propagator == "kepler" %}{# or the two sides are not alike #}
+{{ parts.band_served(job, config, needed) }}
+{% endif %}
+
+<p data-part="progress" class="progress" {% if is_drawing %}data-live="2"{% else %}hidden{% endif %}>{{ doing if is_drawing }} …</p>
+
+<div data-part="globe">{{ parts.picture_or_not_yet(job, by_name, "The satellites around the Earth", is_drawing) }}</div>
+
+{% if designs | length > 1 %}
+<h2>At every {{ t.orbit_height }}</h2>
+{{ parts.designs_table(job, designs, with_height=True, shown=smallest) }}
+<p>Each height is a {{ t.shell }} of its own, and one of them is enough.</p>
+<div data-part="heights">{{ parts.picture_or_not_yet(job, by_name, "Satellites needed at each %s" | format(t.orbit_height), is_drawing) }}</div>
+{% endif %}
+
+<div data-part="map">{{ parts.picture_or_not_yet(job, by_name, "Satellites in the sky", is_drawing) }}</div>
+{{ parts.empty_between(job, config) }}
+
+{% if is_proven %}
+<h2>Why not fewer?</h2>
+<form method="post" action="/jobs/{{ job.id }}/nearest-miss">
+  <p>
+    {% if num_undecided %}
+    Of the {{ t.constellation }}s with fewer satellites, nearly every one that was tried has {{ words.gap_in_words(needed) | trim(",") }}.
+    For {{ num_undecided }} it is too close to call: none was found, but it is not {{ t.proven }} that there is none. So
+    {{ smallest.num_sats }} satellites are certainly enough, and it is just possible that a few fewer are too.
+    {% else %}
+    {% if needed == 1 %}
+    Every {{ t.constellation }} with fewer satellites that was tried has a {{ t.coverage_gap }}.
+    {% else %}
+    Every {{ t.constellation }} with fewer satellites that was tried has a {{ t.coverage_gap }}: it leaves some place with fewer
+    than {{ needed }} satellites {{ t.in_view }} at some moment.
+    {% endif %}
+    {% endif %}
+  </p>
+  <button class="quiet">Show me the one that comes closest</button>
+</form>
+{% endif %}
+
+<h2>What was tried</h2>
+<p>
+  {% set has_inclinations = config.kind == "delta" and config.inclination_deg.count > 1 %}
+  {{ t.constellation | capitalize }}s of one {{ t.shell }}, with every number of {{ t.orbital_plane }}s up to
+  {{ config.num_planes_range[1] }} and every number of satellites up to {{ config.sats_per_plane_range[1] }} in each.
+  {{ plain.ARRANGEMENTS[config.kind] }}s with{% if config.kind == "delta" %} every {{ t.phasing }} and{% endif %}
+  {% if has_inclinations %}
+  {{ config.inclination_deg.count }} {{ t.inclination }}s from {{ config.inclination_deg.first | angle }}° to {{ config.inclination_deg.last | angle }}°:
+  {% else %}
+  an {{ t.inclination }} of {{ config.inclination_deg.first | angle }}°:
+  {% endif %}
+  {{ "{:,}".format(num_searched) }} {{ t.constellation }}s{{ " at each height" if config.orbit_height_values_km() | length > 1 }}.
+  The search began with the fewest satellites and stopped at the first number that is enough.
+</p>
+<p>
+  Something that was not tried may need fewer.
+  <a href="/?job={{ job.id }}">Change the search</a>
+</p>
+{% endif %}
+
+<details class="engineers" id="engineers" {{ "open" if is_open_for_engineers }}>
+  <summary>For engineers: the numbers, the configuration, the files</summary>
+  {% if smallest is not none %}
+  <h3>Designs</h3>
+  <p>
+    Walker notation: satellites / planes / phasing. The inclination is rounded so that the design covers exactly as
+    printed. The margin is the angle, seen from the Earth's centre, by which every footprint could shrink before a gap
+    opens.{% if needed > 1 %} A gap is a place and time with fewer than {{ needed }} satellites at or above the minimum elevation, so the
+    margin is that of the {{ plain.rank_in_words(needed) }} satellite.{% endif %}{% if not is_proven %} A sampled search proves no margin.{% endif %}
+    Circular two-body orbits{% if config.earth_frame == "equator_of_date" %}, inclinations about the Earth's own axis{% endif %}.
+  </p>
+  <div class="wide">
+  <table>
+    <thead><tr><th>Height</th><th>Walker</th><th>Planes × satellites</th>
+      <th>Phasing</th><th>Inclination</th><th>Margin</th></tr></thead>
+    <tbody>
+      {% for design in designs %}
+      <tr>
+        <td>{{ "%g" | format(design.orbit_height_km) }} km</td>
+        <td>{{ design.kind | capitalize }} {{ design.num_sats }}/{{ design.num_planes }}/{{ "%g" | format(design.phasing) }}</td>
+        <td>{{ design.num_planes }} × {{ design.sats_per_plane }}</td>
+        <td>{{ "%g" | format(design.phasing) }}</td>
+        <td>{{ design.inclination_deg }}°</td>
+        <td>{{ "%.4f°" | format(design.margin_deg) if design.margin_deg is not none else "none" }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  <p>
+    Simulate the smallest one with other settings:
+    {% for design in designs %}
+    <a href="/?job={{ job.id }}&amp;design_km={{ '%g' | format(design.orbit_height_km) }}">{{ "%g" | format(design.orbit_height_km) }} km</a>
+    {% endfor %}
+  </p>
+  {% if needed > 1 %}
+  <p>
+    A simulation counts the satellites in view and has no setting for how many are needed. Its result says how many there
+    were at the worst moment.
+  </p>
+  {% endif %}
+  {% endif %}
+
+  <h3>Why does a design fail?</h3>
+  <p>
+    Give any design of this search, as the table states it, to see its worst place and time. A Walker Star has no phasing
+    to choose, so for one the field can stay empty.
+  </p>
+  {{ parts.explain_form(job, config.orbit_height_values_km(), [config.kind], smallest, without_grid=False) }}
+
+  <div data-part="engineers">
+    {% if smallest is not none %}{{ parts.engineers_figures(job, figures, engineers_pictures, has_link=False, needed=needed) }}{% endif %}
+    {{ parts.behind_the_result(job, commands, printed, files) }}
+  </div>
+</details>
+{% endblock %}

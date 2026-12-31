@@ -99,6 +99,30 @@ class ArrangementChoice:
     """As a configuration calls them."""
 
 
+@dataclass(frozen=True)
+class PlanesChoice:
+    """How many orbital planes a constellation may have."""
+
+    key: str
+    """What the form sends."""
+    name: str
+    explanation: str
+    most_planes: int | None
+    """None: as many as it takes."""
+
+
+PLANES_CHOICES = (
+    PlanesChoice(
+        "any",
+        "As many as it takes",
+        f"You see what every smaller number of {TERMS.plane}s costs, too.",
+        None,
+    ),
+    PlanesChoice("twelve", "At most 12", "As the satellites of OneWeb have.", 12),
+    PlanesChoice("six", "At most 6", "As the satellites of GPS have.", 6),
+    PlanesChoice("three", "At most 3", "As the satellites of Galileo have.", 3),
+)
+
 ARRANGEMENT_CHOICES = (
     ArrangementChoice(
         "both", "Compare both", "You get the one that needs fewer satellites.", ("delta", "star")
@@ -112,13 +136,16 @@ ARRANGEMENT_CHOICES = (
 )
 
 EXAMPLES = {
-    "regional_delta": f"the smallest {TERMS.walker_delta}s for the north, from 54.6° to 83.7°, at 71 "
+    "greenland": "the search that this page opens with.",
+    "arctic": f"the smallest {TERMS.constellation}s of both kinds for the Arctic, at eight "
     f"{TERMS.orbit_height}s.",
+    "regional_delta": f"a grid search, as in the paper behind this program: {TERMS.walker_delta}s for the "
+    f"north, from 54.6° to 83.7°, at 71 {TERMS.orbit_height}s, with whole {TERMS.inclination}s only.",
     "star": f"the same for {TERMS.walker_star}s.",
-    "global_delta": f"the smallest {TERMS.walker_delta}s for the {TERMS.latitude_band} from the equator to "
-    "30° north, at eight heights.",
-    "iris2": f"a search from 30° to 60° north at two very different {TERMS.orbit_height}s, 1200 and 8000 km: "
-    "those of IRIS², Europe's plan for satellites of its own.",
+    "global_delta": f"a grid search for {TERMS.walker_delta}s, for the {TERMS.latitude_band} from the "
+    "equator to 30° north, at eight heights.",
+    "iris2": f"a grid search from 30° to 60° north at two very different {TERMS.orbit_height}s, 1200 and "
+    "8000 km: those of IRIS², Europe's plan for satellites of its own.",
     "default_walker_delta": f"no search: six hours with a {TERMS.walker_delta} of 56 satellites over the "
     "north, and how fast people there get data.",
     "default_walker_star": f"the same with a {TERMS.walker_star}.",
@@ -134,6 +161,7 @@ CHOICES = {
         (*(choice.key for choice in IN_VIEW_CHOICES), OWN),
     ),
     "height": (f"{TERMS.orbit_height}s", (*(choice.key for choice in HEIGHT_CHOICES), OWN)),
+    "planes": (f"numbers of {TERMS.orbital_plane}s", (*(choice.key for choice in PLANES_CHOICES), OWN)),
     "arrangement": (f"kinds of {TERMS.constellation}", tuple(choice.key for choice in ARRANGEMENT_CHOICES)),
 }
 """The questions with a list to choose from: what a message calls the list, and the keys in it."""
@@ -146,15 +174,9 @@ NUMBERS = {
     "lowest_km": (f"The lowest {TERMS.orbit_height}, in km,", 100, 50_000),
     "highest_km": (f"The greatest {TERMS.orbit_height}, in km,", 100, 50_000),
     "num_heights": (f"The number of {TERMS.orbit_height}s", 1, LARGEST_COUNTS["count"]),
-    "most_rings": (f"The largest number of {TERMS.orbital_plane}s", 2, LARGEST_COUNTS["num_planes"]),
-    "most_per_ring": (
-        f"The largest number of satellites in a {TERMS.plane}",
-        1,
-        LARGEST_COUNTS["sats_per_plane"],
-    ),
-    "first_tilt_deg": (f"The smallest {TERMS.inclination}", 0, 180),
-    "last_tilt_deg": (f"The largest {TERMS.inclination}", 0, 180),
-    "num_tilts": (f"The number of {TERMS.inclination}s", 1, LARGEST_COUNTS["count"]),
+    "most_planes": (f"The largest number of {TERMS.orbital_plane}s", 1, LARGEST_COUNTS["max_num_planes"]),
+    "lowest_inclination_deg": (f"The smallest {TERMS.inclination}", 0, 180),
+    "highest_inclination_deg": (f"The largest {TERMS.inclination}", 0, 180),
 }
 """What a message calls each number, and the smallest and largest that it can be. How much of it this server
 takes is a question for limits.py."""

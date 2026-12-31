@@ -18,7 +18,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from walkersim.plotting.plain_words import TERMS
-from walkersim.web.job_commands import Command, commands_of, files_to_write
+from walkersim.web.job_commands import RESULT, Command, commands_of, files_to_write
 from walkersim.web.job_folder import ERRORS
 from walkersim.web.job_log import log_if_over
 from walkersim.web.job_types import Job
@@ -45,6 +45,7 @@ UNEXPECTED = (
     "The program stopped with an error of its own, which is not your fault. The owner of this server can "
     "find it in the log."
 )
+OUTDATED = "This website has a newer version now, which asks this in another way. Please ask again."
 NO_ROOM = "This server had no room on its disk for a new result. Please try again later."
 
 
@@ -58,6 +59,8 @@ class Outcome:
 
     is_good: bool
     message: str = ""
+    is_out_of_time: bool = False
+    """Whether the time of the job was over, and not something wrong."""
 
 
 class Workers:
@@ -112,7 +115,10 @@ class Workers:
     def _run(self, job: Job) -> None:
         """Run a job to its end and record how it ended."""
         try:
-            outcome = self._run_commands(job) if self.storage.make_room() else Outcome(False, NO_ROOM)
+            if job.request.is_outdated:
+                outcome = Outcome(False, OUTDATED)
+            else:
+                outcome = self._run_commands(job) if self.storage.make_room() else Outcome(False, NO_ROOM)
             self.store.finish(job.id, "done" if outcome.is_good else "failed", outcome.message)
         except Interrupted:
             if self._is_stopping.is_set():
@@ -136,12 +142,14 @@ class Workers:
                 continue
             self.doing[job.id] = command.doing
             outcome = self._run_command(job, command, folder, number, ends_at)
+            if outcome.is_out_of_time and command.takes_minutes and (folder / RESULT / "heights").is_dir():
+                return Outcome(is_good=True)  # what a search has written until then is a result
             if not outcome.is_good and command.is_essential:
                 return outcome
         return Outcome(is_good=True)
 
     def _run_command(self, job: Job, command: Command, folder: Path, number: int, ends_at: float) -> Outcome:
-        arguments = command.arguments_on(self.settings.num_threads, self.settings.device)
+        arguments = command.arguments_on(self.settings)
         with open(folder / f"printed-{number}.txt", "wb") as printed, open(folder / ERRORS, "ab") as errors:
             size_before = errors.tell()
             process = subprocess.Popen(
@@ -161,14 +169,14 @@ class Workers:
             stop_process(process)
             (folder / PROCESS_NUMBER).unlink(missing_ok=True)
         if too_much is not None:
-            return Outcome(False, too_much)
+            return too_much
         if process.returncode == 0:
             return Outcome(True)
         with open(folder / ERRORS, "rb") as errors:
             errors.seek(size_before)
             return Outcome(False, message_for_visitor(errors.read().decode("utf-8", "replace")))
 
-    def _wait(self, process: subprocess.Popen, ends_at: float, job: Job) -> str | None:
+    def _wait(self, process: subprocess.Popen, ends_at: float, job: Job) -> Outcome | None:
         """Wait until the process ends and return None, or say of what the job took too much."""
         measured_at = time.monotonic()
         while process.poll() is None:
@@ -176,11 +184,11 @@ class Workers:
             if self._is_stopping.is_set() or self._is_cancelled(job):
                 raise Interrupted
             if now > ends_at:
-                return self._took_too_long(job)
+                return Outcome(False, self._took_too_long(job), is_out_of_time=True)
             if now - measured_at > SECONDS_BETWEEN_MEASUREMENTS:
                 measured_at = now
                 if memory_of_group(process.pid) > self.settings.max_memory_GB * GIGABYTE:
-                    return self._took_too_much_memory()
+                    return Outcome(False, self._took_too_much_memory())
             time.sleep(SECONDS_BETWEEN_LOOKS)
         return None
 

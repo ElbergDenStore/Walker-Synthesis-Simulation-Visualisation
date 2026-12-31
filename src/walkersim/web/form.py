@@ -3,13 +3,15 @@
 The page asks what a person knows: where, how free the view of the sky is, how many satellites must be there
 at once, how high they fly. The rest has a default that gives a good answer within seconds. What there is to
 choose from is in choices.py. The form and the text under "Advanced" are two views of one search:
-`configurations_of` goes from the answers to the text, `answers_from` the other way.
+`configuration_from` goes from the answers to the text, `answers_from` the other way.
 """
 
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from dataclasses import asdict, dataclass, replace
+from typing import Any
 
-from walkersim.config import EvenlySpaced, SynthesisConfig
+from walkersim.config import EvenlySpaced, SmallestSearchConfig
+from walkersim.config.smallest_search import EVERY_INCLINATION_deg
 from walkersim.plotting.plain_words import TERMS
 from walkersim.web.choices import (
     ARRANGEMENT_CHOICES,
@@ -18,12 +20,12 @@ from walkersim.web.choices import (
     IN_VIEW_CHOICES,
     NUMBERS,
     OWN,
+    PLANES_CHOICES,
     VIEW_CHOICES,
 )
 from walkersim.web.latitude_bands import band_to_search, band_to_show
 from walkersim.web.limits import Refusal, checked_number, mistakes_refused
 from walkersim.web.places import all_places
-from walkersim.web.plane_limit import FIRST_LIMIT
 
 
 @dataclass(frozen=True)
@@ -48,14 +50,13 @@ class Answers:
     num_heights: int = 1
     arrangement: str = "both"
     """The key of an `ArrangementChoice`."""
-    most_rings: int = FIRST_LIMIT
-    """The largest number of orbital planes."""
-    most_per_ring: int = 60
-    """The largest number of satellites in an orbital plane."""
-    first_tilt_deg: float = 0.0
-    """The inclinations of a Walker Delta: the smallest, the largest and how many."""
-    last_tilt_deg: float = 90.0
-    num_tilts: int = 91
+    planes: str = "any"
+    """The key of a `PlanesChoice`, or `OWN` for the number below."""
+    most_planes: int = 12
+    """The largest number of orbital planes. It counts only with a choice that has one."""
+    lowest_inclination_deg: float = EVERY_INCLINATION_deg[0]
+    """The inclinations that a Walker Delta may have. A Walker Star here is polar."""
+    highest_inclination_deg: float = EVERY_INCLINATION_deg[1]
 
 
 def read_answers(fields: Mapping[str, str]) -> Answers:
@@ -80,6 +81,9 @@ def read_answers(fields: Mapping[str, str]) -> Answers:
         if choice.key == values["height"]:
             lowest_km, highest_km, num_heights = choice.heights_km
             values |= {"lowest_km": lowest_km, "highest_km": highest_km, "num_heights": num_heights}
+    for choice in PLANES_CHOICES:
+        if choice.key == values["planes"]:
+            values["most_planes"] = choice.most_planes or defaults["most_planes"]
     for name, (called, lowest, highest) in NUMBERS.items():
         is_whole = isinstance(defaults[name], int)
         values[name] = checked_number(values[name], called, lowest, highest, is_whole=is_whole)
@@ -142,23 +146,16 @@ def _check(answers: Answers) -> None:
             raise Refusal(f"Choose one of the {called}.")
     if answers.lowest_km > answers.highest_km:
         raise Refusal(f"The lowest {TERMS.orbit_height} must not be above the greatest.")
-    if answers.first_tilt_deg > answers.last_tilt_deg:
+    if answers.lowest_inclination_deg > answers.highest_inclination_deg:
         raise Refusal(f"The smallest {TERMS.inclination} must not be above the largest.")
-    if answers.num_tilts == 1 and answers.first_tilt_deg != answers.last_tilt_deg:
-        raise Refusal(
-            f"To search one {TERMS.inclination} only, give the same number as the smallest and the largest."
-        )
 
 
-def configurations_of(answers: Answers) -> list[SynthesisConfig]:
-    """Return the search that the answers describe, or the two searches for both arrangements.
-
-    Raises a `Refusal` if there can be no such search, for example because its planes never come near the
-    place.
-    """
+def configuration_from(answers: Answers) -> SmallestSearchConfig:
+    """Return the search that the answers describe, or raise a `Refusal` if there can be no such search, for
+    example because its planes never come near the place."""
     try:
         with mistakes_refused():
-            return _configurations_of(answers)
+            return _configuration_from(answers)
     except Refusal as refusal:
         if "inclination_deg" in str(refusal):  # the package speaks to somebody who wrote a configuration
             raise Refusal(
@@ -168,94 +165,62 @@ def configurations_of(answers: Answers) -> list[SynthesisConfig]:
         raise
 
 
-def _configurations_of(answers: Answers) -> list[SynthesisConfig]:
-    heights = EvenlySpaced(
-        first=float(answers.lowest_km), last=float(answers.highest_km), count=answers.num_heights
-    )
-    inclinations = EvenlySpaced(
-        first=answers.first_tilt_deg, last=answers.last_tilt_deg, count=answers.num_tilts
-    )
-    band = band_to_search(answers.places) or (answers.south_deg, answers.north_deg)
-    delta = SynthesisConfig(
-        kind="delta",
-        verification="exact",
-        orbit_heights_km=heights,
-        latitude_range_deg=band,
+def _configuration_from(answers: Answers) -> SmallestSearchConfig:
+    lowest_km, highest_km = float(answers.lowest_km), float(answers.highest_km)
+    (kinds,) = [choice.kinds for choice in ARRANGEMENT_CHOICES if choice.key == answers.arrangement]
+    inclinations_deg = (answers.lowest_inclination_deg, answers.highest_inclination_deg)
+    heights = EvenlySpaced(first=lowest_km, last=highest_km, count=answers.num_heights)
+    return SmallestSearchConfig(
+        kind="both" if len(kinds) == 2 else kinds[0],
+        orbit_heights_km=heights if answers.num_heights > 1 else (lowest_km,),
+        latitude_range_deg=band_to_search(answers.places) or (answers.south_deg, answers.north_deg),
         min_elevation_deg=answers.min_elevation_deg,
         min_satellites_in_view=answers.min_satellites_in_view,
-        num_planes_range=(1, answers.most_rings),
-        sats_per_plane_range=(1, answers.most_per_ring),
-        inclination_deg=inclinations,
-        target_num_candidates=1,
+        max_num_planes=None if answers.planes == "any" else answers.most_planes,
+        inclination_range_deg=inclinations_deg if "delta" in kinds else EVERY_INCLINATION_deg,
     )
-    # The planes of a Star pass over the poles, and it takes two of them to have a distance between them.
-    star = replace(
-        delta,
-        kind="star",
-        num_planes_range=(2, answers.most_rings),
-        inclination_deg=EvenlySpaced(first=90.0, last=90.0, count=1),
-    )
-    configurations = {"delta": delta, "star": star}
-    (kinds,) = [choice.kinds for choice in ARRANGEMENT_CHOICES if choice.key == answers.arrangement]
-    return [configurations[kind] for kind in kinds]
 
 
-def answers_from(
-    config: SynthesisConfig, places: tuple[str, ...] = (), arrangement: str = ""
-) -> Answers | None:
-    """Return the answers that lead to this search, or None if the form cannot express it.
+def answers_from(config: SmallestSearchConfig, places: tuple[str, ...] = ()) -> Answers | None:
+    """Return the answers that lead to this search, or None if the form cannot express it, for example because
+    its heights are not evenly spaced.
 
-    `places` are among them if this is the band that they need. With `arrangement` "both", the answers are
-    those that lead to this search and the other one, if there are any.
+    `places` are among them if this is the band that they need.
     """
     heights_km = config.orbit_height_values_km()
     lowest_km, highest_km, num_heights = min(heights_km), max(heights_km), len(heights_km)
-    views = [choice.key for choice in VIEW_CHOICES if choice.angle_deg == config.min_elevation_deg]
-    in_view = [choice.key for choice in IN_VIEW_CHOICES if choice.number == config.min_satellites_in_view]
-    named = [
-        choice.key for choice in HEIGHT_CHOICES if choice.heights_km == (lowest_km, highest_km, num_heights)
-    ]
     is_for_places = band_to_search(places) == config.latitude_range_deg
     south_deg, north_deg = band_to_show(places) if is_for_places else config.latitude_range_deg
     answers = Answers(
         places=places if is_for_places else (),
         south_deg=south_deg,
         north_deg=north_deg,
-        view=views[0] if views else OWN,
+        view=_key_of(VIEW_CHOICES, "angle_deg", config.min_elevation_deg),
         min_elevation_deg=config.min_elevation_deg,
-        in_view=in_view[0] if in_view else OWN,
+        in_view=_key_of(IN_VIEW_CHOICES, "number", config.min_satellites_in_view),
         min_satellites_in_view=config.min_satellites_in_view,
-        height=named[0] if named else OWN,
+        height=_key_of(HEIGHT_CHOICES, "heights_km", (lowest_km, highest_km, num_heights)),
         lowest_km=lowest_km,
         highest_km=highest_km,
         num_heights=num_heights,
         arrangement=config.kind,
-        most_rings=config.num_planes_range[1],
-        most_per_ring=config.sats_per_plane_range[1],
+        planes=_key_of(PLANES_CHOICES, "most_planes", config.max_num_planes),
+        most_planes=config.max_num_planes or Answers().most_planes,
+        lowest_inclination_deg=config.inclination_range_deg[0],
+        highest_inclination_deg=config.inclination_range_deg[1],
     )
-    if config.kind == "delta":
-        inclinations = config.inclination_deg
-        answers = replace(
-            answers,
-            first_tilt_deg=inclinations.first,
-            last_tilt_deg=inclinations.last,
-            num_tilts=inclinations.count,
-        )
-    both = replace(answers, arrangement="both")
-    if arrangement == "both" and _lead_to(both, config):
-        return both
-    return answers if _lead_to(answers, config) else None
-
-
-def _lead_to(answers: Answers, config: SynthesisConfig) -> bool:
-    """Return whether a configuration is the first that the answers make."""
     try:
-        return _is_same_search(configurations_of(answers)[0], config)
+        return answers if _is_same_search(configuration_from(answers), config) else None
     except Refusal:
-        return False
+        return None
 
 
-def _is_same_search(first: SynthesisConfig, second: SynthesisConfig) -> bool:
+def _key_of(choices: Sequence[Any], name: str, value: object) -> str:
+    """Return the key of the choice that stands for a value, or `OWN` if there is none."""
+    return next((choice.key for choice in choices if getattr(choice, name) == value), OWN)
+
+
+def _is_same_search(first: SmallestSearchConfig, second: SmallestSearchConfig) -> bool:
     """Compare two searches, whether their heights are written as a list or as a range."""
     first, second = (
         replace(config, orbit_heights_km=tuple(config.orbit_height_values_km())) for config in (first, second)

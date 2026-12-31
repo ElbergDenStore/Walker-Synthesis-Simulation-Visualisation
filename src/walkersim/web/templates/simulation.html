@@ -9,7 +9,10 @@
 {% import "parts.html" as parts %}
 {% set orbit = config.constellation %}
 <p class="over">{{ title_of(job) }}</p>
-{% if needed > 1 and summary.min_visible_satellites >= needed %}
+{% set num_sats = orbit.num_planes * orbit.sats_per_plane %}
+{% if asked_from and summary.min_visible_satellites >= needed %}
+<h1>{{ plain.satellites_in_words(num_sats) }} in {{ orbit.num_planes }} {{ t.orbital_plane }}{{ "" if orbit.num_planes == 1 else "s" }}</h1>
+{% elif needed > 1 and summary.min_visible_satellites >= needed %}
 <h1>Always at least {{ needed }} satellites in view</h1>
 {% elif needed > 1 %}
 <h1>There are times with fewer than {{ needed }} satellites</h1>
@@ -36,7 +39,7 @@
   On average, {{ "%.1f" | format(summary.mean_visible_satellites) }} satellites stood that high.
 </p>
 {% for shown in pictures if shown.is_for_everyone %}{{ parts.picture(job, shown) }}{% endfor %}
-{{ parts.back_to_search(search) }}
+{{ parts.back_to_search(asked_from) }}
 <details class="engineers" id="engineers" {{ "open" if is_open_for_engineers }}>
   <summary>For engineers: the numbers, the configuration, the files</summary>
   <h3>Summary</h3>

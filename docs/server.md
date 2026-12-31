@@ -4,7 +4,7 @@
 gets the smallest constellation with its pictures. When several people ask at once, they wait in a queue.
 
 The website is the command line with a queue in front (decision D56). A job is one `walkersim` command in a process of its
-own, or two searches to compare, followed by the commands that draw the result. The page of a result shows an ordinary result folder, which can be
+own, `walkersim synthesize numerical` for a search (decision D60), followed by the commands that draw the result. The page of a result shows an ordinary result folder, which can be
 downloaded and opened with the command line. The website itself computes, searches and plots nothing.
 
 ![The first page: a place, a map with the latitude band that is covered and its mirror band, pictures of 10, 20 and 30 degrees, and the number of satellites that must be in view](images/website_start.png)
@@ -31,23 +31,25 @@ that are still being sent after 5 seconds are cut off.
 
 ## Use it
 
-1. Choose one place or several, the minimum elevation, how many satellites must always be in view, the orbit height, and a Walker Delta, a Walker Star or both. Every question has an answer
-   already, so one click on "Find the smallest number" works.
+1. Choose one place or several, the minimum elevation, how many satellites must always be in view, the orbit height, a Walker Delta, a Walker
+   Star or both, and how many orbital planes at most. Every question has an answer already, so one click on "Find the smallest number" works.
    Common places are there to tap, a few letters find any other, and each chosen place is a button that takes it away again
-   ("Choosing places").
+   ("Choosing places"). If this website cannot finish a search in its time, it says so above the button, and what it will do instead.
 2. Wait. The page says how many jobs are ahead and, once similar jobs have finished on this server, about how long that
-   takes. A search shows up to how many satellites, in how many orbital planes, nothing was enough, and each height as it finishes. One that takes longer than
-   usual says so, and when it will be stopped.
-3. Read the result: the number of satellites, their planes and inclination, what the other kind of constellation would need, and what was tried. The page
-   opens as soon as the number is known; the pictures come one after the other. "Why not fewer?" shows the smaller
-   constellation that comes closest, at its worst moment. If the largest number of planes may be the reason for the answer, the
-   page says so beside the number, and one click searches again with more ("The limit of planes").
-4. "For engineers" opens the Walker notation with phasing and margin, the configuration, the commands that repeat the job, and
-   the files. The figures with all symbols and settings are drawn when somebody asks for them there. "Advanced" on the first page is the search as text. The questions and the text follow each other; the text can
-   say more, for example ground stations or the simulation of one constellation. It is one search, for a Walker
-   Delta; the questions search a Walker Star as well.
+   takes. As soon as a number of satellites is proven to be enough, it is the headline. Below it stands what is proven so far: up to how many
+   satellites nothing is enough, for each kind of constellation, whether a smaller number may still come, and the choices with fewer
+   planes as they are found.
+3. Read the result: the number of satellites, and the choice between fewer satellites and fewer orbital planes, a line for each. "Look at it" draws
+   the pictures of any line, in a job of its own of about ten seconds. Then follow what is covered, what the other kind of constellation would need, every orbit height, and
+   what was searched. The pictures come one after the other. "Why not fewer?" shows the smaller constellation that comes closest,
+   at its worst moment.
+4. "For engineers" opens the Walker notation with phasing, angles and margins, the configuration, the commands that repeat the job, and
+   the files. "Why does a design fail?" judges any Walker constellation that somebody names. The figures with all symbols and settings are
+   drawn when somebody asks for them there. "Advanced" on the first page is the same search as text. The questions and the text follow
+   each other; the text can say more, for example the simulation of one constellation, or a grid search
+   (`walkersim synthesize grid`) with ground stations. The page of a grid search says that it is one.
 
-![The result for Denmark and New Zealand: the number of satellites, their orbits, the latitude bands that they cover, and a picture of them around the Earth](images/website_result.png)
+![The result for Greenland: 45 satellites in 9 orbital planes, the choice down to 68 satellites in 2 planes, a picture of them around the Earth, and the latitude bands that they cover](images/website_result.png)
 
 "My searches" lists what was asked for from the same browser. Everybody who has the address of a result can open it; the
 addresses cannot be guessed. A script uses the same jobs as JSON: the page `/scripts` has an example.
@@ -56,15 +58,13 @@ It names places with `"places": ["Denmark", "Norway"]` beside the `configuration
 **Several places.** One constellation serves them all. The search covers a band around the whole Earth, from the smallest to the
 largest distance from the equator that any of the places has: Denmark (54.6° to 57.8° north) and New Zealand (34.4° to 52.6°
 south) need 34.4° to 57.8°. The side of the equator makes no difference, because half an orbit later every satellite is at the opposite
-point of the Earth (`src/walkersim/geometry/northern_image.py`). The exact check says the same: New Zealand and its mirror image get the
-same 60 satellites with the same margin. So:
+point of the Earth (`src/walkersim/geometry/northern_image.py`). So:
 
 - The configuration holds the northern band, whatever the places. Their names are kept with the job, for its title, for its pictures and for
   "Change the search". A band that a visitor sets by hand is searched as it is, in the south or across the equator too.
 - The map shows the band that was asked for, and lighter its mirror image. The page says what lies there, from the list of places and
   the map's own share of land.
-- The pictures show the side where the places are: the simulated day has its users in the south, or in both bands (`walkersim synthesize
-  designs --side`). The globe is seen from above the middle of the places, or from above the first if they are far apart.
+- The pictures show the side where the places are: the simulated day has its users in the south, or in both bands (the option `--side` of the search). The globe is seen from above the middle of the places, or from above the first if they are far apart.
 - What lies between the places is served as well. If two searches would probably need fewer satellites in all, the page says so. It compares
   the numbers that `search_cost.py` expects and speaks up below 80 %. Checked at 20°, one height at a time:
 
@@ -79,43 +79,50 @@ same 60 satellites with the same margin. So:
 | 24.0° to 45.6°, Greenland | 98 | 63 + 46 | no |
 | Denmark, New Zealand | 63 | 39 + 60 | no |
 
-**What a visitor waits for.** From the click until the page shows it, one job at a time on one processor of a shared machine with
-four, on 31 December 2026, with nobody ahead:
+**What a visitor waits for.** From the click, one job at a time on one processor with the public limits, on 31 December 2026, with nobody ahead. The machine
+has four processors and had six to seven programs to run, so on one of its own everything is up to twice as fast:
 
-| Search (first page, 1000 km and 20° unless said) | Satellites | The number | The globe | Everything |
-|---|---|---|---|---|
-| Greenland | 46 | 4 s | 7 s | 10 s |
-| Denmark | 39 | 4 s | 7 s | 10 s |
-| Kenya | 13 | 26 s | 28 s | 32 s |
-| The whole Earth | 112 | 13 s | 17 s | 21 s |
-| The whole Earth, 550 km | 252 | 26 s | 30 s | 34 s |
-| The whole Earth, 550 km, blocked view | 510 | 75 s | 81 s | 83 s |
-| Greenland, eight heights | 36 | 13 s | 15 s | 19 s |
-| The whole Earth, eight heights, blocked view: the most that the choices ask for | 153 | 194 s | | 194 s |
+| Search (first page, 1000 km and 20° unless said) | Smallest | A number that is enough | Proven that fewer are not | All choices with fewer planes | With all pictures |
+|---|---|---|---|---|---|
+| Greenland | 45 in 9 planes | 1 s | 2 s | 4 s | 10 s |
+| Denmark | 35 in 35 | 1 s | 1 s | 2 s | 9 s |
+| Kenya | 13 in 1 | 1 s | 1 s | 7 s | 13 s |
+| Greenland, two in view | 74 in 37 | 1 s | 4 s | 7 s | 13 s |
+| Greenland, eight heights | 33 in 33, from 1200 km | 1 s | 2 s | 61 s | 70 s |
+| The whole Earth | 112 in 7 | 2 s | 9 s | 33 s | 39 s |
+| The whole Earth, 550 km | 252 in 12 | 10 s | 63 s | 195 s | 203 s |
+| The whole Earth, 550 km, blocked view (up to 25 planes) | 510 in 17 | 7 s | 14 s | 138 s | 147 s |
+
+The first number comes so soon because the search looks for the smallest Walker Star first. A size has one layout of a Star for each number of planes, and
+many of a Delta. Then follows the smallest Delta, and only then what fewer planes cost. The first number can therefore be larger than the final one: with
+both kinds, the Delta can still be smaller. For one kind alone it cannot, because sizes are settled in their order. So the page says "are enough", and
+"fewer are not enough" only once no kind is left that could be smaller (`HeightResult.may_improve`). At a lower orbit height nothing smaller can come.
 
 An open page looks again after a tenth of the time that it has waited, so a number is seen up to that much later than it is there. The
 pictures take about six seconds for every search. Every command starts Python and its libraries anew, about 1 s; the globe is about
-0.5 s of drawing and 1.5 s of preparing the scene and writing the file; a map is projected and laid out in 1 to 2 s. Only a program that
-stays in memory would change much. At the equator there is little to search, but dozens of arrangements are enough with the same number
-of satellites, and each is proven.
+0.5 s of drawing and 1.5 s of preparing the scene and writing the file; a map is projected and laid out in 1 to 2 s.
 
-**The limit of planes.** A search tries every number of orbital planes up to a limit, 25 on the first page. A visitor is never left to find out by
-themselves that this limit was the reason for an answer (`plane_limit.py`): if nothing is found, or if the answer has as many planes
-as were allowed, the page says so in the same place and offers the same search with up to 40 planes, and the waiting page names the limit.
-The numbers behind the 25, in processor time of both arrangements with one process:
+**When the time is over.** A job may take 10 minutes on a public website. A search is told to end after 85 % of that (`--max-minutes`), so that there is
+time for the pictures. It writes what is proven as it goes (`src/walkersim/synthesis/smallest/progress.py`), so it always leaves a result: the page shows
+the number that is enough, whether fewer may be, up to which size nothing is, how many heights were finished, and what makes a search
+quicker. If nothing was found, it says up to which size nothing is enough. A search that is stopped with the server continues where it was.
 
-| Search | 12 planes | 25 planes | 40 planes |
-|---|---|---|---|
-| Greenland, 1000 km | 48 satellites, 1.4 s | 46, 1.9 s | 46, 2.5 s |
-| Norway, eight heights (at 1200 km) | 36, 6 s | 34, 8 s | 34, 11 s |
-| Norway, eight heights, blocked view (at 1200 km) | 60, 12 s | 60, 23 s | 60, 35 s |
-| The whole Earth, 550 km, blocked view | **none**, 16 s | 510, 74 s | 510, 127 s |
-| The whole Earth, eight heights, blocked view | none at 500 and 600 km, 47 s | an answer at every height, 188 s | the same, 239 s |
-| Memory of the largest search | 0.2 GB | 0.5 GB | 0.9 GB |
+**The limit of planes.** The website sets none if it can do without. How long a search takes is estimated before it is queued (below). If it would not
+finish without a limit, it gets one of 25 planes (`plane_limit.py`). The first page says so above the button, the result beside the number, and one
+click searches again with more planes, if that will finish. If it will probably not finish even so, the first page says that too, and what
+will be shown. A visitor can set a limit for a reason of their own ("How many orbital planes at most?"); the result then says "you allowed".
 
-With 25, every choice of the first page has an answer, and none for the whole Earth uses more than 19 planes. 40 planes took off at most
-7 satellites of 143 in these searches, mostly with one to four satellites in a plane, and cost a quarter to three quarters more time: not
-worth it for everybody, but one click for who wants it.
+What that means for the first page, by the estimate, for its eight common places and Greenland, both kinds of constellation, the three
+minimum elevations, one, two and four in view, and the five answers about the height, 405 searches:
+
+| With as many planes as it takes | Searches | Which |
+|---|---|---|
+| Finishes | 287 | Every single height with one in view, except the whole Earth from 550 km with a blocked view |
+| Finishes with the 25 planes of the website | 70 | Mostly low orbits with two or four in view, and "Compare" for a wide band |
+| Is stopped after 8.5 minutes and shows what it has | 48 | "Compare" with four in view or with a blocked view and two in view; 550 km with a blocked view and four in view; and the whole Earth in a few more |
+
+The 25 are enough for an answer everywhere: with 12 planes nothing covers the whole Earth from 550 km with a blocked view. For Greenland or
+Norway no choice comes near that limit.
 
 **The words.** The pages use the words of the field, such as orbital plane and inclination, and explain them in one place:
 "Orbital mechanics 101", below every page and closed until somebody opens it or follows one of the words, which are links. Each word is
@@ -178,76 +185,61 @@ file given with `--settings` goes before both.
 | `max_requests_per_address_per_hour` | 1000 | 30 | Jobs that can be asked for from one network address within an hour |
 | `max_text_bytes` | 20_000 |  | The longest configuration. A request may have four times as much |
 | `max_orbit_heights` | 100 |  | Orbit heights in one search |
-| `max_designs_per_height` | 5_000_000 |  | Combinations of planes, satellites per plane, phasing and inclination. All are in memory at once: 0.9 GB for 4.5 million |
-| `max_search_work` | 3_000_000 | 2_000_000 | Layouts that a search will probably try, large ones counted several times (below) |
-| `max_satellites` | 5_000 | 2_500 | In the largest constellation that is searched or simulated |
+| `max_designs_per_height` | 5_000_000 |  | Of a grid search: combinations of planes, satellites per plane, phasing and inclination. All are in memory at once: 0.9 GB for 4.5 million |
+| `max_expected_minutes` | 120.0 |  | A search that will probably take longer than this on one processor is refused (below). A shorter one that does not finish in `max_minutes` shows what it has proven |
+| `max_satellites` | 5_000 |  | In the largest constellation that is searched or simulated |
 | `max_users_times_steps` | 5_000_000 |  | Users times time steps of a simulation, or of one stage of a sampled search |
-| `max_simulation_work` | 2_000_000_000 | 1_000_000_000 | Time steps times satellites times what each is compared with: users, ground stations, satellites it may link to |
+| `max_simulation_work` | 2_000_000_000 |  | Time steps times satellites times what each is compared with: users, ground stations, satellites it may link to |
 
-**Why these public values.** They were measured on 31 December 2026 on a shared machine of four processors, with the search of
-decision D57.
+**Why these public values.** They were measured on 31 December 2026 on a shared machine of four processors.
 
 - *One processor per job, three jobs at once.* The search itself is a small part of most jobs; the rest is a simulated day and
-  the pictures. A job for Greenland took 12.6 s with one processor and 11.9 s with three, when it searched one arrangement only. With more
-  processors, raise `--workers`, one less than there are.
-- *10 minutes, 2 GB.* The most that the first page's choices ask for with one satellite in view takes three and a half minutes and
-  0.5 GB here, and the same with 40 planes four and a half minutes and 0.9 GB. With four in view at once, the search of the Walker
-  Deltas alone (the whole Earth, eight heights, blocked view) takes four minutes of one processor, which were six minutes while
-  others used the machine. A slower machine may need twice that, and then the time limit stops it.
-- *2 000 000 layouts* let through every choice of the first page, of which that search has the largest estimate, 1 800 000. Its
-  estimate is three times too high, because a size that fails at one height is not tried again at a lower one. Another search of so
-  much work, at a single height, could take 13 minutes: then the time limit stops it, as it does everything else. The largest
-  simulation with a link takes about two and a half minutes.
+  the pictures. With more processors, raise `--workers`, one less than there are.
+- *10 minutes, 2 GB.* The largest search that is expected to finish needs about five minutes of a processor that it has for itself. The expectation can be too
+  low by almost half, and the 8.5 minutes that a search has leave room for that. A machine that is twice as slow stops more of the
+  large ones, which then show what they have proven.
+- *Simulations.* The largest that is accepted (`max_simulation_work`) should take about five minutes with a link, by a measured one of half its
+  size, and takes seconds without. A day with up to 2300 satellites of a search, for “Look at it”, stays below this limit.
 - *The queue.* 60 jobs of at most 10 minutes, three at a time, are at most 200 minutes; ordinary ones are done in five. One address has
   at most 10 of them. 30 requests an hour are many for a person and few for a script, but an office or a mobile network behind one
   address shares them: raise that first if visitors complain.
 - The room on the disk is the owner's to decide. A result takes about 2 MB, and the engineers' figures 20 MB where somebody asks for them, so 20 GB
   are enough for the 1000 results that are kept.
 
-**How much work a search is** (`search_cost.py`). It tries designs from the fewest satellites upwards, so it takes long when many
-satellites are needed. A closed formula, from the area of a footprint and of the band and the time that satellites spend over it,
-estimates how many. The layouts up to that number are counted: a number of planes, of satellites per plane and a phasing, for which all
-inclinations are decided together. Large ones count several times. A job for both kinds of constellation counts both. At 0.4 ms for each, against searches of one kind with one process and at most 12 planes,
-unless said:
+**How long a search takes** is estimated before it is queued (`search_cost.py`). It settles sizes from the fewest satellites upwards, so it takes long
+when many satellites are needed. A closed formula, from the area of a footprint and of the band and the time that satellites spend over
+it, says about how many. Sizes below 60 % of that are ruled out at once. Every size in between has about 1.6 layouts for each of its satellites, or as many as
+planes are allowed if that is less; a layout is a number of planes, of satellites in each and a phasing. At 1.8 ms for each, more for a large one, plus the
+proofs of those that cover, which grow with the square of the number of satellites, this gives the time. At a lower orbit height, the sizes that failed
+at a greater one are not tried again. Searches for both kinds of constellation, processor time of one process on a machine with six to nine programs to run:
 
-| Search (first page, 1000 km and 20° unless said) | Satellites, expected | found | Processor time, expected | measured |
-|---|---|---|---|---|
-| Greenland | 54 | 48 | 0.4 s | 0.6 s |
-| Denmark | 40 | 39 | 0.3 s | 0.5 s |
-| The tropics | 54 | 48 | 0.5 s | 0.6 s |
-| Netherlands, 30° | 67 | 63 | 0.6 s | 0.8 s |
-| The whole Earth, 1200 km, 10° | 51 | 55 | 0.4 s | 0.8 s |
-| The whole Earth | 118 | 135 | 1.5 s | 2.7 s |
-| Greenland, 550 km | 123 | 132 | 1.6 s | 2.1 s |
-| Norway, 400 km | 181 | 165 | 2.9 s | 2.9 s |
-| Europe without Russia, 550 km | 193 | 240 | 3.2 s | 6.3 s |
-| Norway, 200 km (none found) | 558 | | 14 s | 20 s |
-| The whole Earth, 550 km, 30° (none found) | 569 | | 14 s | 12 s |
-| The whole Earth, 300 km, up to 30 planes of 66 | 759 | 861 | 88 s | 103 s |
-| Kenya, 10° | 12 | 9 | 0.05 s | 14 s |
-| Kenya, up to 25 planes | 13 | 13 | 0.2 s | 16 to 24 s |
-| The whole Earth, 550 km, 30°, up to 25 planes | 569 | 646 | 42 s | 66 s |
-| The whole Earth, Walker Star, 550 km | 284 | 252 | 0.2 s | 1.7 s |
+| Search (first page) | Satellites of the Delta from the lowest height, expected | found | Seconds, expected | measured | of which larger margins |
+|---|---|---|---|---|---|
+| Greenland, 10°, eight heights | 66 | 54 | 28 | 12 | 5 |
+| Africa, 10°, 550 km | 85 | 78 | 15 | 12 | 4 |
+| Europe without Russia, 20°, 800 km | 112 | 114 | 25 | 18 | 3 |
+| The Nordic countries to the Pole, 20°, 550 km | 142 | 150 | 41 | 23 | 2 |
+| The whole Earth, 10°, 550 km | 130 | 142 | 34 | 27 | 5 |
+| The whole Earth, 20°, 1000 km | 118 | 131 | 28 | 32 | 7 |
+| The tropics, 10°, eight heights | 67 | 60 | 27 | 49 | 31 |
+| India, 20°, 550 km | 167 | 171 | 58 | 68 | 10 |
+| Africa, 20°, 550 km | 182 | 191 | 70 | 88 | 14 |
+| The whole Earth, 10°, eight heights | 147 | 160 | 85 | 110 | 41 |
+| The whole Earth, 30°, 550 km, up to 25 planes | 569 | 646 | 188 | 148 | 26 |
+| United States of America, 20°, 550 km | 238 | 270 | 127 | 148 | 5 |
+| The whole Earth, 20°, 550 km | 284 | 314 | 191 | 162 | 14 |
+| Europe without Russia, 20°, eight heights | 223 | 243 | 187 | 230 | 35 |
+| The whole Earth, 30°, eight heights, up to 25 planes | 669 | 760 | 554 | 504 | 134 |
 
-For more than one satellite in view, each further one adds 80 % of the number for the first: 1.8, 2.6 and 3.4 times as many. Found with at most 25 planes, for 1, 2, 3
-and 4 in view, and how many times the first number that is:
+Of 75 searches that were measured, the estimate of small ones is up to five times too high, which does not matter; of those above 15 seconds it was between 0.55 and 1.8
+times the measured time. The worst are at the equator, where dozens of designs have the smallest size and looking for a larger margin takes
+most of the time. That is the last thing a search does, so one that is stopped there has all its numbers. `tests/web/test_search_cost.py` holds the
+table. More planes than 25 rarely save much: the whole Earth from 1000 km takes 112 satellites either way, and the smallest Delta 131 in 131 planes in place of
+135 in 5.
 
-| Search (1000 km and 20° unless said) | Found | Times the first |
-|---|---|---|
-| Greenland | 46, 81, 112, 150 | 1.8, 2.4, 3.3 |
-| Denmark | 39, 72, 104, 140 | 1.8, 2.7, 3.6 |
-| The tropics | 48, 78, 125, 154 | 1.6, 2.6, 3.2 |
-| Netherlands, 30° | 63, 120, 176, 224 | 1.9, 2.8, 3.6 |
-| The whole Earth | 135, 200, 315, 400 | 1.5, 2.3, 3.0 |
-| The whole Earth, 1200 km, 10° | 55, 80, 135, 160 | 1.5, 2.5, 2.9 |
-| Greenland, 550 km | 120, 216, 323, 410 | 1.8, 2.7, 3.4 |
-| Greenland, Walker Star | 56, 104, 152, 198 | 1.9, 2.7, 3.5 |
-| The whole Earth, Walker Star | 112, 224, 312, 416 | 2.0, 2.8, 3.7 |
-
-It is right to a factor of two for a Walker Delta, over a range of 200. Two kinds do not fit. At the equator some designs take far
-longer to decide; Walker Stars are few, and proving the last one is most of their time. Both are quick enough not to
-matter for the limit, and waiting times are taken from finished jobs. A sampled search takes far longer than its estimate, which is good
-only for comparing it with others; the time limit stops it.
+For more than one satellite in view, each further one adds 80 % of the number for the first: 1.8, 2.6 and 3.4 times as many. A grid search, which only
+the text under "Advanced" can ask for, has an estimate of its own in the same file, and is refused if it is not expected to finish, because it says
+nothing when it is stopped. A sampled one takes far longer than its estimate; the time limit stops it.
 
 ## What strangers can and cannot do
 
@@ -553,51 +545,30 @@ that the first page opens with; one visitor in twenty asks for the whole Earth f
 search longest. All go through nginx, each from an address of their own (every address that begins with 127 is this machine), so
 all limits are those of the real website.
 
-Run on 31 December 2026 against the service of the last section, with its 3 jobs at once, on a machine of four processors
-**that others were using at the same time**: the load says how many programs wanted a processor, the test included. Jobs stand back for other
-programs, so these numbers are the least that such a machine can do.
+Run on 31 December 2026 with `walkersim serve --public` behind nginx, 3 jobs at once, on a machine of four processors **that others were using at
+the same time**, though less than usual: 1.9 programs wanted a processor before the test, and 4.1 at its end, the test included.
 
-| | 5 visitors | 20 | 60 | 150 |
-|---|---|---|---|---|
-| Load of the machine, before and after | 7.4, 6.3 | 6.3, 6.2 | 6.2, 7.9 | 7.6, 7.0 |
-| Got a result | 5 | 20 | 60 | 132 |
-| Refused, because 60 jobs were waiting | 0 | 0 | 0 | 18 |
-| Errors, requests without an answer | 0 | 0 | 0 | 0 |
-| Different questions, each one job | 5 | 18 | 40 | 72 |
-| Results a minute | 3.9 | 8.2 | 12.9 | 15.0 |
-| From the click to the number: median | 4 s | 23 s | 63 s | 150 s |
-| 90 % below | 10 s | 40 s | 173 s | 371 s |
-| longest | 10 s | 73 s | 200 s | 451 s |
-| From the click to the last picture: median | 16 s | 36 s | 83 s | 137 s |
-| 90 % below | 16 s | 48 s | 185 s | 393 s |
-| longest | 16 s | 85 s | 208 s | 466 s |
-| One request: median, longest | 9, 83 ms | 12, 94 ms | 13, 141 ms | 14, 329 ms |
-| Memory of the website and its jobs, at most | 1.0 GB | 1.7 GB | 1.4 GB | 1.8 GB |
-| Processors in use, the website itself | 0.85, 0.02 | 1.85, 0.04 | 2.27, 0.08 | 2.28, 0.10 |
+| | 20 visitors |
+|---|---|
+| Got a result | 20 |
+| Refused, errors, requests without an answer | 0 |
+| Different questions, each one job | 18 |
+| Results a minute | 5.3 |
+| From the click to a number that is enough: median, 90 % below, longest | 20 s, 61 s, 70 s |
+| From the click to the last picture: median, 90 % below, longest | 20 s, 156 s, 180 s |
+| One request: median, longest | 9, 121 ms |
+| Memory of the website and its jobs, at most | 1.2 GB |
+| Processors in use, the website itself | 1.96, 0.03 |
 
-- **The wait gives way first.** Three jobs at once finish about 8 different searches a minute here. More than that in a minute, and the queue
-  grows: with 20 visitors a minute half of them wait less than half a minute for the number, with 60 a minute, with 150 two and a half.
-- **Then the queue is full**, at 60 waiting jobs. That was between 60 and 150 visitors in one minute. Who comes then is told so and can
-  try again later. Nothing broke.
-- **The website itself is far from its limit.** 150 visitors with open pages took a tenth of one processor. It is one process, so about
-  ten times as many should be its limit; that was not tried.
-- (With 150, the pictures seem to come before the number. The two rows are not about the same visitors: some leave at the number.)
+- **The wait gives way first.** Once a job runs, its number comes within seconds. The median of 20 s is mostly the wait for one of the three workers, behind
+  jobs of two to three minutes such as the whole Earth from 550 km.
+- (The pictures seem to come as soon as the number. The two rows are not about the same visitors: some leave at the number.)
+- **More visitors** were tried with the grid search that the website asked before: 150 in one minute filled the queue of 60 jobs, 18 were
+  told to try again later, and nothing broke. The website itself took a tenth of one processor for them. This was not run again with
+  the search of today. Its small jobs are as short, its large ones longer.
 
-The table is from before two changes of the same day. Up to 25 planes are searched in place of 12, so the search for the whole Earth from 550
-km with a blocked view costs 74 s and not 20 s, and ends with an answer. And the pictures for engineers are drawn only for those who ask, so
-an ordinary job costs less, as follows. The test was not run again.
-
-**The pictures limit it, not the searches.** Processor time of the commands of four jobs, one thread, load 4 to 6:
-
-| Job (first page, 1000 km and 20° unless said) | Searches | Globe, day, maps | The job | Figures for engineers, only if asked for |
-|---|---|---|---|---|
-| Greenland, which the page opens with | 2.1 s | 6.2 s | 8.4 s | 5.4 s |
-| The whole Earth | 10.4 s | 9.1 s | 19.5 s | 8.2 s |
-| Greenland, eight heights | 11.5 s | 7.9 s | 19.4 s | 5.3 s |
-| The whole Earth, 550 km, blocked view | 77.7 s | 16.4 s | 94.0 s | 9.2 s |
-
-When every job drew the figures for engineers, the first cost 12.9 s and the second 26.8 s. About one second of the last column is
-the day that is simulated again, so that this job needs nothing from the other.
+**Pictures limit small jobs, the search limits large ones.** The pictures of a job take 6 to 9 seconds of a processor, 16 for the largest constellations, and the figures for engineers 5
+to 9 more for those who ask. The search for Greenland takes 4, that for the whole Earth from 550 km 160.
 
 **What to expect of a larger machine.** Each job at once needs one processor and adds 3 to 4 searches a minute, if the processors are as
 fast as here and nobody else uses them. With 15 jobs at once that would be about 50 a minute, so 100 visitors in a minute would wait

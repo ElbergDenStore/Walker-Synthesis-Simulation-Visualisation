@@ -123,8 +123,7 @@ async function main() {
   await picture(typist, "start-places");
 
   // They search, and come back: with the browser's button, and with the link on the page of the search.
-  await typist.click(".more > summary");
-  await typist.fill("[name=most_rings]", "2");
+  await typist.check("[name=planes][value=three]");
   await typist.click("button[value=answers]");
   await typist.waitForURL("**/jobs/*");
   const jobOfPlaces = typist.url().split("/").pop();
@@ -145,11 +144,6 @@ async function main() {
   await waitForBand(typist, "34.4, 57.8");
   seen.placesBroughtBack = await chosenPlaces(typist);
 
-  // Fewer combinations, so that this takes seconds.
-  await first.click(".more > summary");
-  await first.fill("[name=most_rings]", "4");
-  await first.fill("[name=most_per_ring]", "12");
-  await first.fill("[name=num_tilts]", "19");
   await first.click("button[value=answers]");
   await first.waitForURL("**/jobs/*");
 
@@ -178,8 +172,8 @@ async function main() {
   await addPlace(second, "ind", "India");
   seen.exampleChosen = await chosenPlaces(second);
   // After a refused form they are still there, and the next one is added to them.
-  await second.click(".more > summary");
-  await second.fill("[name=most_rings]", "1");
+  await second.check("[name=planes][value=own]");
+  await second.fill("[name=most_planes]", "0");
   await second.click("button[value=answers]");
   await second.waitForSelector(".problem[role=alert]");
   await addPlace(second, "ice", "Iceland");
@@ -193,9 +187,6 @@ async function main() {
   seen.phoneIsTooWide = await isWiderThanScreen(second);
   seen.phonePlaces = await chosenPlaces(second);
   await picture(second, "start-phone");
-  await second.click(".more > summary");
-  await second.fill("[name=most_rings]", "5");
-  await second.fill("[name=num_tilts]", "19");
   await second.click("button[value=answers]");
   await second.waitForURL("**/jobs/*");
   await picture(second, "waiting-phone");

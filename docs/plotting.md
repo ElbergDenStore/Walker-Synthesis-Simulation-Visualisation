@@ -161,10 +161,12 @@ the users of these simulations there:
 walkersim figure search runs/delta --compare runs/star --plain --output pictures
 walkersim synthesize designs runs/delta runs/star --smallest smallest.toml
 walkersim synthesize nearest-miss runs/delta runs/star --orbit-height-km 1000 --fewer-than 46 --output miss
+walkersim synthesize nearest-miss runs/greenland --orbit-height-km 1000 --fewer-than 45 --output miss
 ```
 
-The last command answers "why not fewer?": of the designs with fewer satellites than `--fewer-than`, it finds the one whose worst
-moment is the least bad. `--output` writes `nearest_miss.json`, with the place, the time and how low the highest satellite
+The last two answer "why not fewer?": of the designs with fewer satellites than `--fewer-than`, they find the one whose worst
+moment is the least bad. After grid searches these are the designs of the grids; after `walkersim synthesize numerical`, every
+design. That search writes its table, `designs.csv`, and the configurations by itself, and takes `--side` too. `--output` writes `nearest_miss.json`, with the place, the time and how low the highest satellite
 stood (the k-th highest, if the searches want k in view), and `Gap.png`, that moment seen from above (`--plain` for everybody's words). `walkersim synthesize explain` says the
 same of a design that you name.
 

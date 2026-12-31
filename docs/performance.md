@@ -207,7 +207,12 @@ three ways:
 | twice the larger of the two sizes, for both | 374 s | 183 s | 44 s | 147 s |
 
 No request becomes much slower either way; differences of some per cent are the machine's. The search does the second, because "up to twice the
-fewest satellites" is then the same for one kind and for two, and no kind has to be taken up again.
+fewest satellites" is then the same for one kind and for two.
+
+Once a Star of N satellites is known, only Deltas with fewer satellites, or with fewer planes than a Star of their size, can change the choice. Leaving out
+all others was tried: the Deltas of the whole Earth at 550 km take 26 s in place of 52 s, at 1000 km from 10° up 1.6 s in place of 4.8 s. It is not done, because
+the smallest Delta itself (646 satellites) would stay unknown, which the answer compares with the Star and the figure over the heights shows. The answer does
+not wait for it: it is final as soon as the Deltas are settled below N, there after 13 of the 52 s, and `may_improve` and `answer.json` say so.
 
 **The deepest gap.** When the exact check meets a gap shallower than 0.02°, the search looks for the deepest one, because a shallow gap
 settles only a tiny range of angles. Asked about 60 random layouts at four limits each, 0.0003 to 0.01° above what their best angles reach, it

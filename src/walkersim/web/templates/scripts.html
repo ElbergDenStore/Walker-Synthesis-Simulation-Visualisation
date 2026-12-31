@@ -17,8 +17,9 @@ print(job["state"], job["message"], job["designs"])
 for file in job["files"]:
     print(server + file)</pre>
 <p>
-  The questions on the first page make two searches in one job, with <code>kind = "delta"</code> and
-  <code>kind = "star"</code>, and give the smaller result. A script asks for each and compares them.
+  The text under “Advanced” on the first page is such a configuration. <code>kind = "both"</code> searches both kinds of
+  constellation, and <code>max_num_planes = 6</code> at most six planes. The <code>designs</code> of the answer are those that no other
+  beats in both satellites and planes. While a search runs, <code>progress</code> says up to which size nothing is enough.
 </p>
 <p>
   <code>min_satellites_in_view = 2</code> in the configuration of a search asks for at least two satellites at every place and

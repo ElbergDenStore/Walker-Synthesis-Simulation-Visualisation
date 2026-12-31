@@ -1,0 +1,148 @@
+"""What a search has found and what it has not settled, in words: for its result, and while it runs.
+
+The numbers are those of the files that the search writes (`synthesis/smallest/result_files.py`). It settles
+the sizes in their order, so the first constellation of each kind that is enough is the smallest of its kind,
+and whatever comes later has more satellites and fewer orbital planes. The templates call all of this `found`.
+"""
+
+from collections.abc import Sequence
+
+from walkersim.angle_text import full_angle
+from walkersim.config import SmallestSearchConfig
+from walkersim.plotting.plain_words import ARRANGEMENTS, TERMS
+from walkersim.synthesis.smallest.result_files import HeightResult, KindResult, SmallestSearchResult
+
+
+def comparison(height: HeightResult) -> str:
+    """Return which kind of constellation the smallest one is, and what the other kind needs."""
+    smallest = height.smallest
+    own = ARRANGEMENTS[smallest.kind]
+    others = [kind for kind in height.kinds if kind.kind != smallest.kind]
+    if not others:
+        return f"Only {own}s were searched."
+    (other,) = others
+    found = f"This is a {own}"
+    if smallest.num_planes == 1:
+        found = f"One {TERMS.orbital_plane} is enough here, which is the simplest {own}"
+    if not other.designs:
+        return f"{found}. {_not_found(other)}"
+    num_sats = other.designs[0].num_sats
+    if num_sats == smallest.num_sats:
+        return f"{found}. A {ARRANGEMENTS[other.kind]} takes as many satellites here."
+    return f"{found}. A {ARRANGEMENTS[other.kind]} would need {num_sats} satellites."
+
+
+def _not_found(kind: KindResult) -> str:
+    """Return what is known of a kind without a design."""
+    name = ARRANGEMENTS[kind.kind]
+    if not kind.is_finished and kind.searched_to == 0:
+        return f"{name}s have not been searched."
+    if not kind.is_finished:
+        return f"No {name} with up to {kind.searched_to} satellites is enough. Larger ones were not searched."
+    if kind.lower_bound is None or kind.searched_to == 0:
+        return f"No {name} is enough, however many satellites it has."
+    return f"No {name} with up to {kind.searched_to} satellites is enough."
+
+
+def fewer_planes(height: HeightResult) -> list[str]:
+    """Return what is known of fewer orbital planes than those of the last design, a sentence each."""
+    said = []
+    fewer = range(1, height.designs[-1].num_planes)
+    never = [one for one in fewer if all(one in kind.planes_that_never_cover for kind in height.kinds)]
+    others = [one for one in fewer if one not in never]
+    undecided = [one for one in others if any(one in kind.undecided_planes for kind in height.kinds)]
+    if never:
+        each = "it holds" if never == [1] else "each holds"
+        said.append(f"With {_up_to(never)}, nothing is enough, however many satellites {each}.")
+    if undecided:
+        said.append(f"With {_up_to(undecided)}, it is too close to call.")
+    if rest := [one for one in others if one not in undecided]:
+        searched_to = min(
+            kind.searched_to for kind in height.kinds if not set(rest) <= set(kind.planes_that_never_cover)
+        )
+        if searched_to >= height.smallest.num_sats:
+            said.append(
+                f"With {_up_to(rest)}, nothing with up to {searched_to} satellites is enough. More were not "
+                "searched."
+            )
+    return said
+
+
+def _up_to(numbers: Sequence[int]) -> str:
+    """Return for example "1 orbital plane", "1 or 2 orbital planes" or "4 to 6 orbital planes"."""
+    if len(numbers) == 1:
+        return planes(numbers[0])
+    between = " or " if len(numbers) == 2 else " to "
+    return f"{numbers[0]}{between}{planes(numbers[-1])}"
+
+
+def planes(num_planes: int) -> str:
+    """Return for example "9 orbital planes"."""
+    return f"{num_planes} {TERMS.orbital_plane}{'' if num_planes == 1 else 's'}"
+
+
+def what_is_open(height: HeightResult, is_over: bool) -> list[str]:
+    """Return what is not settled at an orbit height, a sentence for each kind of constellation: while it is
+    searched, or with `is_over` because the search was stopped."""
+    said = []
+    for kind in height.kinds:
+        if kind.is_finished:
+            continue
+        name = ARRANGEMENTS[kind.kind]
+        if kind.designs:
+            last = kind.designs[-1]
+            said.append(
+                f"{name}s in fewer than {planes(last.num_planes)}: none with up to {kind.searched_to} "
+                f"satellites is enough{'' if is_over else ' so far'}."
+            )
+        elif kind.searched_to == 0:
+            said.append(f"{name}s: {'not searched' if is_over else 'not begun yet'}.")
+        else:
+            said.append(f"{name}s: none with up to {kind.searched_to} satellites is enough.")
+    return said
+
+
+def num_undecided(height: HeightResult) -> int:
+    """Return how many layouts with fewer satellites than the smallest design are too close to call."""
+    return sum(kind.num_undecided for kind in height.kinds)
+
+
+def at_height(height: HeightResult, search: SmallestSearchResult) -> str:
+    """Return " from 1200 km", or nothing if the search has a single orbit height."""
+    is_only_one = len(set(search.config.orbit_height_values_km())) == 1
+    return "" if is_only_one else f" from {height.orbit_height_km:g} km"
+
+
+def heights_open(search: SmallestSearchResult) -> str:
+    """Return how many orbit heights a search that was stopped had finished."""
+    num_all = len(set(search.config.orbit_height_values_km()))
+    return f"{search.num_heights_finished} of {num_all} {TERMS.orbit_height}s were searched to their end."
+
+
+def every_smaller(config: SmallestSearchConfig) -> str:
+    """Return for example "Every constellation with fewer satellites in up to 6 orbital planes": the limits
+    are named if there are any."""
+    said = f"Every {TERMS.constellation} with fewer satellites"
+    if config.max_num_planes is not None:
+        said += f" in up to {planes(config.max_num_planes)}"
+    if config.has_inclination_limit and config.kind != "star":
+        said += f" and with an {TERMS.inclination} {_inclinations(config)}"
+    return said
+
+
+def family(config: SmallestSearchConfig) -> list[str]:
+    """Return the constellations among which the search finds the smallest, a sentence for each kind."""
+    most = config.max_num_planes
+    number = f"any number of {TERMS.orbital_plane}s" if most is None else f"up to {planes(most)}"
+    families = {
+        "delta": f"Every {TERMS.walker_delta} with {number}, any number of satellites in each, every "
+        f"{TERMS.phasing} and every {TERMS.inclination} {_inclinations(config)}.",
+        "star": f"Every polar {TERMS.walker_star} with {number}, any number of satellites in each and any "
+        f"distance between the {TERMS.plane}s.",
+    }
+    return [families[kind] for kind in config.kinds]
+
+
+def _inclinations(config: SmallestSearchConfig) -> str:
+    first, last = map(full_angle, config.inclination_range_deg)
+    return f"of {first}°" if first == last else f"from {first}° to {last}°"

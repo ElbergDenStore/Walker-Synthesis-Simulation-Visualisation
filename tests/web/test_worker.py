@@ -6,17 +6,19 @@ import subprocess
 import sys
 import time
 from collections.abc import Callable, Iterator
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
 
 from tests.web.conftest import request_for, wait_until
-from walkersim.web.job_types import Job
+from walkersim.config import preset_path
+from walkersim.web.job_types import Job, JobRequest
 from walkersim.web.jobs import JobStore
 from walkersim.web.processes import PROCESS_NUMBER, stop_left_over_process
 from walkersim.web.settings import ServerSettings
 from walkersim.web.storage import Storage
-from walkersim.web.worker import ERRORS, NO_ROOM, UNEXPECTED, Workers, message_for_visitor
+from walkersim.web.worker import ERRORS, NO_ROOM, OUTDATED, UNEXPECTED, Workers, message_for_visitor
 
 FOREVER = "time.sleep(600)"
 StandIn = Callable[[str], tuple[str, ...]]
@@ -58,10 +60,29 @@ def test_a_job_runs_its_commands_in_its_own_folder(store: JobStore, start: Calla
     # The commands that draw a design are left out, because the stand-in has written none.
     assert (folder / "starts.txt").read_text().splitlines() == [
         "synthesize grid configuration.toml --output result --no-candidates --verbose --threads 2",
-        "synthesize designs result --smallest smallest_design.toml",
+        "synthesize designs result",
     ]
     assert (folder / "printed-1.txt").read_text() == "said by the program\n"
     assert (folder / "configuration.toml").read_text() == job.request.configuration
+
+
+def test_a_search_is_told_how_long_it_may_take_and_leaves_time_for_the_pictures(
+    store: JobStore, start: Callable, tmp_path: Path
+) -> None:
+    text = preset_path("greenland").read_text(encoding="utf-8")
+    job = store.ask(JobRequest("search", text), "anna")
+    start("", max_minutes=10, threads_per_job=1)
+    wait_until(lambda: is_over(store, job))
+    assert (tmp_path / "jobs" / job.id / "starts.txt").read_text().splitlines() == [
+        "synthesize numerical configuration.toml --output result --threads 1 --max-minutes 8.5"
+    ]
+
+
+def test_a_job_of_an_older_version_is_not_run(store: JobStore, start: Callable, tmp_path: Path) -> None:
+    job = store.ask(replace(request_for("one"), is_outdated=True), "anna")
+    start("")
+    wait_until(lambda: is_over(store, job))
+    assert (store.get(job.id).state, store.get(job.id).message) == ("failed", OUTDATED)
 
 
 def test_a_failure_is_told_in_the_words_of_the_command(store: JobStore, start: Callable) -> None:
@@ -85,6 +106,14 @@ def test_a_job_without_end_is_stopped(store: JobStore, start: Callable) -> None:
     wait_until(lambda: is_over(store, job))
     assert store.get(job.id).state == "failed"
     assert "Stopped after 0.01 minutes" in store.get(job.id).message
+
+
+def test_a_search_that_must_be_stopped_keeps_what_it_has_written(store: JobStore, start: Callable) -> None:
+    """It mostly ends by itself, but a proof can take longer than what is left."""
+    job = store.ask(JobRequest("search", preset_path("greenland").read_text(encoding="utf-8")), "anna")
+    start(f'pathlib.Path("result/heights").mkdir(parents=True)\n{FOREVER}', max_minutes=0.02)
+    wait_until(lambda: is_over(store, job))
+    assert store.get(job.id).state == "done"
 
 
 def test_cancelling_stops_the_process(store: JobStore, start: Callable, tmp_path: Path) -> None:

@@ -199,7 +199,7 @@ The questions and the text under "Advanced" say the same search, so a question i
 1. `src/walkersim/web/form.py`: a field in `Answers`. Its default is what the page opens with.
 2. `src/walkersim/web/choices.py`: what is allowed. A number gets a line in `NUMBERS`; a list to choose from is a list of its
    own there, with a line in `CHOICES`.
-3. `src/walkersim/web/form.py`: `_configurations_of` puts the answer into the configuration, and `answers_from` reads it back.
+3. `src/walkersim/web/form.py`: `_configuration_from` puts the answer into the configuration, and `answers_from` reads it back.
 4. `src/walkersim/web/templates/start.html`: the field, with the macro `number` or a loop over the list. A list has to be
    handed to the template in `_start_page` (`start_page.py`).
 
@@ -229,7 +229,9 @@ A job is one or more commands of `walkersim`, so the command comes first and is 
 `nearest_miss`.
 
 1. `src/walkersim/web/job_types.py`: its name in `JobKind`, and a field in `JobRequest` if it needs more than a configuration.
-2. `src/walkersim/web/job_commands.py`: a function that returns its commands, and a line in `COMMANDS_OF_KIND`. Pictures for
+2. `src/walkersim/web/job_commands.py`: a function that returns its commands, and a line in `COMMANDS_OF_KIND`. A command that can
+   take minutes should have the option `--max-minutes`, write what it has found as it goes, and say `takes_minutes`: then a job that
+   runs out of time still has a result. Pictures for
    everybody go to the folder `pictures/`, drawn with `--plain`. `files_to_write` says where the configuration goes, and
    `FOLDERS_OF_RESULTS` in `job_folder.py` which folders can be downloaded.
 3. `src/walkersim/web/templates/<name>.html`: the page of the result. Begin with a copy of `nearest_miss.html`. A new picture
