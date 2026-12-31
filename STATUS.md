@@ -101,8 +101,11 @@ Last updated: 2026-12-31. Branch: `claude/inspiring-bell-p4sltp`, pull request 1
   that).
 - The website asks how many satellites must always be in view, and every sentence and picture of the answer
   carries the number (task 58). "Orbital mechanics 101" has three moving pictures (task 57).
-- In progress: a seventh referee on the main search; the website on the new search (#60); the best elevation
-  for a given number of satellites, on the command line (#56).
+- A seventh referee compared the main search with its own on 190 requests: no wrong smallest size, and all 1 635
+  designs cover as printed. With both kinds searched, a row of the table of planes against satellites can be
+  unproven (one was wrong), and an undecided layout can go unmentioned; being fixed (#61).
+- In progress: those fixes (#61); the website on the new search (#60); the best elevation for a given number of
+  satellites, on the command line (#56).
 - Then: the cut-over (D31; prepared and rehearsed, `port/CUTOVER.md`), and a last read of everything by fresh eyes.
 
 ## What works
@@ -170,6 +173,7 @@ M8, the website (D56), asked for on 31 December
 - #55 At least k satellites at once, proven (task 54)
 - #56 The best a given number of satellites can do (task 55)
 - #60 The website asks the search without a grid, and shows the choice (task 59)
+- #61 What the seventh referee found in the main search (task 60)
 - #53 The main search without a grid: smallest size first, and the trade of planes against satellites (task 52)
 
 M6, cut-over, last (D31)
@@ -222,7 +226,7 @@ Nothing here blocks the work. The first three change what the paper can say.
   step of inclination costs 2 satellites at 890 and 1040 km and nothing at the paper's four heights; the range
   70 to 80 degrees costs satellites at 660, 840 and 850 km. **Yours to decide:** which limits the paper states
   and why (one satellite per plane may mean one launch per plane).
-- **The proof was attacked by six independent referees and held for everything the paper uses** (D50). The
+- **The proof was attacked by seven independent referees and held for everything the paper uses** (D50). The
   first reproduced, with its own code, all 71 verdicts on the paper's designs (38 gaps, 33 covering), found no
   gap in the tightest exact design at any height (284 designs) and no covering design among 64 828 smaller ones.
   It found four faults outside the paper's range; all are fixed. The second attacked what was added after the
