@@ -13,13 +13,16 @@ from typing import Any
 import numpy as np
 
 from tools.benchmarking.checks import Description, Near, Same, counts, measurements
-from walkersim.config import load_preset
+from walkersim.config import SynthesisConfig, load_preset
 from walkersim.coverage import Coverage, simulate_coverage
 from walkersim.propagation import create_propagator, walker_delta_orbits
 from walkersim.results import SimulationResult
 from walkersim.simulate import simulate
+from walkersim.synthesis.evaluation import Evaluation
+from walkersim.synthesis.exact_evaluation import MARGIN_TOLERANCE_deg, evaluate_exactly
 from walkersim.synthesis.explain import find_candidate
-from walkersim.synthesis.gridsearch import GridsearchResult, gridsearch
+from walkersim.synthesis.gridsearch import gridsearch
+from walkersim.synthesis.gridsearch_result import GridsearchResult
 from walkersim.synthesis.stages import StageCheck, check_stage, draw_start_times, stages_of
 from walkersim.users import equal_area_users
 
@@ -40,7 +43,10 @@ class Case:
     """False for work that always runs on one thread; it is then not measured with all threads."""
 
 
-SWEEP = load_preset("regional_delta")
+EXACT_SWEEP = load_preset("regional_delta")
+SWEEP = replace(EXACT_SWEEP, verification="sampled", user_layout="rings")
+"""With the users in rows of the published paper, so that times can be compared with those before the exact
+search."""
 ORBIT_HEIGHT_m = 1040e3
 EPOCH = datetime(2025, 6, 1, 12, tzinfo=UTC)
 
@@ -104,10 +110,14 @@ def describe_stage_check(check: StageCheck) -> Description:
     return description
 
 
-def search_one_height() -> Callable[[int], GridsearchResult]:
+def search_one_height(sweep: SynthesisConfig) -> Callable[[], Callable[[int], GridsearchResult]]:
     """The candidates that the sweep tries at 1040 km, after what it found at 1050 km."""
-    config = replace(SWEEP, min_num_sats=54)
-    return lambda num_threads: gridsearch(config, ORBIT_HEIGHT_m, num_threads=num_threads)
+
+    def prepare() -> Callable[[int], GridsearchResult]:
+        config = replace(sweep, min_num_sats=54)
+        return lambda num_threads: gridsearch(config, ORBIT_HEIGHT_m, num_threads=num_threads)
+
+    return prepare
 
 
 def describe_search(result: GridsearchResult) -> Description:
@@ -127,6 +137,25 @@ def describe_search(result: GridsearchResult) -> Description:
         **measurements("rejection_latitude_deg", rejections["latitude_deg"], ELEVATION_TOLERANCE_deg),
         **measurements("rejection_elevation_deg", rejections["best_elevation_deg"], ELEVATION_TOLERANCE_deg),
     }
+
+
+def describe_exact_search(result: GridsearchResult) -> Description:
+    """What is proven. Which gap of a rejected candidate is met first is not part of the result."""
+    designs = result.passing[["num_planes", "sats_per_plane", "inclination_deg", "phasing"]]
+    return {
+        "num_decided": Same(len(result.candidates)),
+        "passing": Same([list(design) for design in designs.tolist()]),
+        **measurements("margin_deg", result.margin_deg[result.is_passing], MARGIN_TOLERANCE_deg),
+    }
+
+
+def prove_one_design() -> Callable[[int], Evaluation]:
+    candidate = find_candidate(EXACT_SWEEP, **PASSING_DESIGN)
+    return lambda num_threads: evaluate_exactly(EXACT_SWEEP, ORBIT_HEIGHT_m, candidate)
+
+
+def describe_proof(evaluation: Evaluation) -> Description:
+    return {"margin_deg": Near([evaluation.margin_deg], MARGIN_TOLERANCE_deg)}
 
 
 def coverage_of_many_users() -> Callable[[int], Coverage]:
@@ -171,8 +200,6 @@ def describe_link(result: SimulationResult) -> Description:
     }
 
 
-# The exact coverage check (walkersim.certification) gets its case here, once it is merged: `prepare` hands it
-# PASSING_DESIGN, `describe` returns its verdict as `Same` and the size of its margin as `Near`.
 CASES = (
     Case(
         "positions-kepler",
@@ -233,9 +260,22 @@ CASES = (
     ),
     Case(
         "search-1040km",
-        "the Delta sweep at one orbit height",
-        search_one_height,
+        "the sampled Delta sweep at one orbit height",
+        search_one_height(SWEEP),
         describe_search,
+    ),
+    Case(
+        "search-1040km-exact",
+        "the same candidates, decided exactly",
+        search_one_height(EXACT_SWEEP),
+        describe_exact_search,
+    ),
+    Case(
+        "exact-proof",
+        "proof that one design covers, with its margin",
+        prove_one_design,
+        describe_proof,
+        uses_threads=False,
     ),
     Case(
         "coverage",

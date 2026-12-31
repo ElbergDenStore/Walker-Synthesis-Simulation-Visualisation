@@ -1,5 +1,7 @@
 """The rule that picks one of the designs that pass at an orbit height."""
 
+from dataclasses import replace
+
 from walkersim.synthesis.passing_designs import PassingDesign, inclination_bands, representative_design
 
 
@@ -49,3 +51,11 @@ def test_architectures_have_bands_of_their_own() -> None:
     end = PassingDesign(110, 4, 12, 48, 80.0, 1)
     start = PassingDesign(111, 4, 12, 48, 70.0, 2)
     assert inclination_bands([end, start]) == [[end], [start]]
+
+
+def test_with_proven_margins_the_largest_one_counts_and_nothing_else() -> None:
+    """The same designs without margins show the band of few planes."""
+    few_planes, single = band(4, 2, 70, 5), band(8, 3, 0, 1)
+    proven = [replace(design, margin_deg=0.1) for design in few_planes] + [replace(single[0], margin_deg=0.2)]
+    assert representative_design(few_planes + single) == few_planes[2]
+    assert representative_design(proven) == proven[-1]

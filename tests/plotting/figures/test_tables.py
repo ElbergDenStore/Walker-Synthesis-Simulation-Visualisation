@@ -114,8 +114,21 @@ def test_filter_performance_has_the_rows_of_the_paper() -> None:
     assert cells(filter_performance_table.table_rows(performance, shows_samples=False)) == paper
 
 
-def test_filter_performance_shows_the_samples_of_a_search_that_stops_at_gaps(tmp_path: Path) -> None:
+def test_filter_performance_of_an_exact_search_says_what_was_decided(tmp_path: Path) -> None:
     (path,) = filter_performance_table.make(tmp_path)
+    table = path.read_text(encoding="utf-8")
+    assert "margin is proven" in table and "NUM_" not in table and "WALL_" not in table
+    counts = {
+        name: int(re.search(rf"{name} & ([\d,]+)", table)[1].replace(",", ""))
+        for name in ("Decided exactly", "Rejected at a gap", "Proven to cover")
+    }
+    assert counts["Decided exactly"] == counts["Rejected at a gap"] + counts["Proven to cover"]
+
+
+def test_filter_performance_shows_the_samples_of_a_search_that_stops_at_gaps(tmp_path: Path) -> None:
+    config = replace(SMALL_SWEEP, orbit_heights_km=EvenlySpaced(first=1200, last=1200, count=1))
+    sweep(config, tmp_path / "sweep")
+    (path,) = filter_performance_table.make(tmp_path, tmp_path / "sweep")
     table = path.read_text(encoding="utf-8")
     assert r"\textbf{Avg.\ Samples}" in table and "from 3 start times" in table
     rows = [line for line in table.splitlines() if "Simulated, stage" in line]

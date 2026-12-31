@@ -127,7 +127,8 @@ def test_the_files_name_the_requirement_and_what_a_pass_means(tmp_path: Path, ca
     )
     assert "Service requirement: users_only" in capsys.readouterr().out
     summary = json.loads((folder / "summary.json").read_text(encoding="utf-8"))
-    assert not {"evidence", "service_requirement"} & summary.keys()  # as in the stored sweeps
+    assert "service_requirement" not in summary
+    assert "evidence, not proof" in summary["evidence"]
 
 
 def test_a_pass_is_explained_as_evidence(through_links) -> None:

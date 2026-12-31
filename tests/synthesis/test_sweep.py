@@ -29,7 +29,7 @@ from walkersim.synthesis.candidates import candidate_grid
 from walkersim.synthesis.gridsearch import gridsearch
 from walkersim.synthesis.passing_designs import PassingDesign
 from walkersim.synthesis.rejections import NOT_REJECTED
-from walkersim.synthesis.stages import candidate_orbits, stage_samples
+from walkersim.synthesis.stages import candidate_orbits, stage_samples, stages_of
 from walkersim.synthesis.sweep import OtherSearchError, candidates_left, main, sweep
 from walkersim.synthesis.sweep_files import filter_performance, read_sweep
 
@@ -138,14 +138,16 @@ def test_a_sweep_that_stops_at_any_file_resumes(tmp_path: Path, monkeypatch, int
 def test_a_sweep_finds_what_a_search_of_the_whole_grid_finds_without_what_failed_above(
     tmp_path: Path,
 ) -> None:
-    result = sweep(SMALL_SWEEP, tmp_path)
+    # Users in rows, because they miss a gap here.
+    config = replace(SMALL_SWEEP, user_layout="rings")
+    result = sweep(config, tmp_path)
     assert [altitude.orbit_height_km for altitude in result.altitudes] == [1200, 1175, 1150, 1125, 1100]
-    grid = candidate_grid(SMALL_SWEEP)
+    grid = candidate_grid(config)
     left = grid
     num_lucky = 0
     for altitude in result.altitudes:
         assert altitude.reduced_grid_size == len(left)
-        whole_grid = gridsearch(SMALL_SWEEP, altitude.orbit_height_km * 1e3).passing
+        whole_grid = gridsearch(config, altitude.orbit_height_km * 1e3).passing
         smallest = whole_grid["index"][whole_grid["num_sats"] == whole_grid["num_sats"][0]]
         found = [design.index for design in altitude.passing]
         # With so few samples, a design whose gap was seen at a greater height can pass by luck.
@@ -153,7 +155,7 @@ def test_a_sweep_finds_what_a_search_of_the_whole_grid_finds_without_what_failed
         num_lucky += len(smallest) - len(found)
 
         num_larger = np.count_nonzero(grid["num_sats"] > altitude.selected.num_sats)
-        left = candidates_left(SMALL_SWEEP, grid, altitude.passing)
+        left = candidates_left(config, grid, altitude.passing)
         assert len(left) == len(found) + num_larger < len(grid)
     assert num_lucky == 1
 
@@ -161,7 +163,7 @@ def test_a_sweep_finds_what_a_search_of_the_whole_grid_finds_without_what_failed
 def test_a_gap_at_one_height_is_a_gap_at_every_lower_one() -> None:
     """The argument in `candidates_left`, with the satellites and users frozen at the moment of the gap."""
     result = gridsearch(replace(SMALL_SWEEP, target_num_candidates=1000), 1100e3)
-    stage = result.stages[0]
+    stage = stages_of(SMALL_SWEEP)[1]  # it has more users than the first
     users, times_s = stage_samples(SMALL_SWEEP, stage)
     num_compared = 0
     for candidate in result.candidates[result.rejections["stage"] == 0]:
@@ -280,8 +282,7 @@ def test_command_line(tmp_path: Path, monkeypatch, capsys) -> None:
     assert len(read_sweep(tmp_path).altitudes) == 3
     printed = capsys.readouterr().out
     assert "3 orbit heights in " in printed
-    assert "No gap was found among the sampled users in " in printed
-    assert "This is evidence, not proof" in printed
+    assert "Proven for " in printed
 
 
 def test_the_table_of_candidates_can_be_left_out(tmp_path: Path) -> None:
@@ -301,7 +302,9 @@ def test_a_used_folder_gives_the_way_out(tmp_path: Path, monkeypatch, capsys) ->
     save_config(replace(SMALL_SWEEP, orbit_heights_km=heights), Path("small.toml"))
     assert main(["small.toml"]) == 0
     assert len(read_sweep("runs/small").altitudes) == 2
-    capsys.readouterr()
+    printed = capsys.readouterr().out
+    assert "No gap was found among the sampled users in " in printed
+    assert "This is evidence, not proof" in printed
     assert main(["small.toml", "--orbit-height-km", "1200"]) == 1
     message = capsys.readouterr().err
     assert "runs/small holds a search with another orbit_heights_km" in message

@@ -46,6 +46,7 @@ def test_a_search_keeps_its_backhaul(tmp_path: Path) -> None:
     links = InterSatelliteLinkConfig(topology="all_in_view", max_range_m=5e6, max_num_hops=3)
     config = replace(
         load_preset("regional_delta"),
+        verification="sampled",
         backhaul=BackhaulConfig(ground_stations=(STATION, STATION), inter_satellite_links=links),
     )
     save_config(config, tmp_path / "search.toml")

@@ -1,0 +1,193 @@
+"""The search that decides coverage exactly: it finds the gaps that sampling misses, and says what it has
+proven."""
+
+import json
+import logging
+from dataclasses import replace
+from datetime import UTC
+from pathlib import Path
+
+import numpy as np
+import pytest
+
+from walkersim.cli import main as walkersim_main
+from walkersim.config import (
+    BackhaulConfig,
+    EvenlySpaced,
+    GroundStationConfig,
+    StageConfig,
+    SynthesisConfig,
+    load_preset,
+    save_config,
+)
+from walkersim.coverage import simulate_coverage
+from walkersim.exact_coverage.exact_check import check_exactly
+from walkersim.propagation import create_propagator
+from walkersim.synthesis.candidates import candidate_grid
+from walkersim.synthesis.exact_evaluation import design_of, evaluate_exactly, zone_of
+from walkersim.synthesis.explain import find_candidate
+from walkersim.synthesis.gridsearch import gridsearch
+from walkersim.synthesis.sampled_evaluation import evaluate_by_sampling
+from walkersim.synthesis.stages import stages_of
+from walkersim.synthesis.sweep import sweep
+
+PRESET = load_preset("regional_delta")
+ORBIT_HEIGHT_m = 1200e3
+
+# 60 candidates of 36, 42 and 49 satellites, some of which cover.
+SMALL_SEARCH = replace(
+    PRESET,
+    num_planes_range=(6, 7),
+    sats_per_plane_range=(6, 7),
+    inclination_deg=EvenlySpaced(first=71, last=73, count=5),
+    target_num_candidates=1000,
+)
+
+
+def test_only_sampled_users_in_rows_accept_a_design_with_a_gap_between_two_rows() -> None:
+    """The design that the sampled sweep once stored for 520 km. Its gap is 0.2 degrees of latitude high."""
+    candidate = find_candidate(PRESET, 17, 9, 77.18, 9)
+    in_rows = replace(PRESET, verification="sampled", user_layout="rings")
+    on_a_spiral = replace(PRESET, verification="sampled")
+    outcomes = [
+        evaluate_by_sampling(config, 520e3, stages_of(config), candidate, num_threads=2)
+        for config in (in_rows, on_a_spiral)
+    ]
+    assert outcomes[0].rejection is None
+    assert outcomes[1].rejection is not None
+    exact = evaluate_exactly(PRESET, 520e3, candidate)
+    assert exact.rejection is not None and exact.margin_deg is None
+
+
+def test_the_search_equals_a_check_of_every_candidate_for_any_number_of_processors() -> None:
+    results = [gridsearch(SMALL_SEARCH, ORBIT_HEIGHT_m, num_threads=number) for number in (1, 2, 4)]
+    first = results[0]
+    assert first.stage_names == ("exact",)
+    assert len(first.candidates) == len(candidate_grid(SMALL_SEARCH))
+    for candidate, is_passing, margin_deg in zip(
+        first.candidates, first.is_passing, first.margin_deg, strict=True
+    ):
+        verdict = check_exactly(design_of(SMALL_SEARCH, ORBIT_HEIGHT_m, candidate), zone_of(SMALL_SEARCH))
+        assert is_passing == verdict.is_covered
+        assert np.isnan(margin_deg) == verdict.has_gap
+        if is_passing:
+            assert margin_deg == pytest.approx(verdict.lowest_margin_deg, abs=1.1e-3)
+    assert 0 < first.is_passing.sum() < len(first.candidates)
+    for other in results[1:]:
+        assert other.sizes == first.sizes
+        for name in ("candidates", "rejections", "margin_deg", "num_samples"):
+            assert getattr(other, name).tobytes() == getattr(first, name).tobytes()
+
+
+def test_the_simulation_sees_every_gap_on_record() -> None:
+    result = gridsearch(SMALL_SEARCH, ORBIT_HEIGHT_m)
+    rejected = ~result.is_passing
+    for candidate, rejection in zip(result.candidates[rejected], result.rejections[rejected], strict=True):
+        orbits = design_of(SMALL_SEARCH, ORBIT_HEIGHT_m, candidate).orbits(zone_of(SMALL_SEARCH))
+        propagator = create_propagator("kepler", orbits, SMALL_SEARCH.start_time_utc)
+        elapsed = rejection["time_utc"].item().replace(tzinfo=UTC) - SMALL_SEARCH.start_time_utc
+        place = ([rejection["latitude_deg"]], [rejection["longitude_deg"]], [elapsed.total_seconds()])
+        # The time on record is cut to a millisecond, in which a satellite moves by 7 m or 0.0004 degrees.
+        best_deg = rejection["best_elevation_deg"]
+        assert best_deg < 20
+        assert simulate_coverage(propagator, *place, best_deg + 0.001).worst_coverage_pct == 0
+        assert simulate_coverage(propagator, *place, best_deg - 0.001).worst_coverage_pct == 100
+
+
+def test_a_margin_of_zero_ends_the_search_undecided_and_does_not_pass(caplog) -> None:
+    candidate = find_candidate(PRESET, 4, 14, 76.91, 2)
+    # The minimum elevation at which the worst place has no margin left: found by asking again there.
+    limited = PRESET
+    for _ in range(4):
+        design, zone = design_of(limited, 1000e3, candidate), zone_of(limited)
+        lowest = check_exactly(design, zone, tolerance_deg=1e-9)
+        limited = replace(limited, min_elevation_deg=lowest.best_elevation_deg)
+    with caplog.at_level(logging.WARNING, logger="walkersim"):
+        evaluation = evaluate_exactly(limited, 1000e3, candidate)
+    assert evaluation.rejection is not None
+    assert evaluation.num_samples[0] < 100_000
+    assert "Undecided" in caplog.text
+
+
+STATION = GroundStationConfig(name="Svalbard", latitude_deg=78.2, longitude_deg=15.4)
+
+
+@pytest.mark.parametrize(
+    ("setting", "way_out"),
+    [
+        ({"propagator": "sgp4"}, 'propagator = "kepler" would do'),
+        ({"earth_frame": "iau_2006"}, 'earth_frame = "equator_of_date" would do'),
+        ({"longitude_range_deg": (-73.0, 33.0)}, r"longitude_range_deg = \[-180, 180\] would do"),
+        ({"backhaul": BackhaulConfig(ground_stations=(STATION,))}, r"without \[backhaul\]"),
+        ({"min_elevation_deg": 0}, "min_elevation_deg above 0"),
+        ({"fast": StageConfig(num_ues=800, duration_s=180_000, min_coverage_pct=99.9)}, "allows gaps"),
+    ],
+)
+def test_asking_for_a_proof_where_there_is_none_is_refused_with_the_way_out(setting, way_out: str) -> None:
+    with pytest.raises(ValueError, match=way_out) as error:
+        replace(PRESET, **setting)
+    assert 'verification = "sampled", which gives evidence instead of a proof' in str(error.value)
+    assert replace(PRESET, verification="sampled", **setting).verification == "sampled"
+
+
+def test_sampled_stages_cannot_be_given_to_an_exact_search() -> None:
+    with pytest.raises(ValueError, match='verification = "sampled"'):
+        gridsearch(SMALL_SEARCH, ORBIT_HEIGHT_m, stages=stages_of(SMALL_SEARCH))
+
+
+@pytest.fixture(scope="module")
+def folder(tmp_path_factory) -> Path:
+    config = replace(SMALL_SEARCH, target_num_candidates=1, orbit_heights_km=(1200.0, 1190.0))
+    path = tmp_path_factory.mktemp("exact")
+    sweep(config, path)
+    return path
+
+
+def test_the_design_shown_has_the_largest_margin_and_the_files_say_that_it_is_proven(folder: Path) -> None:
+    altitude = json.loads((folder / "altitudes/1200km.json").read_text(encoding="utf-8"))
+    margins_deg = [design["margin_deg"] for design in altitude["passing"]]
+    assert len(margins_deg) > 1 and min(margins_deg) >= 0
+    head, *rows = (folder / "optimal_constellations.csv").read_text(encoding="utf-8").splitlines()
+    assert head.split(",")[:8] == (
+        "orbit_height_km constellation_type num_planes sats_per_plane num_sats inclination_deg phasing "
+        "margin_deg".split()
+    )
+    shown_margin = next(row for row in rows if row.startswith("1200,walker_delta")).split(",")[7]
+    assert 0 <= max(margins_deg) - float(shown_margin) < 1e-4  # rounded down
+    summary = json.loads((folder / "summary.json").read_text(encoding="utf-8"))
+    assert summary["verification"] == "exact" and "evidence" not in summary
+
+
+def test_explain_gives_the_margin_or_the_worst_place(folder: Path, capsys) -> None:
+    design = "--planes 7 --sats-per-plane 6 --phasing 2".split()
+    command = ["synthesize", "explain", str(folder), "--orbit-height-km", "1200", *design]
+    assert walkersim_main([*command, "--inclination-deg", "72.5"]) == 0
+    text = capsys.readouterr().out
+    assert "Covers the region: proven" in text and "The margin is 0.2" in text
+
+    assert walkersim_main([*command, "--inclination-deg", "71"]) == 0
+    text = capsys.readouterr().out
+    assert "Fails. The worst gap is at latitude" in text and "The margin is -" in text
+
+    assert walkersim_main([*command, "--inclination-deg", "71", "--start-times", "5"]) == 1
+    assert "holds for every start" in capsys.readouterr().err
+
+
+def test_explain_draws_an_exact_gap(folder: Path) -> None:
+    design = "--planes 7 --sats-per-plane 6 --phasing 2 --inclination-deg 71".split()
+    picture = folder / "gap.png"
+    command = ["synthesize", "explain", str(folder), "--orbit-height-km", "1200", *design]
+    assert walkersim_main([*command, "--draw", str(picture)]) == 0
+    assert "worst gap" in json.loads(picture.with_suffix(".json").read_text(encoding="utf-8"))["notes"]
+
+
+def test_the_command_says_what_is_proven(tmp_path: Path, capsys) -> None:
+    config: SynthesisConfig = replace(
+        SMALL_SEARCH, target_num_candidates=1, orbit_heights_km=(1200.0,), min_num_sats=40
+    )
+    save_config(config, tmp_path / "small.toml")
+    arguments = [str(tmp_path / "small.toml"), "--output", str(tmp_path / "out")]
+    assert walkersim_main(["synthesize", "numerical", *arguments]) == 0
+    printed = capsys.readouterr().out
+    assert "Proven for " in printed and "evidence" not in printed
+    assert "Every smaller design in the configured ranges has a gap (fewer than 40 satellites" in printed
