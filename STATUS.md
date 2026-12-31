@@ -31,8 +31,8 @@ Last updated: 2026-12-30. Branch: `claude/inspiring-bell-p4sltp`, pull request 1
 ## What works
 
 Commands: `walkersim simulate`, `walkersim synthesize analytical | numerical | table | explain`,
-`walkersim figure`, `walkersim view`. `make check` runs lint, the build and 1439 tests in three minutes (24 skip:
-19 need the GPU build, 5 lack inputs; 6 are expected failures that document decisions D27 and D28). CI runs the
+`walkersim figure`, `walkersim view`. `make check` runs lint, the build and 1472 tests in three minutes (36 skip:
+31 need the GPU build, 5 lack inputs; 6 are expected failures that document decisions D27 and D28). CI runs the
 same on every push, and the GPU build as a second job.
 
 | Part | Against MATLAB |
@@ -72,6 +72,10 @@ reproduce it.
 - **GPU (D46):** `make gpu`, then `walkersim simulate ... --device gpu` counts visible satellites on an OpenCL
   device and gives the processor's counts exactly. Checked here on a processor implementation of OpenCL only;
   it has never run on a real GPU.
+- **Ready for cut-over:** MATLAB's reference results are test fixtures in HDF5 (`tests/reference/data/`, equal to
+  the `.mat` originals bit for bit), and no test needs a `.mat` file or the MATLAB tree any more. Removing MATLAB
+  was rehearsed in a throwaway clone and left `make check` green with no new skip; `port/CUTOVER.md` has the
+  commands. Nothing has been removed yet.
 - **Why a design fails:** `walkersim synthesize explain` gives the place and time of its first gap and draws it.
 - **What the port found** is in `docs/findings.md`; where it differs from MATLAB, in `docs/deviations.md`.
 
@@ -160,6 +164,13 @@ Nothing here blocks the work. The first three change what the paper can say.
   the counts equal the processor's and prints the times. Expect little: the processor kernel became about 6
   times faster after the backend was written (the large case takes 4.1 s on four threads here), and 1.7 s of
   that stays on the processor with a GPU too, so the most a GPU can gain is about 2.4 times.
+- **When you merge the pull request, use a merge commit, not a squash.** The reference fixtures and several
+  documents name commits that exist only on this branch (`6195ee4`, the MATLAB export) or in the history
+  (`235445d`, the last commit of the MATLAB toolkit; `5ac575c`; tag `v1.0.0`). A squash would leave those names
+  pointing at nothing. For the same reason a new repository without this history would need the old one online.
+- **On the ThinkPad, move the WorldPop raster out of `functions/data/` before you pull the cut-over.** The file
+  is untracked there, so removing MATLAB does not delete it, but a later `git clean` would. Point
+  `WALKERSIM_WORLDPOP_TIF` at its new place.
 - **SGP4 for circular designs agrees with the toolbox to 30 m, not the planned 10 m** (decision D27). The
   toolbox's perigee position for a circular orbit is rounding noise and cannot be followed. Coverage results
   are not affected. Say if you want this looked at further.
