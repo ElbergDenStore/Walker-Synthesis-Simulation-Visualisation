@@ -6,11 +6,10 @@ different answers have different titles.
 """
 
 from walkersim.angle_text import full_angle
-from walkersim.config import SimulationConfig, SynthesisConfig
+from walkersim.config import SmallestSearchConfig, SynthesisConfig
 from walkersim.plotting import plain_words
 from walkersim.plotting.plain_words import TERMS
-from walkersim.web.configuration_text import configuration_of, satellites_needed
-from walkersim.web.form import Answers, answers_from
+from walkersim.web.configuration_text import AnyConfig, configuration_of, satellites_needed
 from walkersim.web.job_types import Job, JobRequest
 from walkersim.web.latitude_bands import MOST_NAMES, names_in_words, served_in_words
 from walkersim.web.wording import heights_in_words
@@ -45,7 +44,7 @@ def title_of(job: Job) -> str:
     return f"{where}, {height}: the worst place for {planes}"
 
 
-def _place_of(request: JobRequest, config: SynthesisConfig | SimulationConfig) -> str:
+def _place_of(request: JobRequest, config: AnyConfig) -> str:
     """Return the places, or the band if there are none. Where a title cannot name all places it has both, so
     that two long lists are told apart."""
     band = served_in_words(request.places, config.latitude_range_deg)
@@ -55,24 +54,14 @@ def _place_of(request: JobRequest, config: SynthesisConfig | SimulationConfig) -
     return names if names == names_in_words(request.places) else f"{names}, {band}"
 
 
-def _what_else_differs(request: JobRequest, config: SynthesisConfig) -> list[str]:
+def _what_else_differs(request: JobRequest, config: SynthesisConfig | SmallestSearchConfig) -> list[str]:
     """Return how a search differs from one that was asked for with the first questions only."""
-    differences = [] if request.second_configuration else [f"{plain_words.ARRANGEMENTS[config.kind]}s only"]
-    answers = answers_from(config, request.places)
-    if answers is None:
-        return [*differences, "from a text"]
-    usual = Answers()
-    if answers.most_rings != usual.most_rings:
-        differences.append(f"up to {answers.most_rings} {TERMS.plane}s")
-    if answers.most_per_ring != usual.most_per_ring:
-        differences.append(f"up to {answers.most_per_ring} in a {TERMS.plane}")
-    if _inclinations_in_words(answers) != _inclinations_in_words(usual):
-        differences.append(_inclinations_in_words(answers))
+    differences = [] if config.kind == "both" else [f"{plain_words.ARRANGEMENTS[config.kind]}s only"]
+    if isinstance(config, SynthesisConfig):
+        return [*differences, "grid search from a text"]
+    if (most := config.max_num_planes) is not None:
+        differences.append(f"up to {most} {TERMS.plane}{'' if most == 1 else 's'}")
+    if config.has_inclination_limit:
+        first, last = map(full_angle, config.inclination_range_deg)
+        differences.append(f"{TERMS.inclination} {first}°" + ("" if first == last else f" to {last}°"))
     return differences
-
-
-def _inclinations_in_words(answers: Answers) -> str:
-    first, last = full_angle(answers.first_tilt_deg), full_angle(answers.last_tilt_deg)
-    if answers.num_tilts == 1:
-        return f"{TERMS.inclination} {first}°"
-    return f"{answers.num_tilts} {TERMS.inclination}s from {first}° to {last}°"

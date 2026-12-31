@@ -15,21 +15,20 @@ from tools.load_testing.report import report
 from tools.load_testing.searches import HEAVIEST, random_answers
 from tools.load_testing.server_use import ServerUse, ServerWatch
 from tools.load_testing.visitors import Visit, visit_together
-from walkersim.web.choices import HEIGHT_CHOICES, VIEW_CHOICES
+from walkersim.web.choices import HEIGHT_CHOICES, PLANES_CHOICES, VIEW_CHOICES
 from walkersim.web.form import read_answers
 
 QUICK = {
-    "place": "",
+    "places": "",
     "south_deg": "54",
     "north_deg": "57",
     "view": "open",
     "height": "higher",
     "arrangement": "delta",
-    "most_rings": "4",
-    "most_per_ring": "12",
-    "first_tilt_deg": "60",
-    "last_tilt_deg": "70",
-    "num_tilts": "3",
+    "planes": "own",
+    "most_planes": "4",
+    "lowest_inclination_deg": "60",
+    "highest_inclination_deg": "70",
 }
 
 
@@ -86,6 +85,7 @@ def test_the_visitors_use_every_choice_of_the_first_page() -> None:
         read_answers(fields)  # which refuses what the page does not offer
     assert {fields["view"] for fields in asked} == {choice.key for choice in VIEW_CHOICES}
     assert {fields["height"] for fields in asked} == {choice.key for choice in HEIGHT_CHOICES}
+    assert {fields["planes"] for fields in asked} == {choice.key for choice in PLANES_CHOICES}
     assert 0 < sum(fields["in_view"] == "two" for fields in asked) < 100
     assert any(fields.items() >= HEAVIEST.items() for fields in asked)
 

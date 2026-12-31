@@ -10,13 +10,14 @@
 {% set planes = plain.planes_in_words(design.num_planes, design.sats_per_plane, design.inclination_deg | angle) %}
 <p class="lead">
   {{ planes }}, {{ t.orbit_height }} {{ "%g" | format(design.orbit_height_km) }} km.
+  {% if design.plane_spacing_deg %}The {{ t.plane }}s are {{ design.plane_spacing_deg | angle }}° apart.{% endif %}
   {% if needed > 1 %}Every place needs at least {{ needed }} satellites {{ t.in_view }} at every moment.{% endif %}
 </p>
 {{ parts.mirrored(job) }}
 {% for shown in pictures %}{{ parts.picture(job, shown) }}{% endfor %}
 <h2>In numbers</h2>
 <blockquote>{{ printed }}</blockquote>
-{{ parts.back_to_search(search) }}
+{{ parts.back_to_search(asked_from) }}
 <details class="engineers">
   <summary>For engineers: the configuration, the files</summary>
   {{ parts.behind_the_result(job, commands, "", files) }}

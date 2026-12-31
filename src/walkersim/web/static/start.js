@@ -84,15 +84,22 @@ async function follow(changed) {
   const formProblem = document.getElementById("form-problem");
   formProblem.hidden = !(now.problem && changed === "answers");
   formProblem.textContent = formProblem.hidden ? "" : now.problem;
+  showSaid(document.getElementById("limit"), [now.limit || ""]);
+  document.getElementById("limit").hidden = !now.limit;
   document.getElementById("text-note").textContent = (changed === "text" && now.problem) || now.note || "";
   if (now.problem) return;
-  document.getElementById("about-band").replaceChildren(...(now.about_band || []).map((text) => {
-    const said = document.createElement("p");
-    said.append(...new DOMParser().parseFromString(text, "text/html").body.childNodes); // with links to the words
-    return said;
-  }));
+  if (now.about_band) showSaid(document.getElementById("about-band"), now.about_band);
   if (changed === "answers") field("text").value = now.text;
   if (changed === "text" && now.answers) showAnswers(now.answers);
+}
+
+// What the server says, a paragraph for each text, with links to the words.
+function showSaid(element, texts) {
+  element.replaceChildren(...texts.map((text) => {
+    const said = document.createElement("p");
+    said.append(...new DOMParser().parseFromString(text, "text/html").body.childNodes);
+    return said;
+  }));
 }
 
 function showAnswers(answers) {

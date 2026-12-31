@@ -73,9 +73,11 @@ def test_the_log_has_a_line_for_a_job_that_is_over(caplog: pytest.LogCaptureFixt
 
 
 def test_only_what_a_gpu_can_do_is_given_to_it() -> None:
+    with_gpu = ServerSettings(threads_per_job=1, device="gpu")
+
     def on_gpu(kind: str, text: str) -> list[str]:
         commands = commands_of(JobRequest(kind, text))
-        return [command.arguments[0] for command in commands if "gpu" in command.arguments_on(1, "gpu")]
+        return [command.arguments[0] for command in commands if "gpu" in command.arguments_on(with_gpu)]
 
     with_link = preset_path("default_walker_delta").read_text(encoding="utf-8")
     without_link = with_link.split("[link]")[0]
@@ -85,7 +87,7 @@ def test_only_what_a_gpu_can_do_is_given_to_it() -> None:
     # A GPU cannot say which satellite serves whom, which two of the engineers' figures show.
     assert on_gpu("figures", without_link) == []
     simulate = commands_of(JobRequest("figures", without_link))[0]
-    assert "--store-service" in simulate.arguments_on(1, "gpu")
+    assert "--store-service" in simulate.arguments_on(with_gpu)
 
 
 def test_a_server_does_not_start_with_a_gpu_that_is_not_there(tmp_path: Path) -> None:

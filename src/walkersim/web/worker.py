@@ -45,6 +45,7 @@ UNEXPECTED = (
     "The program stopped with an error of its own, which is not your fault. The owner of this server can "
     "find it in the log."
 )
+OUTDATED = "This website has a newer version now, which asks this in another way. Please ask again."
 NO_ROOM = "This server had no room on its disk for a new result. Please try again later."
 
 
@@ -112,7 +113,10 @@ class Workers:
     def _run(self, job: Job) -> None:
         """Run a job to its end and record how it ended."""
         try:
-            outcome = self._run_commands(job) if self.storage.make_room() else Outcome(False, NO_ROOM)
+            if job.request.is_outdated:
+                outcome = Outcome(False, OUTDATED)
+            else:
+                outcome = self._run_commands(job) if self.storage.make_room() else Outcome(False, NO_ROOM)
             self.store.finish(job.id, "done" if outcome.is_good else "failed", outcome.message)
         except Interrupted:
             if self._is_stopping.is_set():
@@ -141,7 +145,7 @@ class Workers:
         return Outcome(is_good=True)
 
     def _run_command(self, job: Job, command: Command, folder: Path, number: int, ends_at: float) -> Outcome:
-        arguments = command.arguments_on(self.settings.num_threads, self.settings.device)
+        arguments = command.arguments_on(self.settings)
         with open(folder / f"printed-{number}.txt", "wb") as printed, open(folder / ERRORS, "ab") as errors:
             size_before = errors.tell()
             process = subprocess.Popen(

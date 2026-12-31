@@ -9,7 +9,7 @@ import math
 from collections.abc import Sequence
 from dataclasses import replace
 
-from walkersim.config import SynthesisConfig
+from walkersim.config import SmallestSearchConfig
 from walkersim.geometry.northern_image import northern_image_deg
 from walkersim.plotting.plain_words import TERMS
 from walkersim.web.latitude_bands import (
@@ -46,7 +46,7 @@ BOTH_SERVED = (
 )
 
 
-def about_band(names: Sequence[str], band: Band, search: SynthesisConfig | None = None) -> list[str]:
+def about_band(names: Sequence[str], band: Band, search: SmallestSearchConfig | None = None) -> list[str]:
     """Return what the first page says about the band that it shows, a few sentences in each text.
 
     `names` are the places that need it, if it is not the visitor's own. With the `search` that the answers
@@ -96,7 +96,7 @@ def _all_far_parts() -> set[str]:
     return {name for place in all_places().values() for name in place.far_parts}
 
 
-def _about_several(names: Sequence[str], search: SynthesisConfig | None) -> str:
+def _about_several(names: Sequence[str], search: SmallestSearchConfig | None) -> str:
     """Return how large the band of several places is, and what lies in it that nobody asked for."""
     band = band_to_search(names)
     south, north = (math.sin(math.radians(edge_deg)) for edge_deg in band)
@@ -133,7 +133,7 @@ def _two_groups(names: Sequence[str]) -> tuple[list[str], list[str]] | None:
     return by_distance[:split], by_distance[split:]
 
 
-def _need_fewer_apart(groups: Sequence[Sequence[str]], search: SynthesisConfig) -> bool:
+def _need_fewer_apart(groups: Sequence[Sequence[str]], search: SmallestSearchConfig) -> bool:
     """Return whether a constellation for each group is expected to take clearly fewer satellites than one
     for all, at the best of the heights that are searched."""
 

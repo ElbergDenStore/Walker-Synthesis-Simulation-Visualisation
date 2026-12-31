@@ -7,16 +7,16 @@ from typing import Any
 from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import FileResponse, RedirectResponse, Response, StreamingResponse
 
-from walkersim.plotting.stated_search import StatedDesign, smallest_of
-from walkersim.web import job_folder
+from walkersim.config import SynthesisConfig
+from walkersim.synthesis.smallest.result_files import SmallestSearchResult
+from walkersim.web import job_folder, search_words
 from walkersim.web.configuration_text import configuration_of, satellites_needed
 from walkersim.web.job_commands import commands_to_repeat
 from walkersim.web.job_types import DesignChoice, Job
 from walkersim.web.limits import checked_number
 from walkersim.web.page_setup import Form, TheJob, TheService, TheVisitor, job_of, page
-from walkersim.web.plane_limit import with_more_planes
 from walkersim.web.queue_state import next_look_s
-from walkersim.web.results import RESULTS, found_so_far, kinds_searched, num_searches
+from walkersim.web.results import kinds_searched, result_page_of
 from walkersim.web.service import Service, phasing_of
 
 router = APIRouter(include_in_schema=False)
@@ -28,6 +28,7 @@ NUMBERS_OF_A_DESIGN = {
     "sats_per_plane": "The number of satellites per plane",
     "inclination_deg": "The inclination",
     "phasing": "The phasing",
+    "plane_spacing_deg": "The angle between neighbouring planes",
 }
 """What a message calls the fields of the forms on the page of a search."""
 
@@ -52,22 +53,26 @@ def _job_page(
 ) -> Response:
     """Return the result as soon as there is one, and before that how far the job is."""
     folder = service.folder_of(job)
+    if job.request.is_outdated:
+        return page(request, "plain.html", job=job, files=job_folder.files_of(folder))
     content = {
         "job": job,
         "config": configuration_of(job.request.configuration),
         "needed": satellites_needed(job.request),
         "commands": commands_to_repeat(job.request),
         "kinds": kinds_searched(job),
+        "is_grid": isinstance(configuration_of(job.request.configuration), SynthesisConfig),
         "is_drawing": job.state == "running",
-        "next_most_planes": _next_most_planes(job, service),
+        "wider": service.with_more_planes(job),
+        "search_minutes": service.settings.search_minutes,
         "doing": service.workers.doing.get(job.id, "Starting"),
     }
     asked_from = job.request.asked_from
-    content["search"] = asked_from if asked_from and service.store.get(asked_from) else None
-    if job.state == "done" or (job.state == "running" and job_folder.has_answer(folder)):
-        result = RESULTS[job.request.kind]
+    content["asked_from"] = asked_from if asked_from and service.store.get(asked_from) else None
+    if job.state == "done" or (job.state == "running" and job_folder.is_searched(folder)):
+        result = result_page_of(job)
         content |= _figures_for_engineers(job, service) | {"is_open_for_engineers": is_open_for_engineers}
-        content |= {"files": job_folder.files_of(folder), "printed": _printed(folder, job)}
+        content |= {"files": job_folder.files_of(folder), "printed": job_folder.printed_by(folder, 1).strip()}
         return page(request, result.template, **content, **result.content(folder, job))
     return _waiting_page(request, job, is_own, service, content)
 
@@ -94,7 +99,7 @@ def _waiting_page(
     outlook = queue.outlook(job) if job.state == "queued" else None
     elapsed_s = now - (job.started_at or now)
     folder = service.folder_of(job)
-    searches = job_folder.searches_in(folder)
+    search = job_folder.search_in(folder, job.request)
     return page(
         request,
         "job.html",
@@ -105,10 +110,9 @@ def _waiting_page(
         elapsed_s=elapsed_s,
         next_look_s=next_look_s(outlook.wait_s if outlook else elapsed_s),
         max_minutes=service.settings.max_minutes,
-        size_tried=job_folder.size_tried(folder),
-        num_heights_to_search=num_searches(job),
-        num_heights_done=sum(len(search.altitudes) for search in searches),
-        table=found_so_far(searches),
+        found=search_words,
+        search=search if isinstance(search, SmallestSearchResult) else None,
+        size_tried=job_folder.size_tried(folder) if content["is_grid"] else None,
     )
 
 
@@ -121,14 +125,15 @@ def cancel(job: TheJob, visitor: TheVisitor, service: TheService) -> Response:
 
 @router.post("/jobs/{job_id}/simulate")
 def simulate(job: TheJob, form: Form, visitor: TheVisitor, service: TheService) -> Response:
-    """Queue a day with the design of one orbit height."""
-    new = service.ask_simulation(job, _number(form, "orbit_height_km"), visitor)
+    """Queue a day with one of the designs that a search has found."""
+    num_planes = int(_number(form, "num_planes")) if "num_planes" in form else None
+    new = service.ask_simulation(job, _number(form, "orbit_height_km"), visitor, num_planes)
     return RedirectResponse(f"/jobs/{new.id}", 303)
 
 
 @router.post("/jobs/{job_id}/more-planes")
 def more_planes(job: TheJob, visitor: TheVisitor, service: TheService) -> Response:
-    """Queue the search again with a larger limit of orbital planes."""
+    """Queue the search again with a larger limit of orbital planes, or without one."""
     return RedirectResponse(f"/jobs/{service.ask_with_more_planes(job, visitor).id}", 303)
 
 
@@ -149,13 +154,14 @@ def figures(job: TheJob, visitor: TheVisitor, service: TheService) -> Response:
 def explain(job: TheJob, form: Form, visitor: TheVisitor, service: TheService) -> Response:
     """Queue the question why a design is not enough."""
     num_planes = int(_number(form, "num_planes"))
-    phasing = _number(form, "phasing") if form.get("phasing", "").strip() else None
+    kind, phasing = form.get("kind", ""), _number_if_given(form, "phasing")
     design = DesignChoice(
         orbit_height_km=_number(form, "orbit_height_km"),
         num_planes=num_planes,
         sats_per_plane=int(_number(form, "sats_per_plane")),
         inclination_deg=_number(form, "inclination_deg"),
-        phasing=phasing_of(form.get("kind", ""), num_planes, phasing),
+        phasing=phasing_of(kind, num_planes, phasing),
+        plane_spacing_deg=None if kind == "delta" else _number_if_given(form, "plane_spacing_deg"),
     )
     new = service.ask_explanation(job, design, visitor)
     return RedirectResponse(f"/jobs/{new.id}", 303)
@@ -191,23 +197,17 @@ def queue(request: Request, visitor: TheVisitor, service: TheService, cancelled:
         running=queue.running,
         waiting=queue.waiting,
         smallest={
-            job.id: _smallest_if_readable(service.folder_of(job)) for job in own if job.state == "done"
+            job.id: _smallest_if_readable(service.folder_of(job), job) for job in own if job.state == "done"
         },
         now=service.store.clock(),
     )
 
 
-def _printed(folder: Path, job: Job) -> str:
-    """Return what the commands printed that did the work: one, or two searches."""
-    numbers = range(1, len(job.request.configurations) + 1)
-    return "\n\n".join(job_folder.printed_by(folder, number).strip() for number in numbers)
-
-
-def _smallest_if_readable(folder: Path) -> StatedDesign | None:
+def _smallest_if_readable(folder: Path, job: Job) -> job_folder.Found | None:
     """Return the smallest design of a search for the list of all jobs, which one damaged result must not
     stop."""
     try:
-        return smallest_of(job_folder.stated_designs(folder))
+        return None if job.request.is_outdated else job_folder.smallest_in(folder, job.request)
     except (ValueError, KeyError, TypeError, OSError):
         logger.exception("the designs in %s cannot be read", folder)
         return None
@@ -218,7 +218,5 @@ def _number(form: dict[str, str], name: str) -> float:
     return checked_number(form.get(name, ""), NUMBERS_OF_A_DESIGN[name], -1_000_000, 1_000_000)
 
 
-def _next_most_planes(job: Job, service: Service) -> int | None:
-    """Return up to how many orbital planes one click searches again, or None if this server takes no more."""
-    wider = with_more_planes(job.request, service.settings)
-    return wider and configuration_of(wider.configuration).num_planes_range[1]
+def _number_if_given(form: dict[str, str], name: str) -> float | None:
+    return _number(form, name) if form.get(name, "").strip() else None

@@ -26,19 +26,23 @@
 <noscript><meta http-equiv="refresh" content="5"></noscript>
 {% endmacro %}
 
-{% macro counts(table, kinds) %}
-{# The smallest number at each height, a column for each kind of constellation. #}
+{% macro designs_table(job, designs, with_height, shown=none) %}
+{# Constellations to choose from, each with a button that shows it. `shown` is the one on this page. Those of one height go
+   from the fewest satellites to the fewest planes. #}
 <div class="wide">
-<table>
-  <thead><tr><th>{{ t.orbit_height | capitalize }}</th>{% for kind in kinds %}<th>{{ plain.ARRANGEMENTS[kind] }}</th>{% endfor %}<th></th></tr></thead>
+<table class="designs">
+  <thead><tr>
+    {% if with_height %}<th>Height</th>{% endif %}
+    <th>Satellites</th><th>{{ t.orbital_plane | capitalize }}s</th><th>Kind</th><th></th>
+  </tr></thead>
   <tbody>
-    {% for row in table %}
+    {% for design in designs %}
     <tr>
-      <td>{{ "%g" | format(row.height_km) }} km</td>
-      {% for kind in kinds %}
-      <td>{% if kind not in row %}…{% elif row[kind] is none %}not found{% else %}{{ row[kind] }}{{ " *" if kind in row.at_limit }}{% endif %}</td>
-      {% endfor %}
-      <td>{{ caller(row) }}</td>
+      {% if with_height %}<td>{{ "%g" | format(design.orbit_height_km) }} km</td>{% endif %}
+      <td><strong>{{ design.num_sats }}</strong>{% if loop.first and not with_height %}<small>the fewest</small>{% endif %}</td>
+      <td><strong>{{ design.num_planes }}</strong> with {{ design.sats_per_plane }} each{% if loop.last and loop.length > 1 and not with_height %}<small>the fewest</small>{% endif %}</td>
+      <td>{{ plain.ARRANGEMENTS[design.kind] }}</td>
+      <td>{% if design == shown %}on this page{% elif job %}{{ look_at(job, design) }}{% endif %}</td>
     </tr>
     {% endfor %}
   </tbody>
@@ -46,34 +50,50 @@
 </div>
 {% endmacro %}
 
-{% macro limits_of(config) -%}
-{# How far a search went, for example "25 orbital planes, with up to 60 satellites in each". #}
-{{ config.num_planes_range[1] }} {{ t.orbital_plane }}s, with up to {{ config.sats_per_plane_range[1] }} satellites in each
-{%- endmacro %}
+{% macro look_at(job, design) %}
+<form method="post" action="/jobs/{{ job.id }}/simulate">
+  <input type="hidden" name="orbit_height_km" value="{{ design.orbit_height_km }}">
+  <input type="hidden" name="num_planes" value="{{ design.num_planes }}">
+  <button class="quiet look" aria-label="Look at {{ design.num_sats }} satellites in {{ design.num_planes }} {{ t.orbital_plane }}s, {{ '%g' | format(design.orbit_height_km) }} km">Look at it</button>
+</form>
+{% endmacro %}
 
-{% macro notes_on_counts(table, kinds, config) %}
-{# Why a number in the table may be missing or too large: the limits of the search. #}
-{% set is_missing, is_at_limit = [], [] %}
-{% for row in table %}
-{% for kind in kinds if kind in row and row[kind] is none %}{% set _ = is_missing.append(1) %}{% endfor %}
-{% if row.at_limit %}{% set _ = is_at_limit.append(1) %}{% endif %}
-{% endfor %}
-{% if is_missing %}
-<p>“Not found”: at this {{ t.orbit_height }}, nothing with up to {{ limits_of(config) }}, was enough.</p>
-{% endif %}
-{% if is_at_limit %}
-<p>* These have {{ config.num_planes_range[1] }} {{ t.orbital_plane }}s, the most that this search could use. With more, fewer
-  satellites may be enough.</p>
+{% macro best_of_heights(job, heights, shown=none) %}
+{# The two ends of the choice at each orbit height: the fewest satellites, and the fewest planes. #}
+<div class="wide">
+<table class="designs">
+  <thead><tr><th>Height</th><th>Fewest satellites</th><th>Fewest {{ t.plane }}s</th><th></th></tr></thead>
+  <tbody>
+    {% for height in heights %}
+    {% set designs = height.designs %}
+    <tr>
+      <td>{{ "%g" | format(height.orbit_height_km) }} km</td>
+      {% if designs %}
+      <td><strong>{{ designs[0].num_sats }}</strong> in {{ designs[0].num_planes }}{{ " …" if height.may_improve }}</td>
+      <td>{% if designs | length > 1 %}{{ designs[-1].num_sats }} in <strong>{{ designs[-1].num_planes }}</strong>{% else %}the same{% endif %}{{ " …" if not height.is_finished }}</td>
+      <td>{% if designs[0] == shown %}on this page{% elif job %}{{ look_at(job, designs[0]) }}{% endif %}</td>
+      {% else %}
+      <td>{{ "none" if height.is_finished else "…" }}</td><td></td><td></td>
+      {% endif %}
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+</div>
+<p>“36 in 3” means 36 satellites in 3 {{ t.orbital_plane }}s.</p>
+{% endmacro %}
+
+{% macro more_planes(job, wider, is_quiet=False) %}
+{# One click that searches again with more orbital planes, if this server takes such a search. #}
+{% if wider %}
+<form method="post" action="/jobs/{{ job.id }}/more-planes">
+  <button {{ "class=quiet" if is_quiet }}>Search again with {{ "up to %d" | format(wider.max_num_planes) if wider.max_num_planes else "any number of" }} {{ t.plane }}s</button>
+</form>
 {% endif %}
 {% endmacro %}
 
-{% macro more_planes(job, next_most_planes, is_quiet=False) %}
-{# One click that searches again with more orbital planes, if this server takes such a search. #}
-{% if next_most_planes %}
-<form method="post" action="/jobs/{{ job.id }}/more-planes">
-  <button {{ "class=quiet" if is_quiet }}>Search again with up to {{ next_most_planes }} {{ t.plane }}s</button>
-</form>
-{% endif %}
+{% macro why_fewer_planes() %}
+Every {{ t.orbital_plane }} takes rocket launches of its own, so more satellites in fewer {{ t.plane }}s can cost less.
 {% endmacro %}
 
 {% macro kinds_shown(kinds) %}
@@ -171,4 +191,58 @@
     {% endfor %}
   </ul>
 </details>
+{% endmacro %}
+
+{% macro band_served(job, config, needed) %}
+{# The map of what is covered, and what lies in the mirror band. #}
+{% set band_on_map = latitude_bands.band_to_show(job.request.places) or config.latitude_range_deg %}
+{{ band_map(band_on_map, job.request.places) }}
+<p>
+  Everything in the {{ t.latitude_band }} {{ "is covered" if needed == 1 else "always has at least %d satellites %s" | format(needed, t.in_view) }}, all the way around the Earth: this is {{ t.zonal_coverage }}.
+  {{ about_other_side(job.request.places, band_on_map) | join(" ") }}
+</p>
+{% endmacro %}
+
+{% macro picture_or_not_yet(job, by_name, title, is_drawing) %}
+{% if title in by_name %}{{ picture(job, by_name[title]) }}{% else %}{{ picture_to_come(title, is_drawing) }}{% endif %}
+{% endmacro %}
+
+{% macro always_in_view(config, needed, band) %}
+At every moment, at least {{ "one of them has" if needed == 1 else "%d of them have" | format(needed) }} an {{ t.elevation }} of {{ config.min_elevation_deg | angle }}° or more{{ "," if not band.endswith("Pole") or band.startswith("from") }}
+{{ "at every place" if not band.endswith("Pole") or band.startswith("from") }} {{ band }}. This is {{ t.proven }}.
+{% endmacro %}
+
+{% macro empty_between(job, config) %}
+{% if latitude_bands.side_of(job.request.places) == "both" and config.latitude_range_deg[0] > 0 %}
+<p>
+  The map is empty between the two {{ t.band }}s, because none of your places is there. Satellites pass over it too, but
+  {{ t.coverage }} may have gaps there.
+</p>
+{% endif %}
+{% endmacro %}
+
+{% macro explain_form(job, heights_km, kinds, example, without_grid) %}
+{# Asks why one constellation is not enough. `example` is what the fields begin with. #}
+<form method="post" action="/jobs/{{ job.id }}/explain" class="numbers">
+  <label class="number">Orbit height <span><select name="orbit_height_km">
+    {% for height_km in heights_km %}<option value="{{ height_km }}" {{ "selected" if example and example.orbit_height_km == height_km }}>{{ "%g" | format(height_km) }}</option>{% endfor %}
+  </select> km</span></label>
+  {% if kinds | length > 1 %}
+  <label class="number">Kind <span><select name="kind">
+    {% for kind in kinds %}<option value="{{ kind }}" {{ "selected" if example and example.kind == kind }}>Walker {{ kind | capitalize }}</option>{% endfor %}
+  </select></span></label>
+  {% else %}
+  <input type="hidden" name="kind" value="{{ kinds[0] }}">
+  {% endif %}
+  {% set fields = [("num_planes", "Planes"), ("sats_per_plane", "Satellites per plane"), ("inclination_deg", "Inclination")] %}
+  {% if "delta" in kinds or not without_grid %}{% set fields = fields + [("phasing", "Phasing")] %}{% endif %}
+  {% if "star" in kinds and without_grid %}{% set fields = fields + [("plane_spacing_deg", "Planes apart")] %}{% endif %}
+  {% for name, label in fields %}
+  {% set value = example[name] if example and example[name] is defined else none %}
+  <label class="number">{{ label }} <span><input type="number" step="any" name="{{ name }}"
+    {{ "required" if name not in ("phasing", "plane_spacing_deg") }}
+    value="{{ value if value is not none else "" }}">{{ " °" if name.endswith("_deg") }}</span></label>
+  {% endfor %}
+  <button class="quiet">Explain</button>
+</form>
 {% endmacro %}

@@ -6,6 +6,7 @@ from typing import Any, Literal
 from fastapi import APIRouter
 from pydantic import BaseModel
 
+from walkersim.synthesis.smallest.result_files import SmallestSearchResult
 from walkersim.web import job_folder
 from walkersim.web.configuration_text import satellites_needed
 from walkersim.web.job_types import DesignChoice, Job
@@ -27,9 +28,12 @@ class NewJob(BaseModel):
 
 
 class NewSimulation(BaseModel):
-    """A day with the smallest design that a search found at one orbit height."""
+    """A day with a design that a search found."""
 
     orbit_height_km: float
+    num_planes: int | None = None
+    """Which of the designs at this orbit height, by its number of planes. Without it, the one with the fewest
+    satellites."""
 
 
 class NewExplanation(BaseModel):
@@ -42,6 +46,9 @@ class NewExplanation(BaseModel):
     kind: Literal["delta", "star", ""] = ""
     """Without it, a design with a phasing is a Delta and one without is a Star."""
     phasing: float | None = None
+    plane_spacing_deg: float | None = None
+    """Of a Star, between neighbouring planes, as the designs of the search give it. Not after a grid
+    search."""
 
 
 @router.post("/jobs", status_code=201)
@@ -80,8 +87,8 @@ def cancel_a_job(job: TheJob, visitor: TheVisitor, service: TheService) -> dict[
 def simulate_a_design(
     job: TheJob, new: NewSimulation, visitor: TheVisitor, service: TheService
 ) -> dict[str, Any]:
-    """Queue a simulation of the design that a finished search found at one orbit height."""
-    return _describe(service, service.ask_simulation(job, new.orbit_height_km, visitor))
+    """Queue a simulation of a design that a search found."""
+    return _describe(service, service.ask_simulation(job, new.orbit_height_km, visitor, new.num_planes))
 
 
 @router.post("/jobs/{job_id}/explanations", status_code=201)
@@ -95,13 +102,15 @@ def explain_a_design(
         sats_per_plane=new.sats_per_plane,
         inclination_deg=new.inclination_deg,
         phasing=phasing_of(new.kind, new.num_planes, new.phasing),
+        plane_spacing_deg=new.plane_spacing_deg,
     )
     return _describe(service, service.ask_explanation(job, design, visitor))
 
 
 @router.post("/jobs/{job_id}/more-planes", status_code=201)
 def search_with_more_planes(job: TheJob, visitor: TheVisitor, service: TheService) -> dict[str, Any]:
-    """Queue a search again with a larger limit of orbital planes, for when it may have decided the answer."""
+    """Queue a search again with a larger limit of orbital planes, or without one, as far as this website
+    takes it."""
     return _describe(service, service.ask_with_more_planes(job, visitor))
 
 
@@ -126,18 +135,38 @@ def look_at_the_queue(service: TheService) -> dict[str, Any]:
 
 def _describe(service: Service, job: Job) -> dict[str, Any]:
     folder = service.folder_of(job)
+    is_known = not job.request.is_outdated
+    search = job_folder.search_in(folder, job.request) if is_known else None
+    designs = job_folder.designs_in(folder, job.request) if is_known else []
     return {
         "id": job.id,
         "kind": job.request.kind,
         "state": job.state,
         "message": job.message,
         "configuration": job.request.configuration,
+        "has_plane_limit_of_site": job.request.has_plane_limit_of_site,
         "places": job.request.places,
-        "min_satellites_in_view": satellites_needed(job.request),
-        "second_configuration": job.request.second_configuration,
+        "min_satellites_in_view": satellites_needed(job.request) if is_known else None,
         "page": f"/jobs/{job.id}",
         "queue": asdict(service.queue.now().outlook(job)) if job.state == "queued" else None,
-        "num_heights_done": sum(len(search.altitudes) for search in job_folder.searches_in(folder)),
-        "designs": [asdict(one) for one in job_folder.stated_designs(folder)],
+        "progress": _progress(search) if isinstance(search, SmallestSearchResult) else None,
+        "designs": [asdict(design) for design in designs],
         "files": [f"/jobs/{job.id}/files/{name}" for name in job_folder.files_of(folder)],
+    }
+
+
+def _progress(search: SmallestSearchResult) -> dict[str, Any]:
+    """Return how far a search is, or was when its time was over."""
+    return {
+        "is_finished": search.is_finished,
+        "heights": [
+            {
+                "orbit_height_km": height.orbit_height_km,
+                "kind": kind.kind,
+                "is_finished": kind.is_finished,
+                "searched_to": kind.searched_to,
+            }
+            for height in search.heights
+            for kind in height.kinds
+        ],
     }

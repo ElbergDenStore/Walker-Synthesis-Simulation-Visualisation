@@ -14,6 +14,8 @@ from pathlib import Path
 
 PUBLIC_SETTINGS = Path(__file__).parent / "data/public.toml"
 GIGABYTE = 1024**3
+SHARE_FOR_SEARCH = 0.85
+"""Of the time of a job. The pictures take about 15 seconds of one processor."""
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -64,10 +66,11 @@ class ServerSettings:
     """The longest configuration. A request, which holds more than that, can have four times as much."""
     max_orbit_heights: int = 100
     max_designs_per_height: int = 5_000_000
-    """Combinations of planes, satellites per plane, phasing and inclination. All are in memory at once."""
-    max_search_work: int = 3_000_000
-    """Layouts that a search will probably try at all its orbit heights, large ones counted several times
-    (search_cost.py). For an exact search, a million take about seven minutes of one processor."""
+    """Of a grid search: combinations of planes, satellites per plane, phasing and inclination. All are in
+    memory at once."""
+    max_expected_minutes: float = 20.0
+    """How long a search will probably take on one processor (search_cost.py). A larger one is refused, or
+    gets a limit of orbital planes that makes it small enough (plane_limit.py)."""
     max_satellites: int = 5_000
     """In the largest constellation that is searched or simulated."""
     max_users_times_steps: int = 5_000_000
@@ -81,6 +84,11 @@ class ServerSettings:
         """Processors for one job."""
         shared = max((os.cpu_count() or 2) - 1, 1) // max(self.num_workers, 1)
         return self.threads_per_job or max(shared, 1)
+
+    @property
+    def search_minutes(self) -> float:
+        """How long a job may search. The rest of its time is for the pictures of what it has found."""
+        return SHARE_FOR_SEARCH * self.max_minutes
 
 
 def load_settings(path: Path | None = None, *, is_public: bool = False) -> ServerSettings:

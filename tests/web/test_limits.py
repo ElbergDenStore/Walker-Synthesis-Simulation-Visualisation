@@ -7,10 +7,10 @@ from pathlib import Path
 import pytest
 
 from tests.web.conftest import SMALL_SEARCH
-from walkersim.config import SimulationConfig, SynthesisConfig, preset_names, preset_path
+from walkersim.config import SimulationConfig, SynthesisConfig, load_preset, preset_names, preset_path
 from walkersim.synthesis.candidates import candidate_grid
 from walkersim.web.limits import Refusal, check_configuration, num_designs_per_height
-from walkersim.web.search_cost import expected_work
+from walkersim.web.search_cost import expected_seconds
 from walkersim.web.settings import ServerSettings, load_settings
 
 SETTINGS = ServerSettings()
@@ -28,7 +28,7 @@ def test_a_search_is_accepted_and_written_again() -> None:
     assert "script" not in checked.text
     again = check_configuration(checked.text, SETTINGS)
     assert (again.config, again.text) == (checked.config, checked.text)
-    assert checked.work == expected_work(checked.config) > 0
+    assert checked.work == expected_seconds(checked.config) > 0
 
 
 @pytest.mark.parametrize("kind", ["delta", "star"])
@@ -46,8 +46,16 @@ def test_a_preset_is_accepted_or_refused_for_its_size(name: str) -> None:
         assert check_configuration(text, SETTINGS).work > 0
 
 
-def test_the_search_that_this_website_cannot_run_is_refused_in_words() -> None:
-    assert "walkersim synthesize numerical" in refusal_of(preset_path("greenland").read_text("utf-8"))
+def test_a_search_without_a_grid_gets_a_limit_of_planes_only_if_it_would_take_too_long() -> None:
+    text = preset_path("greenland").read_text(encoding="utf-8")
+    checked = check_configuration(text, SETTINGS)
+    assert checked.config == load_preset("greenland") and not checked.has_plane_limit_of_site
+    hurried = dataclasses.replace(SETTINGS, max_expected_minutes=0.2)
+    large = text.replace("[59.8, 83.6]", "[0, 90]")
+    checked = check_configuration(large, hurried)
+    assert checked.has_plane_limit_of_site and checked.config.max_num_planes == 25
+    message = refusal_of(large.replace("[1000]", "[200]"), hurried)
+    assert "would probably take about" in message and "min_elevation_deg" in message
 
 
 @pytest.mark.parametrize(

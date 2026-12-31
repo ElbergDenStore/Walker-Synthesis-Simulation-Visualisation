@@ -8,6 +8,7 @@ import json
 import sqlite3
 from collections.abc import Iterator
 from contextlib import contextmanager
+from dataclasses import fields
 from pathlib import Path
 from typing import Any
 
@@ -91,10 +92,15 @@ def job_from(row: sqlite3.Row) -> Job:
 
 
 def _request_from(values: dict[str, Any]) -> JobRequest:
-    """Return a request as it was stored. An older version of the program stored one place, or None."""
+    """Return a request as it was stored. An older version of the program stored one place, or None, and what
+    this one does not know."""
     if "place" in values:
         place = values.pop("place")
         values["places"] = [place] if place else []
+    known = {field.name for field in fields(JobRequest)}
+    if any(value is not None for name, value in values.items() if name not in known):
+        values["is_outdated"] = True
+    values = {name: value for name, value in values.items() if name in known}
     design = values["design"] and DesignChoice(**values["design"])
     return JobRequest(**{**values, "places": tuple(values["places"]), "design": design})
 

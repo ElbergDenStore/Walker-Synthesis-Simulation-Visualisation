@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from walkersim.config import EvenlySpaced, load_preset
+from walkersim.config import SmallestSearchConfig, load_preset
 from walkersim.web import form
 from walkersim.web.choices import (
     ARRANGEMENT_CHOICES,
@@ -13,6 +13,7 @@ from walkersim.web.choices import (
     HEIGHT_CHOICES,
     IN_VIEW_CHOICES,
     NUMBERS,
+    PLANES_CHOICES,
     VIEW_CHOICES,
 )
 from walkersim.web.configuration_text import as_text
@@ -20,7 +21,7 @@ from walkersim.web.field_notes import all_notes
 from walkersim.web.form import (
     Answers,
     answers_from,
-    configurations_of,
+    configuration_from,
     read_answers,
 )
 from walkersim.web.limits import Refusal, check_configuration
@@ -30,9 +31,9 @@ from walkersim.web.world_map import land_path
 
 
 def test_the_page_opens_with_a_search_that_this_server_accepts() -> None:
-    for config in configurations_of(read_answers({})):
-        assert config.latitude_range_deg == (59.8, 83.6)
-        assert check_configuration(as_text(config), ServerSettings()).config == config
+    config = configuration_from(read_answers({}))
+    assert config == load_preset("greenland")
+    assert check_configuration(as_text(config), ServerSettings()).config == config
 
 
 def test_every_place_view_and_height_makes_an_accepted_search_and_comes_back() -> None:
@@ -42,11 +43,13 @@ def test_every_place_view_and_height_makes_an_accepted_search_and_comes_back() -
     fields += [{"in_view": "own", "min_satellites_in_view": "3"}]
     fields += [{"height": choice.key} for choice in HEIGHT_CHOICES]
     fields += [{"arrangement": choice.key} for choice in ARRANGEMENT_CHOICES]
+    fields += [{"planes": choice.key} for choice in PLANES_CHOICES]
+    fields += [{"planes": "own", "most_planes": "7"}]
+    fields += [{"lowest_inclination_deg": "30", "highest_inclination_deg": "80.5"}]
     for entered in fields:
         answers = read_answers(entered)
-        first = configurations_of(answers)[0]
-        checked = check_configuration(as_text(first), ServerSettings())
-        assert answers_from(checked.config, answers.places, answers.arrangement) == answers, entered
+        checked = check_configuration(as_text(configuration_from(answers)), ServerSettings())
+        assert answers_from(checked.config, answers.places) == answers, entered
 
 
 def test_every_answer_can_be_checked_and_has_a_field_on_the_page() -> None:
@@ -56,23 +59,25 @@ def test_every_answer_can_be_checked_and_has_a_field_on_the_page() -> None:
     assert [name for name in names if f'name="{name}"' not in page and f'number("{name}"' not in page] == []
 
 
-def test_a_changed_text_keeps_the_wish_for_both_arrangements_if_there_are_both() -> None:
-    delta, star = configurations_of(Answers())
-    assert answers_from(delta, ("Greenland",), "both").arrangement == "both"
-    assert answers_from(delta, ("Greenland",)).arrangement == "delta"
-    assert answers_from(star, ("Greenland",), "both").arrangement == "star"
+def test_a_limit_that_nobody_set_is_in_no_configuration() -> None:
+    config = configuration_from(Answers())
+    assert config.kinds == ("delta", "star")
+    assert config.max_num_planes is None and not config.has_inclination_limit
+    # The number beside a choice that has none may be anything.
+    assert configuration_from(read_answers({"planes": "any", "most_planes": "3"})) == config
+    limited = {"lowest_inclination_deg": "30", "arrangement": "star"}  # which has no inclination to choose
+    assert not configuration_from(read_answers(limited)).has_inclination_limit
 
 
-def test_the_number_in_view_is_asked_of_both_kinds_of_constellation() -> None:
+def test_the_number_in_view_is_in_the_search() -> None:
     for chosen, number in ({}, 1), ({"in_view": "two"}, 2), ({"in_view": "four"}, 4):
-        configs = configurations_of(read_answers(chosen))
-        assert [config.min_satellites_in_view for config in configs] == [number, number]
+        assert configuration_from(read_answers(chosen)).min_satellites_in_view == number
 
 
 def test_a_range_of_heights_has_its_two_ends_and_a_single_height_is_one() -> None:
     def heights_km(lowest: str, highest: str, number: str) -> list[float]:
         fields = {"height": "own", "lowest_km": lowest, "highest_km": highest, "num_heights": number}
-        return configurations_of(read_answers(fields))[0].orbit_height_values_km()
+        return configuration_from(read_answers(fields)).orbit_height_values_km()
 
     assert heights_km("500", "1000", "1") == [500, 1000]
     assert heights_km("500", "1000", "3") == [500, 750, 1000]
@@ -101,23 +106,17 @@ def test_several_places_are_one_search_that_comes_back_with_them(
     places: list[str], searched: tuple[float, float], shown: tuple[float, float]
 ) -> None:
     answers = read_answers({"places": "\n".join(places)})
-    config = configurations_of(answers)[0]
+    config = configuration_from(answers)
     assert sorted(answers.places) == sorted(places)
     assert (answers.south_deg, answers.north_deg) == shown
     assert config.latitude_range_deg == searched
-    assert answers_from(config, answers.places, "both") == answers
+    assert answers_from(config, answers.places) == answers
     other_band = dataclasses.replace(config, latitude_range_deg=(10.0, 20.0))
     assert answers_from(other_band, answers.places).places == ()
 
 
 def test_the_order_in_which_places_are_chosen_makes_no_difference() -> None:
     assert read_answers({"places": "Norway\nDenmark"}) == read_answers({"places": "\nDenmark\nNorway\n"})
-
-
-def test_both_arrangements_are_two_searches() -> None:
-    delta, star = configurations_of(Answers(arrangement="both"))
-    assert (delta.kind, star.kind) == ("delta", "star")
-    assert star.inclination_deg == EvenlySpaced(first=90, last=90, count=1)
 
 
 @pytest.mark.parametrize(
@@ -131,10 +130,12 @@ def test_both_arrangements_are_two_searches() -> None:
         ({"view": "<script>"}, "one of the minimum elevations"),
         ({"height": "own", "lowest_km": "10", "highest_km": "10"}, "between 100 and 50,000"),
         ({"height": "own", "lowest_km": "900", "highest_km": "800"}, "must not be above"),
-        ({"first_tilt_deg": "0", "last_tilt_deg": "2"}, "Allow a larger inclination"),
+        ({"highest_inclination_deg": "2"}, "Allow a larger inclination"),
+        ({"lowest_inclination_deg": "50", "highest_inclination_deg": "40"}, "must not be above the largest"),
         ({"height": "own", "num_heights": "0"}, "between 1 and"),
-        ({"most_rings": "2.5"}, "whole number"),
-        ({"most_rings": "1"}, "between 2 and"),
+        ({"planes": "own", "most_planes": "2.5"}, "whole number"),
+        ({"planes": "own", "most_planes": "0"}, "between 1 and"),
+        ({"planes": "?"}, "numbers of orbital planes"),
         ({"arrangement": "?"}, "kinds of constellation"),
         ({"in_view": "?"}, "numbers of satellites in view"),
         ({"in_view": "own", "min_satellites_in_view": "0"}, "satellites in view must be between 1 and 20"),
@@ -145,11 +146,12 @@ def test_an_impossible_answer_is_refused_in_the_words_of_the_page(
     fields: dict[str, str], message: str
 ) -> None:
     with pytest.raises(Refusal, match=message):
-        configurations_of(read_answers(fields))
+        configuration_from(read_answers(fields))
 
 
 def test_a_search_that_the_questions_cannot_express_has_no_answers() -> None:
-    assert answers_from(load_preset("regional_delta")) is None
+    uneven = dataclasses.replace(load_preset("greenland"), orbit_heights_km=(500.0, 600.0, 1000.0))
+    assert answers_from(uneven) is None
 
 
 def test_the_places_lie_where_they_should() -> None:
@@ -178,6 +180,9 @@ def test_the_map_is_the_outline_of_the_land() -> None:
 
 
 def test_every_setting_is_described() -> None:
+    assert [field.name for field in all_notes()["find_smallest"][0].fields] == [
+        field.name for field in dataclasses.fields(SmallestSearchConfig)
+    ]
     notes = {(task, table.table): table for task, tables in all_notes().items() for table in tables}
     top = {field.name: field for field in notes["synthesize", ""].fields}
     config_class = type(load_preset("regional_delta"))

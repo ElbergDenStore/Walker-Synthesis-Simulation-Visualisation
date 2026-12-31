@@ -189,27 +189,41 @@
     </div>
   </fieldset>
 
-  <details class="more">
+  <fieldset>
+    <legend>How many {{ t.orbital_plane }}s at most?</legend>
+    <p>
+      Every {{ t.orbital_plane }} takes rocket launches of its own, so many {{ t.plane }}s with few satellites in each are costly.
+    </p>
+    <div class="choices">
+      {% for choice in planes_choices %}
+      <label class="choice">
+        <input type="radio" name="planes" value="{{ choice.key }}" {{ "checked" if choice.key == answers.planes }}>
+        <strong>{{ choice.name }}</strong> {{ choice.explanation }}
+      </label>
+      {% endfor %}
+      <label class="choice small">
+        <input type="radio" name="planes" value="{{ own }}" {{ "checked" if answers.planes == own }}>
+        <strong>Another number</strong>
+      </label>
+    </div>
+    <div class="own numbers">{{ number("most_planes", "At most this many " ~ t.orbital_plane ~ "s", "", 1) }}</div>
+  </fieldset>
+
+  <details class="more" {{ "open" if (answers.lowest_inclination_deg, answers.highest_inclination_deg) != (0, 90) }}>
     <summary>More choices</summary>
     <p>
-      Every {{ t.orbital_plane }} usually takes a rocket launch of its own, so many {{ t.plane }}s with few satellites in
-      each are costly.
+      From one launch site, rockets can only fly to some {{ t.inclination }}s. Here you can say which ones a {{ t.walker_delta }} may have, from 0° over
+      the equator to 90° over the poles. The search goes through all in between.
     </p>
     <div class="numbers">
-      {{ number("most_rings", "At most this many " ~ t.orbital_plane ~ "s", "", 1) }}
-      {{ number("most_per_ring", "At most this many satellites in a " ~ t.plane, "", 1) }}
-    </div>
-    <p>Which {{ t.inclination }}s to try for a {{ t.walker_delta }}, from 0° over the equator to 90° over the poles.</p>
-    <div class="numbers">
-      {{ number("first_tilt_deg", "Smallest " ~ t.inclination, "°") }}
-      {{ number("last_tilt_deg", "Largest " ~ t.inclination, "°") }}
-      {{ number("num_tilts", "How many " ~ t.inclination ~ "s to try", "", 1) }}
+      {{ number("lowest_inclination_deg", "Smallest " ~ t.inclination, "°") }}
+      {{ number("highest_inclination_deg", "Largest " ~ t.inclination, "°") }}
     </div>
   </details>
 
+  <div id="limit" class="limit" role="status" {{ "hidden" if not limit }}>{% if limit %}<p>{{ limit }}</p>{% endif %}</div>
   <p class="go"><button name="use" value="answers">Find the smallest number</button>
-    <span>The number mostly comes within seconds, the pictures a little later. The whole Earth from low satellites takes
-      minutes.</span></p>
+    <span>The number mostly comes within seconds, the pictures a little later. Very many satellites take minutes.</span></p>
   <p id="form-problem" class="problem" role="status" hidden></p>
 
   <section class="meaning">
@@ -218,8 +232,8 @@
       <li>It is {{ t.proven }}: at every place in the {{ t.latitude_band }}, at every moment, as many satellites as you asked for are high
         enough.</li>
       <li>It is one {{ t.shell }}: all satellites have the same {{ t.orbit_height }} and the same {{ t.inclination }}.</li>
-      <li>“Smallest” means the smallest of all the {{ t.constellation }}s that were tried. The result says which these were,
-        and offers to try more.</li>
+      <li>“Smallest” means the smallest of all {{ t.walker_delta }}s and polar {{ t.walker_star }}s, not only of some that were tried.</li>
+      <li>You also see how many more satellites it takes with fewer {{ t.orbital_plane }}s, which can be cheaper to launch.</li>
       <li>The {{ t.orbit }}s are perfect circles and no satellite ever breaks. In reality it takes some more.</li>
       <li>It is about seeing satellites, not about how fast the internet from them is.</li>
     </ul>
@@ -229,7 +243,7 @@
     <summary>Advanced: the search as text</summary>
     <p>
       The same search as the program reads it. The questions and this text follow each other: change one and the other
-      changes. The text can say more, for example ground stations or a simulation of one constellation.
+      changes. The text can say more, for example a simulation of one constellation, or a grid search with ground stations.
       <a href="/settings">What every setting means</a>.
     </p>
     <textarea name="text" rows="22" spellcheck="false" autocapitalize="off" autocomplete="off"

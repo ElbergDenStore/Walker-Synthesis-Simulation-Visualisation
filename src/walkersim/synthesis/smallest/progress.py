@@ -2,7 +2,7 @@
 
     progress = Progress(folder, made_with, max_minutes=10)
     search = FamilySearch(zone, family, progress.watched(map_in_order))
-    progress.begin(1000, ("delta", "star"))                 # heights/1000km.json is there from now on
+    progress.begin(1000, [not_searched_yet("delta")])       # heights/1000km.json is there from now on
     progress.follow(lambda searched_to: KindResult(...))    # how to say what is known at any moment
 
 A search hands out its layouts in the order of their size. When it hands out one with N satellites, every
@@ -22,7 +22,6 @@ from walkersim.synthesis.smallest.layouts import Layout
 from walkersim.synthesis.smallest.result_files import (
     HeightResult,
     KindResult,
-    not_searched_yet,
     read_search,
     write_designs,
     write_height,
@@ -49,10 +48,10 @@ class Progress:
         self._known_now: Callable[[int], KindResult]
         self._written_at = -math.inf
 
-    def begin(self, height_km: float, kinds: Sequence[str]) -> None:
-        """Begin with an orbit height, of which nothing is known yet."""
+    def begin(self, height_km: float, kinds: Sequence[KindResult]) -> None:
+        """Begin with an orbit height, of which `kinds` is what is known already."""
         self._height_km = height_km
-        self._kinds = {kind: not_searched_yet(kind) for kind in kinds}
+        self._kinds = {kind.kind: kind for kind in kinds}
         self._write()
 
     def follow(self, known_now: Callable[[int], KindResult]) -> None:

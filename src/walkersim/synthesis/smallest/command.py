@@ -7,9 +7,9 @@
 The numbers come first: at every orbit height, from the greatest to the lowest, the designs with the fewest
 satellites and with fewer planes, each with the first angles that cover. Only then does the search look for
 better angles, so that nobody waits for a margin to learn a number. Everything that is proven is on disk at
-once, and a search that was stopped continues with the first orbit height that was not finished. `search.py`
-has the search itself, `result_files.py` the files. `progress.py` writes what is known while the search runs,
-and ends it if it was given a time.
+once, and a search that was stopped continues where it was. `search.py` has the search itself,
+`result_files.py` the files. `progress.py` writes what is known while the search runs, and ends it if it was
+given a time.
 """
 
 import argparse
@@ -37,10 +37,10 @@ from walkersim.synthesis.smallest.layouts import STAR_FAMILIES, DeltaFamily, Fam
 from walkersim.synthesis.smallest.progress import Progress, TimeIsUpError
 from walkersim.synthesis.smallest.report import first_answer, meaning, question, tables
 from walkersim.synthesis.smallest.result_files import (
-    HeightResult,
     KindResult,
     SmallestSearchResult,
     height_path,
+    not_searched_yet,
     read_height,
     read_search,
     write_designs,
@@ -118,13 +118,16 @@ def _search_heights(
     }
     for height_km in sorted(set(config.orbit_height_values_km()), reverse=True):
         path = height_path(folder, height_km)
-        stored = read_height(path) if path.exists() else None
-        if stored is not None and stored.is_finished:
-            _continue_after(searches, stored)
-            continue
-        progress.begin(height_km, config.kinds)
+        stored = {kind.kind: kind for kind in read_height(path).kinds} if path.exists() else {}
+        if not stored:
+            progress.begin(height_km, [not_searched_yet(kind) for kind in config.kinds])
+        elif not all(kind.is_finished for kind in stored.values()):
+            progress.begin(height_km, list(stored.values()))
         for kind in sorted(config.kinds, key=QUICKEST_FIRST.index):
-            _search_kind(searches[kind], kind, height_km, progress)
+            if kind in stored:
+                _continue_after(searches[kind], stored[kind])
+            if kind not in stored or not stored[kind].is_finished:
+                _search_kind(searches[kind], kind, height_km, progress)
 
 
 def _search_kind(search: FamilySearch, kind: str, height_km: float, progress: Progress) -> None:
@@ -170,12 +173,16 @@ def _kind_result(
     )
 
 
-def _continue_after(searches: dict[str, FamilySearch], height: HeightResult) -> None:
-    """Tell the searches what a finished orbit height has settled for the lower ones."""
-    for kind in height.kinds:
-        searches[kind.kind].planes_that_never_cover |= set(kind.planes_that_never_cover)
-        if kind.designs and not kind.num_undecided:
-            searches[kind.kind].smallest_above = kind.designs[0].num_sats
+def _continue_after(search: FamilySearch, known: KindResult) -> None:
+    """Tell a search what is known of its kind, at a finished orbit height, which settles as much for the
+    lower ones, or at the height where it was stopped."""
+    search.planes_that_never_cover |= set(known.planes_that_never_cover)
+    if known.num_undecided:
+        return
+    if known.designs:
+        search.smallest_above = known.designs[0].num_sats
+    elif not known.is_finished:
+        search.smallest_above = max(search.smallest_above, known.searched_to + 1)
 
 
 def _look_for_larger_margins(

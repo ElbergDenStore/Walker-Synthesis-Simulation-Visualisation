@@ -7,20 +7,20 @@ nothing of their own.
 from dataclasses import replace
 from pathlib import Path
 
-from walkersim.config import SynthesisConfig
+from walkersim.config import SimulationConfig, SmallestSearchConfig, SynthesisConfig
 from walkersim.plotting.plain_words import TERMS
-from walkersim.plotting.stated_search import smallest_of
 from walkersim.provenance import git_state, package_versions
 from walkersim.web import job_folder
 from walkersim.web.addresses import AddressNames
 from walkersim.web.configuration_text import as_text, configuration_of, satellites_needed
-from walkersim.web.form import Answers, configurations_of, places_in
+from walkersim.web.form import Answers, configuration_from, places_in
 from walkersim.web.job_commands import SMALLEST_DESIGN
 from walkersim.web.job_types import DesignChoice, Job, JobRequest, Visitor
 from walkersim.web.jobs import JobStore, QueueLimits
 from walkersim.web.latitude_bands import band_to_search
 from walkersim.web.limits import (
-    WORDS_OF_THE_FORM,
+    TOO_LONG_FORM,
+    CheckedConfiguration,
     Refusal,
     TooBusy,
     check_configuration,
@@ -61,21 +61,9 @@ class Service:
         return self.storage.folder_of(job.id)
 
     def ask_with_answers(self, answers: Answers, visitor: Visitor) -> Job:
-        """Queue the search that the first page describes. For both kinds of constellation it is one job
-        with two searches, because the visitor asked one question and gets one answer."""
-        first, *others = [
-            check_configuration(as_text(config), self.settings, WORDS_OF_THE_FORM)
-            for config in configurations_of(answers)
-        ]
-        request = JobRequest(
-            "search",
-            first.text,
-            work=sum(checked.work for checked in (first, *others)),
-            family=f"search {answers.arrangement} {first.config.verification}",
-            places=answers.places,
-            second_configuration=others[0].text if others else None,
-        )
-        return self._queue(request, visitor)
+        """Queue the search that the first page describes."""
+        checked = check_configuration(as_text(configuration_from(answers)), self.settings, TOO_LONG_FORM)
+        return self._ask(checked, visitor, answers.places)
 
     def ask_with_text(
         self,
@@ -88,9 +76,21 @@ class Service:
         """Queue the search or the simulation that a configuration describes. For a simulation of a design
         that a search found, `min_satellites_in_view` is what that search wanted."""
         checked = check_configuration(text, self.settings)
+        return self._ask(checked, visitor, places, asked_from, min_satellites_in_view)
+
+    def _ask(
+        self,
+        checked: CheckedConfiguration,
+        visitor: Visitor,
+        places: tuple[str, ...] = (),
+        asked_from: str | None = None,
+        min_satellites_in_view: int = 1,
+    ) -> Job:
         config = checked.config
-        if isinstance(config, SynthesisConfig):
-            kind, family = "search", f"search {config.kind} {config.verification}"
+        if isinstance(config, SmallestSearchConfig):
+            kind, family = "search", f"search {config.kind}"
+        elif isinstance(config, SynthesisConfig):
+            kind, family = "search", f"grid search {config.kind} {config.verification}"
         else:
             kind, family = "simulation", f"simulation {'with' if config.link else 'without'} link"
         request = JobRequest(
@@ -100,6 +100,7 @@ class Service:
             family,
             places,
             min_satellites_in_view=min_satellites_in_view,
+            has_plane_limit_of_site=checked.has_plane_limit_of_site,
             asked_from=asked_from,
         )
         return self._queue(request, visitor)
@@ -108,7 +109,7 @@ class Service:
         """Queue the search that a configuration describes, for the band that places need. `field` has the
         names of the places, one on each line."""
         config, places = check_configuration(text, self.settings).config, places_in(field)
-        if not isinstance(config, SynthesisConfig) or config.backhaul is not None:
+        if isinstance(config, SimulationConfig) or getattr(config, "backhaul", None) is not None:
             raise Refusal(
                 "Places can be given for a search without ground stations only. Give a latitude_range_deg."
             )
@@ -116,36 +117,45 @@ class Service:
             config = replace(config, latitude_range_deg=band_to_search(places))
         return self.ask_with_text(as_text(config), visitor, places)
 
-    def ask_simulation(self, search: Job, orbit_height_km: float, visitor: Visitor) -> Job:
-        """Queue a day with the smallest design that a search found at one orbit height."""
+    def ask_simulation(
+        self, search: Job, orbit_height_km: float, visitor: Visitor, num_planes: int | None = None
+    ) -> Job:
+        """Queue a day with a design that a search found: the one with so many orbital planes at an orbit
+        height, or the smallest one there."""
         folder = self.folder_of(search)
-        designs = job_folder.stated_designs(folder)
-        design = smallest_of(one for one in designs if one.orbit_height_km == orbit_height_km)
+        design = job_folder.design_in(folder, search.request, orbit_height_km, num_planes)
         if design is None:
-            raise Refusal("The search has not finished, or it has no design at that height.")
+            raise Refusal("The search has found no such design, or it has not come to it yet.")
         path = job_folder.configuration_of_design(folder, design)
-        text = path.read_text(encoding="utf-8")
         return self.ask_with_text(
-            text,
+            path.read_text(encoding="utf-8"),
             visitor,
             search.request.places,
             asked_from=search.id,
-            min_satellites_in_view=design.min_satellites_in_view,
+            min_satellites_in_view=satellites_needed(search.request),
         )
 
     def ask_with_more_planes(self, search: Job, visitor: Visitor) -> Job:
-        """Queue a search again, with the next larger limit of orbital planes."""
-        request = with_more_planes(search.request, self.settings)
-        if request is None:
-            raise Refusal(f"This server does not take this search with more {TERMS.orbital_plane}s.")
-        return self._queue(request, visitor)
+        """Queue a search again with a larger limit of orbital planes, or without one."""
+        wider = self.with_more_planes(search)
+        if wider is None:
+            raise Refusal(f"This website does not take this search with more {TERMS.orbital_plane}s.")
+        return self.ask_with_text(as_text(wider), visitor, search.request.places)
+
+    def with_more_planes(self, search: Job) -> SmallestSearchConfig | None:
+        """Return the same search with a larger limit of orbital planes, or without one, if this server takes
+        it."""
+        config = configuration_of(search.request.configuration)
+        if search.request.kind != "search" or not isinstance(config, SmallestSearchConfig):
+            return None
+        return with_more_planes(config, self.settings)
 
     def ask_nearest_miss(self, search: Job, visitor: Visitor) -> Job:
         """Queue the question why fewer satellites than a search found are not enough."""
-        smallest = smallest_of(job_folder.stated_designs(self.folder_of(search)))
+        smallest = job_folder.smallest_in(self.folder_of(search), search.request)
         if smallest is None:
             raise Refusal("The search has not finished, or it has found no design.")
-        if configuration_of(search.request.configuration).verification != "exact":
+        if getattr(configuration_of(search.request.configuration), "verification", "exact") != "exact":
             raise Refusal('This is known only for a search with verification = "exact".')
         request = JobRequest(
             "nearest_miss",
@@ -154,7 +164,6 @@ class Service:
             family="nearest miss",
             places=search.request.places,
             design=job_folder.as_choice(smallest),
-            second_configuration=search.request.second_configuration,
             asked_from=search.id,
         )
         return self._queue(request, visitor)
@@ -175,7 +184,7 @@ class Service:
         """Return the job that simulates again what another job shows, and draws every figure of it."""
         if shown.request.kind == "simulation":
             text = shown.request.configuration
-        elif shown.request.kind == "search" and job_folder.has_answer(self.folder_of(shown)):
+        elif shown.request.kind == "search" and job_folder.is_searched(self.folder_of(shown)):
             text = (self.folder_of(shown) / SMALLEST_DESIGN).read_text(encoding="utf-8")
         else:
             return None
@@ -196,29 +205,49 @@ class Service:
         Walker Star."""
         if search.request.kind != "search":
             raise Refusal("Only the designs of a search can be explained.")
-        text = configuration_of_kind(search, "star" if design.phasing is None else "delta")
-        config = configuration_of(text)
+        config = configuration_of(search.request.configuration)
         if design.orbit_height_km not in config.orbit_height_values_km():
             raise Refusal(f"The search has no orbit height of {design.orbit_height_km:g} km.")
-        checked_number(design.num_planes, "The number of planes", *config.num_planes_range, is_whole=True)
+        kind = "star" if design.phasing is None else "delta"
+        planes, sats_per_plane = self._largest_to_explain(config, kind)
+        checked_number(design.num_planes, "The number of planes", *planes, is_whole=True)
         checked_number(
-            design.sats_per_plane,
-            "The number of satellites per plane",
-            *config.sats_per_plane_range,
-            is_whole=True,
+            design.sats_per_plane, "The number of satellites per plane", *sats_per_plane, is_whole=True
+        )
+        checked_number(
+            design.num_planes * design.sats_per_plane,
+            "The number of satellites",
+            1,
+            self.settings.max_satellites,
         )
         checked_number(design.inclination_deg, "The inclination", 0, 180)
         if design.phasing is not None:
             checked_number(design.phasing, "The phasing", 0, design.num_planes - 1, is_whole=True)
+        elif isinstance(config, SmallestSearchConfig):
+            called = "For a Walker Star, the angle between neighbouring planes"
+            checked_number(design.plane_spacing_deg, called, 0.01, 180)
         request = JobRequest(
             "explanation",
-            text,
-            family=f"explanation {config.verification}",
+            search.request.configuration,
+            family="explanation",
             places=search.request.places,
             design=design,
             asked_from=search.id,
         )
         return self._queue(request, visitor)
+
+    def _largest_to_explain(
+        self, config: SmallestSearchConfig | SynthesisConfig, kind: str
+    ) -> tuple[tuple[int, int], tuple[int, int]]:
+        """Return the fewest and the most planes, and satellites per plane, of a design of this kind that can
+        be explained: any after a search without a grid, those of the grid after the other."""
+        if isinstance(config, SmallestSearchConfig):
+            if kind not in config.kinds:
+                raise Refusal(f"This search is not for a Walker {kind.capitalize()}.")
+            return (1, self.settings.max_satellites), (1, self.settings.max_satellites)
+        if kind != config.kind:
+            raise Refusal(f"This search did not try a Walker {kind.capitalize()}.")
+        return config.num_planes_range, config.sats_per_plane_range
 
     def cancel(self, job: Job, visitor: Visitor) -> Job:
         """Take back a visitor's request, and return what became of the job."""
@@ -247,11 +276,3 @@ def phasing_of(kind: str, num_planes: int, phasing: float | None) -> float | Non
     if kind == "delta" and phasing is None:
         raise Refusal(f"A Walker Delta needs a phasing: a whole number from 0 to {num_planes - 1}.")
     return None if kind == "star" else phasing
-
-
-def configuration_of_kind(search: Job, kind: str) -> str:
-    """Return the configuration of a search for one kind of constellation, "delta" or "star"."""
-    for text in search.request.configurations:
-        if configuration_of(text).kind == kind:
-            return text
-    raise Refusal(f"This search did not try a Walker {kind.capitalize()}.")
