@@ -1,10 +1,10 @@
 """The smallest Walker Delta against the smallest half-stagger Walker Star for three minimum elevations.
 
 Reviewer 3 of the paper asked whether the saving of the Delta holds for 10 and 30 degrees too. All counts are
-stored results in `data/reviewer_experiments/elevation_limits/`, whose README says how they were made. Both
-constellations are the smallest that cover, each decided exactly. For 20 degrees a Star that may also choose its
-shift and its inclination is known, and is smaller at a few heights; the figures leave it out, so that all three
-limits show the same kind of Star:
+stored results in `data/reviewer_experiments/elevation_limits/`, whose README says how they were made. For 20
+degrees the smallest Star that may also choose its shift and its inclination is known, and has fewer satellites
+at a few heights. The figures leave it out, so that all three limits show the same kind of Star. Both
+constellations are the smallest that cover, each decided exactly:
 
 - the half-stagger Star has polar orbits, co-rotating planes at equal distances, whatever those are, and
   neighbours shifted by half a satellite spacing (docs/baseline.md);
