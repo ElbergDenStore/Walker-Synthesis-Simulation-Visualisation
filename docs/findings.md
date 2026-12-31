@@ -14,7 +14,9 @@ has been changed in either text. Line numbers are those of `main.tex` in the pap
 
 **How sure is it?** "Covers" and "has a gap" are results of the exact check in [certificate.md](certificate.md). Every gap was
 also found by the ordinary simulation, at the place and time that the check gives, so gaps are certain within the model of
-circular orbits. That a design *covers* rests on a proof that an independent referee is still checking. Where a finding rests
+circular orbits. That a design *covers* rests on a proof, which an independent referee
+attacked with separate code and could not break for anything the paper uses ([certificate.md](certificate.md), "Independent check").
+Where a finding rests
 on one analysis that nobody has repeated, it says so.
 
 ## A. What must change in the paper

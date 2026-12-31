@@ -131,14 +131,18 @@ Nothing here blocks the work. The first three change what the paper can say.
   The paper should say which axes it uses; `iau_2006` reproduces the published numbers.
 - **The link results of the report change, because the link budget is now right by default (D35).** Beams are
   fixed to the satellite, each beam has its share of the band, interference comes from every satellite in view
-  through the user's antenna pattern. At reuse 3 a beam has a third of the band and so a third of the
-  throughput; in the Ku example run measured when the change was made, the mean went from 71.7 to 23.2 Mbit/s
-  per user, and the FR1 SIR from about 8 to 0.5 dB (to be measured again on the final code). The report's CDF,
-  interference and Star-against-Delta figures will look different.
-  `docs/deviations.md` has each change with its effect. The paper has no link results, so it is not affected.
+  through the user's antenna pattern. Measured with MATLAB's inputs against the package's defaults: Ku example
+  77.5 to 24.5 Mbit/s mean throughput and 8.60 to 6.85 dB mean SIR; Ka over 12 h 44.7 to 13.0 Mbit/s; 2.2 GHz
+  SIR 8.25 to 0.87 dB. The report's uniform-user figure is reproduced number for number with MATLAB's set-up and
+  falls from a mean of 59.3 to 8.8 Mbit/s. `docs/deviations.md` has each change with its effect and the code
+  to repeat the comparison. The paper has no link results, so it is not affected.
+- **All four global Walker Deltas of the paper's Table 5 have gaps, and three of the four composites**
+  (`docs/findings.md`, finding 5). One analysis with the exact check, each gap confirmed by the simulation, not
+  repeated by anyone yet, and no corrected counts exist: the settings of the global search are not recorded.
+  **Yours to decide:** search those columns again (say with which settings) or take the table out.
 - **Which P.618 editions should the paper use?** Nothing is broken: the repository's tables follow the
   previous ITU editions, MATLAB R2026b the current ones, and ITU-Rpy reproduces both. The current editions
-  give about 40 % less loss over the Arctic region (Aalborg, 12 GHz, 20 degrees: 0.825 against 1.160 dB).
+  give about 30 % less loss over the Arctic region (Aalborg, 12 GHz, 20 degrees: 0.825 against 1.160 dB).
   `docs/p618_comparison.md` has the numbers and recommends the current editions. The port can generate tables
   for either; none is generated until you choose.
 - **The ThinkPad stops answering when nobody is at it.** Commands there that its own Claude Code does not
