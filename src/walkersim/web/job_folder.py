@@ -14,6 +14,7 @@ from walkersim.plotting.stated_search import StatedDesign, read_stated_designs
 from walkersim.synthesis.sweep_files import SweepResult, read_sweep
 from walkersim.web.job_commands import (
     CONFIGURATION,
+    ENGINEERS,
     PICTURES,
     SEARCHES,
     SEARCHES_ASKED_ABOUT,
@@ -33,7 +34,7 @@ LAST_BYTES = 4000
 """Of that file, enough for its last lines."""
 FILES_OF_COMMANDS = (CONFIGURATION, SECOND_CONFIGURATION, SMALLEST_DESIGN)
 """What the commands of a job name, so that they can be repeated with the files as they were downloaded."""
-FOLDERS_OF_RESULTS = (PICTURES, *SEARCHES, "simulation", *SEARCHES_ASKED_ABOUT)
+FOLDERS_OF_RESULTS = (PICTURES, *SEARCHES, "simulation", ENGINEERS, *SEARCHES_ASKED_ABOUT)
 
 
 @dataclass(frozen=True)
@@ -64,8 +65,7 @@ CAPTIONS = {
     "Map_Mean_Sats": (
         "Satellites in the sky",
         "The satellites were followed for {followed}. The colour of a place says how many of them were high "
-        "enough there at the same time, on average. A place in orange has fewer than one, so "
-        "at times it has none.",
+        "enough there at the same time, on average.",
     ),
     "Map_Min_Sats": (
         "Satellites in view, at the worst moment",
@@ -87,6 +87,12 @@ CAPTIONS = {
 }
 """By file name, in the order in which a page shows them: title and caption. The same name can be there twice,
 in plain words for everyone and in the words of the trade for engineers."""
+
+
+MORE_IN_PLAIN_WORDS = {
+    "Map_Mean_Sats": " A place in orange has fewer than one, so at times it has none.",
+}
+"""What the caption adds where the picture for everybody looks different from the engineers' one."""
 
 
 def files_of(folder: Path) -> list[str]:
@@ -156,12 +162,12 @@ def pictures_of(folder: Path, duration_s: float) -> list[Picture]:
     # A picture is finished when the file that says how it was made is there, which is written after it.
     finished = [name for name in files if name.endswith(".png") and f"{name[:-4]}.json" in files]
     followed = "a day" if duration_s == 86_400 else clock_in_words(duration_s)
-    pictures = [
-        Picture(name, title, caption.format(followed=followed))
-        for stem, (title, caption) in CAPTIONS.items()
-        for name in finished
-        if Path(name).stem == stem
-    ]
+    pictures = []
+    for stem, (title, caption) in CAPTIONS.items():
+        for name in finished:
+            if Path(name).stem == stem:
+                more = MORE_IN_PLAIN_WORDS.get(stem, "") if name.startswith(f"{PICTURES}/") else ""
+                pictures.append(Picture(name, title, caption.format(followed=followed) + more))
     return sorted(pictures, key=lambda picture: not picture.is_for_everyone)
 
 

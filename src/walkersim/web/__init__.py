@@ -31,6 +31,7 @@ Only these files know the web framework:
     app.py            the application, and the pages about the website itself
     start_page.py     the first page
     job_pages.py      the pages of a job and of the queue
+    results.py        what the page of a result needs from the folder of its job
     api.py            the same as JSON, for scripts
     health.py         whether the website works, for a program that watches it
     page_setup.py     what all pages share: templates, the cookie, the size of a request, security headers

@@ -9,6 +9,7 @@ They run in the folder of the job and name only files in it, so no path of the s
     smallest_design.toml     the smallest design of the two searches
     simulation/              a day with it
     pictures/                what everybody is shown, in plain words. Pictures elsewhere are for engineers
+    engineers/               the day once more, with everything that their figures need, and these figures
 """
 
 import shlex
@@ -26,8 +27,7 @@ SEARCHES_ASKED_ABOUT = ("search", "second-search")
 """The same for a job that asks about searches. They hold the configurations only."""
 SMALLEST_DESIGN = "smallest_design.toml"
 PICTURES = "pictures"
-KEEP_SERVICE = "--store-service"
-"""Keeps which satellite serves each user. A GPU cannot say that, it only counts."""
+ENGINEERS = "engineers"
 
 
 @dataclass(frozen=True)
@@ -57,7 +57,6 @@ class Command:
         if self.takes_threads:
             arguments += ["--threads", str(num_threads)]
         if self.takes_device and device:
-            arguments.remove(KEEP_SERVICE)
             arguments += ["--device", device]
         return arguments
 
@@ -75,9 +74,16 @@ def commands_of(request: JobRequest) -> list[Command]:
     return COMMANDS_OF_KIND[request.kind](request)
 
 
+def commands_to_repeat(request: JobRequest) -> list[Command]:
+    """Return the commands that make all that the page of a job can show: its own and, where there are any,
+    those for the engineers' figures, which are another job. All run in one folder."""
+    configuration = {"search": SMALLEST_DESIGN, "simulation": CONFIGURATION}.get(request.kind)
+    return [*commands_of(request), *(_engineers_figures(configuration) if configuration else [])]
+
+
 def _search(request: JobRequest) -> list[Command]:
-    """The numbers come first and are shown at once; what the visitor looks at is drawn next, and what only
-    engineers ask for at the end."""
+    """The numbers come first and are shown at once. Then follows what everybody looks at. What only engineers
+    look at is a job of its own."""
     searches = list(
         zip((CONFIGURATION, SECOND_CONFIGURATION), SEARCHES, request.configurations, strict=False)
     )
@@ -103,7 +109,7 @@ def _search(request: JobRequest) -> list[Command]:
         figure = ("figure", "search", folders[0], "--plain", "--output", PICTURES)
         compare = ("--compare", folders[1]) if len(folders) > 1 else ()
         commands.append(Command((*figure, *compare), "Drawing satellites against height", SMALLEST_DESIGN))
-    simulate = ("simulate", SMALLEST_DESIGN, "--output", "simulation", KEEP_SERVICE, "--overwrite")
+    simulate = ("simulate", SMALLEST_DESIGN, "--output", "simulation", "--overwrite")
     return [
         *commands,
         Command(
@@ -113,12 +119,12 @@ def _search(request: JobRequest) -> list[Command]:
             takes_threads=True,
             takes_device=True,
         ),
-        *_maps("simulation"),
+        _maps("simulation"),
     ]
 
 
 def _simulation(request: JobRequest) -> list[Command]:
-    simulate = ("simulate", CONFIGURATION, "--output", "result", KEEP_SERVICE, "--overwrite")
+    simulate = ("simulate", CONFIGURATION, "--output", "result", "--overwrite")
     has_link = configuration_of(request.configuration).link is not None  # which a GPU cannot simulate
     return [
         Command(
@@ -129,7 +135,7 @@ def _simulation(request: JobRequest) -> list[Command]:
             takes_device=not has_link,
         ),
         _globe(CONFIGURATION, request),
-        *_maps("result"),
+        _maps("result"),
     ]
 
 
@@ -178,12 +184,23 @@ def _globe(configuration: str, request: JobRequest) -> Command:
     return Command(tuple(view), "Drawing the Earth with the satellites", configuration)
 
 
-def _maps(simulation: str) -> list[Command]:
-    """Return the commands that draw a simulation: for everybody, and then for engineers."""
-    figure, needs = ("figure", "run", simulation), f"{simulation}/result.h5"
+def _maps(simulation: str) -> Command:
+    """Return the command that draws the maps of a simulation for everybody."""
+    figure = ("figure", "run", simulation, "--plain", "--output", PICTURES)
+    return Command(figure, "Drawing the map", f"{simulation}/result.h5")
+
+
+def _figures(request: JobRequest) -> list[Command]:
+    return _engineers_figures(CONFIGURATION)
+
+
+def _engineers_figures(configuration: str) -> list[Command]:
+    """Return the commands that simulate again and draw every figure. This simulation also keeps which
+    satellite serves each user, which the maps for everybody do not need and a GPU cannot say."""
+    simulate = ("simulate", configuration, "--output", ENGINEERS, "--store-service", "--overwrite")
     return [
-        Command((*figure, "--plain", "--output", PICTURES), "Drawing the map", needs),
-        Command(figure, "Drawing the pictures for engineers", needs),
+        Command(simulate, "Following the satellites", configuration, is_essential=True, takes_threads=True),
+        Command(("figure", "run", ENGINEERS), "Drawing the figures", is_essential=True),
     ]
 
 
@@ -192,4 +209,5 @@ COMMANDS_OF_KIND = {
     "simulation": _simulation,
     "nearest_miss": _nearest_miss,
     "explanation": _explanation,
+    "figures": _figures,
 }

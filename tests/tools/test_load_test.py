@@ -12,7 +12,7 @@ from tools import load_test
 from tools.load_testing import visitors
 from tools.load_testing.browser import Answer
 from tools.load_testing.report import report
-from tools.load_testing.searches import IMPOSSIBLE, random_answers
+from tools.load_testing.searches import HEAVIEST, random_answers
 from tools.load_testing.server_use import ServerUse, ServerWatch
 from tools.load_testing.visitors import Visit, visit_together
 from walkersim.web.choices import HEIGHT_CHOICES, VIEW_CHOICES
@@ -59,7 +59,7 @@ def test_a_visitor_sees_the_number_and_then_loads_the_pictures(quick_visitors: N
     assert visit.ending == "answered", visit.reason
     assert 0 < visit.number_after_s < visit.pictures_after_s
     loaded = [answer.address for answer in visit.answers if answer.address.endswith(".png")]
-    assert len(loaded) == len(set(loaded)) >= 3
+    assert len(loaded) == len(set(loaded)) >= 2
 
 
 def test_a_refusal_is_no_error_and_an_unfinished_visit_is_told(quick_visitors: None, tmp_path: Path) -> None:
@@ -86,7 +86,7 @@ def test_the_visitors_use_every_choice_of_the_first_page() -> None:
         read_answers(fields)  # which refuses what the page does not offer
     assert {fields["view"] for fields in asked} == {choice.key for choice in VIEW_CHOICES}
     assert {fields["height"] for fields in asked} == {choice.key for choice in HEIGHT_CHOICES}
-    assert any(fields.items() >= IMPOSSIBLE.items() for fields in asked)
+    assert any(fields.items() >= HEAVIEST.items() for fields in asked)
 
 
 def test_what_a_job_used_counts_also_after_its_end() -> None:

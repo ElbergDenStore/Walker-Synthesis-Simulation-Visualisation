@@ -14,6 +14,7 @@ from walkersim.web import job_folder
 from walkersim.web.addresses import AddressNames
 from walkersim.web.configuration_text import as_text, configuration_of
 from walkersim.web.form import Answers, configurations_of
+from walkersim.web.job_commands import SMALLEST_DESIGN
 from walkersim.web.job_types import DesignChoice, Job, JobRequest, Visitor
 from walkersim.web.jobs import JobStore, QueueLimits
 from walkersim.web.limits import (
@@ -122,6 +123,31 @@ class Service:
             asked_from=search.id,
         )
         return self._queue(request, visitor)
+
+    def ask_figures(self, shown: Job, visitor: Visitor) -> Job:
+        """Queue the engineers' figures of what a search or a simulation shows."""
+        request = self._figures_request(shown)
+        if request is None:
+            raise Refusal("There is no constellation to draw figures of.")
+        return self._queue(request, visitor)
+
+    def figures_of(self, shown: Job) -> Job | None:
+        """Return the job with the engineers' figures of a search or a simulation, if there is one."""
+        request = self._figures_request(shown)
+        return self.store.find(request) if request else None
+
+    def _figures_request(self, shown: Job) -> JobRequest | None:
+        """Return the job that simulates again what another job shows, and draws every figure of it."""
+        if shown.request.kind == "simulation":
+            text = shown.request.configuration
+        elif shown.request.kind == "search" and job_folder.has_answer(self.folder_of(shown)):
+            text = (self.folder_of(shown) / SMALLEST_DESIGN).read_text(encoding="utf-8")
+        else:
+            return None
+        checked = check_configuration(text, self.settings)
+        family = f"figures {'with' if checked.config.link else 'without'} link"
+        place = shown.request.place
+        return JobRequest("figures", checked.text, checked.work, family, place, asked_from=shown.id)
 
     def ask_explanation(self, search: Job, design: DesignChoice, visitor: Visitor) -> Job:
         """Queue the question why a design does not cover the region of a search. Without a phasing it is a

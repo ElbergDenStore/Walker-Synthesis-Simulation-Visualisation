@@ -4,7 +4,7 @@
 {% block title %}{{ title_of(job) }}{% endblock %}
 {% block head %}
 {% import "parts.html" as parts %}
-{% if is_drawing %}{{ parts.reload_without_scripts() }}{% endif %}
+{% if is_drawing or (figures is not none and not figures.is_over) %}{{ parts.reload_without_scripts() }}{% endif %}
 {% endblock %}
 
 {% block main %}
@@ -68,7 +68,8 @@
 <p>
   {% if is_proven %}
   With {{ "this satellite" if smallest.num_sats == 1 else "these %d satellites" | format(smallest.num_sats) }}, there is
-  always one at least {{ config.min_elevation_deg | angle }}° above the horizon, at every place {{ strip }}. This is
+  always one at least {{ config.min_elevation_deg | angle }}° above the horizon{{ "," if not strip.endswith("Pole") or strip.startswith("from") }}
+  {{ "at every place" if not strip.endswith("Pole") or strip.startswith("from") }} {{ strip }}. This is
   certain: it is calculated for all places and all times, for satellites on perfect circles.
   {% elif config.allows_gaps %}
   This search allows short times without a satellite.
@@ -144,7 +145,7 @@
 {% if not is_every_smaller_size_tried and not is_at_ring_limit %}{{ parts.more_rings(job, next_most_rings, is_quiet=True) }}{% endif %}
 {% endif %}
 
-<details class="engineers">
+<details class="engineers" id="engineers" {{ "open" if is_open_for_engineers }}>
   <summary>For engineers: the numbers, the configuration, the files</summary>
   {% if smallest is not none %}
   <h3>Designs</h3>
@@ -209,9 +210,7 @@
   </form>
 
   <div data-part="engineers">
-    <div class="pairs">
-    {% for shown in pictures if not shown.is_for_everyone %}{{ parts.picture(job, shown) }}{% endfor %}
-    </div>
+    {% if smallest is not none %}{{ parts.engineers_figures(job, figures, engineers_pictures, has_link=False) }}{% endif %}
     {{ parts.behind_the_result(job, commands, printed, files) }}
   </div>
 </details>

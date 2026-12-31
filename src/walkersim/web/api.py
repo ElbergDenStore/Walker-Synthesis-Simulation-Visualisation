@@ -86,6 +86,12 @@ def search_with_more_rings(job: TheJob, visitor: TheVisitor, service: TheService
     return _describe(service, service.ask_with_more_rings(job, visitor))
 
 
+@router.post("/jobs/{job_id}/figures", status_code=201)
+def draw_the_figures(job: TheJob, visitor: TheVisitor, service: TheService) -> dict[str, Any]:
+    """Queue every figure of a simulation, or of a day with the smallest design of a search."""
+    return _describe(service, service.ask_figures(job, visitor))
+
+
 @router.post("/jobs/{job_id}/nearest-miss", status_code=201)
 def find_the_nearest_miss(job: TheJob, visitor: TheVisitor, service: TheService) -> dict[str, Any]:
     """Queue the question which smaller design comes closest to being enough, and where it leaves a gap."""

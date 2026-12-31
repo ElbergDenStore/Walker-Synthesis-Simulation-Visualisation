@@ -92,8 +92,33 @@
 </div>
 {% endmacro %}
 
+{% macro engineers_figures(job, figures, engineers_pictures, has_link) %}
+{# They are drawn when somebody asks for them, because that takes a third as long as all the rest. #}
+<h3>Figures</h3>
+{% if figures is none %}
+<form method="post" action="/jobs/{{ job.id }}/figures">
+  <p>
+    Maps of the share of time with a satellite, of the fewest and the mean number in view, and of the users; the
+    distributions of the elevation and of the angle at which a satellite steers its beam{% if has_link %}; maps and
+    distributions of the throughput and of the SINR{% endif %}. They are drawn when you ask for them, in a job of its own.
+  </p>
+  <button class="quiet">Draw the engineers’ figures</button>
+</form>
+{% elif not figures.is_over %}
+<p class="progress" data-live="3">
+  {{ "They wait in the queue" if figures.state == "queued" else "They are being drawn" }} and will appear here:
+  <a href="/jobs/{{ figures.id }}">their place in the queue</a>.
+</p>
+{% else %}
+<div class="pairs">
+{% for shown in engineers_pictures %}{{ picture(figures, shown) }}{% endfor %}
+</div>
+<p><a href="/jobs/{{ figures.id }}">These figures with their files</a></p>
+{% endif %}
+{% endmacro %}
+
 {% macro back_to_search(search) %}
-{% if search %}<p><a href="/jobs/{{ search }}">Back to the search</a></p>{% endif %}
+{% if search %}<p><a href="/jobs/{{ search }}">Back to the result that this belongs to</a></p>{% endif %}
 {% endmacro %}
 
 {% macro behind_the_result(job, commands, printed, files) %}

@@ -23,9 +23,9 @@ from walkersim.web import job_folder, job_pages
 from walkersim.web.app import create_app
 from walkersim.web.choices import EXAMPLES
 from walkersim.web.job_commands import COMMANDS_OF_KIND
-from walkersim.web.job_pages import RESULTS
 from walkersim.web.job_types import JobKind
 from walkersim.web.limits import check_configuration
+from walkersim.web.results import RESULTS
 from walkersim.web.settings import ServerSettings, load_settings
 
 REPOSITORY = Path(__file__).parents[2]
@@ -146,10 +146,10 @@ def test_rings_over_the_poles_alone_have_a_result_page_too(anna: TestClient) -> 
 def test_nobody_reads_a_word_of_the_trade_without_asking_for_it(anna: TestClient, both: str) -> None:
     miss = run(anna, f"{both}/nearest-miss", {})
     for address in (both, miss, "/queue"):
-        everyone = text_of(anna.get(address).text.split('<details class="engineers">')[0])
+        everyone = text_of(anna.get(address).text.split('<details class="engineers"')[0])
         assert words_of_the_trade_in(everyone) == [], address
     for address in (both, miss):
-        shown = anna.get(address).text.split('<details class="engineers">')[0]
+        shown = anna.get(address).text.split('<details class="engineers"')[0]
         pictures = re.findall(r'<img src="([^"]+)"', shown)
         assert pictures and all("/files/pictures/" in picture for picture in pictures)
         for picture in pictures:
@@ -160,7 +160,7 @@ def test_nobody_reads_a_word_of_the_trade_without_asking_for_it(anna: TestClient
 def test_the_nearest_miss_has_fewer_satellites_and_says_how_bad_it_is(anna: TestClient, both: str) -> None:
     smallest = min(design["num_sats"] for design in anna.get(f"/api{both}").json()["designs"])
     miss = anna.get(run(anna, f"{both}/nearest-miss", {})).text
-    assert f'<a href="{both}">Back to the search</a>' in miss
+    assert f'<a href="{both}">Back to the result that this belongs to</a>' in miss
     page = text_of(miss)
     assert int(re.search(r"(\d+) are not enough", page)[1]) < smallest
     assert re.search(r"The highest one is only [\d.]+° above the horizon, and it must be at least 10°", page)
@@ -232,6 +232,35 @@ def test_another_design_is_simulated_and_a_smaller_one_explained(anna: TestClien
     explanation = run(anna, f"{search}/explain", {"orbit_height_km": "1000"} | small)
     page = text_of(anna.get(explanation).text)
     assert "are not enough" in page and "The worst gap is at latitude" in page
+
+
+@pytest.mark.parametrize("kind", ["search", "simulation"])
+def test_the_figures_for_engineers_are_drawn_when_somebody_asks(
+    anna: TestClient, search: str, kind: str
+) -> None:
+    shown = search if kind == "search" else run(anna, f"{search}/simulate", {"orbit_height_km": "1200"})
+    names = [name.rpartition("/")[2] for name in anna.get(f"/api{shown}").json()["files"]]
+    assert "Map_Mean_Sats.png" in names and "Elevation_distribution.png" not in names
+    page = anna.get(shown).text
+    assert "Draw the engineers’ figures" in page and "walkersim figure run engineers" in page
+
+    asked = anna.post(f"{shown}/figures")
+    assert asked.url.path == shown  # they appear where they were asked for
+    assert re.search(r'<details class="engineers" id="engineers" open>', asked.text)
+    assert "data-live" in asked.text and "Draw the engineers’ figures" not in asked.text
+    figures = anna.post(f"/api{shown}/figures").json()["page"]  # the same job
+    wait_until(lambda: anna.get(f"/api{figures}").json()["state"] == "done", 60)
+    for address in (shown, figures):
+        page = anna.get(address).text
+        pictures = re.findall(rf'<img src="({figures}/files/engineers/figures/[^"]+)"', page)
+        assert len(pictures) == 6
+        assert all(anna.get(picture).status_code == 200 for picture in pictures)
+        assert "data-live" not in page
+
+
+def test_a_search_without_an_answer_has_no_figures(idle: TestClient) -> None:
+    job = idle.post("/searches", data={"use": "answers"}).url.path
+    assert idle.post(f"{job}/figures").status_code == 422
 
 
 def test_no_page_and_no_file_shows_a_folder_of_the_server(anna: TestClient, search: str, data: Path) -> None:

@@ -28,6 +28,8 @@ def title_of(job: Job) -> str:
         return ", ".join([where, f"{heights} up", *_what_else_differs(request, config)])
     if request.kind == "simulation":
         return f"{where}: {_rings_of(config)} followed"
+    if request.kind == "figures":
+        return f"{where}: {_rings_of(config)}, figures for engineers"
     num_sats = request.design.num_planes * request.design.sats_per_plane
     height = f"{request.design.orbit_height_km:g} km up"
     if request.kind == "nearest_miss":

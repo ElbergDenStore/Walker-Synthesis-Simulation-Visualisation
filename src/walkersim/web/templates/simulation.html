@@ -1,6 +1,10 @@
 {# The result of a simulation. #}
 {% extends "base.html" %}
 {% block title %}{{ title_of(job) }}{% endblock %}
+{% block head %}
+{% import "parts.html" as parts %}
+{% if figures is not none and not figures.is_over %}{{ parts.reload_without_scripts() }}{% endif %}
+{% endblock %}
 {% block main %}
 {% import "parts.html" as parts %}
 {% set orbit = config.constellation %}
@@ -23,7 +27,7 @@
 </p>
 {% for shown in pictures if shown.is_for_everyone %}{{ parts.picture(job, shown) }}{% endfor %}
 {{ parts.back_to_search(search) }}
-<details class="engineers">
+<details class="engineers" id="engineers" {{ "open" if is_open_for_engineers }}>
   <summary>For engineers: the numbers, the configuration, the files</summary>
   <h3>Summary</h3>
   <table>
@@ -31,8 +35,8 @@
       <tr><td><code>{{ name }}</code></td><td>{{ "%.6g" | format(value) if value is not none else "none" }}</td></tr>{% endfor %}
     </tbody>
   </table>
-  <div class="pairs">
-  {% for shown in pictures if not shown.is_for_everyone %}{{ parts.picture(job, shown) }}{% endfor %}
+  <div data-part="engineers">
+    {{ parts.engineers_figures(job, figures, engineers_pictures, has_link=config.link is not none) }}
   </div>
   {{ parts.behind_the_result(job, commands, "", files) }}
 </details>

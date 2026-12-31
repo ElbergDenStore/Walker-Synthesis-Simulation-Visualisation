@@ -34,15 +34,16 @@ that are still being sent after 5 seconds are cut off.
 1. Choose a place, how much of the sky can be seen there, and how high the satellites fly. Every question has an answer
    already, so one click on "Find the smallest number" works.
 2. Wait. The page says how many jobs are ahead and, once similar jobs have finished on this server, about how long that
-   takes. A search shows up to how many satellites nothing was enough, and each height as it finishes. One that takes longer than
+   takes. A search shows up to how many satellites, in how many rings, nothing was enough, and each height as it finishes. One that takes longer than
    usual says so, and when it will be stopped.
-3. Read the result: the number of satellites, what the other arrangement of the rings would need, and what was tried. The page
+3. Read the result: the number of satellites, how the rings lie and what the other arrangement would need, and what was tried. The page
    opens as soon as the number is known; the pictures come one after the other. "Why not fewer?" shows the smaller
-   constellation that comes closest, at its worst moment.
+   constellation that comes closest, at its worst moment. If the largest number of rings may be the reason for the answer, the
+   page says so beside the number, and one click searches again with more ("The limit of rings").
 4. "For engineers" opens the Walker notation with phasing and margin, the configuration, the commands that repeat the job, and
-   the files. "Advanced" on the first page is the search as text. The questions and the text follow each other; the text can
-   say more, for example ground stations or the simulation of one constellation. It is one search, for tilted rings; the
-   questions search rings over the poles as well.
+   the files. The figures in the words of the trade are drawn when somebody asks for them there. "Advanced" on the first page is the search as text. The questions and the text follow each other; the text can
+   say more, for example ground stations or the simulation of one constellation. It is one search, for criss-cross rings (a Walker
+   Delta); the questions search side-by-side rings (a Walker Star) as well.
 
 ![The result: the number of satellites, how they fly, and a picture of them around the Earth](images/website_result.png)
 
@@ -67,8 +68,9 @@ about 0.5 s of drawing and 1.5 s of preparing the scene and writing the file; a 
 pictures for engineers follow. Only a program that stays in memory, or fewer pictures, would change much.
 
 **The words.** Visitors see pictures drawn with `--plain` (`src/walkersim/plotting/plain_words.py`): the same commands and the same
-drawing, with other titles and legends. They are in the folder `pictures/` of a result. The pictures in the words of the trade
-are under "For engineers". `tests/web/test_pages.py` looks for such words on the pages that everybody sees.
+drawing, with other titles and legends. Only the map of the satellites in view has colours of its own. They are in the folder `pictures/` of a result. The pictures in the words of the trade
+are under "For engineers", once somebody has asked for them: a job of its own (`figures`) simulates the day again, with what
+these figures need, and draws them all. `tests/web/test_pages.py` looks for such words on the pages that everybody sees.
 
 **Who is next:** the oldest job of the visitor who has waited longest. A visitor waits from the moment they asked or, if one of
 their jobs has finished since, from then on; while a job of theirs runs, they come after everybody who is not being served. So

@@ -217,11 +217,11 @@ A job is one or more commands of `walkersim`, so the command comes first and is 
    `FOLDERS_OF_RESULTS` in `job_folder.py` which folders can be downloaded.
 3. `src/walkersim/web/templates/<name>.html`: the page of the result. Begin with a copy of `nearest_miss.html`. A new picture
    needs its title and caption in `CAPTIONS` in `job_folder.py`; without them it is not shown.
-4. `src/walkersim/web/job_pages.py`: a function that reads what the page shows, a line in `RESULTS`, and a route for the button
-   that asks for the job.
+4. `src/walkersim/web/results.py`: a function that reads what the page shows, and a line in `RESULTS`. `job_pages.py`: a route
+   for the button that asks for the job.
 5. `src/walkersim/web/service.py`: `ask_...`, which checks the request and queues it; the route in `job_pages.py` and one in
    `api.py`, for scripts, call it.
-6. `src/walkersim/web/wording.py`: what the job is called in lists, in `title_of`.
+6. `src/walkersim/web/titles.py`: what the job is called in lists, in `title_of`.
 
 `tests/web/test_pages.py` fails if steps 2 to 4 are missing. Waiting, stopping, limits, downloads and the queue are the same for every kind.
 
