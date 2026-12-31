@@ -3,39 +3,43 @@
 Do the selected designs really cover the paper's region (54.6° to 83.7° N, minimum elevation 20°) at all times?
 `docs/certificate.md` says what the numbers mean; `src/walkersim/certification/` holds the code.
 
-Made on 2026-12-30 with 3 threads of a shared four-core Intel Xeon at 2.10 GHz. Commands are given after
+Made on 2026-12-30 and 31 with 3 threads of a shared four-core Intel Xeon at 2.10 GHz. Commands, from the root of the
+repository, after
 
     export OPENBLAS_NUM_THREADS=1      # each process then uses one processor
-    alias certify="python -m walkersim.certification.command"
+    alias certify="uv run python -m walkersim.certification.command"
 
 | File | Command | Seed | Wall time |
 |---|---|---|---|
-| `exact_delta_iau_2006.csv` | `certify search regional_delta --frame iau_2006 --output FILE` | none | 16 min |
-| `exact_delta_sidereal_rotation.csv` | the same with `--frame sidereal_rotation` | none | 16 min |
-| `exact_star_*.csv` | `certify search star --frame ...` | none | 1 min |
+| `exact_delta_earth_axis.csv` | `certify search regional_delta --output FILE` | none | 11 min |
+| `exact_delta_year_2000_axes.csv` | the same with `--frame iau_2006` | none | 16 min |
+| `exact_star_*.csv` | `certify search star`, with and without `--frame iau_2006` | none | 1 min each |
 | `designs.csv` | `certify designs --output FILE` | 0 (gap shares only) | 3 min |
 | `corrected_counts.csv` | `certify counts --output FILE` | none | 1 s |
-| `false_acceptance.csv` | `certify false-acceptance --output FILE` | 0 | 20 min |
-| `planted_gaps.csv` | `certify planted-gaps --output FILE` | 0 | 4 min |
+| `false_acceptance.csv` | `certify false-acceptance --output FILE` | 0 | 4 min |
+| `planted_gaps.csv` | `certify planted-gaps --output FILE` | 0 | 1 min |
 | `masks.csv` | `certify masks --output FILE` | 0 | 15 s |
-| `rejected.csv` | `certify rejected --output FILE` | 0, 1000, 2000, ... | 11 min |
+| `rejected.csv` | `certify rejected --output FILE` | 0 | 6 min |
 | `brute_force.csv` | `certify brute-force --output FILE` | 0 | 2 min |
-| `strict.csv` | `certify strict --output FILE` (continues when started again) | 29 | see the column |
+| `strict.csv` | `certify strict --output FILE` (continues when started again) | 29 | about 1 h |
 
-`designs` and `counts` read the results of `search`, so `search` comes first. The seeds are in the code. The two
-`exact_*` runs were made just before the package renamed its Earth frames; the code of the check is the same.
+`designs` and `counts` read the results of `search`, so `search` comes first. The seeds are in the code. The commits: the
+one that last changed the code in `src/walkersim/certification/` before the file, except
+`exact_delta_year_2000_axes*.csv` and `brute_force.csv`, which are older (the check itself has not changed since).
 
 ## The two choices of axes
 
-`iau_2006`: the orbits are given in the axes of the year 2000, as in the paper's MATLAB toolbox. The Earth's axis is
-tilted by 0.14° against them. `sidereal_rotation`: the orbits are given about the Earth's axis.
+`equator_of_date`, "Earth axis": the orbits are given about the Earth's axis, as everywhere in this program. `iau_2006`,
+"year 2000 axes": the orbits are given in the axes of the year 2000, as in the published paper. The Earth's axis is
+tilted by 0.14° against them. In `designs.csv` and `strict.csv` the column `earth_frame` says which one a row uses: the
+second for the paper's designs, the first for all others.
 
 ## Columns
 
 - `lowest_margin_deg`: the smallest margin over the whole region and all time, in degrees of central angle. Negative: the
   radius of the largest uncovered cap. The proven lower bound is at most 0.001° below it.
-- `verdict`: `covers` (proven for a year from 2025-06-01), `covers at start date only` (proven, but the margin is smaller
-  than what the motion of the Earth's axis within a year can take away), or `gap`.
+- `verdict`: `covers`, `covers at start date only` (proven for 2025-06-01, but the margin is smaller than what the motion
+  of the Earth's axis within a year can take away; `iau_2006` only), or `gap`.
 - `gap_confirmed_by_simulation`: the kernel of the grid search also finds the worst place uncovered at that time.
 - `gap_area_time_share`: f_A f_T, from 200 000 random points around the gaps, good to a few percent; `gap_time_share` is
   f_T and `gap_area_share` their quotient, the mean area while there is a gap.

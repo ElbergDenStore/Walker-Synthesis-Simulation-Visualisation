@@ -5,9 +5,9 @@
     verdict.is_covered, verdict.lowest_margin_deg
 
 The proof is in `worst_point.py`. It holds for circular two-body orbits. The orbits are given about the
-Earth's own axis (`equator_of_date`) or, as in the published paper, in the axes of 2000 (`iau_2006`),
-against which the Earth's axis is tilted by 0.14 degrees in 2025. With the first, a verdict holds for all time,
-because that frame keeps the axis where it is at the start; with the second, for a year.
+Earth's own axis (`equator_of_date`) or, as in the published paper, in the axes of the year 2000
+(`iau_2006`), against which the Earth's axis is tilted by 0.14 degrees in 2025. With the first, a verdict
+holds for all time, because that frame keeps the axis where it is at the start; with the second, for a year.
 
 A design that fails comes with a witness: a place and a time that `simulate_coverage`, the kernel of the grid
 search, also finds uncovered.

@@ -1,5 +1,5 @@
 orbit_height_km,size_found,num_smaller,num_failed_ultrafast,num_failed_fast,num_failed_detailed,num_starts,num_resampled_ultrafast,num_of_those_accepted,num_resampled_later_stages,num_of_those_accepted_later,largest_share_of_starts_accepted,num_accepted_that_cover
-1200,42,53613,53606,7,0,20,300,0,7,0,0.0,0
-1000,56,93795,93793,2,0,20,300,0,2,0,0.0,0
-700,96,190365,190273,92,0,20,300,0,92,0,0.0,0
+1200,42,53613,53603,10,0,20,300,0,10,0,0.0,0
+1000,56,93795,93791,4,0,20,300,0,4,0,0.0,0
+700,96,190365,190266,99,0,20,300,0,99,0,0.0,0
 500,161,341325,341321,4,0,20,300,0,4,0,0.0,0
