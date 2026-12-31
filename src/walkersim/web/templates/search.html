@@ -55,12 +55,17 @@ Fewer satellites are enough, and the search is quicker, if they fly higher, with
 {% if not search.is_finished %}
 <div class="limit">
   <p>
-    These are enough. The search ended after {{ "%g" | format(search_minutes) }} minutes, the longest that one may run here, and
-    {% if height.may_improve %}it is still open whether fewer are enough.{% else %}not everything was settled.{% endif %}
+    {% if height.may_improve %}
+    These are enough, but it is open whether fewer are. The search ended after {{ "%g" | format(search_minutes) }} minutes, the longest
+    that one may run here:
+    {% else %}
+    This is the smallest number{{ found.at_height(height, search) }}. But the search ended after {{ "%g" | format(search_minutes) }} minutes, the longest that one may
+    run here, before it had settled everything else:
+    {% endif %}
   </p>
   <ul>
     {% for said in found.what_is_open(height, is_over=True) %}<li>{{ said }}</li>{% endfor %}
-    {% if found.num_heights_open(search) %}<li>{{ found.heights_open(search) }}</li>{% endif %}
+    {% if several_heights %}<li>{{ found.heights_open(search) }}</li>{% endif %}
   </ul>
   <p>{{ what_helps() }}</p>
 </div>

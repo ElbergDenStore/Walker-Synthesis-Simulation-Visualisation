@@ -107,13 +107,14 @@ def num_undecided(height: HeightResult) -> int:
     return sum(kind.num_undecided for kind in height.kinds)
 
 
-def num_heights_open(search: SmallestSearchResult) -> int:
-    """Return how many orbit heights a search that was stopped had not finished."""
-    return len(set(search.config.orbit_height_values_km())) - search.num_heights_finished
+def at_height(height: HeightResult, search: SmallestSearchResult) -> str:
+    """Return " from 1200 km", or nothing if the search has a single orbit height."""
+    is_only_one = len(set(search.config.orbit_height_values_km())) == 1
+    return "" if is_only_one else f" from {height.orbit_height_km:g} km"
 
 
 def heights_open(search: SmallestSearchResult) -> str:
-    """Return the same in words."""
+    """Return how many orbit heights a search that was stopped had finished."""
     num_all = len(set(search.config.orbit_height_values_km()))
     return f"{search.num_heights_finished} of {num_all} {TERMS.orbit_height}s were searched to their end."
 

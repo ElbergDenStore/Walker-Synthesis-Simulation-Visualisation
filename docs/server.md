@@ -112,7 +112,17 @@ finish without a limit, it gets one of 25 planes (`plane_limit.py`). The first p
 click searches again with more planes, if that will finish. If it will probably not finish even so, the first page says that too, and what
 will be shown. A visitor can set a limit for a reason of their own ("How many orbital planes at most?"); the result then says "you allowed".
 
-@@CHOICES@@
+What that means for the first page, by the estimate, for its eight common places and Greenland, both kinds of constellation, the three
+minimum elevations, one, two and four in view, and the five answers about the height, 405 searches:
+
+| With as many planes as it takes | Searches | Which |
+|---|---|---|
+| Finishes | 287 | Every single height with one in view, except the whole Earth from 550 km with a blocked view |
+| Finishes with the 25 planes of the website | 70 | Mostly low orbits with two or four in view, and "Compare" for a wide band |
+| Is stopped after 8.5 minutes and shows what it has | 48 | "Compare" with four in view or with a blocked view and two in view; 550 km with a blocked view and four in view; and the whole Earth in a few more |
+
+The 25 are enough for an answer everywhere: with 12 planes nothing covers the whole Earth from 550 km with a blocked view. For Greenland or
+Norway no choice comes near that limit.
 
 **The words.** The pages use the words of the field, such as orbital plane and inclination, and explain them in one place:
 "Orbital mechanics 101", below every page and closed until somebody opens it or follows one of the words, which are links. Each word is
@@ -185,14 +195,51 @@ file given with `--settings` goes before both.
 
 - *One processor per job, three jobs at once.* The search itself is a small part of most jobs; the rest is a simulated day and
   the pictures. With more processors, raise `--workers`, one less than there are.
-@@MINUTES@@
+- *10 minutes, 2 GB.* The largest search that is expected to finish needs about five minutes of a processor that it has for itself. The expectation can be too
+  low by almost half, and the 8.5 minutes that a search has leave room for that. A machine that is twice as slow stops more of the
+  large ones, which then show what they have proven.
+- *Simulations.* The largest that is accepted (`max_simulation_work`) takes five minutes with a link and seconds without. Its limits must let through a day with
+  a large constellation of a search, so they are those of a laptop.
 - *The queue.* 60 jobs of at most 10 minutes, three at a time, are at most 200 minutes; ordinary ones are done in five. One address has
   at most 10 of them. 30 requests an hour are many for a person and few for a script, but an office or a mobile network behind one
   address shares them: raise that first if visitors complain.
 - The room on the disk is the owner's to decide. A result takes about 2 MB, and the engineers' figures 20 MB where somebody asks for them, so 20 GB
   are enough for the 1000 results that are kept.
 
-@@COST@@
+**How long a search takes** is estimated before it is queued (`search_cost.py`). It settles sizes from the fewest satellites upwards, so it takes long
+when many satellites are needed. A closed formula, from the area of a footprint and of the band and the time that satellites spend over
+it, says about how many. Sizes below 60 % of that are ruled out at once. Every size in between has about 1.6 layouts for each of its satellites, or as many as
+planes are allowed if that is less; a layout is a number of planes, of satellites in each and a phasing. At 1.8 ms for each, more for a large one, plus the
+proofs of those that cover, which grow with the square of the number of satellites, this gives the time. At a lower orbit height, the sizes that failed
+at a greater one are not tried again. Searches for both kinds of constellation, processor time of one process on a machine with six to nine programs to run:
+
+| Search (first page) | Satellites of the Delta from the lowest height, expected | found | Seconds, expected | measured | of which larger margins |
+|---|---|---|---|---|---|
+| Greenland, 10°, eight heights | 66 | 54 | 28 | 12 | 5 |
+| Africa, 10°, 550 km | 85 | 78 | 15 | 12 | 4 |
+| Europe without Russia, 20°, 800 km | 112 | 114 | 25 | 18 | 3 |
+| The Nordic countries to the Pole, 20°, 550 km | 142 | 150 | 41 | 23 | 2 |
+| The whole Earth, 10°, 550 km | 130 | 142 | 34 | 27 | 5 |
+| The whole Earth, 20°, 1000 km | 118 | 131 | 28 | 32 | 7 |
+| The tropics, 10°, eight heights | 67 | 60 | 27 | 49 | 31 |
+| India, 20°, 550 km | 167 | 171 | 58 | 68 | 10 |
+| Africa, 20°, 550 km | 182 | 191 | 70 | 88 | 14 |
+| The whole Earth, 10°, eight heights | 147 | 160 | 85 | 110 | 41 |
+| The whole Earth, 30°, 550 km, up to 25 planes | 569 | 646 | 188 | 148 | 26 |
+| United States of America, 20°, 550 km | 238 | 270 | 127 | 148 | 5 |
+| The whole Earth, 20°, 550 km | 284 | 314 | 191 | 162 | 14 |
+| Europe without Russia, 20°, eight heights | 223 | 243 | 187 | 230 | 35 |
+| The whole Earth, 30°, eight heights, up to 25 planes | 669 | 760 | 554 | 504 | 134 |
+
+Of 75 searches that were measured, the estimate of small ones is up to five times too high, which does not matter; of those above 15 seconds it was between 0.55 and 1.8
+times the measured time. The worst are at the equator, where dozens of designs have the smallest size and looking for a larger margin takes
+most of the time. That is the last thing a search does, so one that is stopped there has all its numbers. `tests/web/test_search_cost.py` holds the
+table. More planes than 25 rarely save much: the whole Earth from 1000 km takes 112 satellites either way, and the smallest Delta 131 in 131 planes in place of
+135 in 5.
+
+For more than one satellite in view, each further one adds 80 % of the number for the first: 1.8, 2.6 and 3.4 times as many. A grid search, which only
+the text under "Advanced" can ask for, has an estimate of its own in the same file, and is refused if it is not expected to finish, because it says
+nothing when it is stopped. A sampled one takes far longer than its estimate; the time limit stops it.
 
 ## What strangers can and cannot do
 
