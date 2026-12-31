@@ -95,7 +95,7 @@ Last updated: 2026-12-31. Branch: `claude/inspiring-bell-p4sltp`, pull request 1
   1000 km and 20 degrees needs 56, 100, 150 and 189 satellites on the paper's grid for k = 1 to 4 (56, 98, 143
   and 185 with any number of planes). k = 1 is bit-identical to before for 2444 stored designs.
 - In progress: the main search without a grid (#53), which also ends the website's limit of planes; three
-  moving pictures for the 101 (#58); k satellites on the website (#59);
+  moving pictures for the 101 (#58); k satellites on the website (#59). After them: the best elevation for a given number of satellites (#56).
 - Then: the cut-over (D31; prepared and rehearsed, `port/CUTOVER.md`), and a last read of everything by fresh eyes.
 
 ## What works
