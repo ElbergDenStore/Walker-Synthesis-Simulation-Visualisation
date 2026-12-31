@@ -187,13 +187,27 @@ of several designs of the smallest size, the new search takes the one with the f
 | The whole Earth, 550 km, from 30° up, up to 25 planes | Delta | 82.1 s | 646 in 19 | stopped after 900 s | 49 s | 126 s | 646 in 17 | 705 in 15 |
 | | Star | 9.8 s | 510 in 17 | not reached | 13 s | 102 s | 510 in 17 | 512 in 16, 540 in 15, 616 in 14 |
 
-The last request has a limit of 25 planes in the main search too; the others have none. For several heights, "first number" is that of the greatest one, and the designs are those of the lowest.
+The last request has a limit of 25 planes in the main search too; the others have none. One of its layouts stays undecided, a Star of 1014
+satellites in 13 planes, and the result says so. For several heights, "first number" is that of the greatest one, and the designs are those of the lowest.
 
 Without a limit of planes, the Delta of the last request was stopped after 25 minutes: some 300 000 layouts have up to 600
 satellites. The search takes such a limit (`max_num_planes`), and says so in its answer.
 
 At least two satellites in view (`min_satellites_in_view = 2`) for Greenland from 1000 km: 74 satellites in 37 planes, or 80 in 5, after
 4.4 s for the Delta; 104 in 4 planes after 1.1 s for the Star.
+
+**Both kinds in one request.** A table of both is proven only as far as both are searched. How far that should be was measured on the
+twelve requests above, both kinds together, one process, on the same machine with other programs running. The choice came out the same all
+three ways:
+
+| Fewer planes are looked for up to | All twelve | The whole Earth, 550 km | The paper's region | The other ten |
+|---|---|---|---|---|
+| twice the smallest size of each kind (before; not proven) | 342 s | 151 s | 41 s | 150 s |
+| twice the smaller of the two sizes, for both | 345 s | 160 s | 40 s | 146 s |
+| twice the larger of the two sizes, for both | 374 s | 183 s | 44 s | 147 s |
+
+No request becomes much slower either way; differences of some per cent are the machine's. The search does the second, because "up to twice the
+fewest satellites" is then the same for one kind and for two, and no kind has to be taken up again.
 
 **Where the time goes.** The number of layouts up to N satellites is about 0.8 N² without a limit of planes, because every number of
 planes P has P phasings, and about N times the limit with one. Each takes 2 to 3 ms of processor time. So from about 150 satellites on, a limit of

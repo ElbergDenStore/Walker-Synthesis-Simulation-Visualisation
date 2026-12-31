@@ -1,6 +1,7 @@
 """Range checks shared by the configuration classes. Messages name the class, the field and its value."""
 
 import math
+from collections.abc import Sequence
 from datetime import timedelta
 from typing import Any, Literal, get_args, get_origin, get_type_hints
 
@@ -8,6 +9,8 @@ from walkersim import _core
 from walkersim.angle_text import full_angle, latitude_text
 from walkersim.geometry.plane_spacing import latitude_nearest_equator_deg
 from walkersim.geometry.satellite_view import highest_served_latitude_deg
+
+HIGHEST_ELEVATION_OF_SWEEP_deg = 89.8
 
 
 def check(config: Any, field: str, is_valid: bool, expected: str) -> None:
@@ -43,6 +46,22 @@ def check_region(config: Any) -> None:
     """Raise ValueError unless elevation limit and latitude range are possible angles."""
     check(config, "min_elevation_deg", 0 <= config.min_elevation_deg < 90, "an angle from 0 to below 90")
     check_latitudes(config)
+
+
+def check_gaps_stay_at_lower_heights(config: Any, orbit_heights_km: Sequence[float]) -> None:
+    """Raise ValueError if a search over several orbit heights asks for an elevation too near the zenith.
+
+    Such a search does not try again at a lower height what has a gap at a greater one. That is proven for
+    elevations up to `HIGHEST_ELEVATION_OF_SWEEP_deg`: seen from the ellipsoid, a satellite this near the
+    zenith can stand higher when its orbit is lower (docs/certificate.md, "The exact check"). Of the heights,
+    the first and the last are enough.
+    """
+    is_proven = config.min_elevation_deg <= HIGHEST_ELEVATION_OF_SWEEP_deg
+    expected = (
+        f"at most {HIGHEST_ELEVATION_OF_SWEEP_deg} for a search over several orbit heights, which relies on "
+        "lower satellites standing lower. One orbit height at a time has no such limit"
+    )
+    check(config, "min_elevation_deg", is_proven or len(set(orbit_heights_km)) == 1, expected)
 
 
 def check_latitudes(config: Any) -> None:

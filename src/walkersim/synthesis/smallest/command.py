@@ -2,6 +2,7 @@
 
     result = find_smallest(load_preset("greenland"), "runs/greenland")
     result.smallest                 # the fewest satellites
+    result.answer_is                # "the smallest", or what else may be said of it (`result_files.py`)
     result.heights[0].designs       # what fewer planes cost
 
 The numbers come first: at every orbit height, from the greatest to the lowest, the designs with the fewest
@@ -29,6 +30,7 @@ from walkersim.processors import threads_or_all_processors
 from walkersim.provenance import git_state, package_versions
 from walkersim.synthesis.height_option import add_orbit_height_option, as_config_value
 from walkersim.synthesis.parallel import MapInOrder, parallel_map
+from walkersim.synthesis.smallest.found_design import FoundDesign, as_undecided
 from walkersim.synthesis.smallest.layouts import STAR_FAMILIES, DeltaFamily, Family
 from walkersim.synthesis.smallest.report import first_answer, meaning, question, tables
 from walkersim.synthesis.smallest.result_files import (
@@ -88,31 +90,45 @@ def find_smallest(
             if path.exists():
                 _continue_after(searches, read_height(path))
                 continue
-            kinds = tuple(_search_kind(search, kind, height_km) for kind, search in searches.items())
-            write_height(folder, HeightResult(height_km, kinds, False, made_with))
+            write_height(
+                folder, HeightResult(height_km, _search_height(searches, height_km), False, made_with)
+            )
         for height in read_search(folder).heights:
             if not height.has_best_margins:
                 write_height(folder, _with_larger_margins(config, height, map_in_order))
     return read_search(folder)
 
 
-def _search_kind(search: FamilySearch, kind: str, height_km: float) -> KindResult:
-    """Find the designs of one kind at one orbit height."""
+def _search_height(searches: dict[str, FamilySearch], height_km: float) -> tuple[KindResult, ...]:
+    """Find the designs of all kinds at one orbit height, one kind after the other."""
+    kinds: list[KindResult] = []
+    for number, (kind, search) in enumerate(searches.items(), start=1):
+        smallest_known = min((one.designs[0].num_sats for one in kinds if one.designs), default=math.inf)
+        come_next = list(searches)[number:]
+        kinds.append(_search_kind(search, kind, height_km, smallest_known, come_next))
+    return tuple(kinds)
+
+
+def _search_kind(
+    search: FamilySearch, kind: str, height_km: float, smallest_known: float, come_next: Sequence[str]
+) -> KindResult:
+    """Find the designs of one kind at one orbit height. The kinds before it need `smallest_known` satellites,
+    and those that `come_next` may need fewer than this one."""
     begin_s = time.perf_counter()
-    result = None
-    designs = []
-    for design in search.designs_at(height_km * 1e3):
+    designs: list[FoundDesign] = []
+    for design in search.designs_at(height_km * 1e3, smallest_known):
         designs.append(design)
         if len(designs) == 1:  # the answer, before what fewer planes cost
-            result = _kind_result(search, kind, designs, begin_s)
-            logger.info(first_answer(height_km, result))
+            logger.info(first_answer(height_km, _kind_result(search, kind, designs, begin_s), come_next))
     result = _kind_result(search, kind, designs, begin_s)
     if not designs:
-        logger.info(first_answer(height_km, result))
+        logger.info(first_answer(height_km, result, come_next))
     return result
 
 
-def _kind_result(search: FamilySearch, kind: str, designs: Sequence, begin_s: float) -> KindResult:
+def _kind_result(
+    search: FamilySearch, kind: str, designs: Sequence[FoundDesign], begin_s: float
+) -> KindResult:
     return KindResult(
         kind=kind,
         designs=tuple(designs),
@@ -123,6 +139,8 @@ def _kind_result(search: FamilySearch, kind: str, designs: Sequence, begin_s: fl
         undecided_planes=tuple(sorted(search.undecided_planes)),
         num_layouts=search.num_layouts,
         search_time_s=time.perf_counter() - begin_s,
+        undecided_layouts=tuple(map(as_undecided, search.undecided + search.undecided_with_fewer_planes)),
+        complete_up_to=None if math.isinf(search.complete_up_to) else int(search.complete_up_to),
     )
 
 
@@ -192,6 +210,13 @@ def main(arguments: Sequence[str] | None = None) -> int:
         return 1
     except (ValueError, OSError) as error:
         print(f"walkersim synthesize numerical: {error}", file=sys.stderr)
+        return 1
+    except ArithmeticError as error:
+        print(
+            f"walkersim synthesize numerical: a check of the program on itself failed: {error}. So there is "
+            "no answer. This is a fault of the program and not of the question; please report it.",
+            file=sys.stderr,
+        )
         return 1
     print("\n\n".join(filter(None, ["", tables(search), meaning(search)])).removeprefix("\n"))
     if search.smallest is not None:

@@ -220,7 +220,11 @@ From `walkersim.exact_coverage.exact_check`: does one design cover a band of lat
 
 `src/walkersim/config/exact_search.py` says when this applies.
 
-<<<<<<< HEAD
+A simulation has no `min_satellites_in_view`. Its coverage stays the share of the time with at least one satellite, because
+one satellite serves the user. How many a user has at the worst moment is in `Coverage.min_visible_satellites`, so whether
+sampled users always have k is `coverage.min_visible_satellites.min() >= k`. The pictures of a simulation are told k with
+`--min-satellites-in-view K` (`walkersim figure run`, `walkersim view`; in Python, `ViewOptions.min_satellites_in_view`).
+
 The main search: the fewest satellites, and what fewer planes cost. It goes through every layout and every value of the
 open angles; there is no grid.
 
@@ -228,7 +232,7 @@ From `walkersim.synthesis.smallest.command`. On the command line: `walkersim syn
 
 | Name | What it does |
 |---|---|
-| `find_smallest(config, folder, num_threads, resume)` | search every height of a `SmallestSearchConfig`; returns a `SmallestSearchResult` with `smallest` and, per height, `designs`: those that no other beats in both satellites and planes |
+| `find_smallest(config, folder, num_threads, resume)` | search every height of a `SmallestSearchConfig`; returns a `SmallestSearchResult` with `smallest`, `answer_is` and, per height, `designs`: those that no other beats in both satellites and planes |
 | `family_of(config, kind)` | the constellations that a configuration allows: what the minimum is the minimum of |
 
 From `walkersim.synthesis.smallest.result_files`.
@@ -239,11 +243,27 @@ From `walkersim.synthesis.smallest.result_files`.
 | `simulation_of(config, design)` | a day with one of its designs, as a `SimulationConfig` |
 | `zone_of(config)` | its region as a `ZoneRequirement` |
 
+`smallest` may be shown as "the smallest" only if `answer_is` says so. A search and each of its heights have both, and `answer.json` in
+the folder has them after every finished height.
+
+| Value of `answer_is` | Constant | What it means |
+|---|---|---|
+| `the smallest` | `THE_SMALLEST` | every smaller constellation of those searched has a gap |
+| `enough, fewer undecided` | `FEWER_UNDECIDED` | the search is over; for some smaller layout it could not be decided |
+| `smallest so far` | `SMALLEST_SO_FAR` | an orbit height or a kind is still to be searched, or was not searched far enough |
+| `none found` | `NONE_FOUND` | the search is over, and nothing covers as far as it went |
+| `none found, some undecided` | `NONE_FOUND_SOME_UNDECIDED` | the same, but a layout that could not be decided may cover |
+| `none so far` | `NONE_SO_FAR` | nothing yet, and an orbit height is still to be searched |
+
+A `HeightResult` also has `undecided`, the layouts that would be a line of the choice if they cover, and `complete_up_to`, the size up
+to which no line of the choice is missing. A `KindResult` has `undecided_layouts` and its own `complete_up_to`. In `designs.csv`,
+`fewest_of_its_kind` is `proven` or `undecided`: whether each design has the fewest satellites of its kind for its number of planes or fewer.
+
 From `walkersim.synthesis.smallest.search`: the pieces, for another question.
 
 | Name | What it does |
 |---|---|
-| `FamilySearch` | the search of one family at one height after the other, highest first. `designs_at(orbit_height_m)` gives the designs one by one; `first_design_between(orbit_height_m, first_size, last_size, most_planes)` says whether any layout of these sizes covers |
+| `FamilySearch` | the search of one family at one height after the other, highest first. `designs_at(orbit_height_m, smallest_known)` gives the designs one by one, with `smallest_known` the number of satellites that is enough in another family; `first_design_between(orbit_height_m, first_size, last_size, most_planes)` says whether any layout of these sizes covers |
 | `with_larger_margin(zone, family, found)` | the same numbers of planes and satellites with better phasing and angles |
 
 From `walkersim.synthesis.smallest.best_angles`. One layout: planes, satellites per plane and phasing, with its angles open
@@ -262,14 +282,6 @@ From `walkersim.synthesis.smallest.size_bound`.
 | `planes_never_cover(zone, orbit_height_m, family, num_planes)` | whether so many planes leave a gap however many satellites they hold |
 
 From `walkersim.synthesis.gridsearch`: the grid search.
-=======
-A simulation has no `min_satellites_in_view`. Its coverage stays the share of the time with at least one satellite, because
-one satellite serves the user. How many a user has at the worst moment is in `Coverage.min_visible_satellites`, so whether
-sampled users always have k is `coverage.min_visible_satellites.min() >= k`. The pictures of a simulation are told k with
-`--min-satellites-in-view K` (`walkersim figure run`, `walkersim view`; in Python, `ViewOptions.min_satellites_in_view`).
-
-From `walkersim.synthesis.gridsearch`.
->>>>>>> claude/inspiring-bell-p4sltp
 
 | Name | What it does |
 |---|---|

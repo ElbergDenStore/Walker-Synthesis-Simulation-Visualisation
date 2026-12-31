@@ -44,7 +44,7 @@ One design takes 0.02 to 1 s, so the whole search was repeated with the exact ch
 in 11 minutes on three threads: 695 160 with a gap, 1 143 that cover. A Delta with a gap at one height has one at every
 lower height, so it is checked once: seen from the ground, a lower satellite on the same line from the Earth's centre
 stands lower. (On the ellipsoid this can fail within 0.2° of the zenith or the nadir, so the search may rely on it for
-elevation limits up to 89.8°. The limits used are 10, 20 and 30°.) At 500
+elevation limits up to 89.8°, and the main search refuses a higher one for several heights. The limits used are 10, 20 and 30°.) At 500
 and 1000 km, for example, all smaller designs had already failed at a greater height.
 
 ## What the main search proves
@@ -59,13 +59,27 @@ and 1000 km, for example, all smaller designs had already failed at a greater he
    between planes). The second needs only a few gaps: one of depth m at some inclination is a gap at every inclination nearer than m
    divided by the proven rate (`lasting_gaps.py`). Most layouts are far too small, and gaps that the simulation has seen at a few places settle them
    (`quick_look.py`).
-3. **Fewer planes.** After the first design that covers, only layouts with fewer planes are left to search. So each line of the table is
-   the smallest for its number of planes or any lower one. "With 2 planes nothing covers" is proven for any number of
+3. **Fewer planes.** After the first design that covers, only layouts with fewer planes are left to search, up to twice the smallest
+   size. With both kinds that is twice the smaller of their two smallest sizes, and the table ends at the size up to which both were searched,
+   so every line is compared with both. **What the table claims:** each line is the fewest satellites, of all constellations searched, for its
+   number of planes or fewer, and no line is missing up to the size that is printed below the table. "With 2 planes nothing covers" is proven for any number of
    satellites: with 720 in each plane and a slightly lower minimum elevation there is still a gap at every choice of angles
    (`size_bound.py`).
 4. **The design as printed.** The angles are rounded to a few decimals first and proven afterwards.
 
-A layout that is too close to call is counted and named in the result, never passed over. The margin of a design is proven; that no
+**A layout that is too close to call** is neither a gap nor a design. Among the layouts smaller than the smallest design, the search goes
+on after it; among those with fewer planes, it gives up that number of planes there. The result then says so, in what is printed and
+in the files: "N satellites are enough; whether fewer are could not be decided", with the layouts, and never "the smallest"; a line that such a layout
+could replace counts as undecided. If nothing is found, it says how many layouts could not be decided. `answer.json` has one of six words for
+the number: `the smallest`, `enough, fewer undecided`, `smallest so far` (an orbit height or a kind is still to be searched), `none found`,
+`none found, some undecided` and `none so far`.
+
+As a check of the program, one design drawn from each layout that is ruled out goes through the exact check, which has to find a gap. If it
+comes to no decision within its limit, the layout stays ruled out, because the proof is step 2 and not this control. `--verbose` then
+prints the latitude and the elevation at which the simulation sees the gap. If the control finds that the design covers, the search ends
+without an answer.
+
+The margin of a design is proven; that no
 other angles have a larger one is not (`walkersim certify every-layout` proves that, too).
 
 What is searched: Walker Deltas, and polar Walker Stars whose neighbouring planes are shifted by half a satellite spacing. A Star with
@@ -242,6 +256,32 @@ It found one error and one weak record. Neither made a wrong design covering. Bo
 Its sentence was: "You can rely on every design the search calls covering and on every gap it reports, and no covering design was
 lost in any comparison with brute force; only the 'undecided' count can be too high, until the one-line fix is made." The fix is
 made.
+
+A seventh referee attacked the main search without a grid ("What the main search proves") with a search and a check of its own, and
+derived its four weakest steps again: the quick look, the bound on the size, "these planes never cover", and the northern image with what
+one height settles for the next. They held.
+
+- **Answers:** 190 requests (strips, caps, the equator, the globe; 400 to 2000 km, 0 to 40°, 1 to 4 satellites in view, with and
+  without limits) compared line by line with its own search from 1 satellite upwards: no wrong smallest size.
+- **Designs:** all 1 635 that were printed or stored cover as written.
+- **The arguments under stress:** 1 367 covering designs with the limit 0.02° below their own lowest elevation: none was ruled out, and no size bound
+  exceeded the size of its design.
+- **Stored results:** 60 heights came out again.
+
+It found three faults at the edges, corrected since, each with a test that failed before:
+
+- With both kinds, each was searched to twice its *own* smallest size, so a line above twice the smaller one was not compared with the other kind.
+  One was wrong: 138 satellites in 3 planes as a Star, where a Delta of 135 covers (1931 km, 38.1 to 39.1° N, 20°, two in view,
+  inclinations from 75°).
+- A number of planes that was given up as undecided was not mentioned if a design with fewer planes was found later, and a search in which nothing was
+  found because layouts were undecided said that nothing covers. It met neither in an ordinary request and forced both.
+- A control check that came to no decision counted as a contradiction and ended a valid request with an error.
+
+Correcting them showed a fourth: if a number of planes was given up, a design with as many could still be shown or not, depending on
+the number of processors. Its sentence was: "For circular two-body orbits, every printed design covers as printed, and the smallest number
+for each kind and height is proven unless undecided layouts are reported; but do not show the 'fewer planes' rows as proven when both kinds are
+searched, nor the first number as the smallest, until a1 and a2 are fixed." These are the first two faults above. It did not check Stars with free
+stagger or inclination, minima above about 165 satellites, or more than 4 in view.
 
 Not checked again: the sampled runs and the planted gaps. Not checked by anybody: the GPU part on a real GPU.
 

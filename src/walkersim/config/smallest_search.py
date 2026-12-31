@@ -19,6 +19,7 @@ from typing import Annotated, Literal
 from walkersim.config.checks import (
     check,
     check_choices,
+    check_gaps_stay_at_lower_heights,
     check_inclination_is_in_degrees,
     check_min_satellites_in_view,
     check_region,
@@ -61,6 +62,7 @@ class SmallestSearchConfig:
         if isinstance(heights_km, EvenlySpaced):
             heights_km = (heights_km.first, heights_km.last)
         check(self, "orbit_heights_km", len(heights_km) > 0, "at least one orbit height")
+        check_gaps_stay_at_lower_heights(self, heights_km)
         if self.max_num_planes is not None:
             check(self, "max_num_planes", self.max_num_planes >= 1, "at least 1")
         lowest_deg, highest_deg = self.inclination_range_deg

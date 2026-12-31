@@ -1,18 +1,22 @@
 """The folder of a search for the smallest constellations.
 
-    config.toml             the configuration heights/1000km.json     one per finished orbit height: the
-    designs of each kind, and how the search went designs.csv             all these designs in one table,
-    lowest orbit first designs/...toml         each design that no other beats in both satellites and planes,
-    as a configuration for
-                            `walkersim simulate` and `walkersim view`: 1000km_delta_4x14.toml has 4 planes of
-                            14
+    config.toml             the configuration
+    heights/1000km.json     one per finished orbit height: the designs of each kind, and how the search went
+    answer.json             the fewest satellites found so far, and in `answer_is` whether that is the
+                            smallest number, the smallest so far, or one below which something is undecided
+    designs.csv             the designs of every kind and height, lowest orbit first. `fewest_of_its_kind` is
+                            "proven", or "undecided" if a smaller one of its kind with as few planes may exist
+    designs/...toml         each design that no other beats in both satellites and planes, as a configuration
+                            for `walkersim simulate` and `walkersim view`: 1000km_delta_4x14.toml has 4
+                            planes of 14
     smallest_design.toml    a copy of the one with the fewest satellites of all; of several, the lowest orbit
 
-The JSON files are the result. The others are made from them, again after each orbit height.
+The files in heights/ are the result. The others are made from them, again after each orbit height.
 """
 
 import csv
 import json
+import math
 from collections.abc import Sequence
 from dataclasses import asdict, dataclass, fields
 from pathlib import Path
@@ -23,7 +27,7 @@ from walkersim.config.smallest_search import SmallestSearchConfig
 from walkersim.config.toml_files import load_config, save_config
 from walkersim.exact_coverage.exact_check import ZoneRequirement
 from walkersim.geometry.northern_image import northern_image_deg
-from walkersim.synthesis.smallest.found_design import FoundDesign, unbeaten
+from walkersim.synthesis.smallest.found_design import FoundDesign, UndecidedLayout, unbeaten
 from walkersim.synthesis.sweep_files import write_atomically
 
 NUM_USERS = 600
@@ -31,6 +35,18 @@ NUM_USERS = 600
 DURATION_S = 86_400.0
 """One day, in which every place meets very nearly every arrangement of the satellites."""
 SAMPLE_TIME_S = 60.0
+
+THE_SMALLEST = "the smallest"
+"""Every constellation searched for with fewer satellites is proven to have a gap."""
+FEWER_UNDECIDED = "enough, fewer undecided"
+"""The search is over. The number is enough, but for some smaller layout it could not be decided."""
+SMALLEST_SO_FAR = "smallest so far"
+"""The number is enough, but not all smaller constellations have been searched."""
+NONE_FOUND = "none found"
+"""The search is over, and nothing covers as far as it went."""
+NONE_FOUND_SOME_UNDECIDED = "none found, some undecided"
+"""The search is over without a design, but some layout that could not be decided may cover."""
+NONE_SO_FAR = "none so far"
 
 
 @dataclass(frozen=True)
@@ -50,10 +66,27 @@ class KindResult:
     """Layouts smaller than the smallest design for which neither a covering design nor a gap at every choice
     of angles could be shown. So a smaller design may exist."""
     undecided_planes: tuple[int, ...]
-    """Numbers of planes, fewer than those of the last design, that were given up at such a layout."""
+    """Numbers of planes, fewer than those of the smallest design, that were given up at an undecided layout.
+    Larger layouts with as many planes were not searched."""
     num_layouts: int
     """How many were settled at this height; the others had been at a greater one, or are below the bound."""
     search_time_s: float
+    undecided_layouts: tuple[UndecidedLayout, ...] = ()
+    """All that could not be decided: those counted in `num_undecided`, and then the one at which each of the
+    `undecided_planes` was given up."""
+    complete_up_to: int | None = 0
+    """Any constellation of this kind that covers with up to so many satellites is matched by one of `designs`
+    that needs no more satellites and no more planes, but for the undecided. None: with any number of
+    satellites. 0: nothing is known."""
+
+    def never_covers_with(self, num_planes: int) -> bool:
+        """Return whether so many planes are proven to leave a gap however many satellites they hold."""
+        return self.lower_bound is None or num_planes in self.planes_that_never_cover
+
+    def is_proven_fewest(self, design: FoundDesign) -> bool:
+        """Return whether no constellation of this kind with as few planes covers with fewer satellites than
+        one of `designs`."""
+        return not any(layout.could_replace(design) for layout in self.undecided_layouts)
 
 
 @dataclass(frozen=True)
@@ -68,15 +101,46 @@ class HeightResult:
     """Commit, package versions and number of processors."""
 
     @property
+    def complete_up_to(self) -> float:
+        """The size up to which every kind was searched; infinite if none was left out at any size."""
+        limits = [kind.complete_up_to for kind in self.kinds]
+        return min((limit for limit in limits if limit is not None), default=math.inf)
+
+    @property
     def designs(self) -> list[FoundDesign]:
-        """The designs of all kinds that no other beats in both satellites and planes, the fewest satellites
-        first."""
-        return unbeaten(design for kind in self.kinds for design in kind.designs)
+        """The choice: the designs of all kinds that no other beats in both satellites and planes, the fewest
+        satellites first.
+
+        Each has the fewest satellites of all kinds for its number of planes or fewer, but for what is
+        `undecided`. So the choice ends at `complete_up_to`: a larger design of one kind may be beaten by one
+        of the other that was not searched for.
+        """
+        choice = unbeaten(design for kind in self.kinds for design in kind.designs)
+        return [*choice[:1], *(design for design in choice[1:] if design.num_sats <= self.complete_up_to)]
+
+    @property
+    def undecided(self) -> list[tuple[str, UndecidedLayout]]:
+        """The kind and the numbers of every undecided layout that would belong to the choice if it covers,
+        the smallest first."""
+        return sorted(
+            (
+                (kind.kind, layout)
+                for kind in self.kinds
+                for layout in kind.undecided_layouts
+                if not any(layout.is_beaten_by(design) for design in self.designs)
+            ),
+            key=lambda pair: (pair[1].num_sats, pair[1].num_planes),
+        )
 
     @property
     def smallest(self) -> FoundDesign | None:
         """The design with the fewest satellites, or None if nothing covers."""
         return self.designs[0] if self.designs else None
+
+    @property
+    def answer_is(self) -> str:
+        """What `smallest` is: `THE_SMALLEST` or another of the constants above."""
+        return _what_the_answer_is(self.smallest, [self], is_over=True)
 
 
 @dataclass(frozen=True)
@@ -93,6 +157,29 @@ class SmallestSearchResult:
         """The design with the fewest satellites of all heights; of several, the lowest."""
         found = [height.smallest for height in self.heights if height.smallest is not None]
         return min(found, key=lambda design: design.num_sats, default=None)
+
+    @property
+    def answer_is(self) -> str:
+        """What `smallest` is, among all orbit heights of the configuration: `THE_SMALLEST` or another of the
+        constants above."""
+        is_over = {height.orbit_height_km for height in self.heights} >= set(
+            self.config.orbit_height_values_km()
+        )
+        return _what_the_answer_is(self.smallest, self.heights, is_over)
+
+
+def _what_the_answer_is(smallest: FoundDesign | None, heights: Sequence[HeightResult], is_over: bool) -> str:
+    """Return what may be said of the smallest design at some orbit heights. `is_over`: no height is left."""
+    undecided = [layout for height in heights for _, layout in height.undecided]
+    if smallest is None and is_over:
+        return NONE_FOUND_SOME_UNDECIDED if undecided else NONE_FOUND
+    if smallest is None:
+        return NONE_SO_FAR
+    if not is_over or any(height.complete_up_to < smallest.num_sats - 1 for height in heights):
+        return SMALLEST_SO_FAR
+    if any(layout.num_sats < smallest.num_sats for layout in undecided):
+        return FEWER_UNDECIDED
+    return THE_SMALLEST
 
 
 def zone_of(config: SmallestSearchConfig) -> ZoneRequirement:
@@ -129,6 +216,7 @@ def read_height(path: Path) -> HeightResult:
     kinds = []
     for kind in values["kinds"]:
         kind["designs"] = tuple(FoundDesign(**design) for design in kind["designs"])
+        kind["undecided_layouts"] = tuple(UndecidedLayout(**one) for one in kind.get("undecided_layouts", ()))
         for name in ("planes_that_never_cover", "undecided_planes"):
             kind[name] = tuple(kind[name])
         kinds.append(KindResult(**kind))
@@ -144,11 +232,12 @@ def read_search(folder: Path | str) -> SmallestSearchResult:
 
 
 def write_designs(search: SmallestSearchResult) -> None:
-    """Write designs.csv, the configurations in designs/, and smallest_design.toml."""
-    rows = [design for height in search.heights for kind in height.kinds for design in kind.designs]
-    if not rows:
+    """Write answer.json, designs.csv, the configurations in designs/, and smallest_design.toml."""
+    _write_answer(search)
+    kinds = [kind for height in search.heights for kind in height.kinds if kind.designs]
+    if not kinds:
         return
-    write_atomically(search.folder / "designs.csv", lambda path: write_table(path, rows))
+    write_atomically(search.folder / "designs.csv", lambda path: write_table(path, kinds))
     folder = search.folder / "designs"
     folder.mkdir(exist_ok=True)
     names = set()
@@ -168,12 +257,23 @@ def file_name(design: FoundDesign) -> str:
     return f"{design.orbit_height_km:g}km_{design.kind}_{design.num_planes}x{design.sats_per_plane}.toml"
 
 
-def write_table(path: Path, designs: Sequence[FoundDesign]) -> None:
+def _write_answer(search: SmallestSearchResult) -> None:
+    """Write the smallest design found and what it is, for a page or a script that shows one number."""
+    answer = {"answer_is": search.answer_is} | (asdict(search.smallest) if search.smallest else {})
+    text = json.dumps(answer, indent=2, allow_nan=False) + "\n"
+    write_atomically(search.folder / "answer.json", lambda path: path.write_text(text, encoding="utf-8"))
+
+
+def write_table(path: Path, kinds: Sequence[KindResult]) -> None:
     """Write one line per design. The angles are complete, and the design covers with exactly these."""
+    names = [*(field.name for field in fields(FoundDesign)), "fewest_of_its_kind"]
     with open(path, "w", newline="", encoding="utf-8") as file:
-        writer = csv.DictWriter(file, [field.name for field in fields(FoundDesign)], lineterminator="\n")
+        writer = csv.DictWriter(file, names, lineterminator="\n")
         writer.writeheader()
-        writer.writerows(asdict(design) for design in designs)
+        for kind in kinds:
+            for design in kind.designs:
+                is_proven = kind.is_proven_fewest(design)
+                writer.writerow(asdict(design) | {names[-1]: "proven" if is_proven else "undecided"})
 
 
 def simulation_of(config: SmallestSearchConfig, design: FoundDesign) -> SimulationConfig:

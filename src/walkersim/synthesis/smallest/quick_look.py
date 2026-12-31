@@ -11,14 +11,24 @@ the cell away from there, because tilting an orbit by an angle moves a satellite
 margin is at most k times that half width larger, with the rate k of `margin.py`. If that is less than m, the
 whole cell has a gap. Cells that remain are halved, and another place is looked for. What is left after a few
 rounds is for `best_angles.py`.
+
+`gap_seen` looks at a single design in the same way and says where the gap is.
 """
+
+from dataclasses import dataclass
+from typing import NamedTuple
 
 import numpy as np
 
 from walkersim import _core
 from walkersim.constants import EARTH_RADIUS_EQUATOR_m
-from walkersim.exact_coverage.exact_check import ZoneRequirement, longitudes_to_search, mean_motion_rad_s
-from walkersim.exact_coverage.margin import margin_geometry
+from walkersim.exact_coverage.exact_check import (
+    Design,
+    ZoneRequirement,
+    longitudes_to_search,
+    mean_motion_rad_s,
+)
+from walkersim.exact_coverage.margin import margin_geometry, require_finite
 from walkersim.exact_coverage.worst_point import Pattern
 from walkersim.synthesis.smallest.layouts import DeltaLayout
 
@@ -30,6 +40,23 @@ ROUNDING_deg = 1e-5
 """More than the simulation can be wrong in an elevation (`SINE_ROUNDING` in `layout_evaluation.py`)."""
 NOT_TURNING = _core.UniformRotation(0.0, 0.0)
 """The places are given among the orbits, where the Earth turns under them, so nothing has to turn here."""
+
+
+@dataclass(frozen=True)
+class SeenGap:
+    """A gap of one design as the simulation sees it."""
+
+    latitude_deg: float
+    elevation_deg: float
+    """Of the highest satellite there, or of the k-th highest if k are needed."""
+
+
+class _Place(NamedTuple):
+    """A place among the orbits, which does not turn with the Earth, and a time."""
+
+    latitude_deg: float
+    longitude_deg: float
+    seconds: float
 
 
 def has_a_gap_at_every_inclination(zone: ZoneRequirement, orbit_height_m: float, layout: DeltaLayout) -> bool:
@@ -47,6 +74,7 @@ def has_a_gap_at_every_inclination(zone: ZoneRequirement, orbit_height_m: float,
             zone, orbit_height_m, layout, inclination_deg, middles_deg, random
         )
         margin_deg = np.degrees(geometry.margin(np.sin(np.radians(elevations_deg))))
+        require_finite("a margin in the quick look", margin_deg)
         may_cover = margin_deg + geometry.rate_per_orbit_angle * half_width_deg + ROUNDING_deg >= 0
         middles_deg = middles_deg[may_cover]
         if len(middles_deg) == 0:
@@ -67,22 +95,50 @@ def _elevations_at_a_low_place(
     """Find a place and phase at which one inclination has its satellites low, and return how high the highest
     one stands there at the inclinations `middles_deg`. If k satellites are needed, it is the k-th highest."""
     design = layout.at(orbit_height_m, [*layout.angle_ranges_deg[:2, 0], inclination_deg])
-    orbits = design.orbits(zone)
+    return _elevations_at(_low_place(design, zone, random), design, zone, middles_deg)
+
+
+def _low_place(design: Design, zone: ZoneRequirement, random: np.random.Generator) -> _Place:
+    """Return the one of `PLACES` random places and phases at which a design has its satellites lowest."""
     south, north = np.radians(zone.latitude_range_deg)
     first = np.array([south, 0, 0])
-    last = np.array([north, longitudes_to_search(design, zone)[1], 2 * np.pi / layout.sats_per_plane])
+    last = np.array([north, longitudes_to_search(design, zone)[1], 2 * np.pi / design.sats_per_plane])
     places = first + random.random((PLACES, 3)) * (last - first)
     places[0::3, 0], places[1::3, 0] = south, north  # where most gaps are
-    sin_elevation = Pattern(orbits, inertial_to_earth=np.eye(3)).highest_satellite(
+    sin_elevation = Pattern(design.orbits(zone), inertial_to_earth=np.eye(3)).highest_satellite(
         places, zone.min_satellites_in_view
     )
     latitude, longitude, phase = places[sin_elevation.argmin()]
-    return _core.best_elevations_deg(
-        orbits,
-        np.radians(middles_deg),
-        NOT_TURNING,
+    return _Place(
         float(np.degrees(latitude)),
         float(np.degrees(longitude)),
         float(phase / mean_motion_rad_s(design.orbit_radius_m)),
+    )
+
+
+def _elevations_at(
+    place: _Place, design: Design, zone: ZoneRequirement, inclinations_deg: np.ndarray
+) -> np.ndarray:
+    """Return how high the deciding satellite stands at a place if the design had these inclinations."""
+    return _core.best_elevations_deg(
+        design.orbits(zone),
+        np.radians(inclinations_deg),
+        NOT_TURNING,
+        place.latitude_deg,
+        place.longitude_deg,
+        place.seconds,
         zone.min_satellites_in_view,
     )
+
+
+def gap_seen(design: Design, zone: ZoneRequirement) -> SeenGap | None:
+    """Return a gap of one design that the simulation sees at one of many random places, or None, which proves
+    nothing."""
+    random = np.random.default_rng(0)
+    for _ in range(ROUNDS):
+        place = _low_place(design, zone, random)
+        (elevation_deg,) = _elevations_at(place, design, zone, np.array([design.inclination_deg]))
+        require_finite("an elevation in the quick look", elevation_deg)
+        if elevation_deg < zone.min_elevation_deg - ROUNDING_deg:
+            return SeenGap(place.latitude_deg, float(elevation_deg))
+    return None
