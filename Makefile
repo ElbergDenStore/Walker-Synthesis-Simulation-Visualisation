@@ -45,6 +45,8 @@ lint: environment
 	$(RUN) ruff format --check $(PYTHON_FILES)
 	$(RUN) clang-format --dry-run -Werror $(CPP_FILES)
 	$(RUN) python tools/check_physics_includes.py
+	@# A merge that was committed with its conflict markers once reached this branch in a document.
+	@! git grep -n -E '^(<<<<<<<|>>>>>>>)( |$$)' -- . ':!third_party' || (echo 'conflict markers left in the files above'; exit 1)
 
 check: lint test
 

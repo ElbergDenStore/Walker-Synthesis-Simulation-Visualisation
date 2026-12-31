@@ -167,7 +167,7 @@ def test_a_search_that_was_stopped_shows_what_is_proven_and_what_to_change(
     page = idle.get(job).text
     text = text_of(said_to_everybody(page))
     assert "52 satellites" in text and "Walker Deltas: none with up to 41 satellites is enough." in text
-    assert re.search("still open whether fewer are enough|open whether fewer are enough", text)
+    assert re.search("it is open whether fewer are|It is open whether fewer are enough", text)
     assert "Why not fewer?" not in text  # it is not known that fewer are not enough
     assert "Change" in text
     check_words_of_the_field(page)

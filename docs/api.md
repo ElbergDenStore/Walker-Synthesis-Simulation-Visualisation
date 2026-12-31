@@ -240,7 +240,7 @@ From `walkersim.synthesis.smallest.result_files`.
 | Name | What it does |
 |---|---|
 | `read_search(folder)` | read such a search again, also while it runs. `is_finished` of the result, of a height and of a kind says whether it is over; `searched_to` of a kind, up to how many satellites nothing covers; `may_improve` of a height, whether its smallest design could still be beaten |
-| `simulation_of(config, design)` | a day with one of its designs, as a `SimulationConfig` |
+| `simulation_of(config, design, side)` | a day with one of its designs, as a `SimulationConfig`. `side` as for `find_smallest` |
 | `zone_of(config)` | its region as a `ZoneRequirement` |
 
 From `walkersim.synthesis.smallest.search`: the pieces, for another question.

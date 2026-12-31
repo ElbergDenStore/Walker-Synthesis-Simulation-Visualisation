@@ -104,8 +104,11 @@ Last updated: 2026-12-31. Branch: `claude/inspiring-bell-p4sltp`, pull request 1
 - A seventh referee compared the main search with its own on 190 requests: no wrong smallest size, and all 1 635
   designs cover as printed. With both kinds searched, a row of the table of planes against satellites can be
   unproven (one was wrong), and an undecided layout can go unmentioned; being fixed (#61).
-- In progress: those fixes (#61); the website on the new search (#60); the best elevation for a given number of
-  satellites, on the command line (#56).
+- **The best a given number of satellites can do** (D58, task 55): `walkersim synthesize best-elevation greenland
+  --num-sats 45`. The paper's region at 1000 km with 56 satellites: 20.39 degrees (4 x 14, 76.92 degrees), and
+  nothing searched reaches 20.40; with 48 satellites 18.24, with 100 28.52. Not refereed yet; the website does
+  not ask it yet.
+- In progress: the seventh referee's findings (#61); the website on the new search (#60).
 - Then: the cut-over (D31; prepared and rehearsed, `port/CUTOVER.md`), and a last read of everything by fresh eyes.
 
 ## What works
@@ -171,7 +174,6 @@ M7, extensions asked for on 30 December (D29)
 
 M8, the website (D56), asked for on 31 December
 - #55 At least k satellites at once, proven (task 54)
-- #56 The best a given number of satellites can do (task 55)
 - #60 The website asks the search without a grid, and shows the choice (task 59)
 - #61 What the seventh referee found in the main search (task 60)
 - #53 The main search without a grid: smallest size first, and the trade of planes against satellites (task 52)
