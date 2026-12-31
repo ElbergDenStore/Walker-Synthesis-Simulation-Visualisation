@@ -13,7 +13,7 @@ from walkersim.web.configuration_text import configuration_of
 from walkersim.web.job_commands import PICTURES
 from walkersim.web.job_types import Job
 from walkersim.web.limits import num_designs_per_height
-from walkersim.web.ring_limit import is_every_smaller_size_tried, uses_all_rings
+from walkersim.web.plane_limit import is_every_smaller_size_tried, uses_all_planes
 
 
 def _result_of_search(folder: Path, job: Job) -> dict[str, Any]:
@@ -25,8 +25,8 @@ def _result_of_search(folder: Path, job: Job) -> dict[str, Any]:
         raise ValueError("a part of the search is missing, so it is not known whether it found anything")
     comparison = ""
     if smallest is not None:
-        most_rings = configs[0].num_planes_range[1]
-        comparison = wording.comparison_in_words(smallest, designs, kinds_searched(job), most_rings)
+        most_planes = configs[0].num_planes_range[1]
+        comparison = wording.comparison_in_words(smallest, designs, kinds_searched(job), most_planes)
     return {
         "designs": designs,
         "smallest": smallest,
@@ -97,7 +97,7 @@ RESULTS = {
 def found_so_far(searches: Sequence[SweepResult]) -> list[dict[str, Any]]:
     """Return a row per orbit height, lowest first: the height, and by the kind of constellation the smallest
     number of satellites. It is None if none is enough, and missing if this has not been searched yet.
-    `at_limit` has the kinds whose number has all the rings that were allowed."""
+    `at_limit` has the kinds whose number has all the planes that were allowed."""
     rows: dict[float, dict[str, Any]] = {}
     for search in searches:
         for altitude in search.altitudes:
@@ -106,7 +106,7 @@ def found_so_far(searches: Sequence[SweepResult]) -> list[dict[str, Any]]:
             )
             found = altitude.selected
             row[search.config.kind] = found and found.num_sats
-            if found and uses_all_rings(found.num_planes, search.config):
+            if found and uses_all_planes(found.num_planes, search.config):
                 row["at_limit"].append(search.config.kind)
     return [rows[height_km] for height_km in sorted(rows)]
 
@@ -119,7 +119,7 @@ def kinds_searched(job: Job) -> list[str]:
 
 
 def num_searches(job: Job) -> int:
-    """Return how many orbit heights a job searches, counted once for each arrangement of the rings."""
+    """Return how many orbit heights a job searches, counted once for each kind of constellation."""
     if job.request.kind != "search":
         return 0
     configs = [configuration_of(text) for text in job.request.configurations]

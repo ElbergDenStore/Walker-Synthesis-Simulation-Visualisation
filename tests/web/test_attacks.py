@@ -7,6 +7,7 @@ values it makes. A count is the same on a busy machine.
 import dataclasses
 import io
 import json
+import re
 import sqlite3
 import zipfile
 from pathlib import Path
@@ -226,7 +227,8 @@ def test_an_impossible_answer_gives_a_sentence_and_no_error(
 ) -> None:
     answer = server.post(address, data={"use": "answers"} | fields)
     assert answer.status_code < 500
-    assert "tilts must be between" in answer.text or "Allow a larger tilt" in answer.text
+    said = re.sub(r"</?a\b[^>]*>", "", answer.text)  # some words are links
+    assert "inclinations must be between" in said or "Allow a larger inclination" in said
 
 
 @pytest.mark.parametrize(

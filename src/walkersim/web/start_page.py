@@ -8,9 +8,10 @@ from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse, RedirectResponse, Response
 
 from walkersim.config import SimulationConfig, SynthesisConfig, preset_names, preset_path
+from walkersim.plotting.plain_words import TERMS
 from walkersim.plotting.stated_search import smallest_of
 from walkersim.web import job_folder
-from walkersim.web.about_strip import about_strip
+from walkersim.web.about_band import about_band
 from walkersim.web.choices import ARRANGEMENT_CHOICES, EXAMPLES, HEIGHT_CHOICES, OWN, VIEW_CHOICES
 from walkersim.web.configuration_text import as_text, configuration_of
 from walkersim.web.form import (
@@ -24,8 +25,9 @@ from walkersim.web.form import (
 from walkersim.web.job_types import Job
 from walkersim.web.limits import WORDS_OF_THE_FORM, Refusal, TooBusy, check_configuration
 from walkersim.web.page_setup import Form, TheService, TheVisitor, job_of, page
-from walkersim.web.places import OTHER_NAMES, places_by_group
+from walkersim.web.places import COMMON_PLACES, OTHER_NAMES, places_by_group
 from walkersim.web.service import Service
+from walkersim.web.term_links import with_links
 
 router = APIRouter(include_in_schema=False)
 
@@ -34,7 +36,7 @@ NOT_SHOWN = (
     "the text to run it."
 )
 FIRST_OF_TWO = (
-    "This text is for criss-cross rings. The button above also searches side-by-side rings, for which "
+    f"This text is for {TERMS.walker_delta}s. The button above also searches {TERMS.walker_star}s, for which "
     'kind = "star", and gives you the smaller result. The button below runs this text alone.'
 )
 
@@ -108,7 +110,7 @@ def two_views(form: Form, service: TheService) -> JSONResponse:
             note = _note_on(shown)
             if shown is None:
                 return JSONResponse({"note": note})
-            return JSONResponse({"answers": asdict(shown), "note": note, "about_strip": _about(shown)})
+            return JSONResponse({"answers": asdict(shown), "note": note, "about_band": _about(shown)})
         answers = read_answers(form)
         configs = configurations_of(answers)
         texts = [
@@ -120,7 +122,7 @@ def two_views(form: Form, service: TheService) -> JSONResponse:
                 "answers": asdict(answers),
                 "text": texts[0],
                 "note": _note_on(answers),
-                "about_strip": _about(answers),
+                "about_band": _about(answers),
             }
         )
     except Refusal as refusal:
@@ -128,8 +130,9 @@ def two_views(form: Form, service: TheService) -> JSONResponse:
 
 
 def _about(answers: Answers) -> list[str]:
-    """Return what is said below the map."""
-    return about_strip(answers.places, (answers.south_deg, answers.north_deg), configurations_of(answers)[0])
+    """Return what is said below the map, as HTML: the words of the field are links."""
+    said = about_band(answers.places, (answers.south_deg, answers.north_deg), configurations_of(answers)[0])
+    return [with_links(text) for text in said]
 
 
 def _start_page(
@@ -155,7 +158,7 @@ def _start_page(
         status,
         answers=answers,
         sent=sent,
-        about_strip=about_strip(answers.places, (answers.south_deg, answers.north_deg)),
+        about_band=about_band(answers.places, (answers.south_deg, answers.north_deg)),
         is_example=is_example,
         text=text,
         problem=problem,
@@ -163,6 +166,7 @@ def _start_page(
         is_text_open=is_text_open,
         place_groups=places_by_group(),
         other_names=OTHER_NAMES,
+        common_places=COMMON_PLACES,
         view_choices=VIEW_CHOICES,
         height_choices=HEIGHT_CHOICES,
         arrangement_choices=ARRANGEMENT_CHOICES,
@@ -186,7 +190,7 @@ def _answers_in(
     config: SynthesisConfig | SimulationConfig, places: tuple[str, ...], arrangement: str = ""
 ) -> Answers | None:
     """Return the answers that say the same as a configuration, or None if the questions cannot. With
-    `arrangement` "both" they also ask for the other arrangement of the rings, if they can."""
+    `arrangement` "both" they also ask for the other kind of constellation, if they can."""
     return answers_from(config, places, arrangement) if isinstance(config, SynthesisConfig) else None
 
 

@@ -3,7 +3,7 @@
 They run in the folder of the job and name only files in it, so no path of the server is in any result:
 
     configuration.toml       what was asked
-    second.toml              the same for the other arrangement of the rings, if both are searched
+    second.toml              the same for the other kind of constellation, if both are searched
     result/                  the folder that the first command writes
     second/                  that of the second search
     smallest_design.toml     the smallest design of the two searches
@@ -15,10 +15,10 @@ They run in the folder of the job and name only files in it, so no path of the s
 import shlex
 from dataclasses import dataclass
 
-from walkersim.plotting.plain_words import ARRANGEMENTS
+from walkersim.plotting.plain_words import ARRANGEMENTS, TERMS
 from walkersim.web.configuration_text import configuration_of
 from walkersim.web.job_types import JobRequest
-from walkersim.web.strips import side_of, view_point_of
+from walkersim.web.latitude_bands import side_of, view_point_of
 
 CONFIGURATION, SECOND_CONFIGURATION = "configuration.toml", "second.toml"
 SEARCHES = ("result", "second")
@@ -93,7 +93,7 @@ def _search(request: JobRequest) -> list[Command]:
     commands = [
         Command(
             ("synthesize", "numerical", file, "--output", folder, "--no-candidates", "--verbose"),
-            f"Trying {ARRANGEMENTS[configuration_of(text).kind].lower()}",
+            f"Trying {ARRANGEMENTS[configuration_of(text).kind]}s",
             is_essential=True,
             takes_threads=True,
         )
@@ -110,7 +110,9 @@ def _search(request: JobRequest) -> list[Command]:
     if len(set(configuration_of(request.configuration).orbit_height_values_km())) > 1:
         figure = ("figure", "search", folders[0], "--plain", "--output", PICTURES)
         compare = ("--compare", folders[1]) if len(folders) > 1 else ()
-        commands.append(Command((*figure, *compare), "Drawing satellites against height", SMALLEST_DESIGN))
+        commands.append(
+            Command((*figure, *compare), f"Drawing satellites against {TERMS.orbit_height}", SMALLEST_DESIGN)
+        )
     simulate = ("simulate", SMALLEST_DESIGN, "--output", "simulation", "--overwrite")
     return [
         *commands,
@@ -153,7 +155,11 @@ def _nearest_miss(request: JobRequest) -> list[Command]:
         "--output",
         PICTURES,
     )
-    return [Command(search, "Looking for the smaller group that comes closest", is_essential=True)]
+    return [
+        Command(
+            search, f"Looking for the smaller {TERMS.constellation} that comes closest", is_essential=True
+        )
+    ]
 
 
 def _explanation(request: JobRequest) -> list[Command]:
@@ -171,7 +177,7 @@ def _explanation(request: JobRequest) -> list[Command]:
         explain.append(f"--phasing={design.phasing!r}")
     return [
         Command(tuple(explain), "Looking for the worst place", is_essential=True),
-        Command((*explain, "--draw", "result/Gap.png"), "Drawing the gap"),
+        Command((*explain, "--draw", "result/Gap.png"), f"Drawing the {TERMS.coverage_gap}"),
     ]
 
 

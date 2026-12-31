@@ -1,6 +1,6 @@
-"""Numbers in words, for people who do not work with satellites.
+"""Numbers and results in words, for everybody.
 
-The names of the arrangements are in plotting/plain_words.py, which the pictures use too. The templates call
+The words of the field are in plotting/plain_words.py, which the pictures use too. The templates call
 all of this `words`.
 """
 
@@ -10,6 +10,7 @@ from typing import Any
 
 from walkersim.angle_text import full_angle, latitude_text
 from walkersim.plotting import plain_words
+from walkersim.plotting.plain_words import ARRANGEMENTS, TERMS
 from walkersim.plotting.stated_search import StatedDesign, smallest_of
 
 
@@ -34,7 +35,7 @@ def longitude_in_words(longitude_deg: float) -> str:
     return f"{abs(longitude_deg):g}° {'east' if longitude_deg >= 0 else 'west'}"
 
 
-def strip_in_words(latitude_range_deg: tuple[float, float]) -> str:
+def band_in_words(latitude_range_deg: tuple[float, float]) -> str:
     """Return for example "from 59.8° north to 83.6° north", or "on the equator" if it is a single line."""
     south, north = map(latitude_in_words, latitude_range_deg)
     if south == north:
@@ -48,15 +49,15 @@ def heights_in_words(heights_km: list[float]) -> str:
     return f"{lowest:g} km" if lowest == highest else f"{lowest:g} to {highest:g} km"
 
 
-def rings_in_words(design: StatedDesign) -> str:
-    """Return for example "4 rings of 14 satellites, tilted 76.91°"."""
-    return plain_words.rings_in_words(design.num_planes, design.sats_per_plane, design.inclination_deg)
+def planes_in_words(design: StatedDesign) -> str:
+    """Return for example "4 orbital planes of 14 satellites, inclination 76.91°"."""
+    return plain_words.planes_in_words(design.num_planes, design.sats_per_plane, design.inclination_deg)
 
 
-def rings_of_miss(miss: Mapping[str, Any]) -> str:
+def planes_of_miss(miss: Mapping[str, Any]) -> str:
     """Return the same for a design in the file nearest_miss.json."""
     inclination = full_angle(miss["inclination_deg"])
-    return plain_words.rings_in_words(miss["num_planes"], miss["sats_per_plane"], inclination)
+    return plain_words.planes_in_words(miss["num_planes"], miss["sats_per_plane"], inclination)
 
 
 def about(number: float) -> str:
@@ -69,27 +70,29 @@ def comparison_in_words(
     smallest: StatedDesign,
     designs: Sequence[StatedDesign],
     kinds_searched: Collection[str],
-    most_rings: int,
+    most_planes: int,
 ) -> str:
-    """Return which arrangement of the rings the answer has, and what the other one needs at the same height.
+    """Return which kind of constellation the answer is, and what the other needs at the same height.
 
-    It is said after the two arrangements have been explained. `most_rings` is how many the search allowed.
+    `most_planes` is how many orbital planes the search allowed.
     """
-    other = "star" if smallest.kind == "delta" else "delta"
-    own_name, other_name = plain_words.ARRANGEMENTS[smallest.kind], plain_words.ARRANGEMENTS[other]
-    if smallest.num_planes == 1:  # one ring is neither
-        own_name, other_name = "a single ring", f"{other_name}, which are two or more,"
-    is_best = f"Here {own_name.lower()} {'needs' if smallest.num_planes == 1 else 'need'} the fewest"
-    if other not in kinds_searched:
-        return f"Only {plain_words.ARRANGEMENTS[smallest.kind].lower()} were tried."
+    own = ARRANGEMENTS[smallest.kind]
+    if len(kinds_searched) == 1:
+        return f"Only {own}s were tried."
+    kind = "star" if smallest.kind == "delta" else "delta"
+    other = ARRANGEMENTS[kind]
+    if smallest.num_planes == 1:
+        found = f"One {TERMS.orbital_plane} is enough here, which is the simplest {own}"
+    else:
+        found = f"This is a {own}"
     at_this_height = [one for one in designs if one.orbit_height_km == smallest.orbit_height_km]
-    best = smallest_of(one for one in at_this_height if one.kind == other)
+    best = smallest_of(one for one in at_this_height if one.kind == kind)
     if best is None:
-        return f"{is_best}. {other_name} were not enough, even with the most that were tried."
+        return f"{found}. No {other} was enough, even with the most satellites that were tried."
     if best.num_sats == smallest.num_sats:
-        return f"Both take {smallest.num_sats} satellites here."
-    limit = f", with at most {most_rings} rings" if best.num_planes == most_rings else ""
-    return f"{is_best}, {smallest.num_sats}. {other_name} would need {best.num_sats}{limit}."
+        return f"{found}. A {other} takes as many satellites here."
+    limit = f", with at most {most_planes} {TERMS.plane}s" if best.num_planes == most_planes else ""
+    return f"{found}. A {other} would need {best.num_sats} satellites{limit}."
 
 
 def not_quite(best_elevation_deg: float, min_elevation_deg: float) -> str:
@@ -99,7 +102,7 @@ def not_quite(best_elevation_deg: float, min_elevation_deg: float) -> str:
         return "still below the horizon"
     missing_deg = min_elevation_deg - best_elevation_deg
     num_decimals = max(1 - math.floor(math.log10(missing_deg)), 1)  # two digits of what is missing
-    return f"only {full_angle(round(best_elevation_deg, num_decimals))}° above the horizon"
+    return f"at an {TERMS.elevation} of only {full_angle(round(best_elevation_deg, num_decimals))}°"
 
 
 def duration_in_words(duration_s: float) -> str:

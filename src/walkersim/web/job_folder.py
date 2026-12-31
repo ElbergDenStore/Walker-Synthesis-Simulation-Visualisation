@@ -10,6 +10,7 @@ from collections.abc import Iterator
 from dataclasses import dataclass
 from pathlib import Path
 
+from walkersim.plotting.plain_words import TERMS
 from walkersim.plotting.stated_search import StatedDesign, read_stated_designs
 from walkersim.synthesis.sweep_files import SweepResult, read_sweep
 from walkersim.web.job_commands import (
@@ -39,7 +40,7 @@ FOLDERS_OF_RESULTS = (PICTURES, *SEARCHES, "simulation", ENGINEERS, *SEARCHES_AS
 
 @dataclass(frozen=True)
 class Picture:
-    """A picture of a result, and what it shows in plain words."""
+    """A picture of a result, and what it shows."""
 
     file: str
     """Its name in the folder of the job."""
@@ -55,17 +56,17 @@ class Picture:
 CAPTIONS = {
     "Globe": (
         "The satellites around the Earth",
-        "One moment, seen from above. Each dark dot is a satellite, and the blue lines are the rings on "
-        "which they fly. Inside an orange line, a satellite is high enough in the sky.",
+        f"One moment, seen from above. Each dark dot is a satellite, each blue line an {TERMS.orbit}, and "
+        f"each orange line the edge of a {TERMS.footprint}.",
     ),
     "Smallest_Constellations": (
-        "Satellites needed at each height",
-        "A satellite that flies higher sees more of the Earth, so fewer are needed.",
+        f"Satellites needed at each {TERMS.orbit_height}",
+        f"The larger the {TERMS.orbit_height}, the larger the {TERMS.footprint} of a satellite.",
     ),
     "Map_Mean_Sats": (
         "Satellites in the sky",
-        "The satellites were followed for {followed}. The colour of a place says how many of them were high "
-        "enough there at the same time, on average.",
+        f"The satellites were followed for {{followed}}. The colour of a place says how many of them "
+        f"stood at the {TERMS.minimum_elevation} or higher at the same time, on average.",
     ),
     "Map_Min_Sats": (
         "Satellites in view, at the worst moment",
@@ -81,15 +82,15 @@ CAPTIONS = {
     "Map_UE_Distribution": ("The places that were followed", ""),
     "Gap": (
         "The worst moment",
-        "Seen from above the gap, which is in the middle of the purple ring. The orange lines show how far "
-        "each satellite reaches. No circle reaches the purple points.",
+        f"Seen from above the {TERMS.coverage_gap}, which is in the middle of the purple circle. The orange "
+        f"lines are the edges of the {TERMS.footprint}s. No satellite serves the purple points.",
     ),
 }
 """By file name, in the order in which a page shows them: title and caption. The same name can be there twice,
-in plain words for everyone and in the words of the trade for engineers."""
+for everyone, and with all symbols and settings for engineers."""
 
 
-MORE_IN_PLAIN_WORDS = {
+MORE_FOR_EVERYONE = {
     "Map_Mean_Sats": " A place in orange has fewer than one, so at times it has none.",
 }
 """What the caption adds where the picture for everybody looks different from the engineers' one."""
@@ -166,7 +167,7 @@ def pictures_of(folder: Path, duration_s: float) -> list[Picture]:
     for stem, (title, caption) in CAPTIONS.items():
         for name in finished:
             if Path(name).stem == stem:
-                more = MORE_IN_PLAIN_WORDS.get(stem, "") if name.startswith(f"{PICTURES}/") else ""
+                more = MORE_FOR_EVERYONE.get(stem, "") if name.startswith(f"{PICTURES}/") else ""
                 pictures.append(Picture(name, title, caption.format(followed=followed) + more))
     return sorted(pictures, key=lambda picture: not picture.is_for_everyone)
 
@@ -178,7 +179,7 @@ def printed_by(folder: Path, number: int) -> str:
 
 
 def searches_in(folder: Path) -> list[SweepResult]:
-    """Return the searches of a job, one per arrangement of the rings, also while they run. None for a job of
+    """Return the searches of a job, one per kind of constellation, also while they run. None for a job of
     another kind."""
     return [read_sweep(folder / name) for name in SEARCHES if (folder / name / "altitudes").is_dir()]
 

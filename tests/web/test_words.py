@@ -20,7 +20,7 @@ def title_with(kind: str = "search", design: DesignChoice | None = None, **field
 
 
 def test_every_answer_that_differs_is_in_the_title() -> None:
-    assert title_with() == "The whole Earth, normal view (20°), 550 km up"
+    assert title_with() == "The whole Earth, minimum elevation 20°, orbit height 550 km"
     differences = [
         {"places": "Alaska"},
         {"places": "", "south_deg": "10", "north_deg": "20"},
@@ -48,21 +48,22 @@ def test_every_answer_that_differs_is_in_the_title() -> None:
 
 def test_a_title_stays_readable_with_ten_places() -> None:
     assert title_with(places="Denmark\nNorway\nLapland, in Finland") == (
-        "Denmark, Norway and Lapland, normal view (20°), 550 km up"
+        "Denmark, Norway and Lapland, minimum elevation 20°, orbit height 550 km"
     )
     ten = "Austria\nBelgium\nDenmark\nFinland\nFrance\nGermany\nIceland\nItaly\nNorway\nSweden"
     assert title_with(places=ten) == (
-        "Austria, Belgium, Denmark and 7 more, from 36.6° north to 71.2° north, normal view (20°), 550 km up"
+        "Austria, Belgium, Denmark and 7 more, from 36.6° north to 71.2° north, minimum elevation 20°, "
+        "orbit height 550 km"
     )
 
 
 def test_two_questions_about_designs_have_two_titles() -> None:
     star = DesignChoice(550, 17, 30, 90, None)
     assert title_with("nearest_miss", star, view="blocked") == (
-        "The whole Earth, blocked view (30°), 550 km up: why not fewer than 510 satellites?"
+        "The whole Earth, minimum elevation 30°, orbit height 550 km: why not fewer than 510 satellites?"
     )
     assert title_with("explanation", star).endswith(
-        "the worst place for 17 rings of 30 satellites over the poles"
+        "the worst place for 17 orbital planes of 30 satellites, inclination 90°"
     )
 
 
@@ -76,7 +77,7 @@ def test_two_questions_about_designs_have_two_titles() -> None:
     ],
 )
 def test_a_near_miss_never_looks_like_the_limit(stood_deg: float, limit_deg: float, said: str) -> None:
-    assert not_quite(stood_deg, limit_deg) == f"only {said} above the horizon"
+    assert not_quite(stood_deg, limit_deg) == f"at an elevation of only {said}"
 
 
 def test_a_satellite_below_the_horizon_has_no_number() -> None:

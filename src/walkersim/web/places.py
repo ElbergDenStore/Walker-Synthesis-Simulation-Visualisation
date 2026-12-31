@@ -1,12 +1,12 @@
 """The places a visitor can choose, and the latitudes between which each one lies.
 
 The list is data/places.csv, which make_places.py makes from the borders of Natural Earth. A constellation
-covers a strip all around the Earth, so of a place only its southernmost and northernmost points count;
-strips.py puts the strips of several places together.
+covers a band all around the Earth, so of a place only its southernmost and northernmost points count;
+latitude_bands.py puts the bands of several places together.
 
-Overseas territories are places of their own: the strip of France ends in Corsica, not in French Guiana. A
+Overseas territories are places of their own: the band of France ends in Corsica, not in French Guiana. A
 small part far from the rest, such as Australia's Macquarie Island half way to the Antarctic, is left out too:
-it would widen the strip by 11 degrees. Each place knows the names of what was left out (`far_parts`), and
+it would widen the band by 11 degrees. Each place knows the names of what was left out (`far_parts`), and
 these are in the list as well.
 """
 
@@ -24,22 +24,45 @@ AREAS, COUNTRIES, REGIONS, SEAS = GROUPS = (
     "Parts of countries, and landscapes",
     "Seas and oceans",
 )
+COMMON = "Common choices"
 NORDIC = "The Nordic countries up to the North Pole"
 OTHER_NAMES = {
     NORDIC: "Scandinavia",
+    "Austria": "Österreich",
     "Cabo Verde": "Cape Verde",
-    "Czechia": "Czech Republic",
+    "Czechia": "Czech Republic, Česko",
+    "Denmark": "Danmark",
     "East Timor": "Timor-Leste",
     "eSwatini": "Swaziland",
+    "Finland": "Suomi",
+    "Germany": "Deutschland",
+    "Greenland": "Kalaallit Nunaat, Grønland",
+    "Iceland": "Ísland",
     "Ivory Coast": "Côte d'Ivoire",
     "Myanmar": "Burma",
-    "Netherlands": "Holland",
+    "Netherlands": "Holland, Nederland",
+    "Norway": "Norge",
+    "Spain": "España",
+    "Sweden": "Sverige",
+    "Switzerland": "Schweiz, Suisse, Svizzera",
     "Turkey": "Türkiye",
     "United Arab Emirates": "UAE",
     "United Kingdom": "UK, Great Britain",
     "United States of America": "USA, US",
 }
 """What people may type for a place beside its name in the list."""
+COMMON_PLACES = (
+    "The whole Earth",
+    NORDIC,
+    "Europe without Russia",
+    "United States of America",
+    "Africa",
+    "India",
+    "Australia",
+    "The tropics",
+)
+"""What the first page offers before anything is typed: the largest question, and regions that people are
+likely to ask for, whose bands differ from each other."""
 
 
 @dataclass(frozen=True)
@@ -78,5 +101,8 @@ def _place_in(row: dict[str, str]) -> Place:
 
 
 def places_by_group() -> dict[str, list[Place]]:
-    """Return the places by the heading under which the list shows them, in the order of `GROUPS`."""
-    return {group: [place for place in all_places().values() if place.group == group] for group in GROUPS}
+    """Return the places by the heading under which the list shows them: the common ones first, and then the
+    others in the order of `GROUPS`."""
+    others = [place for place in all_places().values() if place.name not in COMMON_PLACES]
+    by_group = {group: [place for place in others if place.group == group] for group in GROUPS}
+    return {COMMON: [all_places()[name] for name in COMMON_PLACES], **by_group}

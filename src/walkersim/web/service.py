@@ -8,6 +8,7 @@ from dataclasses import replace
 from pathlib import Path
 
 from walkersim.config import SynthesisConfig
+from walkersim.plotting.plain_words import TERMS
 from walkersim.plotting.stated_search import smallest_of
 from walkersim.provenance import git_state, package_versions
 from walkersim.web import job_folder
@@ -17,6 +18,7 @@ from walkersim.web.form import Answers, configurations_of, places_in
 from walkersim.web.job_commands import SMALLEST_DESIGN
 from walkersim.web.job_types import DesignChoice, Job, JobRequest, Visitor
 from walkersim.web.jobs import JobStore, QueueLimits
+from walkersim.web.latitude_bands import band_to_search
 from walkersim.web.limits import (
     WORDS_OF_THE_FORM,
     Refusal,
@@ -25,11 +27,10 @@ from walkersim.web.limits import (
     checked_number,
     mistakes_refused,
 )
+from walkersim.web.plane_limit import with_more_planes
 from walkersim.web.queue_state import QueueWatch
-from walkersim.web.ring_limit import with_more_rings
 from walkersim.web.settings import ServerSettings
 from walkersim.web.storage import Storage
-from walkersim.web.strips import strip_to_search
 from walkersim.web.worker import Workers
 
 
@@ -60,7 +61,7 @@ class Service:
         return self.storage.folder_of(job.id)
 
     def ask_with_answers(self, answers: Answers, visitor: Visitor) -> Job:
-        """Queue the search that the first page describes. For both arrangements of the rings it is one job
+        """Queue the search that the first page describes. For both kinds of constellation it is one job
         with two searches, because the visitor asked one question and gets one answer."""
         first, *others = [
             check_configuration(as_text(config), self.settings, WORDS_OF_THE_FORM)
@@ -90,7 +91,7 @@ class Service:
         return self._queue(request, visitor)
 
     def ask_with_places(self, text: str, field: str, visitor: Visitor) -> Job:
-        """Queue the search that a configuration describes, for the strip that places need. `field` has the
+        """Queue the search that a configuration describes, for the band that places need. `field` has the
         names of the places, one on each line."""
         config, places = check_configuration(text, self.settings).config, places_in(field)
         if not isinstance(config, SynthesisConfig) or config.backhaul is not None:
@@ -98,7 +99,7 @@ class Service:
                 "Places can be given for a search without ground stations only. Give a latitude_range_deg."
             )
         with mistakes_refused():
-            config = replace(config, latitude_range_deg=strip_to_search(places))
+            config = replace(config, latitude_range_deg=band_to_search(places))
         return self.ask_with_text(as_text(config), visitor, places)
 
     def ask_simulation(self, search: Job, orbit_height_km: float, visitor: Visitor) -> Job:
@@ -112,11 +113,11 @@ class Service:
         text = path.read_text(encoding="utf-8")
         return self.ask_with_text(text, visitor, search.request.places, asked_from=search.id)
 
-    def ask_with_more_rings(self, search: Job, visitor: Visitor) -> Job:
-        """Queue a search again, with the next larger limit of rings."""
-        request = with_more_rings(search.request, self.settings)
+    def ask_with_more_planes(self, search: Job, visitor: Visitor) -> Job:
+        """Queue a search again, with the next larger limit of orbital planes."""
+        request = with_more_planes(search.request, self.settings)
         if request is None:
-            raise Refusal("This server does not take this search with more rings.")
+            raise Refusal(f"This server does not take this search with more {TERMS.orbital_plane}s.")
         return self._queue(request, visitor)
 
     def ask_nearest_miss(self, search: Job, visitor: Visitor) -> Job:

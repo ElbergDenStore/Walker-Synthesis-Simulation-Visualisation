@@ -1,4 +1,4 @@
-"""The same pictures in plain words, and the command that finds the smaller design that comes closest."""
+"""The pictures for everybody, and the command that finds the smaller design that comes closest."""
 
 import json
 import re
@@ -15,7 +15,7 @@ from walkersim.exact_coverage.exact_check import check_exactly
 from walkersim.plotting import viewer
 from walkersim.plotting.figures import run_map_base, run_maps, search_figures
 from walkersim.plotting.nearest_miss_search import TOLERANCE_deg, find_nearest_miss, nearest_miss_of
-from walkersim.plotting.plain_words import rings_in_words
+from walkersim.plotting.plain_words import LEGEND, planes_in_words
 from walkersim.plotting.style import ORANGE
 from walkersim.plotting.viewer_scene import ViewOptions
 from walkersim.results import SavedRun
@@ -24,9 +24,9 @@ from walkersim.synthesis.candidates import candidate_grid, design_of, zone_of
 from walkersim.synthesis.sweep import sweep
 
 HEIGHT_m = 1000e3
-TRADE = re.compile(
-    r"Walker|Delta|Star|Phasing|Inclination|Elevation|Footprint|Region|UTC|Covered", re.IGNORECASE
-)
+RETIRED = re.compile(r"\brings?\b|tilt|criss|side-by-side|\bstrips?\b|\breach", re.IGNORECASE)
+"""Words of our own that the pictures once had in place of those of the field."""
+FOR_ENGINEERS = re.compile(r"Phasing|UTC|Region|Seam", re.IGNORECASE)
 
 
 def small_search(kind: str) -> SynthesisConfig:
@@ -61,26 +61,26 @@ def small_run(latitude_range_deg: tuple[float, float]) -> SavedRun:
     return SavedRun(config, simulate(config), {})
 
 
-def test_rings_in_words() -> None:
-    assert rings_in_words(4, 14, "76.91") == "4 rings of 14 satellites, tilted 76.91°"
-    assert rings_in_words(8, 14, "90") == "8 rings of 14 satellites over the poles"
-    assert rings_in_words(9, 15, "90") == "9 rings of 15 satellites over the poles"
-    assert rings_in_words(3, 4, "0") == "one ring of 12 satellites above the equator"
+def test_orbital_planes_in_words() -> None:
+    assert planes_in_words(4, 14, "76.91") == "4 orbital planes of 14 satellites, inclination 76.91°"
+    assert planes_in_words(1, 1, "90") == "1 orbital plane of 1 satellite, inclination 90°"
+    assert planes_in_words(3, 4, "0") == "1 orbital plane of 12 satellites, inclination 0°"
 
 
-def test_plain_pictures_have_no_word_of_the_trade(searches: dict[str, Path]) -> None:
+def test_pictures_for_everybody_use_the_words_of_the_field(searches: dict[str, Path]) -> None:
     config = load_preset("default_walker_delta")
-    assert not TRADE.search(viewer._title(config, ViewOptions(plain_words=True)))
+    title = viewer._title(config, ViewOptions(plain_words=True))
+    assert title.startswith("4 orbital planes of 14 satellites, inclination 76.9")
     figure = run_maps.draw_mean_satellites(small_run((54.6, 83.7)), is_plain=True)
-    texts = [figure.get_suptitle(), *(axes.get_ylabel() for axes in figure.axes)]
+    texts = [title, *LEGEND.values(), figure.get_suptitle(), *(axes.get_ylabel() for axes in figure.axes)]
     figure = search_figures.draw(
         [search_figures.read_sweep(folder) for folder in searches.values()], is_plain=True
     )
     (axes,) = figure.axes
     texts += [axes.get_title(), axes.get_xlabel(), axes.get_ylabel()]
     texts += [text.get_text() for text in axes.get_legend().get_texts()]
-    assert "Criss-cross rings" in texts and "Side-by-side rings" in texts
-    assert [text for text in texts if TRADE.search(text)] == []
+    assert {"Walker Delta", "Walker Star", "Footprint"} <= set(texts)
+    assert [text for text in texts if RETIRED.search(text) or FOR_ENGINEERS.search(text)] == []
 
 
 def test_a_place_without_a_satellite_at_times_has_a_colour_of_its_own() -> None:

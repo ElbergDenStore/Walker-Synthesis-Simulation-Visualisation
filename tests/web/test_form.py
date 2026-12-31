@@ -64,7 +64,7 @@ def test_a_range_of_heights_has_its_two_ends_and_a_single_height_is_one() -> Non
     assert heights_km("700", "700", "5") == [700]
 
 
-def test_the_place_decides_the_strip() -> None:
+def test_the_place_decides_the_band() -> None:
     answers = read_answers({"places": "Denmark", "south_deg": "0", "north_deg": "1"})
     assert (answers.south_deg, answers.north_deg) == (54.6, 57.8)
     own = read_answers({"places": "", "south_deg": "-10,5", "north_deg": "1"})
@@ -91,8 +91,8 @@ def test_several_places_are_one_search_that_comes_back_with_them(
     assert (answers.south_deg, answers.north_deg) == shown
     assert config.latitude_range_deg == searched
     assert answers_from(config, answers.places, "both") == answers
-    other_strip = dataclasses.replace(config, latitude_range_deg=(10.0, 20.0))
-    assert answers_from(other_strip, answers.places).places == ()
+    other_band = dataclasses.replace(config, latitude_range_deg=(10.0, 20.0))
+    assert answers_from(other_band, answers.places).places == ()
 
 
 def test_the_order_in_which_places_are_chosen_makes_no_difference() -> None:
@@ -113,14 +113,14 @@ def test_both_arrangements_are_two_searches() -> None:
         ({"places": "", "south_deg": "x"}, "southern edge must be a number"),
         ({"places": "", "south_deg": "nan"}, "southern edge must be a number"),
         ({"view": "own", "min_elevation_deg": "95"}, "between 0 and 80"),
-        ({"view": "<script>"}, "one of the views"),
+        ({"view": "<script>"}, "one of the minimum elevations"),
         ({"height": "own", "lowest_km": "10", "highest_km": "10"}, "between 100 and 50,000"),
         ({"height": "own", "lowest_km": "900", "highest_km": "800"}, "must not be above"),
-        ({"first_tilt_deg": "0", "last_tilt_deg": "2"}, "Allow a larger tilt"),
+        ({"first_tilt_deg": "0", "last_tilt_deg": "2"}, "Allow a larger inclination"),
         ({"height": "own", "num_heights": "0"}, "between 1 and"),
         ({"most_rings": "2.5"}, "whole number"),
         ({"most_rings": "1"}, "between 2 and"),
-        ({"arrangement": "?"}, "arrangements"),
+        ({"arrangement": "?"}, "kinds of constellation"),
     ],
 )
 def test_an_impossible_answer_is_refused_in_the_words_of_the_page(
