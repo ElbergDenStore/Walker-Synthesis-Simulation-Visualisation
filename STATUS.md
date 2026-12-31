@@ -23,16 +23,17 @@ Last updated: 2026-12-30. Branch: `claude/inspiring-bell-p4sltp`, pull request 1
   Walker Star, the analytical baseline, and the axes in which orbits are given (D39).
 - **The main result of the review work:** the sampled coverage test cannot see gaps between its rows of users.
   An exact check finds gaps in 38 of the paper's 71 Walker Deltas. See "Needs the user", first point.
-- In progress: the exact check and the document for the reviewers (task 29), a GPU backend (task 31), and the
-  first round of speed-ups, on the simulation kernels (task 30).
+- In progress: the exact check and the document for the reviewers (task 29), and the first round of
+  speed-ups, on the simulation kernels (task 30).
 - Next: the exact check becomes the search's acceptance test (task 34, D40), then speed-ups of the search, the
   structure pass (task 36), and the cut-over last (D31).
 
 ## What works
 
 Commands: `walkersim simulate`, `walkersim synthesize analytical | numerical | table | explain`,
-`walkersim figure`, `walkersim view`. `make check` runs lint, the build and 1363 tests in three minutes (6 skip
-for missing inputs, 6 are expected failures that document decisions D27 and D28); CI runs the same on every push.
+`walkersim figure`, `walkersim view`. `make check` runs lint, the build and 1377 tests in three minutes (25 skip:
+19 need the GPU build, 6 lack inputs; 6 are expected failures that document decisions D27 and D28). CI runs the
+same on every push, and the GPU build as a second job.
 
 | Part | Against MATLAB |
 |---|---|
@@ -64,6 +65,9 @@ reproduce it.
   machine and is provisional.
 - **First use:** the README has a quick start that was pasted into a fresh clone; a number in the wrong unit
   is refused with a hint (`orbit_height_m = 1000` asks whether 1000 km was meant).
+- **GPU (D46):** `make gpu`, then `walkersim simulate ... --device gpu` counts visible satellites on an OpenCL
+  device and gives the processor's counts exactly. Checked here on a processor implementation of OpenCL only;
+  it has never run on a real GPU.
 - **Why a design fails:** `walkersim synthesize explain` gives the place and time of its first gap and draws it.
 - **What the port found** is in `docs/findings.md`; where it differs from MATLAB, in `docs/deviations.md`.
 
@@ -76,7 +80,6 @@ M7, extensions asked for on 30 December (D29)
 - #35 The search decides coverage exactly (task 34)
 - #37 Structure pass after the cold read (task 36)
 - #31 Benchmark, then a swarm of speed-up attempts (task 30)
-- #32 A GPU backend (task 31)
 
 M6, cut-over, last (D31)
 - #25 README, deviations, remove MATLAB, final report (task 24)
@@ -122,6 +125,10 @@ Nothing here blocks the work. The first three change what the paper can say.
   new link budget and the GPU benchmark wait. Everything else runs in the cloud. (At `f1d191c`, `make check`
   on the ThinkPad passed 948 tests, including the population reader on the real WorldPop raster, and
   `population-density` and `users-population` were drawn there and look right.)
+- **The GPU backend waits for two lines on the ThinkPad** (`docs/gpu.md`):
+  `sudo apt install intel-opencl-icd ocl-icd-opencl-dev`, then
+  `make gpu && uv run --no-sync python -m tools.gpu_benchmark`. The benchmark checks that the counts equal the
+  processor's and prints the times. Whether the integrated GPU is faster than the 12 threads is not known.
 - **SGP4 for circular designs agrees with the toolbox to 30 m, not the planned 10 m** (decision D27). The
   toolbox's perigee position for a circular orbit is rounding noise and cannot be followed. Coverage results
   are not affected. Say if you want this looked at further.
