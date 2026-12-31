@@ -13,7 +13,7 @@ from walkersim.provenance import git_state, package_versions
 from walkersim.web import job_folder
 from walkersim.web.addresses import AddressNames
 from walkersim.web.configuration_text import as_text, configuration_of
-from walkersim.web.form import Answers, configurations_of
+from walkersim.web.form import Answers, configurations_of, places_in
 from walkersim.web.job_commands import SMALLEST_DESIGN
 from walkersim.web.job_types import DesignChoice, Job, JobRequest, Visitor
 from walkersim.web.jobs import JobStore, QueueLimits
@@ -23,11 +23,13 @@ from walkersim.web.limits import (
     TooBusy,
     check_configuration,
     checked_number,
+    mistakes_refused,
 )
 from walkersim.web.queue_state import QueueWatch
 from walkersim.web.ring_limit import with_more_rings
 from walkersim.web.settings import ServerSettings
 from walkersim.web.storage import Storage
+from walkersim.web.strips import strip_to_search
 from walkersim.web.worker import Workers
 
 
@@ -69,13 +71,13 @@ class Service:
             first.text,
             work=sum(checked.work for checked in (first, *others)),
             family=f"search {answers.arrangement} {first.config.verification}",
-            place=answers.place or None,
+            places=answers.places,
             second_configuration=others[0].text if others else None,
         )
         return self._queue(request, visitor)
 
     def ask_with_text(
-        self, text: str, visitor: Visitor, place: str | None = None, asked_from: str | None = None
+        self, text: str, visitor: Visitor, places: tuple[str, ...] = (), asked_from: str | None = None
     ) -> Job:
         """Queue the search or the simulation that a configuration describes."""
         checked = check_configuration(text, self.settings)
@@ -84,8 +86,20 @@ class Service:
             kind, family = "search", f"search {config.kind} {config.verification}"
         else:
             kind, family = "simulation", f"simulation {'with' if config.link else 'without'} link"
-        request = JobRequest(kind, checked.text, checked.work, family, place, asked_from=asked_from)
+        request = JobRequest(kind, checked.text, checked.work, family, places, asked_from=asked_from)
         return self._queue(request, visitor)
+
+    def ask_with_places(self, text: str, field: str, visitor: Visitor) -> Job:
+        """Queue the search that a configuration describes, for the strip that places need. `field` has the
+        names of the places, one on each line."""
+        config, places = check_configuration(text, self.settings).config, places_in(field)
+        if not isinstance(config, SynthesisConfig) or config.backhaul is not None:
+            raise Refusal(
+                "Places can be given for a search without ground stations only. Give a latitude_range_deg."
+            )
+        with mistakes_refused():
+            config = replace(config, latitude_range_deg=strip_to_search(places))
+        return self.ask_with_text(as_text(config), visitor, places)
 
     def ask_simulation(self, search: Job, orbit_height_km: float, visitor: Visitor) -> Job:
         """Queue a day with the smallest design that a search found at one orbit height."""
@@ -96,7 +110,7 @@ class Service:
             raise Refusal("The search has not finished, or it has no design at that height.")
         path = job_folder.configuration_of_design(folder, design)
         text = path.read_text(encoding="utf-8")
-        return self.ask_with_text(text, visitor, search.request.place, asked_from=search.id)
+        return self.ask_with_text(text, visitor, search.request.places, asked_from=search.id)
 
     def ask_with_more_rings(self, search: Job, visitor: Visitor) -> Job:
         """Queue a search again, with the next larger limit of rings."""
@@ -117,7 +131,7 @@ class Service:
             search.request.configuration,
             work=search.request.work,
             family="nearest miss",
-            place=search.request.place,
+            places=search.request.places,
             design=job_folder.as_choice(smallest),
             second_configuration=search.request.second_configuration,
             asked_from=search.id,
@@ -146,8 +160,8 @@ class Service:
             return None
         checked = check_configuration(text, self.settings)
         family = f"figures {'with' if checked.config.link else 'without'} link"
-        place = shown.request.place
-        return JobRequest("figures", checked.text, checked.work, family, place, asked_from=shown.id)
+        places = shown.request.places
+        return JobRequest("figures", checked.text, checked.work, family, places, asked_from=shown.id)
 
     def ask_explanation(self, search: Job, design: DesignChoice, visitor: Visitor) -> Job:
         """Queue the question why a design does not cover the region of a search. Without a phasing it is a
@@ -172,7 +186,7 @@ class Service:
             "explanation",
             text,
             family=f"explanation {config.verification}",
-            place=search.request.place,
+            places=search.request.places,
             design=design,
             asked_from=search.id,
         )

@@ -149,7 +149,9 @@ beside it where the formula applies. It needs designs at two orbit heights or mo
 search of the same region in place of the formula, for example the Walker Star beside the Delta, and `--plain` uses words that
 everybody understands.
 `walkersim synthesize designs runs/my_search` writes the same designs as a table, and each as a configuration that
-`walkersim simulate` and `walkersim view` take. With several searches, `--smallest FILE` also writes the smallest design of all:
+`walkersim simulate` and `walkersim view` take. With several searches, `--smallest FILE` also writes the smallest design of all.
+A constellation serves a strip south of the equator exactly as the same strip north of it, so `--side south` or `--side both` puts
+the users of these simulations there:
 
 ```bash
 walkersim figure search runs/delta --compare runs/star --plain --output pictures

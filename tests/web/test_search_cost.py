@@ -9,15 +9,15 @@ from walkersim.web.search_cost import expected_num_sats, expected_work
 from walkersim.web.settings import load_settings
 
 FOUND = [
-    ({"place": "Greenland"}, 48),
-    ({"place": "Denmark"}, 39),
-    ({"place": "The tropics"}, 48),
-    ({"place": "Netherlands", "view": "blocked"}, 63),
-    ({"place": "Greenland", "height": "low"}, 132),
-    ({"place": "The whole Earth", "height": "higher", "view": "open"}, 55),
-    ({"place": "The whole Earth"}, 135),
-    ({"place": "The whole Earth", "arrangement": "star", "height": "low"}, 252),
-    ({"place": "Greenland", "arrangement": "star"}, 56),
+    ({"places": "Greenland"}, 48),
+    ({"places": "Denmark"}, 39),
+    ({"places": "The tropics"}, 48),
+    ({"places": "Netherlands", "view": "blocked"}, 63),
+    ({"places": "Greenland", "height": "low"}, 132),
+    ({"places": "The whole Earth", "height": "higher", "view": "open"}, 55),
+    ({"places": "The whole Earth"}, 135),
+    ({"places": "The whole Earth", "arrangement": "star", "height": "low"}, 252),
+    ({"places": "Greenland", "arrangement": "star"}, 56),
 ]
 """Answers on the first page, and the number of satellites that the search found with at most 12 rings."""
 
@@ -35,9 +35,11 @@ def test_a_search_is_more_work_from_a_lower_orbit_and_for_a_wider_strip() -> Non
         return expected_work(config)
 
     assert (
-        work(place="Greenland") < work(place="The whole Earth") < work(place="The whole Earth", height="low")
+        work(places="Greenland")
+        < work(places="The whole Earth")
+        < work(places="The whole Earth", height="low")
     )
-    assert work(place="Greenland") < work(place="Greenland", view="blocked")
+    assert work(places="Greenland") < work(places="Greenland", view="blocked")
 
 
 def test_no_more_layouts_are_expected_than_there_are() -> None:
@@ -57,9 +59,9 @@ def test_no_more_layouts_are_expected_than_there_are() -> None:
     "fields",
     [
         {"view": "own", "min_elevation_deg": "80", "height": "own", "lowest_km": "100", "highest_km": "100"},
-        {"place": "", "south_deg": "0", "north_deg": "0"},
-        {"place": "", "south_deg": "90", "north_deg": "90"},
-        {"place": "", "south_deg": "-90", "north_deg": "-90"},
+        {"places": "", "south_deg": "0", "north_deg": "0"},
+        {"places": "", "south_deg": "90", "north_deg": "90"},
+        {"places": "", "south_deg": "-90", "north_deg": "-90"},
         {"height": "own", "lowest_km": "50000", "highest_km": "50000"},
     ],
 )
@@ -73,7 +75,7 @@ def test_the_public_limits_allow_every_choice_on_the_first_page() -> None:
     for view in VIEW_CHOICES:
         for height in HEIGHT_CHOICES:
             fields = {
-                "place": "The whole Earth",
+                "places": "The whole Earth",
                 "view": view.key,
                 "height": height.key,
                 "arrangement": "both",

@@ -19,12 +19,14 @@ from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from walkersim.angle_text import full_angle
 from walkersim.plotting import plain_words
-from walkersim.web import wording
+from walkersim.web import strips, wording
+from walkersim.web.about_strip import about_other_side
 from walkersim.web.job_commands import files_to_write
 from walkersim.web.job_types import Job, Visitor
 from walkersim.web.ring_pictures import ring_paths
 from walkersim.web.service import Service
 from walkersim.web.titles import title_of
+from walkersim.web.world_map import land_path
 
 HERE = Path(__file__).parent
 COOKIE = "visitor"
@@ -33,6 +35,8 @@ COOKIE_PATTERN = re.compile(r"[A-Za-z0-9_-]{22}")
 FORM_OVERHEAD = 4
 """A request can be this many times as long as the longest configuration: a form writes some letters as three,
 and has other fields beside it."""
+MOST_FIELDS = 1000
+"""More than any page has: all places could be chosen at once, and each is a field."""
 OWN_PAGES = ("/jobs/", "/queue", "/api/")
 """What stands under these addresses is for one visitor, or for those who were given the address."""
 
@@ -61,6 +65,9 @@ def make_templates() -> Jinja2Templates:
         lstrip_blocks=True,
     )
     environment.globals["words"] = wording
+    environment.globals["strips"] = strips
+    environment.globals["about_other_side"] = about_other_side
+    environment.globals["land_path"] = land_path
     environment.globals["title_of"] = title_of
     environment.globals["plain"] = plain_words
     environment.globals["ring_paths"] = ring_paths
@@ -75,12 +82,17 @@ def page(request: Request, name: str, status: int = 200, **content: Any) -> Resp
 
 
 async def read_form(request: Request) -> dict[str, str]:
-    """Return the fields of a form that a page sent. If a field comes twice, the last one counts."""
+    """Return the fields of a form that a page sent. A field that comes several times, as the chosen places
+    do, has its values on lines of their own."""
     body = (await request.body()).decode("utf-8", "replace")
     try:
-        return dict(parse_qsl(body, keep_blank_values=True, max_num_fields=50))
-    except ValueError:  # more fields than any page has
+        sent = parse_qsl(body, keep_blank_values=True, max_num_fields=MOST_FIELDS)
+    except ValueError:
         return {}
+    fields: dict[str, str] = {}
+    for name, value in sent:
+        fields[name] = f"{fields[name]}\n{value}" if name in fields else value
+    return fields
 
 
 def visitor_of(request: Request) -> Visitor:

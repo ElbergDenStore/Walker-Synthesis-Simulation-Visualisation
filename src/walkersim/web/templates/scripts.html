@@ -20,6 +20,13 @@ for file in job["files"]:
   The questions on the first page make two searches in one job, with <code>kind = "delta"</code> and
   <code>kind = "star"</code>, and give the smaller result. A script asks for each and compares them.
 </p>
+<p>
+  To search for places instead of latitudes, name one or several as the first page does:
+  <code>json={"configuration": text, "places": ["Denmark", "Norway", "Iceland"]}</code>. Their strip then goes before
+  the <code>latitude_range_deg</code> of the configuration. It runs from the smallest to the largest distance from the
+  equator of all of them, because satellites serve both sides of the equator alike. The names are at
+  <a href="/api/places">/api/places</a>.
+</p>
 <p>A request that is refused has a status of 400 or more and an <code>error</code> that says why.</p>
 <div class="wide">
 <table>

@@ -38,8 +38,8 @@ def expected_num_sats(config: SynthesisConfig, orbit_height_km: float) -> float:
     radius_deg = float(earth_central_angle_deg(orbit_height_km * 1e3, config.min_elevation_deg))
     south_deg, north_deg = config.latitude_range_deg
     near_deg, far_deg = sorted((abs(south_deg), abs(north_deg)))
-    if south_deg < 0 < north_deg:
-        near_deg = -far_deg  # orbits are the same in the north and the south
+    if south_deg <= 0 <= north_deg:
+        near_deg = -far_deg  # orbits are the same in the north and the south, so 0 to b is also -b to b
     sin_near = math.sin(math.radians(max(near_deg - WIDENED_BY * radius_deg, -90)))
     sin_far = math.sin(math.radians(min(far_deg + WIDENED_BY * radius_deg, 90)))
     share_of_time = math.acos(max(sin_near / sin_far, -1)) / math.pi

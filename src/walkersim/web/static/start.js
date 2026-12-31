@@ -1,5 +1,7 @@
 // The first page: the map, and the form and the text that follow each other. Without this script the page still
-// works: a place is chosen from the list, and each of the two buttons sends what stands above it.
+// works: places are chosen from a plain list, and each of the two buttons sends what stands above it.
+
+import { choosePlaces, dropPlaces, pointsOfPlaces, showChosen, stripOfPlaces } from "./places.js";
 
 const form = document.getElementById("search");
 const map = document.getElementById("map");
@@ -18,30 +20,29 @@ function drawStrip() {
   const [south, north] = edges.map(Number);
   // While a field is empty or not finished, the strip stays where it was.
   if (edges.every((edge) => edge.trim() !== "") && Math.abs(south) <= 90 && Math.abs(north) <= 90) {
-    const strip = map.querySelector(".strip");
+    const [mirrored, strip] = map.querySelectorAll(".strip");
     strip.setAttribute("y", -north);
-    strip.setAttribute("height", Math.max(north - south, 0));
+    mirrored.setAttribute("y", south);
+    for (const drawn of [strip, mirrored]) drawn.setAttribute("height", Math.max(north - south, 0));
+    mirrored.classList.toggle("asked", Boolean(stripOfPlaces()?.isOnBothSides));
     for (const handle of map.querySelectorAll(".handle")) {
       const [x, latitude] = handle.dataset.edge === "north_deg" ? [60, north] : [-60, south];
       handle.setAttribute("transform", `translate(${x} ${-latitude})`);
       handle.querySelector("text").textContent = latitudeText(latitude);
     }
   }
-  const place = field("place").selectedOptions[0].dataset;
-  const mark = map.querySelector(".place");
-  mark.toggleAttribute("hidden", place.latitude === undefined);
-  if (place.latitude !== undefined) {
-    mark.setAttribute("cx", place.longitude);
-    mark.setAttribute("cy", -place.latitude);
-  }
+  map.querySelector(".marks").replaceChildren(...pointsOfPlaces().map(([longitude, latitude]) => {
+    const mark = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+    for (const [name, value] of Object.entries({ class: "place", r: 2.5, cx: longitude, cy: -latitude })) mark.setAttribute(name, value);
+    return mark;
+  }));
 }
 
-function usePlace() {
-  const place = field("place").selectedOptions[0].dataset;
-  if (place.south !== undefined) {
-    field("south_deg").value = place.south;
-    field("north_deg").value = place.north;
-  }
+function useStripOfPlaces() {
+  const strip = stripOfPlaces();
+  if (!strip) return;
+  field("south_deg").value = strip.south;
+  field("north_deg").value = strip.north;
 }
 
 function latitudeAt(event) {
@@ -62,7 +63,7 @@ for (const handle of map.querySelectorAll(".handle")) {
     field(edge).value = edge === "north_deg"
       ? Math.min(Math.max(latitude, south), 90)
       : Math.max(Math.min(latitude, north), -90);
-    field("place").value = "";
+    dropPlaces();
     drawStrip();
   });
   handle.addEventListener("pointerup", () => follow("answers"));
@@ -70,24 +71,34 @@ for (const handle of map.querySelectorAll(".handle")) {
 
 // The form and the text. The server turns one into the other, with the rules by which it runs them.
 
+let latest = 0;
+
 async function follow(changed) {
+  const number = ++latest;
   const body = new URLSearchParams(new FormData(form));
   body.set("changed", changed);
   const answer = await fetch("/two-views", { method: "POST", body }).catch(() => null);
   if (!answer || !answer.ok) return;
   const now = await answer.json();
+  if (number !== latest) return; // something else has been changed meanwhile
   const formProblem = document.getElementById("form-problem");
   formProblem.hidden = !(now.problem && changed === "answers");
   formProblem.textContent = formProblem.hidden ? "" : now.problem;
   document.getElementById("text-note").textContent = (changed === "text" && now.problem) || now.note || "";
   if (now.problem) return;
+  document.getElementById("about-strip").replaceChildren(...(now.about_strip || []).map((text) => {
+    const said = document.createElement("p");
+    said.textContent = text;
+    return said;
+  }));
   if (changed === "answers") field("text").value = now.text;
   if (changed === "text" && now.answers) showAnswers(now.answers);
 }
 
 function showAnswers(answers) {
   for (const [name, value] of Object.entries(answers)) {
-    if (field(name) instanceof RadioNodeList) choose(name, value);
+    if (name === "places") choosePlaces(value);
+    else if (field(name) instanceof RadioNodeList) choose(name, value);
     else field(name).value = value;
   }
   drawStrip();
@@ -96,8 +107,9 @@ function showAnswers(answers) {
 form.addEventListener("change", (event) => {
   const name = event.target.name;
   if (name === "text") return follow("text");
-  if (name === "place") usePlace();
-  if (name === "south_deg" || name === "north_deg") field("place").value = "";
+  if (!name) return; // the field in which one searches for a place
+  if (name === "places") useStripOfPlaces();
+  if (name === "south_deg" || name === "north_deg") dropPlaces();
   drawStrip();
   follow("answers");
 });
@@ -106,13 +118,14 @@ form.addEventListener("change", (event) => {
 // text. On any other arrival the server has made them all fit, or says that the questions cannot show the text.
 const isAsItCame = (input) =>
   input.type === "radio" ? input.checked === input.defaultChecked
-    : input.tagName === "SELECT" ? !input.selectedOptions[0] || input.selectedOptions[0] === (input.querySelector("[selected]") || input.options[0])
+    : input.tagName === "SELECT" ? [...input.options].every((option) => option.selected === option.defaultSelected)
     : input.value === input.defaultValue;
 
 window.addEventListener("pageshow", () => {
   const isTextChanged = !isAsItCame(field("text"));
-  const areAnswersChanged = [...form.querySelectorAll("input, select")].some((input) => !isAsItCame(input));
-  if (areAnswersChanged) usePlace();
+  const areAnswersChanged = [...form.querySelectorAll("input[name], select[name]")].some((input) => !isAsItCame(input));
+  showChosen();
+  if (areAnswersChanged) useStripOfPlaces();
   drawStrip();
   if (areAnswersChanged && !isTextChanged && !document.querySelector(".problem[role=alert]")) follow("answers");
 });

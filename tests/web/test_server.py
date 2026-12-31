@@ -54,7 +54,7 @@ def test_an_endless_body_is_cut_off_at_the_first_piece(port: int, method: str) -
 
 def test_a_visitor_cannot_say_that_they_come_through_a_proxy(port: int) -> None:
     """`X-Forwarded-Proto` marks the cookie for HTTPS. By default not even this machine is believed."""
-    body = b"use=answers&place=Denmark"
+    body = b"use=answers&places=Denmark"
     with socket.create_connection(("127.0.0.1", port), timeout=20) as connection:
         connection.sendall(
             b"POST /searches HTTP/1.1\r\nHost: x\r\nConnection: close\r\nX-Forwarded-Proto: https\r\n"

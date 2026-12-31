@@ -18,7 +18,7 @@ from dataclasses import dataclass
 from walkersim.plotting.plain_words import ARRANGEMENTS
 from walkersim.web.configuration_text import configuration_of
 from walkersim.web.job_types import JobRequest
-from walkersim.web.places import view_point_of
+from walkersim.web.strips import side_of, view_point_of
 
 CONFIGURATION, SECOND_CONFIGURATION = "configuration.toml", "second.toml"
 SEARCHES = ("result", "second")
@@ -88,6 +88,8 @@ def _search(request: JobRequest) -> list[Command]:
         zip((CONFIGURATION, SECOND_CONFIGURATION), SEARCHES, request.configurations, strict=False)
     )
     folders = [folder for _, folder, _ in searches]
+    side = side_of(request.places)
+    stand = () if side == "north" else ("--side", side)
     commands = [
         Command(
             ("synthesize", "numerical", file, "--output", folder, "--no-candidates", "--verbose"),
@@ -99,7 +101,7 @@ def _search(request: JobRequest) -> list[Command]:
     ]
     commands += [
         Command(
-            ("synthesize", "designs", *folders, "--smallest", SMALLEST_DESIGN),
+            ("synthesize", "designs", *folders, "--smallest", SMALLEST_DESIGN, *stand),
             "Comparing the results",
             is_essential=True,
         ),
@@ -174,10 +176,10 @@ def _explanation(request: JobRequest) -> list[Command]:
 
 
 def _globe(configuration: str, request: JobRequest) -> Command:
-    """Return the command that draws the satellites, seen from above the chosen place if there is one."""
+    """Return the command that draws the satellites, seen from above the chosen places if there are any."""
     view = ["view", configuration, "--users", "covered", "--region", "--plain"]
     view += ["--output", f"{PICTURES}/Globe.png"]
-    view_point = view_point_of(request.place)
+    view_point = view_point_of(request.places)
     if view_point is not None:
         latitude_deg, longitude_deg = view_point
         view += ["--camera", f"{latitude_deg:g}", f"{longitude_deg:g}"]

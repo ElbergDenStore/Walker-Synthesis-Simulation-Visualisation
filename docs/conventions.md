@@ -203,7 +203,11 @@ The questions and the text under "Advanced" say the same search, so a question i
 4. `src/walkersim/web/templates/start.html`: the field, with the macro `number` or a loop over the list. A list has to be
    handed to the template in `_start_page` (`start_page.py`).
 
-The scripts take every field from the form, so they need no change. `tests/web/test_form.py` fails if a step is missing for the
+The scripts take every field with one value from the form, so they need no change. A question with several answers, as `places`
+is, needs more: `read_form` (`page_setup.py`) puts the values of a field that comes several times on lines of one text, which `form.py`
+reads; a hidden field of the same name and no value says that nothing was chosen, because a browser sends nothing for an empty
+list; and `showAnswers` in `static/start.js` fills it in. If the answer is not in the configuration, as the names of the places are
+not, it also goes into `JobRequest`, or a job that is changed later has lost it. `tests/web/test_form.py` fails if a step is missing for the
 default; add another value of the new answer to `test_every_place_view_and_height_makes_an_accepted_search_and_comes_back`.
 
 ## Adding a kind of job to the website

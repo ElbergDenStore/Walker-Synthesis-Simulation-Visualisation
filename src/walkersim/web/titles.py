@@ -1,6 +1,6 @@
 """What a job is called in lists and above its result.
 
-A title names the place, the view of the sky and the height, and whatever else differs from the first page as
+A title names the places, the view of the sky and the height, and whatever else differs from the first page as
 it opens. So two results with different answers have different titles.
 """
 
@@ -11,7 +11,8 @@ from walkersim.web.choices import VIEW_CHOICES
 from walkersim.web.configuration_text import configuration_of
 from walkersim.web.form import Answers, answers_from
 from walkersim.web.job_types import Job, JobRequest
-from walkersim.web.wording import heights_in_words, strip_in_words
+from walkersim.web.strips import MOST_NAMES, names_in_words, served_in_words
+from walkersim.web.wording import heights_in_words
 
 
 def title_of(job: Job) -> str:
@@ -20,9 +21,8 @@ def title_of(job: Job) -> str:
     try:
         config = configuration_of(request.configuration)
     except (ValueError, ArithmeticError, TypeError):  # accepted by an older version of the program
-        return request.place or f"A {request.kind} that cannot be read any more"
-    strip = strip_in_words(config.latitude_range_deg)
-    where = f"{request.place or strip[0].upper() + strip[1:]}, {view_in_words(config.min_elevation_deg)}"
+        return names_in_words(request.places, MOST_NAMES) or f"A {request.kind} that cannot be read any more"
+    where = f"{_place_of(request, config)}, {view_in_words(config.min_elevation_deg)}"
     if request.kind == "search":
         heights = heights_in_words(config.orbit_height_values_km())
         return ", ".join([where, f"{heights} up", *_what_else_differs(request, config)])
@@ -38,6 +38,16 @@ def title_of(job: Job) -> str:
         request.design.num_planes, request.design.sats_per_plane, full_angle(request.design.inclination_deg)
     )
     return f"{where}, {height}: the worst place for {rings}"
+
+
+def _place_of(request: JobRequest, config: SynthesisConfig | SimulationConfig) -> str:
+    """Return the places, or the strip if there are none. Where a title cannot name all places it has both, so
+    that two long lists are told apart."""
+    strip = served_in_words(request.places, config.latitude_range_deg)
+    if not request.places:
+        return strip[0].upper() + strip[1:]
+    names = names_in_words(request.places, MOST_NAMES)
+    return names if names == names_in_words(request.places) else f"{names}, {strip}"
 
 
 def view_in_words(min_elevation_deg: float) -> str:
@@ -58,7 +68,7 @@ def _what_else_differs(request: JobRequest, config: SynthesisConfig) -> list[str
     differences = (
         [] if request.second_configuration else [f"{plain_words.ARRANGEMENTS[config.kind].lower()} only"]
     )
-    answers = answers_from(config, request.place or "")
+    answers = answers_from(config, request.places)
     if answers is None:
         return [*differences, "from a text"]
     usual = Answers()
