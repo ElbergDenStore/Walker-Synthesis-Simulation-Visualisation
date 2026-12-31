@@ -36,7 +36,7 @@ from walkersim.exact_coverage.exact_check import ZoneRequirement
 from walkersim.exact_coverage.margin import ellipsoid_point, margin_geometry
 from walkersim.exact_coverage.worst_point import Pattern, find_worst_point
 
-GAPS_REMEMBERED = 100
+GAPS_REMEMBERED = 30
 """Numbers from here on affect only the speed. A box is tried against this many gaps before new ones are
 looked for."""
 RANDOM_PLACES = 200
@@ -70,7 +70,7 @@ class LastingGaps:
         if not len(self._gaps):
             return np.inf, int(np.argmax(half_widths_deg))
         margin_deg, moves = self._satellites_seen_from(self._gaps, middle_deg)
-        rises_deg = self._geometry.rate_per_orbit_angle * half_widths_deg[:, None, None] * moves
+        rises_deg = self._rises_deg(self._gaps[:, 0], moves, half_widths_deg)
         limits_deg = margin_deg + rises_deg.sum(axis=0)
         deepest = margin_deg.max(axis=1).argmin()
         satellite = limits_deg[deepest].argmax()
@@ -123,28 +123,33 @@ class LastingGaps:
         """Remember each place `[place, (latitude, longitude, phase)]`, riding with the plane with which it
         stays a gap for longest."""
         spacing, shift, _ = np.radians(middle_deg)
+        riding_with_first = np.concatenate([np.zeros((len(places), 1)), places], axis=1)
+        margin_deg, moves = self._satellites_seen_from(riding_with_first, middle_deg)
         planes = np.arange(0, self._layout.num_planes - 0.5, 0.5)
         found = []
-        for latitude, longitude, phase in places:
-            riding = np.stack(
-                [
-                    planes,
-                    np.full_like(planes, latitude),
-                    longitude - planes * spacing,
-                    phase + planes * shift,
-                ],
-                axis=1,
-            )
-            margin_deg, moves = self._satellites_seen_from(riding, middle_deg)
-            rises_deg = self._geometry.rate_per_orbit_angle * np.tensordot(half_widths_deg, moves, axes=1)
-            found.append(riding[(margin_deg + rises_deg).max(axis=1).argmin()])
+        for number, (latitude, longitude, phase) in enumerate(places):
+            rises_deg = self._rises_deg(planes, moves[:, [number]], half_widths_deg).sum(axis=0)
+            plane = planes[(margin_deg[number] + rises_deg).max(axis=1).argmin()]
+            found.append([plane, latitude, longitude - plane * spacing, phase + plane * shift])
         self._gaps = np.concatenate([found, self._gaps])[:GAPS_REMEMBERED]
+
+    def _rises_deg(
+        self, riding_with: np.ndarray, moves: np.ndarray, half_widths_deg: np.ndarray
+    ) -> np.ndarray:
+        """Return how much each angle can raise the margin of a satellite in a box, `[angle, gap, satellite]`.
+
+        `riding_with` are the planes of the gaps, `[gap]`.
+        """
+        planes_away = np.abs(self._planes - riding_with[:, None])
+        times = np.stack([planes_away, planes_away, np.ones_like(planes_away)])
+        return self._geometry.rate_per_orbit_angle * half_widths_deg[:, None, None] * times * moves
 
     def _satellites_seen_from(
         self, gaps: np.ndarray, angles_deg: np.ndarray
     ) -> tuple[np.ndarray, np.ndarray]:
         """Return the margin that each satellite gives each gap, `[gap, satellite]` in degrees, and how far it
-        moves per degree of each angle, `[angle, gap, satellite]`."""
+        moves per degree of each angle, `[angle, gap, satellite]`: for the spacing and the shift, if it were
+        one plane away from the plane that the gap rides with."""
         spacing, shift, inclination = np.radians(angles_deg)
         plane, latitude, longitude, phase = gaps.T[:, :, None]
         planes_away = self._planes - plane
@@ -166,8 +171,7 @@ class LastingGaps:
         )
         margin = self._geometry.margin((up_to_satellite_m - up_to_place_m) / slant_range_m)
         cos_latitude = np.sqrt(np.maximum(1 - third**2, 0))
-        distance = np.broadcast_to(np.abs(planes_away), margin.shape)
-        return np.degrees(margin), np.stack([distance * cos_latitude, distance, np.abs(np.sin(argument))])
+        return np.degrees(margin), np.stack([cos_latitude, np.ones_like(margin), np.abs(np.sin(argument))])
 
     def _random_places(self) -> np.ndarray:
         """Return `[place, (latitude, longitude, phase)]`, a quarter of them on each edge of the zone."""

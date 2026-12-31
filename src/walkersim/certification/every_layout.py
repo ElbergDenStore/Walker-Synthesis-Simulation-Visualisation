@@ -22,7 +22,8 @@ holds for the Star as well, because its angles are open instead of designed for 
 import logging
 import math
 import time
-from collections.abc import Callable
+from collections import deque
+from collections.abc import Callable, Iterator
 from concurrent.futures import ProcessPoolExecutor
 from functools import partial
 from pathlib import Path
@@ -37,6 +38,8 @@ from walkersim.synthesis.candidates import zone_of
 
 logger = logging.getLogger(__name__)
 
+SIZES_AT_ONCE = 3
+"""How many sizes are searched at the same time; affects only the speed."""
 LayoutsOfSize = Callable[[int], list[Layout]]
 """All layouts to search that have a given number of satellites."""
 
@@ -108,17 +111,16 @@ def _search_height(
     begin_s = time.perf_counter()
     search = partial(best_design, zone, height_km * 1e3)
     num_searched = num_checks = 0
-    while True:
-        results = list(processes.map(search, left))
+    sizes = _sizes_in_order(search, num_sats, left, layouts, largest_size, processes)
+    for size, searched, results in sizes:
         num_searched += len(results)
         num_checks += sum(result.num_checks for result in results)
-        covering = [(layout, one) for layout, one in zip(left, results, strict=True) if one.best is not None]
+        covering = [pair for pair in zip(searched, results, strict=True) if pair[1].best is not None]
         if covering:
+            sizes.close()  # cancels the larger sizes
             break
-        num_sats += 1
-        if num_sats > largest_size:
-            raise ValueError(f"no constellation within the ranges covers at {height_km:g} km")
-        left = layouts(num_sats)
+    else:
+        raise ValueError(f"no constellation within the ranges covers at {height_km:g} km")
 
     covering.sort(key=lambda pair: -pair[1].margin_deg)
     covering_rows = [_columns(layout, result) for layout, result in covering]
@@ -126,15 +128,44 @@ def _search_height(
     del best["num_sats"]  # it is `smallest_num_sats`
     row = {
         "orbit_height_km": best.pop("orbit_height_km"),
-        "smallest_num_sats": num_sats,
+        "smallest_num_sats": size,
         "num_covering_layouts": len(covering),
         **{f"best_{name}": best[name] for name in best},
-        "num_smaller_layouts": sum(len(layouts(size)) for size in range(1, num_sats)),
+        "num_smaller_layouts": sum(len(layouts(smaller)) for smaller in range(1, size)),
         "num_layouts_searched_here": num_searched,
         "num_checks_here": num_checks,
         "wall_time_s": f"{time.perf_counter() - begin_s:.0f}",
     }
     return row, covering_rows, [layout for layout, _ in covering]
+
+
+def _sizes_in_order(
+    search: Callable[[Layout], LayoutResult],
+    num_sats: int,
+    left: list[Layout],
+    layouts: LayoutsOfSize,
+    largest_size: float,
+    processes: ProcessPoolExecutor,
+) -> Iterator[tuple[int, list[Layout], list[LayoutResult]]]:
+    """Give a size, its layouts and what is proven of each, from `num_sats` satellites upwards.
+
+    If the layouts `left` of the first size do not end the search, the next sizes are started together,
+    because the few layouts of one size do not keep all processes busy.
+    """
+    results = [processes.submit(search, layout) for layout in left]
+    waiting = deque([(num_sats, left, results)])
+    try:
+        while waiting:
+            size, searched, results = waiting.popleft()
+            yield size, searched, [result.result() for result in results]
+            while len(waiting) < SIZES_AT_ONCE and num_sats < largest_size:
+                num_sats += 1
+                following = layouts(num_sats)
+                waiting.append((num_sats, following, [processes.submit(search, one) for one in following]))
+    finally:
+        for _, _, results in waiting:
+            for result in results:
+                result.cancel()
 
 
 def _columns(layout: Layout, result: LayoutResult) -> dict:
