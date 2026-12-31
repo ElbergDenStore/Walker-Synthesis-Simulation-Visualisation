@@ -189,7 +189,17 @@ lines at its top have the margin of each design as printed.
 
 - The search over every layout and the grid search are two programs that share the exact check. Where their ranges are
   equal, they agree at all heights but those where a smaller design lies between two inclinations of the grid.
-- The best designs were also checked with separate code (own orbits, ellipsoid and elevation; random places and times,
+- The search over all angles was changed on the same day, from one open angle to three. The new one gives
+  `every_delta_20deg.csv` and `smallest_star_20deg.csv` again: the same counts, layouts and best designs at all 71 heights.
+  Its bound, how long a gap lasts while the angles change, was compared with a referee's separate geometry in 240 000
+  random changes, half of them to the corners of a box: no violation.
+- The two new files of Stars: the angles of a design are rounded to few decimals and then proven, so a design covers as it
+  is written. All 71 best near-polar Stars were looked at with the referee's code, 60 000 random places and times each and
+  a descent from the worst 100: no gap. A search with the same code for smaller Stars, at seven heights, found none.
+  `tests/certification/test_smallest_stars.py` repeats the first check with code of its own for 22 of them.
+- At 500, 700, 1000 and 1200 km, Stars with inclinations from 0 to 80° were searched as well: none with fewer satellites
+  covers. That search is not stored.
+- The best designs of the other files were also checked with separate code (own orbits, ellipsoid and elevation; random places and times,
   and a descent from the worst of them): all 27 in `global/` and 28 regional ones, at 10, 20 and 30 degrees, cover. Of 3
   100 smaller layouts at random inclinations, each had a gap. That code is not stored.
 - `tests/certification/test_reviewer_experiments.py` checks designs of each file again and compares the files.

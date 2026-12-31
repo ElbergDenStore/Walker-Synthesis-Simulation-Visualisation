@@ -3,12 +3,12 @@
 For the author. The paper's region (54°35' to 83°40' N), minimum elevation 20 degrees, 500 to 1200 km.
 
 **Answer.** Reviewer 1 is right: the published formula asks for too many satellites at 14 of 71 heights, and 48 cover at
-1200 km. But the exact formula is not the minimum either. At @NF@ heights a still smaller Star covers, mostly because its seam
+1200 km. But the exact formula is not the minimum either. At 37 heights a still smaller Star covers, mostly because its seam
 may be wider than any street-of-coverage formula allows. The published baseline therefore flatters the Delta.
 
 **The comparison no longer needs the words "upper limit".** The Star now gets every freedom that the Delta has: any
 number of planes, any distance between them, any shift from one to the next, and any near-polar inclination. That makes
-it smaller at only @NN@ of the 71 heights, by 1 to 6 satellites, and lowers the mean saving from 2.8 to @GM@ %.
+it smaller at only five of the 71 heights, by 1 to 6 satellites, and lowers the mean saving from 2.8 to 2.5 %.
 
 What the Delta saves depends on two families, so each number needs both names:
 
@@ -25,15 +25,15 @@ What the Delta saves depends on two families, so each number needs both names:
 | the published formula | -5.0 to 19.2 % (published: "3 % more to 19 % fewer") | 6.1 % | 20 of 71 heights | 0.0 to 21.4 % | 9.6 % | 2 |
 | the exact formula (`ellipsoidal`, now the default) | -5.9 to 19.2 % | 5.1 % | 23 | 0.0 to 19.2 % | 8.7 % | 2 |
 | half-stagger Star | -8.3 to 12.5 % | 2.8 % | 32 | 0.0 to 16.1 % | 6.5 % | 7 |
-| polar Star, every shift | @GPOL@ | 0.0 to 16.1 % | @APOL@ |
-| **Walker Star, every shift and near-polar inclination** (recommended) | @GNEAR@ | **0.0 to 16.1 %** | @ANEAR@ |
+| polar Star, every shift | -8.3 to 12.5 % | 2.8 % | 32 | 0.0 to 16.1 % | 6.4 % | 7 |
+| **Walker Star, every shift and near-polar inclination** (recommended) | **-10.2 to 12.5 %** | **2.5 %** | **33** | **0.0 to 16.1 %** | **6.1 %** | **8** |
 
 The last row is the fair one: both sides come from a proven search, and both may choose all they have to choose. Two
 things follow for the paper:
 
-- Between the Delta of its grid (up to 25 planes) and the best Star there is little. The Delta is larger at @GL@ heights,
-  equal at @GE@ and smaller at @GS@. It saves @GHI@ % on average from 900 km up; below, it needs @GLO@ % more.
-- With any number of planes the Delta is never larger than the Star, and saves @AM@ % on average.
+- Between the Delta of its grid (up to 25 planes) and the best Star there is little. The Delta is larger at 18 heights,
+  equal at 15 and smaller at 38. It saves 7.1 % on average from 900 km up; below, it needs 1.1 % more.
+- With any number of planes the Delta is never larger than the Star, and saves 6.1 % on average.
 
 ## What a Walker Star may choose
 
@@ -53,18 +53,23 @@ last move in opposite directions. The co-rotating planes are equally far apart, 
 Nothing has to close across the seam of a Star, so its distance and its shift need not be fractions of the circle.
 
 **Why 80 to 100°.** The paper itself gives 80 to 90° as the range in which a Star works (line 208), and what lies beyond
-90° is the mirror image of what lies below. The limits do not matter: the best Stars have inclinations from @IMIN@ to 90°.
+90° is the mirror image of what lies below. The limits do not matter: the best Stars have inclinations from 88.6 to 90°.
 An orbit need not pass over the pole for this region, but leaving it hardly pays. Tilting all planes moves the northbound
 tracks east and the southbound ones west, so the seam gets as much wider on one side of the Earth as it gets narrower
-on the other. @WIDE@
+on the other. At the four heights of the paper's table every inclination was searched: no Star with fewer satellites
+covers below 80° either.
 
-**What each freedom is worth.** The shift alone makes the Star smaller at @NPOL@, the inclination on top of it at @NINC@. At
-the other @NSAME@ heights the half-stagger Star is already the smallest of all, the four heights of the paper's table
-included.
+**What each freedom is worth.** The shift alone makes the Star smaller at 1060 km, the inclination on top of it at 630,
+660, 810 and 1050 km. At the other 66 heights the half-stagger Star is already the smallest of all, the four heights of
+the paper's table included.
 
 | Height (km) | Half-stagger | Polar, any shift | Near-polar | Its planes x satellites | Distance | Shift | Inclination | Margin | Grid Delta | Any Delta |
 |---|---|---|---|---|---|---|---|---|---|---|
-@ROWS@
+| 630 | 120 | 120 | **119** | 7 x 17 | 26.724° | 0.5675 | 89.813° | 0.0050° | 120 | 113 |
+| 660 | 114 | 114 | **108** | 6 x 18 | 31.04° | 0.528 | 89.17° | 0.0488° | 119 | 108 |
+| 810 | 85 | 85 | **80** | 5 x 16 | 36.822° | 0.5704 | 89.257° | 0.0194° | 80 | 78 |
+| 1050 | 60 | 60 | **56** | 4 x 14 | 44.911° | 0.649 | 89.737° | 0.0089° | 54 | 52 |
+| 1060 | 60 | 56 | **56** | 4 x 14 | 45.15° | 0.634 | 89.71° | 0.1083° | 54 | 52 |
 
 The shift is a share of the distance between two satellites of a plane; 0.5 is half-stagger. An independent agent had
 found Stars of this size at 1050 and 1060 km before; the others are new. The designs of all heights are in
@@ -185,7 +190,7 @@ exact check decides (`data/certificate/exact_star_earth_axis.csv`). To find *Min
 > latitudes only. We therefore now compare with the smallest Walker Star of all: any number of equally spaced
 > co-rotating planes, any distance between them, any shift from one plane to the next and any inclination from 80° to
 > 100°. A branch-and-bound search over these three angles proves that every smaller Star leaves a gap. The Walker Delta
-> of up to 25 planes then needs between @GMAXMORE@ % more and 13 % fewer satellites, @GM@ % fewer on average.
+> of up to 25 planes then needs between 10 % more and 13 % fewer satellites, 2.5 % fewer on average.
 
 The sentence in section III-E that "any constellation with fewer satellites will have coverage gaps" is wrong and
 should go. Whoever quotes 48 at 1200 km should know that it leaves 2 km to spare.
@@ -212,5 +217,5 @@ should go. Whoever quotes 48 at 1200 km should know that it leaves 2 km to spare
 
 To make the numbers again (half a minute): `walkersim certify baseline --output runs/walker_star.csv`. The smallest Stars in
 it come from `data/reviewer_experiments/elevation_limits/`, made by `walkersim certify every-layout star --star FAMILY`.
-That takes about 5 minutes for `half-stagger`, @TPOL@ for `polar` and @TNEAR@ for `near-polar`. The formulas alone:
+That takes about 5 minutes for `half-stagger`, about an hour for `polar` and about 5 hours (three processes on a busy machine, half of it with slower code than today's) for `near-polar`. The formulas alone:
 `walkersim synthesize analytical --plane-spacing linearised`.
