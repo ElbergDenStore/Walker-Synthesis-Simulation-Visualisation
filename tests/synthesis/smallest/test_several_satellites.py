@@ -20,7 +20,7 @@ from walkersim.synthesis.smallest.found_design import FoundDesign
 from walkersim.synthesis.smallest.lasting_gaps import LastingGaps
 from walkersim.synthesis.smallest.layouts import STAR_FAMILIES, DeltaFamily, delta_layout
 from walkersim.synthesis.smallest.quick_look import has_a_gap_at_every_inclination
-from walkersim.synthesis.smallest.search import FamilySearch
+from walkersim.synthesis.smallest.search import FamilySearch, with_larger_margin
 
 PAPER = load_preset("regional_delta")
 
@@ -39,7 +39,8 @@ def test_the_smallest_deltas_are_those_of_the_referee(
 ) -> None:
     design = Design("delta", 1000e3, inclination_deg, num_planes, sats_per_plane, phasing)
     assert check_exactly(design, region(number)).is_covered
-    found = next(FamilySearch(region(number), DeltaFamily()).designs_at(1000e3))
+    first = next(FamilySearch(region(number), DeltaFamily()).designs_at(1000e3))
+    found = with_larger_margin(region(number), DeltaFamily(), first)  # 143 satellites cover with two phasings
     assert (found.num_planes, found.sats_per_plane, found.phasing) == (num_planes, sats_per_plane, phasing)
     assert check_exactly(found.design(), region(number)).is_covered
 
