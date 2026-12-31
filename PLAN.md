@@ -72,9 +72,9 @@ Each row: what was decided, why, what was rejected. "User" marks an answer the u
 | D47 | **The exact search asks one question per candidate.** Every candidate goes to the exact check, whose first 64 points (a third on each edge of the band) are the quick look that rejects 92 to 99 % of them; each rejection is confirmed by the simulation kernel at the place and time found, so it does not rest on the branch and bound. Measured per height against "sampled first stage, then exact": 2 to 3.6 times slower (500 km: 84 to 107 s against 33 to 42 s), about a minute on a whole sweep, which takes 1.5 to 2 minutes for the Deltas and half a minute for the Stars on three processes. Accepted for having one kind of test to explain. Processes, not threads: with three threads the check was slower than with one. This narrows D40. |
 | D48 | **A design the exact check cannot decide does not cover.** Undecided means a lowest margin of 0 to within 1e-7 degrees (a centimetre), or no answer after 2 million points (an ordinary design takes about 10 000). It is counted and reported separately and tried again at the next lower height. None occurs in the stored sweeps or the certificate. Found by the referee of the proof: the check had no limit, and degenerate designs ran for minutes. |
 | D49 | **The configuration of a search must name its verification**, `exact` or `sampled`; there is no default, so an old or incomplete file is refused and not guessed. `exact` is refused, with every reason and the way out, for SGP4, `iau_2006`, a longitude box, a backhaul, and coverage thresholds. `user_layout = "rings"` exists only as the record of the paper's rule; `spiral` is the default of the sampled test (D41). |
-| D50 | **The referee's verdict is part of the evidence** (`docs/certificate.md`, "Independent check"). An agent that had not written the code attacked the exact check with code of its own: all 71 verdicts on the paper's designs reproduced, 284 tightest exact designs without a gap, 64 828 smaller designs none covering, 268 awkward random cases none refuted, the bound derived again. Four faults outside the paper's range were found and fixed (minimum elevation 0, non-integer phasing, the rate of the axis allowance, no limit). Work that a published claim rests on gets such a referee before it is called done. |
+| D50 | **The referee's verdict is part of the evidence** (`docs/certificate.md`, "Independent check"). An agent that had not written the code attacked the exact check with code of its own: all 71 verdicts on the paper's designs reproduced, 284 tightest exact designs without a gap, 64 828 smaller designs none covering, 268 awkward random cases none refuted, the bound derived again. Four faults outside the paper's range were found and fixed (minimum elevation 0, non-integer phasing, the rate of the axis allowance, no limit). Work that a published claim rests on gets such a referee before it is called done. A second referee (31 December) attacked what was added after the first: the bound below the horizon held (18.2 million moves and 60 000 boxes without a violation; 928 designs end to end, no "covered" refuted), and so did the stored sweeps at ten heights and all eight verdicts on Table 5. It found three faults: the "smallest Star" of `docs/baseline.md` was not the smallest at 570 and 720 km (133 and 95 satellites cover, not 138 and 96; one plane spacing was tried per layout) and smaller Stars exist with a free stagger between planes (56 instead of 60 at 1050 and 1060 km); input that is not a number was certified as covered (fixed, task 38); and the corrected 700 km composite is proven for its start date only. |
 | D51 | **Layers point one way, and the document that says so is tested.** `docs/conventions.md` holds the table of who may import whom; `tests/test_layers.py` reads it. Geometry that both the propagation and the synthesis need (plane spacing, the view from a satellite, frequency reuse) is a package of its own. User distributions are a registry like the propagators, so a new one is a module and one line. Lookup tables and speed tricks of the beam gain live in `machinery/`; `physics/beam_gain` is the formula of one beam. No frequency-band preset: one file says everything about a run, and `configs/` has examples at 2.2, 12 and 20 GHz. |
-| D52 | **One time grid, without an option.** A simulation of duration T with step dt looks at 0, dt, 2 dt, ... below T. MATLAB's toolbox also looked at T itself, and the package had a public setting `include_stop_time` for that; it is gone (D35), and the reference tests hand in MATLAB's steps themselves. Effect: the sampled stages 1 and 2 have 17 and 273 steps instead of 18 and 274; the exact sweeps are identical at all 142 heights; the paper's rule gives the same designs at 1000 and 1200 km (500 and 700 km not repeated). |
+| D52 | **One time grid, without an option.** A simulation of duration T with step dt looks at 0, dt, 2 dt, ... up to T, and at T itself only if it falls on the grid. MATLAB's toolbox added T as an extra, shorter step when it did not, and the package had a public setting `include_stop_time` for that; it is gone (D35), and the reference tests hand in MATLAB's steps themselves. Effect: the sampled stages 1 and 2 have 17 and 273 steps instead of 18 and 274; the exact sweeps are identical at all 142 heights; the paper's rule gives the same designs at 1000 and 1200 km (500 and 700 km not repeated). |
 | D53 | **Everything a user needs is on the command line.** `walkersim atmosphere CONFIG --output FILE` makes the P.618 table for a simulation's frequency and region (the error about a missing table names it); `walkersim certify CHECK` runs the checks behind `docs/certificate.md`, and `walkersim certify baseline` the Star baseline. |
 
 ## Architecture
@@ -83,34 +83,39 @@ Each row: what was decided, why, what was rejected. "User" marks an answer the u
 src/core/                     C++20, namespace walkersim
   physics/                    plain functions on plain data, one file per subject
     walker_elements           Walker Delta and Walker Star orbital elements (seam ratio, stagger)
-    visibility                elevation, visible count, serving satellite, azimuth
-    link_budget               path loss, steering loss, noise, SINR
-    beam_gain                 array factor, element factor, nearest beam, co-channel interference
-    throughput                modified Shannon, bandwidth shared per beam
-    atmosphere                lookup-table interpolation
+    visibility, visible_region  elevation, visible count, serving satellite; where a satellite can be seen from
+    link_budget, beam_gain    path loss, steering loss, noise, SINR; array and element pattern
+    receive_antenna, throughput, atmosphere
+    inter_satellite_links, backhaul   which links exist; which satellites reach a gateway
+    geodesy, satellite_frame  the ellipsoid; the axes a satellite's beams are fixed to
   propagation/
     propagator.hpp            the interface: positions_ecef(times) -> block of positions
-    kepler_cpu, sgp4_cpu      today's two backends
+    kepler_cpu, sgp4_cpu      today's two backends (sgp4_mean_elements, sgp4_records, teme serve the second)
     earth_frame               inertial to Earth-fixed, models equator_of_date and iau_2006
-  machinery/                  thread pool, parallel loop, time blocks; nothing physical
-  simulate                    reads top to bottom: propagate a block, test visibility, accumulate
-  bindings.cpp                pybind11 module walkersim._core
-src/walkersim/                Python package
-  config.py, constants.py     typed configuration with units; the constants and where each is used
+  machinery/                  how a kernel is made fast, nothing physical: thread pool, time blocks,
+                              nearby and usable satellites, beam and channel tables
+  gpu/                        the optional OpenCL module walkersim._gpu (D46)
+  simulate, first_gap, beam_signals, simulate_link   put physics and machinery together, read top to bottom
+  bindings*.cpp               pybind11 module walkersim._core, one file per subject
+src/walkersim/                Python package; its layers and what may import what: docs/conventions.md, "Layers"
+  constants, geodesy, geometry/, users/   numbers, closed formulas, places on the ground
+  config/                     typed configuration with units and plausible ranges; presets/ holds the defaults
+  coverage, propagation, backhaul, link/  who sees which satellite; the downlink
   reference/                  NumPy twins of every kernel
-  simulate.py                 the simulator: coverage, optional link budget
-  synthesis/                  analytical.py (street of coverage), gridsearch.py, sweep.py
-  link/                       tx_gain.py, pfd.py, beams.py (hexagonal, OneWeb), p618.py
-  users/                      equal_area.py, population.py, random.py
-  results.py                  run folders: write, read, resume
-  plotting/                   style.py, save, one module per figure family, viewer.py
-  cli.py                      walkersim simulate | synthesize | figure | view
-configs/                      example configurations (TOML); the presets are in src/walkersim/presets/
-data/                         converted P.618 tables, optimal_constellations.csv
+  results, simulate           one simulation and its run folder
+  exact_coverage/             the proof that a constellation covers a band of latitudes at all times (D40)
+  synthesis/                  analytical designs, the grid search, sweeps, `explain`
+  certification/              the experiments behind docs/certificate.md and docs/baseline.md
+  plotting/                   style, one module per figure, the 3D viewer
+  cli                         walkersim simulate | synthesize | figure | view | atmosphere | certify
+configs/                      example configurations (TOML)
+data/                         results the package made: sweeps, gridsearch, certificate, baseline, benchmarks;
+                              converted P.618 tables
 tests/                        mirrors src/walkersim; tests/reference/ compares with the MATLAB export
-third_party/sgp4/             Vallado's SGP4, unchanged
+third_party/                  Vallado's SGP4 and ERFA, unchanged
+tools/                        tasks.py (the issues), benchmark.py, gpu_benchmark.py
 port/                         the export script and the reference data; removed with MATLAB
-docs/                         conventions.md, plotting.md, deviations.md
+docs/                         conventions, api, findings, deviations, certificate, baseline, performance, gpu
 ```
 
 The simulator's main loop is the model for how everything should read:

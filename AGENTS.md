@@ -52,7 +52,7 @@ Use `gh api` for anything else on GitHub. Cloud sessions refuse `gh issue`, `gh 
   decision row in `PLAN.md`, marked for the user.
 - Never invent reference numbers. A test without its reference file is skipped and names the file.
 - Fix a MATLAB bug in the port, and log it in `docs/deviations.md`: what MATLAB did, what the port does, the
-  effect on results. Until that file exists, use "Known deviations" in `PLAN.md`.
+  effect on results.
 
 **Readability**
 - Readable code is a requirement. Follow `docs/conventions.md`.
