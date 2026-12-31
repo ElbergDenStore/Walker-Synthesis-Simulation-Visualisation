@@ -83,29 +83,38 @@ smaller half-stagger Star (finding 3) covers, whatever its plane spacing. Satell
 |---|---|---|---|---|---|---|---|
 | 500 | 299 | 500 (gap) | **525** | 365 | 507 (gap) | **476** = 300 + 176 | 464 |
 | 700 | 180 | 285 (gap) | **304** | 216 | 268 | **268** = 168 + 100 | 261 |
-| 1000 | 112 | 169 (gap) | **176** | 131 | 160 (gap) | **158** = 102 + 56 | 157 |
+| 1000 | 112 | 169 (gap) | **175** | 131 | 160 (gap) | **158** = 102 + 56 | 157 |
 | 1200 | 84 | 132 (gap) | **132**, another phasing | 99 | 128 (gap) | **132** = 84 + 48 | 125 |
 
-"Up to 25 planes" repeats the paper's limits: 25 planes, inclinations to 80°. At 500 km the limit is 82°, because an
-orbit below 80.3° never sees the pole. The paper's 79° there cannot be global, with any number of satellites. "Any" has
-no limits; most of these Deltas have one satellite per plane.
+"Up to 25 planes" has the paper's limit on the planes, and inclinations up to 82° at every height. The paper's limit of
+80° cannot be kept: at 500 km an orbit below 80.3° never sees the pole, so the paper's 79° there cannot be global, with any
+number of satellites. Up to 80°, 1000 km needs 176 satellites instead of 175; 700 and 1200 km stay the same. "Any" has no
+limits; most of these Deltas have one satellite per plane.
 
 - **The 268 satellites at 700 km cover narrowly.** The high-latitude shell (20 x 5, phasing 14, 79°) has a margin of
   only 0.0009° in the paper's axes of the year 2000, where the Earth's axis moves by up to 0.0062° in a year. So there
   it is proven for the start date, 1 June 2025, only. An independent agent found it covering on 13 dates over four
   years, which is no proof. About the Earth's own axis the margin is 0.002°, and the date does not matter. The corrected
   designs are given about that axis.
+- **Some counts rest on almost nothing.** The 176 satellites of the high-latitude shell at 500 km cover with 0.0014° to
+  spare, and the composites of 476 and 464 with them; the 216 at 700 km with 0.0008°. 0.001° is 110 m on the ground. The
+  proof holds for any date, but only because the model leaves the motion of the Earth's axis out, up to 0.0062° a year. Other
+  things that the model leaves out weigh more: a satellite 100 m lower, or a user 100 m above the ellipsoid, costs 0.001
+  to 0.0016°, and a real orbit varies in height by 7 km (finding 9). So these are minima of the ideal model. A constellation
+  that is to fly needs a reserve, and probably more satellites. Each generated table lists the margin of every design it
+  states, in comment lines at its top.
 - **The Star's lead stands.** It needs 15 to 18 % fewer satellites than the best of the others, without any limit. What
   the text says about the other two depends on the limits:
   - With up to 25 planes the composite needs as many satellites as the Delta (1200 km) or up to 12 % fewer.
   - With any number of planes the single Delta is the smaller one, by 17 to 21 %. Then "a similar number of satellites"
     (line 655) is wrong.
   - Up to 25 planes, but inclinations to 90°, the smallest "Delta" is a polar one with 7 to 15 planes: 375, 220, 135 and
-    105 satellites. The limit of 80° is a choice, as reviewer 1 says of the inclination ranges.
+    105 satellites. The limit of 82° is a choice, as reviewer 1 says of the inclination ranges.
 - **What is proven:** each count is the minimum over all phasings and all inclinations within its limits, not only those
   of a grid. Covering 0 to 90° N is covering the globe, because half an orbit later every satellite is exactly opposite.
-  Each shell of a composite covers its own band alone, so the composite covers however the shells drift. Other latitudes
-  than 54.6° for the division were not tried, so the composite may still get smaller.
+  For a composite this holds for each shell on its own band. Each covers its band alone, so the composite covers however
+  the shells drift. The total is not proven to be a minimum: a shell also covers latitudes beyond its band, where it could
+  relieve the other, and other latitudes than 54.6° for the division were not tried.
 - *Evidence:* `data/reviewer_experiments/global/`; the README there has every setting and command. The gaps of the
   paper's designs were computed twice, confirmed by the simulation, and found by an independent agent with other code.
   The new designs were also checked with separate code. For any row of the paper's designs in
@@ -119,7 +128,8 @@ no limits; most of these Deltas have one satellite per plane.
   ```
 
 - *Do:* replace the table (`walkersim figure table-global-constellations`; `--designs any-planes` and `--designs paper`
-  give the other two) and Fig. 11 (`coverage-vs-population`). Name the limits in the caption.
+  give the other two) and Fig. 11 (`coverage-vs-population`). The caption names the limits. Keep the phasing and the
+  decimals: at 81° instead of 80.82° the 176 satellites leave a hole of 0.1°.
 - *Your decision:* which limits. One satellite per plane means a launch per plane, so a limit on the planes is
   reasonable, but the text must then not say "smallest Walker Delta" without it.
 
@@ -203,7 +213,7 @@ numbers of an older sweep: "2 % more" and "98.4 %" where the paper has 3 % and 9
 | **1**: shells with matched drift do exist | Writing | Rewrite line 629 |
 | **1**: the remark on STK is misleading | Writing | Delete it (line 186) |
 | **1**: link modules are announced, but no result uses them | The modules are now right by default (part D), but they rank nothing yet | Your decision: rank designs of equal size by a link result, or trim the abstract and section IV-B. A ranking is new work |
-| **1**: composite count is an upper bound; shells are not independent | Ready. For the division at 54.6° N the counts are now minima, not bounds, if the shells drift freely: a latitude where both shells have a gap at times is some day uncovered by both at once. The reviewer is right that another division, or shells with matched drift, could need fewer | Finding 5. Say "for a division at 54.6° N and independently drifting shells" |
+| **1**: composite count is an upper bound; shells are not independent | Ready. Each shell is now the proven minimum for its own band. Their sum is still an upper bound, so the reviewer is right: another division, a shell that covers some latitudes of the other, or shells with matched drift could need fewer | Finding 5. Say "the smallest shell for each of the two bands, divided at 54.6° N" |
 | **1**: the problem is zonal, not regional | Ready. The reviewer is right. The searches always placed users all round the Earth, and the exact check uses the same argument | Say that only the latitudes matter |
 | **1**: name the propagator | Ready | Finding 7 |
 | **2**: name other commercial tools, such as FreeFlyer; cite work on traffic demand | Writing | |
@@ -227,7 +237,9 @@ smallest half-stagger Star (finding 3):
 
 - **One curve for all three limits.** Drawn against the radius of the footprint, the points of the three limits fall on
   each other (`walkersim figure saving-vs-footprint`). The mean saving is -4 % below a radius of 9° (an angle at the
-  Earth's centre), 2 % from 9 to 12°, 5 % from 12 to 15°, 11 % from 15 to 18°, and 18 % above.
+  Earth's centre), 2 % from 9 to 12°, 5 % from 12 to 15°, 11 % from 15 to 18°, 19 % from 18 to 20° and 22 % from 20 to 22°.
+  Then it falls, to 14 % from 22 to 24°. Only the limit of 10° has footprints above 18°, so there it is not known whether
+  other limits give the same.
 - **For the paper:** "the advantage grows above 900 km" is a statement about 20°. The general one is: *for this region
   the Delta starts to pay off when a footprint has a radius of about 11°, and saves about a tenth from 15°.* The first
   is 600 km at a limit of 20°, 930 km at 30°, and below 500 km at 10°. The second is 930 km at 20° and 540 km at 10°; at

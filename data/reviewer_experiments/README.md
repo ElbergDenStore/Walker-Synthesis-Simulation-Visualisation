@@ -39,13 +39,16 @@ gap is confirmed by the simulation.
 | `num_smaller_layouts` | layouts with fewer satellites. Each has a gap at every angle, at this or a greater height |
 | `num_layouts_searched_here`, `num_checks_here` | the work done at this height |
 
+"Or a greater height" holds because a lower satellite stands lower in the sky. On the ellipsoid this fails only within 0.2°
+of the zenith and the nadir, so for elevation limits up to 89.8°. The limits here are 10, 20 and 30°.
+
 ## `elevation_limits/`: the paper's region at 10, 20 and 30 degrees
 
 500 to 1200 km in steps of 10 km.
 
 | Files | What was searched |
 |---|---|
-| `smallest_star_*deg.csv` | half-stagger Stars: polar, co-rotating planes equally spaced at any distance, neighbours shifted by half a satellite spacing; any number of planes and satellites. With another shift some Stars are smaller (`docs/baseline.md`) |
+| `smallest_star_*deg.csv` | half-stagger Stars: polar, co-rotating planes equally spaced at any distance from 0.01° to a closed seam, neighbours shifted by half a satellite spacing; any number of planes and satellites. With another shift some Stars are smaller (`docs/baseline.md`) |
 | `delta_in_ranges_*deg.csv` | Deltas with 2 to 25 planes and 2 to 25 satellites per plane, as in the paper, at every inclination that can cover (below) |
 | `every_delta_*deg.csv` | Deltas of any number of planes and any inclination |
 | `delta_10deg/`, `delta_30deg/` | the grid search with the same ranges. For 20 degrees: `data/sweeps/regional_delta/` |
@@ -73,8 +76,8 @@ Why these ranges:
 | Files | What was searched | Table 5 |
 |---|---|---|
 | `star.csv` | half-stagger Stars, 0 to 90° N, any planes and plane spacing | equal to the formula's Stars, which the table shows |
-| `delta_to_80deg.csv` | Deltas, 0 to 90° N, up to 25 planes and 40 satellites per plane, inclination 70 to 80° as in the paper | Delta at 700, 1000 and 1200 km |
-| `delta_to_82deg.csv` | the same up to 82° | Delta at 500 km |
+| `delta_to_80deg.csv` | Deltas, 0 to 90° N, up to 25 planes and 40 satellites per plane, inclination 70 to 80° as in the paper; not 500 km | |
+| `delta_to_82deg.csv` | the same up to 82° | Delta |
 | `delta_to_90deg.csv` | the same up to 90° | |
 | `low_latitude_in_ranges.csv` | Deltas, 0 to 54.58° N, up to 25 planes, 30 to 80° | first half of the composite |
 | `high_latitude_in_ranges.csv` | Deltas, 54.58 to 90° N, up to 25 planes, 70 to 82° | second half |
@@ -83,16 +86,19 @@ Why these ranges:
 - **Why 0 to 90° N is the whole globe.** Half an orbit later, every satellite is exactly opposite to where it was. A
   place that is covered at all times therefore has an opposite place that is, too. This holds for any set of circular
   orbits of one height, so for Delta, Star and each shell of a composite.
-- **Why 82° at 500 km.** The footprint radius at the pole is 9.72°, so an orbit below 80.28° never sees the pole. The
-  paper's 79° at 500 km cannot be global, whatever the number of satellites.
+- **Why 82°.** From 500 km the footprint radius at the pole is 9.72°, so an orbit below 80.28° never sees the pole. The
+  paper's 79° at 500 km cannot be global, whatever the number of satellites. Table 5 has one limit for all heights, 82°. With
+  the paper's 80° only 1000 km changes, to 176 satellites. The low-latitude shells were searched to 80°; between 80 and 82°
+  no smaller one covers (checked for this table, not stored).
 - **Which limits are touched.** The Delta at 500 km and, to 82°, at 1000 km has its best inclination at the upper limit:
   more inclined ones are smaller still (`delta_to_90deg.csv`). At 500 km the low-latitude shell has 25 planes, the
   limit. `every_*.csv` has no limits.
 - **What the check says about a composite.** The exact check takes one shell of equal orbits. Each shell is proven for
   its own band. The bands meet at 54.58°, which belongs to both, so together the shells cover the globe, however they
-  drift against each other. If they do drift freely, the bands are also necessary: a latitude where both shells have a
-  gap now and then is some day uncovered by both at once. The division at 54.58° is the paper's choice. Other divisions
-  were not searched, so another one may need fewer satellites.
+  drift against each other. Each count is the minimum for one shell on its own band, and the sum is not proven to be the
+  minimum of a composite. If the shells drift freely, every latitude needs one shell that covers it alone, but this need not
+  be the shell of its band: one could relieve the other on some latitudes. The division at 54.58° is the paper's choice.
+  Other divisions were not searched.
 
 ## `grid/`: the paper's grid, finer
 
@@ -103,8 +109,30 @@ The paper's region at 20 degrees, 2 to 25 planes, 2 to 25 satellites per plane, 
 | `fine_inclination/` | the grid search at the table's four heights with a step of 0.01° instead of 0.0909° |
 | `every_inclination.csv` | no steps at all, all 71 heights |
 
-The margin of the best designs falls by 0.1 to 0.7° per degree of inclination. So a step of 0.0909° can miss a design
-whose largest margin is below 0.03°, and one of 0.01° a design below 0.004°.
+Half a step away from the best inclination, the margin has fallen by up to 0.95° per degree, typically by 0.5°. So a step
+of 0.0909° can miss a design whose largest margin is below about 0.04°, and one of 0.01° a design below 0.005°.
+
+## Narrow margins
+
+**These are minima of the ideal model.** 0.001° of margin is 110 m on the ground. In the axes used here the Earth's axis
+stands still, so a verdict does not depend on the date; the real axis moves by up to 0.0062° in a year against orbits that
+keep their planes. A satellite 100 m lower, or a user 100 m above the ellipsoid, costs 0.001° (from 1200 km) to 0.0016° (from
+500 km). The height of a real orbit varies by 7 km, which costs 0.07 to 0.10° (`docs/findings.md`, 9). Along its orbit, a
+satellite has to keep its place to 120 m for 0.001°. So whether a count with a margin of a few thousandths is 1 satellite
+too small for a real system is not a question that this model answers.
+
+Counts that hang on less than 0.01° (the column `best_margin_deg` has the margin of every count):
+
+| Files | Counts, with the margin in degrees |
+|---|---|
+| `global/`, composite at 500 km | the 176 of the high-latitude shell (0.0014), in the 476 and the 464; the 288 (0.0043), in the 464 |
+| `global/every_delta.csv` | 216 at 700 km (0.0008) |
+| `smallest_star_*` | 10°: 560 and 590 km (0.0001). 20°: 570 (0.0007), 720 (0.0004), 780, 960 km. 30°: 580, 740 (0.0010), 880 (0.0000), 1110, 1200 km |
+| `every_delta_*` | 10°: 570, 590, 800, 950 km. 20°: 750 (0.0019), 880 km. 30°: 500 (0.0013), 530, 550, 630, 650, 670, 870 km |
+| `delta_in_ranges_*` | 10°: 740 km. 20°: 890, 920, 1040 km (0.0006). 30°: 540, 770 (0.0002), 900, 910, 1010 km |
+
+It goes the other way too: 114 satellites as a Star at 980 km and 30° (6 x 19) leave a hole of only 0.0003°, so the count there
+is 119.
 
 ## How they were made
 
@@ -146,6 +174,9 @@ A search that was stopped continues when the same command is given again. The fi
     walkersim figure saving-vs-footprint
     walkersim figure table-elevation-limits
     walkersim figure table-global-constellations                       # corrected; --designs any-planes, --designs paper
+
+A table prints each design with its phasing and with as many decimals of the inclination as it needs to cover. The comment
+lines at its top have the margin of each design as printed.
 
 ## How sure is it?
 

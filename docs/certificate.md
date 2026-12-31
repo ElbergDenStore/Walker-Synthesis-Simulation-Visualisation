@@ -43,7 +43,8 @@ time step". The second option can be done exactly, for all time.
 One design takes 0.02 to 1 s, so the whole search was repeated with the exact check: 696 303 Walker Deltas were decided
 in 11 minutes on three threads: 695 160 with a gap, 1 143 that cover. A Delta with a gap at one height has one at every
 lower height, so it is checked once: seen from the ground, a lower satellite on the same line from the Earth's centre
-stands lower. (On the ellipsoid this can fail within 0.2° of the zenith, which does not matter for a limit of 20°.) At 500
+stands lower. (On the ellipsoid this can fail within 0.2° of the zenith or the nadir, so the search may rely on it for
+elevation limits up to 89.8°. The limits used are 10, 20 and 30°.) At 500
 and 1000 km, for example, all smaller designs had already failed at a greater height.
 
 ## Counts
@@ -161,12 +162,33 @@ It found four faults in the program. None changed a number here. All are correct
 A second referee found that input that is not a number, such as an unknown inclination, was certified as covered. It is
 refused now, by the types and by the search itself.
 
-Not checked again: the sampled runs, the planted gaps, and the smallest Star of `docs/baseline.md`.
+A third referee examined the search over every inclination and plane spacing (`walkersim certify every-layout`,
+`data/reviewer_experiments/`), again with code of its own. The argument held, and no stored count or verdict was wrong:
+
+- 580 random layouts, each decided over all its angles: no disagreement. 27 million random moves of each kind (tilt of a
+  Delta, spacing of a Star): none changed a margin by more than the proven bound.
+- About 55 000 layouts below the reported minima: none covers. 816 reported or covering designs: all cover.
+- 136 rows computed again with this program: the same counts and layouts.
+
+It did find that the generated Table 5 rounded its inclinations to whole degrees. As printed, two of its twelve Deltas had
+gaps, the larger one of 0.1°, and five of the twelve without a limit on the planes. Every table now prints a design so that it
+covers as printed, and a test reads the numbers back (`tests/plotting/figures/test_stated_designs.py`).
+
+The mean saving against the smallest half-stagger Star is 2.85 % (2.848), as `docs/baseline.md` says. The 2.68 % of the
+second referee mixed two families: it had the 56 satellites with a free stagger at 1050 and 1060 km among the
+half-stagger Stars, and still the 96 at 720 km.
+
+Not checked again: the sampled runs and the planted gaps.
 
 **The sentence to rely on:** for circular two-body orbits of equal height about the Earth's own axis, the full latitude band
 from 54.58° to 83.67° N and a minimum elevation of 20°, the reported counts are the global minimum of the stated discrete
 grid, decided by branch and bound with a proven error bound, up to the rounding of double precision and without statistical
 qualification. In the axes of the year 2000, 38 of the 71 published designs have coverage gaps on 1 June 2025.
+
+**And for the search over every layout**, in the words of the third referee: "For ideal circular two-body orbits of equal
+height about the Earth's own axis, the reported counts are the proven minima over all phasings and all inclinations (Walker
+Delta) or all plane spacings (polar half-stagger Star) within the stated limits, provided each design is quoted with its
+phasing and with its inclination or spacing to the stored precision."
 
 ## What to write
 
