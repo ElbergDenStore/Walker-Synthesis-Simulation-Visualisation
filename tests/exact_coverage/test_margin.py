@@ -41,8 +41,12 @@ def test_below_the_horizon_the_margin_goes_on_to_the_other_side_of_the_earth():
 
 
 @pytest.mark.parametrize("latitude_range_deg", [ZONE_deg, (-10.0, 40.0)])
-@pytest.mark.parametrize("architecture", [(8, 12, 3), (1, 1, 0)], ids=["many", "one below the horizon"])
-def test_no_random_motion_changes_the_margin_faster_than_the_bound(latitude_range_deg, architecture):
+@pytest.mark.parametrize(
+    ("architecture", "rank"),
+    [((1, 1, 0), 1), *((which, rank) for which in ((8, 12, 3), (1, 4, 0)) for rank in (1, 2, 4))],
+)
+def test_no_random_motion_changes_the_margin_faster_than_the_bound(latitude_range_deg, architecture, rank):
+    """The satellite of a rank is often another one after the motion."""
     pattern = Pattern(walker_delta_orbits(700e3, 60.0, *architecture), np.eye(3))
     geometry = MarginGeometry(pattern.orbit_radius_m, 20.0, latitude_range_deg)
     random = np.random.default_rng(0)
@@ -52,7 +56,8 @@ def test_no_random_motion_changes_the_margin_faster_than_the_bound(latitude_rang
     end[:, 0] = np.clip(end[:, 0], south, north)
 
     change = np.abs(
-        geometry.margin(pattern.highest_satellite(end)) - geometry.margin(pattern.highest_satellite(start))
+        geometry.margin(pattern.highest_satellite(end, rank))
+        - geometry.margin(pattern.highest_satellite(start, rank))
     )
     nearest_equator = np.where(
         start[:, 0] * end[:, 0] < 0, 0, np.minimum(np.abs(start[:, 0]), np.abs(end[:, 0]))

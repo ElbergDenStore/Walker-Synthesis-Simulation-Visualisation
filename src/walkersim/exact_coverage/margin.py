@@ -9,7 +9,8 @@ point is
 
     margin = psi(min_elevation) - psi(elevation of the highest satellite)
 
-in radians. It is positive where the point is covered. Where it is negative, its size is the angular radius of
+in radians. If a place needs k satellites at once, it is the elevation of the k-th highest that counts. The
+margin is positive where the point is covered. Where it is negative, its size is the angular radius of
 the cap around the point that no footprint touches. Because psi only falls with e, the sign of the margin is
 the elevation rule itself, on the WGS84 ellipsoid too; R is only a scale and is set to the mean of the zone.
 All this holds below the horizon as well: there psi goes on to 180 degrees, for a satellite straight below on
@@ -66,8 +67,14 @@ and then the maximum over all elevations. On a sphere both products are exactly 
 ellipsoid the rates are 1.01 to 1.02 for the zone and the heights of the paper.
 
 At e = +-90 degrees cos e is 0 and the division above fails, but the margin is continuous there, so the bound
-on its change along a path holds across such a point. The bound holds for each satellite, so it also holds for
-the highest one, and for the lowest margin within any set of points.
+on its change along a path holds across such a point.
+
+*From one satellite to the k-th highest.* The bound holds for each satellite by itself, wherever it stands. If
+no satellite's margin changes by more than L between two points, neither does the k-th largest of them: at
+least k satellites had that margin or more at the first point, and at the second these k have at least that
+margin less L. It does not matter which satellite is the k-th, or that it may be another one at the second
+point. So the bound also holds for the lowest margin within any set of points. docs/certificate.md, "At least
+k satellites at once", has the whole argument.
 """
 
 from functools import lru_cache
@@ -133,7 +140,8 @@ class MarginGeometry:
             )
 
     def margin(self, sin_elevation: np.ndarray) -> np.ndarray:
-        """Return the margin in radians for the sine of the elevation of the highest satellite."""
+        """Return the margin in radians for the sine of the elevation of the highest satellite, or of the
+        k-th highest if k are needed."""
         return self._limit_angle - self._central_angle(sin_elevation)
 
     def _central_angle(self, sin_elevation: np.ndarray) -> np.ndarray:
