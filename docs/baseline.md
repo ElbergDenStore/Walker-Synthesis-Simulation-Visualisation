@@ -7,7 +7,8 @@ For the author. The paper's region (54°35' to 83°40' N), minimum elevation 20 
 may be wider than any street-of-coverage formula allows. The published baseline therefore flatters the Delta.
 
 **The comparison no longer needs the words "upper limit".** The Star now gets every freedom that the Delta has: any
-number of planes, any distance between them, any shift from one to the next, and any near-polar inclination. That makes
+number of planes, any equal distance between them up to a closed seam, any shift from one to the next, and any near-polar
+inclination. That makes
 it smaller at only five of the 71 heights, by 1 to 6 satellites, and lowers the mean saving from 2.8 to 2.5 %.
 
 What the Delta saves depends on two families, so each number needs both names:
@@ -28,8 +29,10 @@ What the Delta saves depends on two families, so each number needs both names:
 | polar Star, every shift | -8.3 to 12.5 % | 2.8 % | 32 | 0.0 to 16.1 % | 6.4 % | 7 |
 | **Walker Star, every shift and near-polar inclination** (recommended) | **-10.2 to 12.5 %** | **2.5 %** | **33** | **0.0 to 16.1 %** | **6.1 %** | **8** |
 
-The last row is the fair one: both sides come from a proven search, and both may choose all they have to choose. Two
-things follow for the paper:
+The last row is the fair one for the Star: it comes from a proven search over everything a Star may choose. The Delta
+beside it is only as free as its column says. The Delta of the paper's grid is held to 70 to 80° in steps of 0.09° and
+to 25 planes; with the inclination free of steps and still up to 25 planes (`delta_in_ranges_20deg.csv`) it saves
+-8.3 to 12.5 %, 2.7 % on average, nothing at 33 heights, and is larger at 15. Two things follow for the paper:
 
 - Between the Delta of its grid (up to 25 planes) and the best Star there is little. The Delta is larger at 18 heights,
   equal at 15 and smaller at 38. It saves 7.1 % on average from 900 km up; below, it needs 1.1 % more.
@@ -188,9 +191,10 @@ exact check decides (`data/certificate/exact_star_earth_axis.csv`). To find *Min
 > counts below the street-of-coverage result can be valid rather than false acceptances: the method requires the seam
 > to close for the worst relative position of the satellites of two counter-rotating planes, which occurs at a few
 > latitudes only. We therefore now compare with the smallest Walker Star of all: any number of equally spaced
-> co-rotating planes, any distance between them, any shift from one plane to the next and any inclination from 80° to
+> co-rotating planes, any distance between them up to a closed seam, any shift from one plane to the next and any inclination from 80° to
 > 100°. A branch-and-bound search over these three angles proves that every smaller Star leaves a gap. The Walker Delta
-> of up to 25 planes then needs between 10 % more and 13 % fewer satellites, 2.5 % fewer on average.
+> of the paper's grid (up to 25 planes, 70° to 80° in steps of 0.09°) then needs between 10 % more and 13 % fewer satellites,
+> 2.5 % fewer on average; with the inclination free of steps, between 8 % more and 13 % fewer, 2.7 % fewer on average.
 
 The sentence in section III-E that "any constellation with fewer satellites will have coverage gaps" is wrong and
 should go. Whoever quotes 48 at 1200 km should know that it leaves 2 km to spare.

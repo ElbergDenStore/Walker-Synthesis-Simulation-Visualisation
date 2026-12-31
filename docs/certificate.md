@@ -178,6 +178,21 @@ The mean saving against the smallest half-stagger Star is 2.85 % (2.848), as `do
 second referee mixed two families: it had the 56 satellites with a free stagger at 1050 and 1060 km among the
 half-stagger Stars, and still the 96 at 720 km.
 
+A fifth referee attacked the search over three open angles, by which the smallest Walker Star with the Delta's freedoms is
+found (`docs/baseline.md`), with a program of its own that shares only the proven rate and the check of a single design with
+the package:
+
+- **The bound on moves**, derived again: 384 000 changes of the three angles (51.8 million satellite moves), 2 to 20 planes, to
+  the corners of the box: no violation; the tightest ratio of margin change to bound is 0.997.
+- **The counts:** its own branch and bound decided all 1106 cases of layout and height. All 878 layouts below the minima have
+  a gap at every angle, and at every height exactly the stored layouts of the smallest size cover. No disagreement.
+- **The stored designs:** all 142 best designs and 156 layout rows cover as written; margins agree to 0.0001°.
+- **The Deltas** as the case with one open angle: 183 stored rows come out again.
+
+It found no wrong count, design or comparison number. It found sentences that said too much, now corrected: the comparison of
+the paper's grid with the free Star is fair to the Star only (the grid holds the Delta to steps of inclination), and rows of
+the near-polar file made on earlier commits cannot be made again one by one by their command.
+
 A fourth referee attacked the faster search, in which the candidates of a layout are decided together, its C++ kernel and the
 argument for a GPU, with code of its own. No attack produced a false "covering", a lost covering design or a false rejection:
 
