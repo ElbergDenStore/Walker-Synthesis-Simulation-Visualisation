@@ -205,7 +205,7 @@ should go. Whoever quotes 48 at 1200 km should know that it leaves 2 km to spare
   in the axes of the year 2000 (`iau_2006`), from which the Earth's axis has moved 0.142 degrees by June 2025. There the
   `ellipsoidal` designs at 690, 740, 820, 1030, 1130 and 1200 km leave gaps of 0.003 to 0.019 degrees. Designing for a
   latitude 0.142 degrees lower closes all of them, for 1 to 6 satellites more.
-- **The search over all angles** (the argument is in `src/walkersim/certification/lasting_gaps.py`). For every number of
+- **The search over all angles** (the argument is in `src/walkersim/synthesis/smallest/lasting_gaps.py`). For every number of
   planes and satellites it proves that each choice of distance, shift and inclination leaves a gap, or finds one that
   covers. No values are sampled: a gap found at one choice of angles lasts while they change by a proven amount, and
   boxes of that size fill the whole range. With the shift and the inclination held fixed, the same search gives the

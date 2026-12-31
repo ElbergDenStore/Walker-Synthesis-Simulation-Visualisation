@@ -191,7 +191,7 @@ paper's rule comes close:
 So the published counts are what the published method gives. The method is what fails (findings 1 and 2). The two runs differ in
 the start times, in the axes of stage 1, and in that the package does no work ahead of time.
 
-- *Evidence:* `walkersim synthesize numerical configs/delta_sweep_coverage_threshold.toml --output runs/threshold`, then
+- *Evidence:* `walkersim synthesize grid configs/delta_sweep_coverage_threshold.toml --output runs/threshold`, then
   `walkersim figure table-filter-performance --sweep runs/threshold`; [figures.md](figures.md), note 3, for the grid sizes.
 - *Do:* make the table from the final search (`walkersim figure table-filter-performance`). The search now decides every
   design exactly, and the sweep of all 71 heights takes 1.5 minutes on three processors (`data/sweeps/README.md`).
@@ -282,7 +282,7 @@ A paragraph for the reply or the paper, for the region and 20°:
   more satellites than the smallest Walker Star. It saves 0 to 16.1 %, 6.1 % on average, 10.1 % from 900 km up and
   3.0 % below, and nothing at 8 heights instead of 33.
 - *Evidence:* `data/reviewer_experiments/grid/` for the first row, `elevation_limits/every_delta_20deg.csv` and
-  `delta_in_ranges_20deg.csv` for the others. The proof is in `src/walkersim/certification/lasting_gaps.py`.
+  `delta_in_ranges_20deg.csv` for the others. The proof is in `src/walkersim/synthesis/smallest/lasting_gaps.py`.
   The new designs and samples of the rejected ones were checked with separate code; nobody else has repeated the
   argument.
 

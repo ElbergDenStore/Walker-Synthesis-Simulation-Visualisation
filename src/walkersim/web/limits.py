@@ -24,7 +24,7 @@ from walkersim.config.toml_files import config_from_table
 from walkersim.plotting.plain_words import TERMS
 from walkersim.web.configuration_text import AnyConfig, as_text
 from walkersim.web.plane_limit import will_finish, with_limit_if_needed
-from walkersim.web.search_cost import expected_seconds
+from walkersim.web.search_cost import expected_seconds, num_designs_per_height
 from walkersim.web.settings import ServerSettings
 
 
@@ -46,6 +46,8 @@ TOO_LONG_FORM = (
     f"{TERMS.minimum_elevation}, or fewer satellites {TERMS.in_view} at once"
 )
 """The same for somebody who answered the questions of the first page."""
+
+WHAT_IS_RUN = 'It runs "find_smallest", "simulate" and "synthesize" (/settings says what each means).'
 
 LARGEST_NUMBER = 1e15
 """No quantity in a configuration comes near this: the largest are frequencies, about 1e11 Hz."""
@@ -141,6 +143,8 @@ def check_configuration(
         table = tomllib.loads(text)
         _check_numbers(table)
         config = config_from_table(table)
+        if not isinstance(config, AnyConfig):  # the package can do more than this website
+            raise Refusal(f'This website does not run task = "{table["task"]}" yet. {WHAT_IS_RUN}')
         if isinstance(config, SmallestSearchConfig):
             return _check_smallest_search(config, settings, advice)
         _check_files(config)
@@ -283,16 +287,6 @@ def _check_grid_search(config: SynthesisConfig, settings: ServerSettings, advice
             _check_users_and_steps(stage.num_ues, num_steps, settings)
             _simulation_work(num_steps, num_planes * sats_per_plane, partners, settings)
     return seconds
-
-
-def num_designs_per_height(config: SynthesisConfig) -> int:
-    """Return how many rows `candidate_grid` makes. A Delta with P planes has P phasings, a Star one."""
-    first, last = config.num_planes_range
-    num_layouts = last - first + 1
-    if config.kind == "delta":
-        num_layouts = (first + last) * num_layouts // 2
-    fewest, most = config.sats_per_plane_range
-    return num_layouts * (most - fewest + 1) * config.inclination_deg.count
 
 
 def _check_users_and_steps(num_users: float, num_steps: float, settings: ServerSettings) -> None:

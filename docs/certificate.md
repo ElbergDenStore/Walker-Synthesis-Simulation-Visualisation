@@ -72,6 +72,50 @@ What is searched: Walker Deltas, and polar Walker Stars whose neighbouring plane
 another shift or inclination can be smaller at a few heights (`docs/baseline.md`); `certify every-layout --star near-polar`
 searches those, at a hundred times the cost.
 
+## What the search for the best elevation proves
+
+`walkersim synthesize best-elevation` (`src/walkersim/synthesis/best_elevation/`) asks the main search the other way round: at most N
+satellites are given, and the minimum elevation is the unknown. Its answer has two sides, for example for the paper's region from
+1000 km with 56 satellites:
+
+1. **This design guarantees 20.39 degrees.** Every place of the band always has a satellite at least that high. It is the verdict of the
+   exact check of that design at a minimum elevation of 20.39 degrees, with the angles as printed.
+2. **None guarantees 20.40 degrees**: no Walker Delta with at most 56 satellites, whatever its planes, phasing and inclination, and no
+   polar half-stagger Star, whatever the distance between its planes. The family is that of the main search, with the limits that a
+   person has set.
+
+The second side rests on one fact beyond the main search: the orbits do not depend on the minimum elevation, so a design with a gap at
+one elevation has the same gap, at the same place and time, at every higher one. The steps:
+
+- Every layout is asked whether it covers one hundredth of a degree above the best design so far. A no is the main search's proof of a
+  gap at every choice of the open angles, at that elevation. The best only rises, so the no also holds one hundredth above the final
+  answer.
+- A yes gives a design. Its margin says how high its lowest satellite stands, and the exact check is made again at that elevation,
+  rounded down to a hundredth. Then the same layout is asked again, until it says no.
+- Sizes below the bound of `size_bound.py`, taken at the elevation asked, are not looked at. The bound is a count of satellites in view
+  on average, which only falls when the limit rises.
+- Layouts come with the fewest planes first. So the same two sides hold for each line of the table, among all with as few planes.
+- **Undecided.** If the main search cannot settle a layout at one elevation, it is asked at 0.01, 0.02, 0.04 ... degrees more, until it
+  says no. The second side then names that elevation, for this and all later layouts, and the answer says that what lies between could not
+  be decided. This happens where all worst places of a design are equally bad: a ring right above the equator, over 0 to 5.5 degrees,
+  has 33.02 and 33.04.
+
+Not used are the main search's conclusions from one orbit height to a lower one and from planes of ever more satellites. The answer is an
+elevation, seen from the ground; the margins of the other sections are angles at the Earth's centre, about half as large at 20 degrees.
+
+**Tested by the worker who wrote it:**
+
+- *Brute force* that shares no code with the check (`tests/exact_coverage/several_satellites.py`): 44 random bands, 3000 to 20 000 km, 5 to
+  10 satellites, 1 to 3 in view. None of the 60 designs has a place with a lower satellite than stated, and none of the 98 716 Deltas at
+  steps of 2 degrees of inclination does better than the second side; 575 of them were close enough to need a search for their worst place.
+- *The main search itself*, asked from the outside at both sides: 94 random questions (Deltas and Stars, 600 to 8000 km, up to 49
+  satellites, 1 to 3 in view, some with a limit of planes), 165 lines of tables, no disagreement. Two of them had an undecided gap of 0.02
+  degrees.
+
+**Not refereed yet.** No second agent has attacked this search, and it is as good as the main search on which it builds. As there, everything holds for
+circular orbits of equal height. If all satellites fly 7 km lower, the best designs at 500, 1000 and 1200 km lose 0.29, 0.15 and 0.13
+degrees of elevation.
+
 ## Counts
 
 Two choices of axes matter. The new version gives the orbits about the **Earth's own axis**, the usual meaning of a

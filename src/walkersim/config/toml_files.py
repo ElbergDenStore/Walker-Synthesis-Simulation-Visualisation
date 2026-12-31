@@ -2,7 +2,8 @@
 
 A file's keys are the field names of the configuration class, and a nested class is a table. The extra key
 `task` says which class the file holds: "simulate" for `SimulationConfig`, "find_smallest" for
-`SmallestSearchConfig`, and "synthesize" for `SynthesisConfig`, the grid search.
+`SmallestSearchConfig`, "find_best_elevation" for `BestElevationConfig`, and "synthesize" for
+`SynthesisConfig`, the grid search.
 """
 
 import dataclasses
@@ -14,15 +15,16 @@ from typing import Any, Literal, get_args, get_origin, get_type_hints
 import tomli_w
 
 from walkersim.config.simulation import SimulationConfig
-from walkersim.config.smallest_search import SmallestSearchConfig
+from walkersim.config.smallest_search import BestElevationConfig, SmallestSearchConfig
 from walkersim.config.synthesis import SynthesisConfig
 
 CONFIG_CLASSES = {
     "simulate": SimulationConfig,
     "find_smallest": SmallestSearchConfig,
+    "find_best_elevation": BestElevationConfig,
     "synthesize": SynthesisConfig,
 }
-Config = SimulationConfig | SmallestSearchConfig | SynthesisConfig
+Config = SimulationConfig | SmallestSearchConfig | BestElevationConfig | SynthesisConfig
 
 
 def load_config(path: Path | str) -> Config:

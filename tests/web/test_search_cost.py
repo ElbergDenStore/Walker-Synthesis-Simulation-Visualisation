@@ -9,9 +9,9 @@ from walkersim.config import SynthesisConfig, load_preset
 from walkersim.web.choices import ARRANGEMENT_CHOICES, HEIGHT_CHOICES, IN_VIEW_CHOICES, VIEW_CHOICES
 from walkersim.web.configuration_text import as_text
 from walkersim.web.form import configuration_from, read_answers
-from walkersim.web.limits import check_configuration, num_designs_per_height
+from walkersim.web.limits import check_configuration
 from walkersim.web.places import COMMON_PLACES
-from walkersim.web.search_cost import expected_num_sats, expected_seconds
+from walkersim.web.search_cost import expected_num_sats, expected_seconds, num_designs_per_height
 from walkersim.web.settings import load_settings
 
 EARTH = {"places": "The whole Earth"}

@@ -195,6 +195,29 @@ satellites. The search takes such a limit (`max_num_planes`), and says so in its
 At least two satellites in view (`min_satellites_in_view = 2`) for Greenland from 1000 km: 74 satellites in 37 planes, or 80 in 5, after
 4.4 s for the Delta; 104 in 4 planes after 1.1 s for the Star.
 
+### The best elevation for a number of satellites
+
+`walkersim synthesize best-elevation`, commit of issue 56, one process on a machine with five to seven programs on its four
+processors. "Exactly N" is the extra time for the best design with all satellites, where the best has fewer.
+
+| Request | Best | Delta | Star | Exactly N |
+|---|---|---|---|---|
+| The paper's region, 1000 km, 48 satellites | 18.24° with 47 (17.97° with 48) | 7.5 s | 1.4 s | 5.9 s |
+| 56 | 20.39° | 5.4 s | 1.3 s | |
+| 64 | 22.06° | 21.4 s | 1.3 s | |
+| 100 | 28.52° with 99 (28.31° with 100) | 15.7 s | 3.7 s | 14.6 s |
+| 100, at least two in view | 20.85° | 15.7 s | 1.9 s | |
+| 200, Delta only | 39.26° with 194 (39.07° with 200) | 98 s with "exactly N" | | |
+| 200, Delta only, up to 25 planes | 38.16° | 30 s | | |
+| Greenland, 1000 km, 45 satellites | 20.43° | 1.8 s | 1.0 s | |
+| The whole Earth, 1200 km, 100 satellites | 22.68° with 98 (20.37° with 100) | 21.4 s | 34.0 s | 35.7 s |
+
+**Why it costs about as much as one search at one elevation.** A bisection over the elevation asks "is there a design with at most N
+satellites?" about 12 times for steps of 0.01 degrees, and every no goes through all layouts. Here each layout is asked one hundredth above the best
+design so far, so it gets one no in all, and a yes only while it is the best (4 to 20 times in these searches). Most layouts are far too
+bad, and `quick_look.py` settles them in milliseconds as in the main search. Maximising the elevation of every layout would take
+the slow part, the search near a layout's best angles, for thousands of layouts instead of a few.
+
 **Where the time goes.** The number of layouts up to N satellites is about 0.8 N² without a limit of planes, because every number of
 planes P has P phasings, and about N times the limit with one. Each takes 2 to 3 ms of processor time. So from about 150 satellites on, a limit of
 25 planes makes a search several times faster; below that it hardly matters. For the Stars of a zone at the equator or at the poles, the proofs take the time:

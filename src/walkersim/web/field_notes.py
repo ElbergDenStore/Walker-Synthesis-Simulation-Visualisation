@@ -65,9 +65,12 @@ def _notes(config_class: type, table: str) -> list[ClassNote]:
 
 
 def _texts_below_fields(config_class: type) -> dict[str, str]:
-    """Return the string that stands below each field in the source of the class."""
-    (definition,) = ast.parse(textwrap.dedent(inspect.getsource(config_class))).body
+    """Return the string that stands below each field in the source of a class, or of the class it extends."""
     texts = {}
+    for base in config_class.__bases__:
+        if dataclasses.is_dataclass(base):
+            texts |= _texts_below_fields(base)
+    (definition,) = ast.parse(textwrap.dedent(inspect.getsource(config_class))).body
     for statement, following in zip(definition.body, definition.body[1:], strict=False):
         is_text = isinstance(following, ast.Expr) and isinstance(following.value, ast.Constant)
         if isinstance(statement, ast.AnnAssign) and is_text:

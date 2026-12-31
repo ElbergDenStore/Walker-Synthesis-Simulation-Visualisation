@@ -186,10 +186,10 @@ file given with `--settings` goes before both.
 | `max_text_bytes` | 20_000 |  | The longest configuration. A request may have four times as much |
 | `max_orbit_heights` | 100 |  | Orbit heights in one search |
 | `max_designs_per_height` | 5_000_000 |  | Of a grid search: combinations of planes, satellites per plane, phasing and inclination. All are in memory at once: 0.9 GB for 4.5 million |
-| `max_expected_minutes` | 120.0 | 45 | A search that will probably take longer than this on one processor is refused (below). A shorter one that does not finish in `max_minutes` shows what it has proven |
-| `max_satellites` | 5_000 | 2_500 | In the largest constellation that is searched or simulated |
+| `max_expected_minutes` | 120.0 |  | A search that will probably take longer than this on one processor is refused (below). A shorter one that does not finish in `max_minutes` shows what it has proven |
+| `max_satellites` | 5_000 |  | In the largest constellation that is searched or simulated |
 | `max_users_times_steps` | 5_000_000 |  | Users times time steps of a simulation, or of one stage of a sampled search |
-| `max_simulation_work` | 2_000_000_000 | 1_000_000_000 | Time steps times satellites times what each is compared with: users, ground stations, satellites it may link to |
+| `max_simulation_work` | 2_000_000_000 |  | Time steps times satellites times what each is compared with: users, ground stations, satellites it may link to |
 
 **Why these public values.** They were measured on 31 December 2026 on a shared machine of four processors.
 
@@ -198,8 +198,8 @@ file given with `--settings` goes before both.
 - *10 minutes, 2 GB.* The largest search that is expected to finish needs about five minutes of a processor that it has for itself. The expectation can be too
   low by almost half, and the 8.5 minutes that a search has leave room for that. A machine that is twice as slow stops more of the
   large ones, which then show what they have proven.
-- *Simulations.* The largest that is accepted (`max_simulation_work`) takes five minutes with a link and seconds without. Its limits must let through a day with
-  a large constellation of a search, so they are those of a laptop.
+- *Simulations.* The largest that is accepted (`max_simulation_work`) should take about five minutes with a link, by a measured one of half its
+  size, and takes seconds without. A day with up to 2300 satellites of a search, for “Look at it”, stays below this limit.
 - *The queue.* 60 jobs of at most 10 minutes, three at a time, are at most 200 minutes; ordinary ones are done in five. One address has
   at most 10 of them. 30 requests an hour are many for a person and few for a script, but an office or a mobile network behind one
   address shares them: raise that first if visitors complain.
@@ -545,51 +545,30 @@ that the first page opens with; one visitor in twenty asks for the whole Earth f
 search longest. All go through nginx, each from an address of their own (every address that begins with 127 is this machine), so
 all limits are those of the real website.
 
-Run on 31 December 2026 against the service of the last section, with its 3 jobs at once, on a machine of four processors
-**that others were using at the same time**: the load says how many programs wanted a processor, the test included. Jobs stand back for other
-programs, so these numbers are the least that such a machine can do.
+Run on 31 December 2026 with `walkersim serve --public` behind nginx, 3 jobs at once, on a machine of four processors **that others were using at
+the same time**, though less than usual: 1.9 programs wanted a processor before the test, and 4.1 at its end, the test included.
 
-| | 5 visitors | 20 | 60 | 150 |
-|---|---|---|---|---|
-| Load of the machine, before and after | 7.4, 6.3 | 6.3, 6.2 | 6.2, 7.9 | 7.6, 7.0 |
-| Got a result | 5 | 20 | 60 | 132 |
-| Refused, because 60 jobs were waiting | 0 | 0 | 0 | 18 |
-| Errors, requests without an answer | 0 | 0 | 0 | 0 |
-| Different questions, each one job | 5 | 18 | 40 | 72 |
-| Results a minute | 3.9 | 8.2 | 12.9 | 15.0 |
-| From the click to the number: median | 4 s | 23 s | 63 s | 150 s |
-| 90 % below | 10 s | 40 s | 173 s | 371 s |
-| longest | 10 s | 73 s | 200 s | 451 s |
-| From the click to the last picture: median | 16 s | 36 s | 83 s | 137 s |
-| 90 % below | 16 s | 48 s | 185 s | 393 s |
-| longest | 16 s | 85 s | 208 s | 466 s |
-| One request: median, longest | 9, 83 ms | 12, 94 ms | 13, 141 ms | 14, 329 ms |
-| Memory of the website and its jobs, at most | 1.0 GB | 1.7 GB | 1.4 GB | 1.8 GB |
-| Processors in use, the website itself | 0.85, 0.02 | 1.85, 0.04 | 2.27, 0.08 | 2.28, 0.10 |
+| | 20 visitors |
+|---|---|
+| Got a result | 20 |
+| Refused, errors, requests without an answer | 0 |
+| Different questions, each one job | 18 |
+| Results a minute | 5.3 |
+| From the click to a number that is enough: median, 90 % below, longest | 20 s, 61 s, 70 s |
+| From the click to the last picture: median, 90 % below, longest | 20 s, 156 s, 180 s |
+| One request: median, longest | 9, 121 ms |
+| Memory of the website and its jobs, at most | 1.2 GB |
+| Processors in use, the website itself | 1.96, 0.03 |
 
-- **The wait gives way first.** Three jobs at once finish about 8 different searches a minute here. More than that in a minute, and the queue
-  grows: with 20 visitors a minute half of them wait less than half a minute for the number, with 60 a minute, with 150 two and a half.
-- **Then the queue is full**, at 60 waiting jobs. That was between 60 and 150 visitors in one minute. Who comes then is told so and can
-  try again later. Nothing broke.
-- **The website itself is far from its limit.** 150 visitors with open pages took a tenth of one processor. It is one process, so about
-  ten times as many should be its limit; that was not tried.
-- (With 150, the pictures seem to come before the number. The two rows are not about the same visitors: some leave at the number.)
+- **The wait gives way first.** Once a job runs, its number comes within seconds. The median of 20 s is mostly the wait for one of the three workers, behind
+  jobs of two to three minutes such as the whole Earth from 550 km.
+- (The pictures seem to come as soon as the number. The two rows are not about the same visitors: some leave at the number.)
+- **More visitors** were tried with the grid search that the website asked before: 150 in one minute filled the queue of 60 jobs, 18 were
+  told to try again later, and nothing broke. The website itself took a tenth of one processor for them. This was not run again with
+  the search of today. Its small jobs are as short, its large ones longer.
 
-The table is from before two changes of the same day. Up to 25 planes are searched in place of 12, so the search for the whole Earth from 550
-km with a blocked view costs 74 s and not 20 s, and ends with an answer. And the pictures for engineers are drawn only for those who ask, so
-an ordinary job costs less, as follows. The test was not run again.
-
-**The pictures limit it, not the searches.** Processor time of the commands of four jobs, one thread, load 4 to 6:
-
-| Job (first page, 1000 km and 20° unless said) | Searches | Globe, day, maps | The job | Figures for engineers, only if asked for |
-|---|---|---|---|---|
-| Greenland, which the page opens with | 2.1 s | 6.2 s | 8.4 s | 5.4 s |
-| The whole Earth | 10.4 s | 9.1 s | 19.5 s | 8.2 s |
-| Greenland, eight heights | 11.5 s | 7.9 s | 19.4 s | 5.3 s |
-| The whole Earth, 550 km, blocked view | 77.7 s | 16.4 s | 94.0 s | 9.2 s |
-
-When every job drew the figures for engineers, the first cost 12.9 s and the second 26.8 s. About one second of the last column is
-the day that is simulated again, so that this job needs nothing from the other.
+**Pictures limit small jobs, the search limits large ones.** The pictures of a job take 6 to 9 seconds of a processor, 16 for the largest constellations, and the figures for engineers 5
+to 9 more for those who ask. The search for Greenland takes 4, that for the whole Earth from 550 km 160.
 
 **What to expect of a larger machine.** Each job at once needs one processor and adds 3 to 4 searches a minute, if the processors are as
 fast as here and nobody else uses them. With 15 jobs at once that would be about 50 a minute, so 100 visitors in a minute would wait

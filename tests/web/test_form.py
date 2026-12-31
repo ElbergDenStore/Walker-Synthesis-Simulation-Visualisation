@@ -183,6 +183,8 @@ def test_every_setting_is_described() -> None:
     assert [field.name for field in all_notes()["find_smallest"][0].fields] == [
         field.name for field in dataclasses.fields(SmallestSearchConfig)
     ]
+    without_help = [field.name for field in all_notes()["find_smallest"][0].fields if not field.help]
+    assert without_help == ["min_elevation_deg"]
     notes = {(task, table.table): table for task, tables in all_notes().items() for table in tables}
     top = {field.name: field for field in notes["synthesize", ""].fields}
     config_class = type(load_preset("regional_delta"))

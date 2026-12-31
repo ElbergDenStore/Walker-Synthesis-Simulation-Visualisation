@@ -8,12 +8,15 @@ import pytest
 
 from tests.web.conftest import SMALL_SEARCH
 from walkersim.config import SimulationConfig, SynthesisConfig, load_preset, preset_names, preset_path
+from walkersim.config.toml_files import CONFIG_CLASSES
 from walkersim.synthesis.candidates import candidate_grid
-from walkersim.web.limits import Refusal, check_configuration, num_designs_per_height
-from walkersim.web.search_cost import expected_seconds
+from walkersim.web.configuration_text import AnyConfig
+from walkersim.web.limits import WHAT_IS_RUN, Refusal, check_configuration
+from walkersim.web.search_cost import expected_seconds, num_designs_per_height
 from walkersim.web.settings import ServerSettings, load_settings
 
 SETTINGS = ServerSettings()
+REPOSITORY = Path(__file__).parents[2]
 SIMULATION = preset_path("default_walker_delta").read_text(encoding="utf-8")
 
 
@@ -44,6 +47,17 @@ def test_a_preset_is_accepted_or_refused_for_its_size(name: str) -> None:
         assert "users times time steps" in refusal_of(text)
     else:
         assert check_configuration(text, SETTINGS).work > 0
+
+
+def test_a_task_that_only_the_command_line_knows_is_refused_with_a_sentence() -> None:
+    best_elevation = (REPOSITORY / "configs/best_elevation.toml").read_text(encoding="utf-8")
+    assert 'does not run task = "find_best_elevation" yet. It runs "find_smallest"' in refusal_of(
+        best_elevation
+    )
+    for task, config_class in CONFIG_CLASSES.items():
+        assert (f'"{task}"' in WHAT_IS_RUN) == issubclass(config_class, AnyConfig), task
+    for wrong in ('task = "x"', "a = 1", "task = [1]"):
+        assert "task is" in refusal_of(wrong)
 
 
 def test_a_search_without_a_grid_gets_a_limit_of_planes_only_if_it_would_take_too_long() -> None:

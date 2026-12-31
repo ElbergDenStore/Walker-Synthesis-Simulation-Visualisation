@@ -13,7 +13,7 @@ from walkersim.web import job_folder, search_words
 from walkersim.web.configuration_text import configuration_of, satellites_needed
 from walkersim.web.job_commands import PICTURES
 from walkersim.web.job_types import Job
-from walkersim.web.limits import num_designs_per_height
+from walkersim.web.search_cost import num_designs_per_height
 
 
 def _result_of_search(folder: Path, job: Job) -> dict[str, Any]:

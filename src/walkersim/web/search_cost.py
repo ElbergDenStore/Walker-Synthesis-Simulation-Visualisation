@@ -125,3 +125,13 @@ def _num_grid_layouts(config: SynthesisConfig) -> float:
         num_looked_at = mean_num_sats * config.inclination_deg.count
         num_layouts += float(np.sum(num_sizes * num_phasings * (1 + num_looked_at / SATS_OF_ONE_GRID_LAYOUT)))
     return max(num_layouts, 1.0)
+
+
+def num_designs_per_height(config: SynthesisConfig) -> int:
+    """Return how many rows `candidate_grid` makes. A Delta with P planes has P phasings, a Star one."""
+    first, last = config.num_planes_range
+    num_layouts = last - first + 1
+    if config.kind == "delta":
+        num_layouts = (first + last) * num_layouts // 2
+    fewest, most = config.sats_per_plane_range
+    return num_layouts * (most - fewest + 1) * config.inclination_deg.count

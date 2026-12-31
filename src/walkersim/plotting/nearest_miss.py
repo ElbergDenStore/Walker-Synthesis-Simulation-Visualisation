@@ -7,7 +7,8 @@ It answers "why not fewer?". Every design has a worst moment: the place and time
 satellite stands lowest, or the k-th highest, if the search wants k satellites in view. The nearest miss is
 the design with fewer satellites whose worst moment is the least bad. After a grid search,
 nearest_miss_search.py finds it among the designs of the grid; after a search without a grid
-(`walkersim synthesize numerical`), synthesis/smallest/closest.py finds it among every design.
+(`walkersim synthesize numerical`), it is the design with fewer satellites that guarantees the highest
+elevation, among all there are (synthesis/best_elevation/search.py).
 
 With `--output`, the folder gets
 
@@ -18,10 +19,11 @@ With `--output`, the folder gets
 
 import argparse
 import json
+import math
 import shlex
 import sys
 from collections.abc import Sequence
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, replace
 from pathlib import Path
 
 import numpy as np
@@ -36,16 +38,19 @@ from walkersim.plotting.nearest_miss_search import nearest_miss_of
 from walkersim.plotting.plain_words import rank_in_words
 from walkersim.plotting.viewer_scene import Camera, FIELD_OF_VIEW_deg, ViewOptions
 from walkersim.propagation import kepler_propagator
+from walkersim.synthesis.best_elevation.search import best_elevations
 from walkersim.synthesis.candidates import design_of, zone_of
 from walkersim.synthesis.evaluation import Rejection
 from walkersim.synthesis.exact_gap import simulation_of_gap, users_around_gap
 from walkersim.synthesis.explanation import explain_exactly
-from walkersim.synthesis.smallest.closest import closest_design
 from walkersim.synthesis.smallest.command import family_of
+from walkersim.synthesis.smallest.layouts import Family
 from walkersim.synthesis.smallest.result_files import zone_of as zone_of_smallest
 
 KM_PER_DEGREE = np.radians(1) * EARTH_RADIUS_EQUATOR_m / 1e3
 LONGEST_WAIT_s = 3600
+FIRST_LOWERING_deg = 1.0
+"""How far below the wanted elevation the first look goes. Each further one goes twice as far."""
 NUM_USERS_AROUND_GAP = 1500
 Miss = tuple[Design, ZoneRequirement]
 """A design, and what it should cover and does not."""
@@ -166,6 +171,24 @@ def draw_miss(
     )
 
 
+def closest_design(
+    zone: ZoneRequirement, orbit_height_m: float, families: Sequence[Family], fewer_than: int
+) -> Design:
+    """Return the design of these families with fewer than `fewer_than` satellites that guarantees the highest
+    elevation. It is looked for a little below the wanted one first, and then lower and lower."""
+    lowering_deg = FIRST_LOWERING_deg
+    limit_deg = zone.min_elevation_deg
+    while limit_deg > 0 and fewer_than > 1:
+        limit_deg = max(math.floor(100 * (zone.min_elevation_deg - lowering_deg)) / 100, 0.0)
+        lowered = replace(zone, min_elevation_deg=limit_deg)
+        answers = [best_elevations(lowered, orbit_height_m, one, fewer_than - 1) for one in families]
+        if found := [answer.best for answer in answers if answer.best is not None]:
+            best = max(found, key=lambda rated: rated.min_elevation_deg)
+            return best.design.design()
+        lowering_deg *= 2
+    raise ValueError(f"no design with fewer than {fewer_than} satellites comes near to covering")
+
+
 def nearest_miss_in(folders: Sequence[Path], orbit_height_m: float, fewer_than: int) -> Miss:
     """Return the nearest miss of the searches in these folders, and the region that it misses."""
     configs = [load_config(folder / "config.toml") for folder in folders]
@@ -173,10 +196,7 @@ def nearest_miss_in(folders: Sequence[Path], orbit_height_m: float, fewer_than: 
         (config,) = configs
         zone = zone_of_smallest(config)
         families = [family_of(config, kind) for kind in config.kinds]
-        closest = closest_design(zone, orbit_height_m, families, fewer_than)
-        if closest is None:
-            raise ValueError(f"no design with fewer than {fewer_than} satellites comes near to covering")
-        return closest.design, zone
+        return closest_design(zone, orbit_height_m, families, fewer_than), zone
     if not all(isinstance(config, SynthesisConfig) for config in configs):
         raise ValueError("give the folder of one search, or those of several grid searches")
     if len({(config.latitude_range_deg, config.min_elevation_deg) for config in configs}) > 1:

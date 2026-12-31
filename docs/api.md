@@ -220,6 +220,11 @@ From `walkersim.exact_coverage.exact_check`: does one design cover a band of lat
 
 `src/walkersim/config/exact_search.py` says when this applies.
 
+A simulation has no `min_satellites_in_view`. Its coverage stays the share of the time with at least one satellite, because
+one satellite serves the user. How many a user has at the worst moment is in `Coverage.min_visible_satellites`, so whether
+sampled users always have k is `coverage.min_visible_satellites.min() >= k`. The pictures of a simulation are told k with
+`--min-satellites-in-view K` (`walkersim figure run`, `walkersim view`; in Python, `ViewOptions.min_satellites_in_view`).
+
 The main search: the fewest satellites, and what fewer planes cost. It goes through every layout and every value of the
 open angles; there is no grid.
 
@@ -253,12 +258,6 @@ From `walkersim.synthesis.smallest.best_angles`. One layout: planes, satellites 
 | `first_design(zone, orbit_height_m, layout)` | any choice of angles that covers, or the proof that there is none (`best` is None) |
 | `best_design(zone, orbit_height_m, layout)` | the choice with the largest margin, to within the tolerance of the layout |
 
-From `walkersim.synthesis.smallest.closest`. On the command line: `walkersim synthesize nearest-miss DIR`.
-
-| Name | What it does |
-|---|---|
-| `closest_design(zone, orbit_height_m, families, fewer_than)` | of all designs with fewer satellites, the one with the highest guaranteed elevation: how high the deciding satellite stands at its worst place and moment. None if nothing comes near |
-
 From `walkersim.synthesis.smallest.size_bound`.
 
 | Name | What it does |
@@ -266,10 +265,22 @@ From `walkersim.synthesis.smallest.size_bound`.
 | `fewest_satellites(zone, orbit_height_m, inclination_range_deg)` | a number of satellites below which nothing covers |
 | `planes_never_cover(zone, orbit_height_m, family, num_planes)` | whether so many planes leave a gap however many satellites they hold |
 
-A simulation has no `min_satellites_in_view`. Its coverage stays the share of the time with at least one satellite, because
-one satellite serves the user. How many a user has at the worst moment is in `Coverage.min_visible_satellites`, so whether
-sampled users always have k is `coverage.min_visible_satellites.min() >= k`. The pictures of a simulation are told k with
-`--min-satellites-in-view K` (`walkersim figure run`, `walkersim view`; in Python, `ViewOptions.min_satellites_in_view`).
+The same search asked the other way round: the highest elevation at which at most so many satellites always keep one.
+
+From `walkersim.synthesis.best_elevation.command`. On the command line: `walkersim synthesize best-elevation`.
+
+| Name | What it does |
+|---|---|
+| `find_best_elevation(config, folder, num_threads, resume)` | search every height of a `BestElevationConfig`; returns a `BestElevationResult` with `best` and, per height, `designs` (the best for each number of planes that raises the elevation), `none_reaches_deg(num_planes)` (the other side: proven to be out of reach) and `uses_all` (the best with exactly so many satellites) |
+
+From `walkersim.synthesis.best_elevation.search`: the pieces.
+
+| Name | What it does |
+|---|---|
+| `best_elevations(zone, orbit_height_m, family, num_sats, map_in_order, uses_all)` | the same for one family and one height, as an `ElevationAnswer`. The search begins at the minimum elevation of `zone` |
+| `rated(design, zone, margin_deg)` | the highest hundredth of a degree that one design guarantees, as a `RatedDesign` |
+
+From `walkersim.synthesis.best_elevation.result_files`: `read_search(folder)` and `simulation_of(config, rated)`, as for the main search.
 
 From `walkersim.synthesis.gridsearch`: the grid search.
 
@@ -315,8 +326,8 @@ smallest design of several searches.
 | `read_stated_designs(folder)` | read them again. A `StatedDesign` also says how many satellites it keeps in view, `min_satellites_in_view` |
 | `smallest_of(designs)` | the one with the fewest satellites |
 
-From `walkersim.plotting.nearest_miss_search`: the nearest miss of a grid search. On the command line: `walkersim synthesize
-nearest-miss DIR`.
+Which smaller design comes closest to covering? On the command line: `walkersim synthesize nearest-miss DIR`. For a search without a
+grid it is the best with one satellite less of `best_elevations`. For grid searches, from `walkersim.plotting.nearest_miss_search`:
 
 | Name | What it does |
 |---|---|
