@@ -17,3 +17,18 @@ jobs:
       - name: Libraries for off-screen 3D rendering
         run: sudo apt-get update && sudo apt-get install -y libosmesa6 libegl1 libgl1
       - run: make check
+
+  # The GPU backend, on an implementation of OpenCL that runs on the processor (docs/gpu.md).
+  check-gpu:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      UV_LOCKED: "1"
+    steps:
+      - uses: actions/checkout@v5
+      - run: pipx install uv
+      - name: Libraries for off-screen 3D rendering and for OpenCL
+        run: >
+          sudo apt-get update && sudo apt-get install -y libosmesa6 libegl1 libgl1
+          pocl-opencl-icd ocl-icd-opencl-dev
+      - run: make check PRESET=gpu

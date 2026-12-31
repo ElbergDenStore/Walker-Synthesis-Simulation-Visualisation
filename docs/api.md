@@ -97,7 +97,7 @@ From `walkersim.coverage`.
 | Name | What it does |
 |---|---|
 | `time_grid(duration_s, sample_time_s, include_stop_time)` | the time steps, in s |
-| `simulate_coverage(propagator, latitude_deg, longitude_deg, seconds_since_epoch, min_elevation_deg, num_threads, backhaul)` | `Coverage`: only counts, so any size fits in memory |
+| `simulate_coverage(propagator, latitude_deg, longitude_deg, seconds_since_epoch, min_elevation_deg, num_threads, backhaul, device)` | `Coverage`: only counts, so any size fits in memory. `device="gpu"` counts on a GPU, with the same result (`docs/gpu.md`) |
 | `find_first_gap(propagator, latitude_deg, longitude_deg, seconds_since_epoch, min_elevation_deg, num_threads, backhaul)` | the first `CoverageGap`, or None if every user is always covered; stops as soon as it has one |
 | `simulate_service(propagator, latitude_deg, longitude_deg, seconds_since_epoch, min_elevation_deg, num_threads, backhaul)` | `ServiceHistory`: the serving satellite at every time |
 | `Coverage` | coverage probability (%), smallest and mean number of visible satellites, uncovered time steps, number of gaps and time steps of the longest, all `[ue]`; `worst_coverage_pct` |
@@ -105,6 +105,12 @@ From `walkersim.coverage`.
 | `ServiceHistory` | `num_visible`, `serving_satellite` (or `NO_SATELLITE`), slant range (m), elevation and azimuth, all `[ue, time]` |
 
 With a `backhaul`, only satellites that reach a ground station at that time can serve, and only they count as visible.
+
+From `walkersim.gpu`, with the optional GPU part (`make gpu`).
+
+| Name | What it does |
+|---|---|
+| `devices()` | the devices that `device` can name, each with `name`, `driver_version`, `is_gpu` and `has_double_precision` |
 
 From `walkersim.backhaul`.
 
@@ -121,7 +127,7 @@ From `walkersim.simulate`.
 
 | Name | What it does |
 |---|---|
-| `simulate(config, link_setup, store_service, num_threads)` | run a `SimulationConfig`, return a `SimulationResult` |
+| `simulate(config, link_setup, store_service, num_threads, device)` | run a `SimulationConfig`, return a `SimulationResult`. `device` as in `simulate_coverage`, only for a run without link or stored service |
 | `orbits_from_config(config)` | the orbits it uses |
 | `propagator_from_config(config)` | the propagator it uses |
 | `backhaul_from_config(config)` | the backhaul it uses, or None |

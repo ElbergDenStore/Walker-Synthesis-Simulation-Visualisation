@@ -32,7 +32,9 @@ set_target_properties(sgp4 PROPERTIES POSITION_INDEPENDENT_CODE ON CXX_VISIBILIT
 target_compile_options(sgp4 PRIVATE -w) # its warnings cannot be acted on: the code stays unchanged
 
 # Every .cpp file under src/core is part of the module; a new file is picked up by the next build.
+# Those under src/core/gpu are not: they need OpenCL and make a module of their own, below.
 file(GLOB_RECURSE core_sources CONFIGURE_DEPENDS src/core/*.cpp)
+list(FILTER core_sources EXCLUDE REGEX "/src/core/gpu/")
 pybind11_add_module(_core ${core_sources})
 target_include_directories(_core PRIVATE src/core)
 target_compile_options(_core PRIVATE -Wall -Wextra)
@@ -41,3 +43,24 @@ target_link_libraries(_core PRIVATE Threads::Threads erfa sgp4)
 
 # Into the package: src/walkersim for `make`, the wheel for `uv build`.
 install(TARGETS _core LIBRARY DESTINATION walkersim)
+
+# The optional module walkersim._gpu (docs/gpu.md). `_core` is the same with and without it.
+option(WALKERSIM_GPU "Also build walkersim._gpu, which needs OpenCL" OFF)
+if(WALKERSIM_GPU)
+  find_package(OpenCL REQUIRED)
+
+  # The kernel stays a file of its own; its text becomes a string in the module.
+  set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS src/core/gpu/visibility.cl)
+  file(READ src/core/gpu/visibility.cl visibility_source)
+  configure_file(src/core/gpu/visibility_source.cpp.in gpu/visibility_source.cpp @ONLY)
+
+  file(GLOB gpu_sources CONFIGURE_DEPENDS src/core/gpu/*.cpp)
+  set(shared_sources ${core_sources})
+  list(FILTER shared_sources EXCLUDE REGEX "/bindings.cpp$") # the start of the module _core
+  pybind11_add_module(_gpu ${shared_sources} ${gpu_sources} "${CMAKE_CURRENT_BINARY_DIR}/gpu/visibility_source.cpp")
+  target_include_directories(_gpu PRIVATE src/core)
+  target_compile_options(_gpu PRIVATE -Wall -Wextra)
+  target_link_libraries(_gpu PRIVATE Threads::Threads erfa sgp4 OpenCL::OpenCL)
+  target_compile_definitions(_gpu PRIVATE WALKERSIM_VERSION="${PROJECT_VERSION}")
+  install(TARGETS _gpu LIBRARY DESTINATION walkersim)
+endif()
