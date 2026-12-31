@@ -14,12 +14,13 @@ from pathlib import Path
 import numpy as np
 import pytest
 from matplotlib import pyplot as plt
+from matplotlib.colors import to_rgb
 
 from tests.plotting.test_save import png_size_px
 from tests.quick_presets import quick_preset
 from walkersim.config import BackhaulConfig, GroundStationConfig, SimulationConfig, load_preset, save_config
 from walkersim.plotting import viewer
-from walkersim.plotting.viewer_scene import Camera, Scene, ViewOptions
+from walkersim.plotting.viewer_scene import NOT_COVERED_COLOR, Camera, Scene, ViewOptions
 from walkersim.users import Users
 
 TRIAL_IMAGE = "import pyvista; pyvista.Plotter(off_screen=True).screenshot(return_img=True)"
@@ -191,3 +192,19 @@ def test_the_title_names_what_changes_the_image() -> None:
     seam_at_equator = dataclasses.replace(star.constellation, seam_latitude_deg=0.0)
     star = dataclasses.replace(star, constellation=seam_at_equator)
     assert "Seam Latitude: 0°" in viewer._title(star, ViewOptions())
+
+
+@pytest.mark.usefixtures("needs_opengl")
+def test_a_user_with_one_of_two_satellites_is_not_covered() -> None:
+    config = quick_preset("default_walker_star")
+    camera = Camera(latitude_deg=60.0, longitude_deg=20.0)
+    around = Users(np.linspace(55, 83, 200), np.linspace(-180, 180, 200))
+    scene = draw(config, camera, around, users="covered", min_satellites_in_view=2)
+    num_visible = scene.visible_counts(np.array([0.0]))[:, 0]
+    assert (num_visible == 1).any() and (num_visible >= 2).any()
+    colors = scene.plotter.actors["users"].mapper.dataset["Data"]
+    is_purple = np.isclose(colors, to_rgb(NOT_COVERED_COLOR), atol=0.01).all(axis=1)
+    np.testing.assert_array_equal(is_purple, num_visible < 2)
+    names = {name for name, _, _ in scene.legend_entries()}
+    assert {"2 or More in View", "Fewer Than 2 in View"} <= names and "Covered" not in names
+    scene.plotter.close()

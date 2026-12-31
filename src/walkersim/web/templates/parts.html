@@ -85,13 +85,13 @@
 </div>
 {% endmacro %}
 
-{% macro engineers_figures(job, figures, engineers_pictures, has_link) %}
+{% macro engineers_figures(job, figures, engineers_pictures, has_link, needed) %}
 {# They are drawn when somebody asks for them, because that takes a third as long as all the rest. #}
 <h3>Figures</h3>
 {% if figures is none %}
 <form method="post" action="/jobs/{{ job.id }}/figures">
   <p>
-    Maps of the share of time with a satellite, of the fewest and the mean number in view, and of the users; the
+    Maps of the share of time with {{ "a satellite" if needed == 1 else "at least %d satellites" | format(needed) }}, of the fewest and the mean number in view, and of the users; the
     distributions of the elevation and of the angle at which a satellite steers its beam{% if has_link %}; maps and
     distributions of the throughput and of the SINR{% endif %}. They are drawn when you ask for them, in a job of its own.
   </p>

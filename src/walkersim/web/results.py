@@ -9,7 +9,7 @@ from typing import Any
 from walkersim.plotting.stated_search import DURATION_S, StatedDesign, smallest_of
 from walkersim.synthesis.sweep_files import SweepResult
 from walkersim.web import job_folder, wording
-from walkersim.web.configuration_text import configuration_of
+from walkersim.web.configuration_text import configuration_of, satellites_needed
 from walkersim.web.job_commands import PICTURES
 from walkersim.web.job_types import Job
 from walkersim.web.limits import num_designs_per_height
@@ -37,7 +37,7 @@ def _result_of_search(folder: Path, job: Job) -> dict[str, Any]:
         and is_every_smaller_size_tried(smallest, configs),
         "num_undecided": _num_undecided(searches, smallest),
         "num_searched": {config.kind: num_designs_per_height(config) for config in configs},
-        "pictures": job_folder.pictures_of(folder, DURATION_S),
+        "pictures": job_folder.pictures_of(folder, DURATION_S, configs[0].min_satellites_in_view),
     }
 
 
@@ -59,21 +59,21 @@ def _num_undecided(searches: Sequence[SweepResult], smallest: StatedDesign | Non
 def _result_of_simulation(folder: Path, job: Job) -> dict[str, Any]:
     duration_s = configuration_of(job.request.configuration).duration_s
     details = json.loads((folder / "result/summary.json").read_text(encoding="utf-8"))
-    return {"summary": details["summary"], "pictures": job_folder.pictures_of(folder, duration_s)}
+    return {"summary": details["summary"], "pictures": job_folder.pictures_of(folder, duration_s, satellites_needed(job.request))}
 
 
 def _result_of_figures(folder: Path, job: Job) -> dict[str, Any]:
     duration_s = configuration_of(job.request.configuration).duration_s
-    return {"pictures": job_folder.pictures_of(folder, duration_s)}
+    return {"pictures": job_folder.pictures_of(folder, duration_s, satellites_needed(job.request))}
 
 
 def _result_of_nearest_miss(folder: Path, job: Job) -> dict[str, Any]:
     miss = json.loads((folder / PICTURES / "nearest_miss.json").read_text(encoding="utf-8"))
-    return {"miss": miss, "pictures": job_folder.pictures_of(folder, 0)}
+    return {"miss": miss, "pictures": job_folder.pictures_of(folder, 0, satellites_needed(job.request))}
 
 
 def _result_of_explanation(folder: Path, job: Job) -> dict[str, Any]:
-    return {"pictures": job_folder.pictures_of(folder, 0)}
+    return {"pictures": job_folder.pictures_of(folder, 0, satellites_needed(job.request))}
 
 
 @dataclass(frozen=True)

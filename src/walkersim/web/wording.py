@@ -60,6 +60,16 @@ def planes_of_miss(miss: Mapping[str, Any]) -> str:
     return plain_words.planes_in_words(miss["num_planes"], miss["sats_per_plane"], inclination)
 
 
+def gap_in_words(needed: int) -> str:
+    """Return what a constellation has that is not enough: "a coverage gap", and what that means if more than
+    one satellite is needed."""
+    if needed == 1:
+        return f"a {TERMS.coverage_gap}"
+    return (
+        f"a {TERMS.coverage_gap}, a place and moment with fewer than {needed} satellites {TERMS.in_view},"
+    )
+
+
 def about(number: float) -> str:
     """Return a number with two digits that count: 471.9 is "470"."""
     size = 10 ** max(math.floor(math.log10(max(number, 1))) - 1, 0)

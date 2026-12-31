@@ -22,7 +22,7 @@ from walkersim.config.result_folder import SEARCH, content_of
 from walkersim.plotting.figures.designs import WalkerDesign, read_designs
 from walkersim.plotting.figures.output import figure_command
 from walkersim.plotting.figures.stored_sweeps import sweep_origin
-from walkersim.plotting.plain_words import ARRANGEMENTS, TERMS
+from walkersim.plotting.plain_words import ARRANGEMENTS, TERMS, at_least_in_view
 from walkersim.plotting.save import save_figure
 from walkersim.plotting.style import BLUE, ORANGE, apply_style, axis_label, figure_title
 from walkersim.synthesis.sweep_files import SweepResult, read_sweep
@@ -57,6 +57,10 @@ def make(
     sweeps = [read_sweep(folder) for folder in (search, compare) if folder is not None]
     if len(sweeps) == 2 and _question(sweeps[0]) != _question(sweeps[1]):
         raise SystemExit("walkersim figure search: the two searches are not of the same region")
+    if len({sweep.config.min_satellites_in_view for sweep in sweeps}) > 1:
+        raise SystemExit(
+            "walkersim figure search: the two searches do not want the same number of satellites in view"
+        )
     num_found = max(sum(altitude.selected is not None for altitude in sweep.altitudes) for sweep in sweeps)
     if num_found < FEWEST_HEIGHTS:
         print(f"Skipped {FILE_NAME}: it needs a design at {FEWEST_HEIGHTS} orbit heights or more")
@@ -87,14 +91,18 @@ def draw(sweeps: Sequence[SweepResult], is_plain: bool = False) -> Figure:
     axes.yaxis.set_major_locator(MaxNLocator(integer=True))
     axes.set_ylim(0, None)
     axes.legend(loc="upper right")
+    needed = sweeps[0].config.min_satellites_in_view
     if is_plain:
         axes.set(xlabel=f"{TERMS.orbit_height.capitalize()} (km)", ylabel="Satellites needed")
-        axes.set_title("Satellites needed at each height")
+        purpose = "" if needed == 1 else f"\nfor {at_least_in_view(needed)}"
+        axes.set_title(f"Satellites needed at each height{purpose}")
         return figure
     axes.set(xlabel=axis_label("orbit height", "km"), ylabel=axis_label("total satellites", None))
     config = sweeps[0].config
     south, north = (latitude_text(latitude_deg) for latitude_deg in config.latitude_range_deg)
     parameters = {"latitude": f"{south} to {north}", "min. elevation": f"{config.min_elevation_deg:g}°"}
+    if needed > 1:
+        parameters["in view"] = f"at least {needed}"
     axes.set_title(figure_title("smallest walker constellations", parameters))
     return figure
 

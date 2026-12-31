@@ -23,13 +23,24 @@
 </svg>
 {% endmacro %}
 
+{% macro sky_with(satellites) %}
+<svg class="sky" viewBox="-64 -58 128 62" aria-hidden="true">
+  {% for x, y in satellites %}
+  <line class="sight" x1="0" y1="-4" x2="{{ '%.1f' | format(x) }}" y2="{{ '%.1f' | format(y - 4) }}"/>
+  <circle class="satellite" cx="{{ '%.1f' | format(x) }}" cy="{{ '%.1f' | format(y - 4) }}" r="3.2"/>
+  {% endfor %}
+  <circle class="person" cx="0" cy="-8" r="2.4"/><path class="person" d="M-2.6 0v-5h5.2v5z"/>
+  <line class="ground" x1="-64" y1="0" x2="64" y2="0"/>
+</svg>
+{% endmacro %}
+
 {% block main %}
 {% import "parts.html" as parts %}
 {% import "drawings.html" as drawings %}
 <h1>How many satellites does it take to service YOUR region?</h1>
 <p class="lead">
-  Choose one place or several. You learn how many satellites it takes so that at least one of them is always high enough
-  in the sky above your region, day and night, and you see their {{ t.orbit }}s around the Earth.
+  Choose one place or several. You learn how many satellites it takes so that one of them, or as many as you need, is
+  always high enough in the sky above your region, day and night, and you see their {{ t.orbit }}s around the Earth.
 </p>
 
 <form id="search" method="post" action="/searches">
@@ -122,6 +133,25 @@
   </fieldset>
 
   <fieldset>
+    <legend>How many satellites must always be in view?</legend>
+    <p>More of them {{ t.in_view }} at the same time takes a larger {{ t.constellation }}: two need nearly twice as many satellites as one.</p>
+    <div class="choices">
+      {% for choice in in_view_choices %}
+      <label class="choice">
+        <input type="radio" name="in_view" value="{{ choice.key }}" {{ "checked" if choice.key == answers.in_view }}>
+        {{ sky_with(choice.satellites_in_picture) }}
+        <strong>{{ choice.name }}</strong> <span>{{ choice.explanation }}</span>
+      </label>
+      {% endfor %}
+      <label class="choice small">
+        <input type="radio" name="in_view" value="{{ own }}" {{ "checked" if answers.in_view == own }}>
+        <strong>Another number</strong>
+      </label>
+    </div>
+    <div class="own numbers">{{ number("min_satellites_in_view", "At least this many satellites", "", 1) }}</div>
+  </fieldset>
+
+  <fieldset>
     <legend>How high do the satellites fly?</legend>
     <p>A greater {{ t.orbit_height }} takes fewer satellites. A smaller one gives a stronger signal.</p>
     <div class="choices">
@@ -182,12 +212,13 @@
   <section class="meaning">
     <h2>What the answer means</h2>
     <ul>
-      <li>It is {{ t.proven }}: at every place in the {{ t.latitude_band }}, at every moment, a satellite is high enough.</li>
+      <li>It is {{ t.proven }}: at every place in the {{ t.latitude_band }}, at every moment, as many satellites as you asked for are high
+        enough.</li>
       <li>It is one {{ t.shell }}: all satellites have the same {{ t.orbit_height }} and the same {{ t.inclination }}.</li>
       <li>“Smallest” means the smallest of all the {{ t.constellation }}s that were tried. The result says which these were,
         and offers to try more.</li>
       <li>The {{ t.orbit }}s are perfect circles and no satellite ever breaks. In reality it takes some more.</li>
-      <li>It is about seeing a satellite, not about how fast the internet from it is.</li>
+      <li>It is about seeing satellites, not about how fast the internet from them is.</li>
     </ul>
   </section>
 

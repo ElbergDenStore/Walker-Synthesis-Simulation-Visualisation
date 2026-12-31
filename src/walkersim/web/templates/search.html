@@ -27,7 +27,7 @@
   For no {{ t.constellation }} that was tried, lasting {{ t.coverage }} {{ band }} is {{ t.proven }}. For
   {{ num_undecided }} of them it is too close to call.
   {% else %}
-  Every {{ t.constellation }} that was tried has a {{ t.coverage_gap }} {{ band }}.
+  Every {{ t.constellation }} that was tried has {{ words.gap_in_words(needed) }} {{ band }}.
   {% endif %}
 </p>
 <div class="limit">
@@ -40,7 +40,8 @@
   {{ parts.more_planes(job, next_most_planes) }}
 </div>
 <p>
-  Fewer satellites are enough if they fly higher, with a smaller {{ t.minimum_elevation }}, or for a narrower {{ t.latitude_band }}.
+  Fewer satellites are enough if they fly higher, with a smaller {{ t.minimum_elevation }}, for a narrower {{ t.latitude_band }}{% if needed > 1 %},
+  or if fewer than {{ needed }} have to be {{ t.in_view }} at once{% endif %}.
   <a href="/?job={{ job.id }}">Change the search</a>
 </p>
 
@@ -67,7 +68,7 @@
 {% endif %}
 <p>
   {% if is_proven %}
-  At every moment, at least one of them has an {{ t.elevation }} of {{ config.min_elevation_deg | angle }}° or more{{ "," if not band.endswith("Pole") or band.startswith("from") }}
+  At every moment, at least {{ "one of them has" if needed == 1 else "%d of them have" | format(needed) }} an {{ t.elevation }} of {{ config.min_elevation_deg | angle }}° or more{{ "," if not band.endswith("Pole") or band.startswith("from") }}
   {{ "at every place" if not band.endswith("Pole") or band.startswith("from") }} {{ band }}. This is {{ t.proven }}.
   {% elif config.allows_gaps %}
   This search allows short {{ t.coverage_gap }}s.
@@ -82,7 +83,7 @@
 {% set band_on_map = latitude_bands.band_to_show(job.request.places) or config.latitude_range_deg %}
 {{ parts.band_map(band_on_map, job.request.places) }}
 <p>
-  Everything in the {{ t.latitude_band }} is covered, all the way around the Earth: this is {{ t.zonal_coverage }}.
+  Everything in the {{ t.latitude_band }} {{ "is covered" if needed == 1 else "always has at least %d satellites %s" | format(needed, t.in_view) }}, all the way around the Earth: this is {{ t.zonal_coverage }}.
   {{ about_other_side(job.request.places, band_on_map) | join(" ") }}
 </p>
 
@@ -128,11 +129,16 @@
 <form method="post" action="/jobs/{{ job.id }}/nearest-miss">
   <p>
     {% if num_undecided %}
-    Of the {{ t.constellation }}s with fewer satellites, nearly every one that was tried has a {{ t.coverage_gap }}.
+    Of the {{ t.constellation }}s with fewer satellites, nearly every one that was tried has {{ words.gap_in_words(needed) | trim(",") }}.
     For {{ num_undecided }} it is too close to call: none was found, but it is not {{ t.proven }} that there is none. So
     {{ smallest.num_sats }} satellites are certainly enough, and it is just possible that a few fewer are too.
     {% else %}
+    {% if needed == 1 %}
     Every {{ t.constellation }} with fewer satellites that was tried has a {{ t.coverage_gap }}.
+    {% else %}
+    Every {{ t.constellation }} with fewer satellites that was tried has a {{ t.coverage_gap }}: it leaves some place with fewer
+    than {{ needed }} satellites {{ t.in_view }} at some moment.
+    {% endif %}
     {% endif %}
   </p>
   <button class="quiet">Show me the one that comes closest</button>
@@ -175,7 +181,8 @@
   <p>
     Walker notation: satellites / planes / phasing. The inclination is rounded so that the design covers exactly as
     printed. The margin is the angle, seen from the Earth's centre, by which every footprint could shrink before a gap
-    opens.{% if not is_proven %} A sampled search proves no margin.{% endif %}
+    opens.{% if needed > 1 %} A gap is a place and time with fewer than {{ needed }} satellites at or above the minimum elevation, so the
+    margin is that of the {{ plain.rank_in_words(needed) }} satellite.{% endif %}{% if not is_proven %} A sampled search proves no margin.{% endif %}
     Circular two-body orbits{% if config.earth_frame == "equator_of_date" %}, inclinations about the Earth's own axis{% endif %}.
   </p>
   <div class="wide">
@@ -202,6 +209,12 @@
     <a href="/?job={{ job.id }}&amp;design_km={{ '%g' | format(row.height_km) }}">{{ "%g" | format(row.height_km) }} km</a>{% endif %}
     {% endfor %}
   </p>
+  {% if needed > 1 %}
+  <p>
+    A simulation counts the satellites in view and has no setting for how many are needed. Its result says how many there
+    were at the worst moment.
+  </p>
+  {% endif %}
   {% endif %}
 
   <h3>Why does a design fail?</h3>
@@ -233,7 +246,7 @@
   </form>
 
   <div data-part="engineers">
-    {% if smallest is not none %}{{ parts.engineers_figures(job, figures, engineers_pictures, has_link=False) }}{% endif %}
+    {% if smallest is not none %}{{ parts.engineers_figures(job, figures, engineers_pictures, has_link=False, needed=needed) }}{% endif %}
     {{ parts.behind_the_result(job, commands, printed, files) }}
   </div>
 </details>

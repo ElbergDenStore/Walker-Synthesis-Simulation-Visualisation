@@ -1,7 +1,7 @@
 """The questions of the first page, and the configuration that the answers make.
 
-The page asks what a person knows: where, how free the view of the sky is, how high the satellites fly. The
-rest has a default that gives a good answer within seconds. What there is to choose from is in choices.py. The
+The page asks what a person knows: where, how free the view of the sky is, how many satellites must be there at
+once, how high they fly. The rest has a default that gives a good answer within seconds. What there is to choose from is in choices.py. The
 form and the text under "Advanced" are two views of one search: `configurations_of` goes from the answers to
 the text, `answers_from` the other way.
 """
@@ -15,6 +15,7 @@ from walkersim.web.choices import (
     ARRANGEMENT_CHOICES,
     CHOICES,
     HEIGHT_CHOICES,
+    IN_VIEW_CHOICES,
     NUMBERS,
     OWN,
     VIEW_CHOICES,
@@ -37,6 +38,9 @@ class Answers:
     view: str = "normal"
     """The key of a `ViewChoice`, or `OWN` for the angle below."""
     min_elevation_deg: float = 20.0
+    in_view: str = "one"
+    """The key of an `InViewChoice`, or `OWN` for the number below."""
+    min_satellites_in_view: int = 1
     height: str = "high"
     """The key of a `HeightChoice`, or `OWN` for the three numbers below."""
     lowest_km: float = 1000.0
@@ -69,6 +73,9 @@ def read_answers(fields: Mapping[str, str]) -> Answers:
     for choice in VIEW_CHOICES:
         if choice.key == values["view"]:
             values["min_elevation_deg"] = choice.angle_deg
+    for choice in IN_VIEW_CHOICES:
+        if choice.key == values["in_view"]:
+            values["min_satellites_in_view"] = choice.number
     for choice in HEIGHT_CHOICES:
         if choice.key == values["height"]:
             lowest_km, highest_km, num_heights = choice.heights_km
@@ -175,6 +182,7 @@ def _configurations_of(answers: Answers) -> list[SynthesisConfig]:
         orbit_heights_km=heights,
         latitude_range_deg=band,
         min_elevation_deg=answers.min_elevation_deg,
+        min_satellites_in_view=answers.min_satellites_in_view,
         num_planes_range=(1, answers.most_rings),
         sats_per_plane_range=(1, answers.most_per_ring),
         inclination_deg=inclinations,
@@ -203,6 +211,7 @@ def answers_from(
     heights_km = config.orbit_height_values_km()
     lowest_km, highest_km, num_heights = min(heights_km), max(heights_km), len(heights_km)
     views = [choice.key for choice in VIEW_CHOICES if choice.angle_deg == config.min_elevation_deg]
+    in_view = [choice.key for choice in IN_VIEW_CHOICES if choice.number == config.min_satellites_in_view]
     named = [
         choice.key for choice in HEIGHT_CHOICES if choice.heights_km == (lowest_km, highest_km, num_heights)
     ]
@@ -214,6 +223,8 @@ def answers_from(
         north_deg=north_deg,
         view=views[0] if views else OWN,
         min_elevation_deg=config.min_elevation_deg,
+        in_view=in_view[0] if in_view else OWN,
+        min_satellites_in_view=config.min_satellites_in_view,
         height=named[0] if named else OWN,
         lowest_km=lowest_km,
         highest_km=highest_km,

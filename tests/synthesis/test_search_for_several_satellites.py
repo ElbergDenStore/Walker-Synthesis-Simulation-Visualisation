@@ -1,5 +1,6 @@
 """The search for the smallest constellation that keeps at least k satellites in view of every place."""
 
+import json
 import logging
 from dataclasses import replace
 from pathlib import Path
@@ -8,6 +9,7 @@ import numpy as np
 import pytest
 
 from tests.exact_coverage.several_satellites import Delta, lowest_elevation
+from tests.plotting.test_viewer import needs_opengl  # noqa: F401 (a fixture)
 from walkersim.cli import main as walkersim_main
 from walkersim.config import EvenlySpaced, SynthesisConfig, load_config, load_preset, save_config
 from walkersim.coverage import simulate_coverage
@@ -124,8 +126,17 @@ def test_the_words_say_how_many_satellites(tmp_path: Path, capsys, caplog) -> No
     text = capsys.readouterr().out
     assert "had fewer than 2 satellites: the second highest stood at" in text
     assert "in which nobody had 2 satellites" in text
-    assert walkersim_main([*explain, "--draw", str(tmp_path / "gap.png")]) == 1
-    assert "not who has fewer than 2" in capsys.readouterr().err
+
+
+@pytest.mark.usefixtures("needs_opengl")
+def test_the_picture_of_a_gap_shows_who_has_fewer_than_two(tmp_path: Path) -> None:
+    config = replace(TWICE, orbit_heights_km=(1200.0,))
+    save_config(config, tmp_path / "config.toml")
+    design = ["--planes", "9", "--sats-per-plane", "6", "--phasing", "0", "--inclination-deg", "70"]
+    path = tmp_path / "gap.png"
+    assert walkersim_main(["synthesize", "explain", str(tmp_path), *design, "--draw", str(path)]) == 0
+    sidecar = json.loads(path.with_suffix(".json").read_text(encoding="utf-8"))
+    assert sidecar["config"]["view"]["min_satellites_in_view"] == 2
 
 
 def test_a_covering_design_is_explained_by_its_second_highest_satellite(folder: Path, capsys) -> None:

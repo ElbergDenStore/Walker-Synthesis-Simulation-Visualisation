@@ -22,6 +22,7 @@ from matplotlib.figure import Figure
 from walkersim.coverage import NO_SATELLITE
 from walkersim.plotting.figures import run_maps, run_statistics
 from walkersim.plotting.figures.region_map import land_file
+from walkersim.plotting.in_view_option import add_in_view_option
 from walkersim.plotting.save import save_figure
 from walkersim.results import SavedRun, load_run
 
@@ -35,13 +36,17 @@ class RunFigure:
     is_map: bool = False
     has_plain_words: bool = False
     """Whether it can be drawn with `--plain`. Its `draw` then takes `is_plain`."""
+    shows_enough: bool = False
+    """Whether it shows who has enough satellites in view. Its `draw` then takes `min_satellites_in_view`."""
 
 
 RUN_FIGURES = {
     "Map_UE_Distribution": RunFigure(run_maps.draw_users, "coverage", is_map=True),
-    "Map_Mean_Sats": RunFigure(run_maps.draw_mean_satellites, "coverage", is_map=True, has_plain_words=True),
-    "Map_Min_Sats": RunFigure(run_maps.draw_min_satellites, "coverage", is_map=True),
-    "Map_Coverage_Prob": RunFigure(run_maps.draw_coverage, "coverage", is_map=True),
+    "Map_Mean_Sats": RunFigure(
+        run_maps.draw_mean_satellites, "coverage", is_map=True, has_plain_words=True, shows_enough=True
+    ),
+    "Map_Min_Sats": RunFigure(run_maps.draw_min_satellites, "coverage", is_map=True, shows_enough=True),
+    "Map_Coverage_Prob": RunFigure(run_maps.draw_coverage, "coverage", is_map=True, shows_enough=True),
     "Map_Mean_Throughput": RunFigure(
         run_maps.draw_mean_throughput, "link", is_map=True, has_plain_words=True
     ),
@@ -85,6 +90,7 @@ def add_arguments(parser: argparse.ArgumentParser) -> None:
         action="store_true",
         help="draw only the maps that need no knowledge of satellites, with plain titles",
     )
+    add_in_view_option(parser)
 
 
 def make(
@@ -93,8 +99,12 @@ def make(
     compare: list[Path] | None = None,
     only: list[str] | None = None,
     plain: bool = False,
+    min_satellites_in_view: int = 1,
 ) -> list[Path]:
-    """Write the figures of a run, print which were skipped and why, and return the paths of the PNGs."""
+    """Write the figures of a run, print which were skipped and why, and return the paths of the PNGs.
+
+    `min_satellites_in_view` is how many satellites a place needs at once to count as covered.
+    """
     folders = {folder.resolve().name: folder for folder in [run, *(compare or [])]}
     if len(folders) < 1 + len(compare or []):
         raise SystemExit("walkersim figure run: the run folders need different names, for the legend")
@@ -106,27 +116,33 @@ def make(
     paths = []
     for name in only or available:
         missing = "it has no plain words" if plain else "it shows one run only"
-        reason = missing if name not in available else _why_not(available[name], runs)
+        reason = missing if name not in available else _why_not(name, runs, min_satellites_in_view)
         if reason is not None:
             print(f"Skipped {name}: {reason}")
             continue
         shown = runs if name in COMPARISON_FIGURES else next(iter(runs.values()))
-        figure = available[name].draw(shown, is_plain=True) if plain else available[name].draw(shown)
+        settings = {"is_plain": True} if plain else {}
+        if available[name].shows_enough:
+            settings["min_satellites_in_view"] = min_satellites_in_view
+        figure = available[name].draw(shown, **settings)
         ending = COMPARISON_ENDING if compare else ""
         path = (output_dir or run / "figures") / f"{name}{ending}.png"
-        _save(figure, path, runs, folders, command=_command(name, output_dir, run, compare, plain))
+        command = _command(name, output_dir, run, compare, plain, settings.get("min_satellites_in_view", 1))
+        _save(figure, path, runs, folders, command=command)
         plt.close(figure)
         paths.append(path)
     return paths
 
 
-def _why_not(figure: RunFigure, runs: dict[str, SavedRun]) -> str | None:
+def _why_not(name_of_figure: str, runs: dict[str, SavedRun], min_satellites_in_view: int) -> str | None:
     """Return why the figure cannot be drawn from these runs, or None if it can."""
+    figure = (RUN_FIGURES | COMPARISON_FIGURES)[name_of_figure]
+    counts_times = name_of_figure == "Map_Coverage_Prob" and min_satellites_in_view > 1
     for name, run in runs.items():
         result = run.result
         if figure.needs == "link" and result.link is None:
             return f"{name} was simulated without a link"
-        if figure.needs == "service" and result.service is None:
+        if (figure.needs == "service" or counts_times) and result.service is None:
             return f"{name} has no service history (simulate it with --store-service)"
         if figure.needs != "coverage" and np.all(result.service.serving_satellite == NO_SATELLITE):
             return f"no user of {name} ever sees a satellite"
@@ -160,13 +176,22 @@ def _origin(folder: Path, run: SavedRun) -> str:
     return f"run folder {folder}, simulated at commit {git['commit']}{changes}"
 
 
-def _command(name: str, output_dir: Path | None, run: Path, compare: list[Path] | None, plain: bool) -> str:
+def _command(
+    name: str,
+    output_dir: Path | None,
+    run: Path,
+    compare: list[Path] | None,
+    plain: bool,
+    min_satellites_in_view: int,
+) -> str:
     """Return the command that draws this one figure again."""
     words = ["walkersim", "figure", "run", str(run), "--only", name]
     if compare:
         words += ["--compare", *map(str, compare)]
     if plain:
         words.append("--plain")
+    if min_satellites_in_view > 1:
+        words += ["--min-satellites-in-view", str(min_satellites_in_view)]
     if output_dir is not None:
         words += ["--output", str(output_dir)]
     return shlex.join(words)

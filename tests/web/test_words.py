@@ -26,6 +26,8 @@ def test_every_answer_that_differs_is_in_the_title() -> None:
         {"places": "", "south_deg": "10", "north_deg": "20"},
         {"view": "blocked"},
         {"view": "own", "min_elevation_deg": "25"},
+        {"in_view": "two"},
+        {"in_view": "own", "min_satellites_in_view": "3"},
         {"height": "compare"},
         {"arrangement": "delta"},
         {"arrangement": "star"},
@@ -44,6 +46,12 @@ def test_every_answer_that_differs_is_in_the_title() -> None:
     ]
     titles = [title_with(), *(title_with(**fields) for fields in differences)]
     assert len(set(titles)) == len(titles), titles
+
+
+def test_a_title_says_how_many_must_be_in_view_if_it_is_more_than_one() -> None:
+    assert title_with(in_view="two") == (
+        "The whole Earth, minimum elevation 20°, at least 2 satellites in view, orbit height 550 km"
+    )
 
 
 def test_a_title_stays_readable_with_ten_places() -> None:

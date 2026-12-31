@@ -14,6 +14,7 @@ import tomli_w
 
 from walkersim.config import SimulationConfig, SynthesisConfig
 from walkersim.config.toml_files import CONFIG_CLASSES, config_from_table
+from walkersim.web.job_types import JobRequest
 
 LIST_OVER_SEVERAL_LINES = re.compile(r"= \[\n(.*?)\n\]", flags=re.DOTALL)
 """As `tomli_w` writes a list: one item per line, indented, and the bracket on a line of its own."""
@@ -30,6 +31,15 @@ def as_text(config: SimulationConfig | SynthesisConfig) -> str:
 def configuration_of(text: str) -> SynthesisConfig | SimulationConfig:
     """Return the configuration that `as_text` wrote. Text from a visitor goes through limits.py instead."""
     return config_from_table(tomllib.loads(text))
+
+
+def satellites_needed(request: JobRequest) -> int:
+    """Return how many satellites every place needs in view at once: what a search asks for, and what a job
+    about one of its designs is therefore about. A simulation only counts them, so its request says it."""
+    config = configuration_of(request.configuration)
+    if isinstance(config, SynthesisConfig):
+        return config.min_satellites_in_view
+    return request.min_satellites_in_view
 
 
 def _on_one_line(several_lines: re.Match[str]) -> str:

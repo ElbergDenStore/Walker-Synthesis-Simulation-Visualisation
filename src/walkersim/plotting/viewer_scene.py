@@ -52,6 +52,8 @@ class ViewOptions:
     """Outline where each satellite is at or above the minimum elevation."""
     users: Literal["none", "covered", "visible_count"] = "none"
     """Show the users, coloured by whether they are covered or by how many satellites they see."""
+    min_satellites_in_view: int = 1
+    """How many satellites a covered user sees at once, for `users="covered"`."""
     region: bool = False
     """Draw the two latitudes that limit the region of interest."""
     flight_directions: bool = False
@@ -204,9 +206,10 @@ class Scene:
             entries.append(("Ground Station", GROUND_STATION_COLOR, "point"))
             entries.append(("Link", LINK_COLOR, "line"))
         drawn = [entry for entry in entries if self._drawn.get(entry[0], True)]
-        if self._options.plain_words:
-            return [(plain_words.LEGEND.get(label, label), color, shape) for label, color, shape in drawn]
-        return drawn
+        is_plain = self._options.plain_words
+        names = plain_words.LEGEND if is_plain else {}
+        names = names | plain_words.users_in_legend(self._options.min_satellites_in_view, is_plain)
+        return [(names.get(label, label), color, shape) for label, color, shape in drawn]
 
     def visible_counts(self, times_s: np.ndarray) -> np.ndarray:
         """Return how many satellites that can serve each user sees, `[ue, time]`."""
@@ -248,10 +251,9 @@ class Scene:
         positions_m = geodetic_to_ecef(self._users.latitude_deg, self._users.longitude_deg)
         num_visible = self.visible_counts(np.array([time_s]))[:, 0]
         if self._options.users == "covered":
-            self._drawn |= {"Covered": (num_visible > 0).any(), "Not Covered": (num_visible == 0).any()}
-            colors = np.where(
-                num_visible[:, np.newaxis] > 0, to_rgb(COVERED_COLOR), to_rgb(NOT_COVERED_COLOR)
-            )
+            is_covered = num_visible >= self._options.min_satellites_in_view
+            self._drawn |= {"Covered": is_covered.any(), "Not Covered": not is_covered.all()}
+            colors = np.where(is_covered[:, np.newaxis], to_rgb(COVERED_COLOR), to_rgb(NOT_COVERED_COLOR))
         else:
             colors = visible_count_colormap(self.max_visible_count)(num_visible)[:, :3]
         self._draw_points("users", positions_m, size=26, scalars=colors, rgb=True)

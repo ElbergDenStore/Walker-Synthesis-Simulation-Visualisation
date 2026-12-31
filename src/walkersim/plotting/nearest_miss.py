@@ -4,13 +4,13 @@
     walkersim synthesize nearest-miss runs/delta runs/star --orbit-height-km 1000 --fewer-than 112
 
 It answers "why not fewer?". Every design has a worst moment: the place and time at which its highest
-satellite stands lowest. The nearest miss is the design with fewer satellites whose worst moment is the least
+satellite stands lowest, or the k-th highest, if the search wants k satellites in view. The nearest miss is the design with fewer satellites whose worst moment is the least
 bad. nearest_miss_search.py finds it.
 
 With `--output`, the folder gets
 
-    nearest_miss.json    the design, its worst place and time, how low the highest satellite stood, and how
-                         long somebody there waits for the next one
+    nearest_miss.json    the design, its worst place and time, how low that satellite stood, and how long
+                         somebody there waits until there are enough again
     Gap.png              that moment, seen from above the place
 """
 
@@ -30,6 +30,7 @@ from walkersim.constants import EARTH_RADIUS_EQUATOR_m
 from walkersim.coverage import simulate_service
 from walkersim.geometry.satellite_view import earth_central_angle_deg
 from walkersim.plotting.nearest_miss_search import nearest_miss_of
+from walkersim.plotting.plain_words import rank_in_words
 from walkersim.plotting.viewer_scene import Camera, FIELD_OF_VIEW_deg, ViewOptions
 from walkersim.propagation import kepler_propagator
 from walkersim.synthesis.candidates import design_of, zone_of
@@ -59,13 +60,17 @@ class NearestMiss:
     time_utc: str
     latitude_deg: float
     longitude_deg: float
+    min_satellites_in_view: int
+    """How many satellites the search wants in view of every place at once."""
+    elevation_is_of: str
+    """The satellite that decides, for example "the second highest satellite" if two are needed."""
     best_elevation_deg: float
-    """How high the highest satellite stood there. It should have been at `min_elevation_deg`."""
+    """How high that satellite stood there. It should have been at `min_elevation_deg`."""
     min_elevation_deg: float
     gap_radius_km: float
-    """Of the largest circle around that place in which nobody had a satellite."""
+    """Of the largest circle around that place in which nobody had as many satellites as are needed."""
     wait_s: int | None
-    """How long somebody at that place is without a satellite; None if it is an hour or more."""
+    """How long somebody at that place has fewer than are needed; None if it is an hour or more."""
 
 
 def describe_miss(
@@ -85,6 +90,8 @@ def describe_miss(
         time_utc=f"{gap.time_utc:%Y-%m-%d %H:%M:%S}",
         latitude_deg=gap.latitude_deg,
         longitude_deg=gap.longitude_deg,
+        min_satellites_in_view=config.min_satellites_in_view,
+        elevation_is_of=f"the {rank_in_words(config.min_satellites_in_view)} satellite",
         best_elevation_deg=stood_deg,
         min_elevation_deg=limit_deg,
         gap_radius_km=float(radius_deg * KM_PER_DEGREE),
@@ -93,7 +100,8 @@ def describe_miss(
 
 
 def _wait_s(config: SynthesisConfig, orbit_height_m: float, candidate: np.void, gap: Rejection) -> int | None:
-    """Return for how many seconds nobody at the place of a gap has a satellite; None from an hour on."""
+    """Return for how many seconds somebody at the place of a gap has fewer satellites than are needed; None
+    from an hour on."""
     design, zone = design_of(config, orbit_height_m, candidate), zone_of(config)
     middle_s = (gap.time_utc - config.start_time_utc).total_seconds()
     seconds = np.arange(-LONGEST_WAIT_s, LONGEST_WAIT_s + 1)
@@ -105,7 +113,8 @@ def _wait_s(config: SynthesisConfig, orbit_height_m: float, candidate: np.void, 
         config.min_elevation_deg,
         num_threads=1,
     ).num_visible[0]
-    covered_before, covered_after = (seconds[(num_visible > 0) & side] for side in (seconds < 0, seconds > 0))
+    is_covered = num_visible >= config.min_satellites_in_view
+    covered_before, covered_after = (seconds[is_covered & side] for side in (seconds < 0, seconds > 0))
     if len(covered_before) == 0 or len(covered_after) == 0:
         return None
     wait_s = int(covered_after[0] - covered_before[-1] - 1)
@@ -140,6 +149,7 @@ def draw_miss(
         options=ViewOptions(
             time_s=(gap.time_utc - simulation.start_time_utc).total_seconds(),
             users="covered",
+            min_satellites_in_view=config.min_satellites_in_view,
             mark_center="The gap" if is_plain else "Worst Gap",
             plain_words=is_plain,
         ),
@@ -166,6 +176,8 @@ def main(arguments: Sequence[str] | None = None) -> int:
             raise ValueError("give the folders of searches, not of simulations")
         if len({(config.latitude_range_deg, config.min_elevation_deg) for config in configs}) > 1:
             raise ValueError("the searches are not of the same region")
+        if len({config.min_satellites_in_view for config in configs}) > 1:
+            raise ValueError("the searches do not want the same number of satellites in view")
         orbit_height_m = options.orbit_height_km * 1e3
         config, candidate = nearest_miss_of(configs, orbit_height_m, options.fewer_than)
         text, gap = explain_design(config, orbit_height_m, candidate)

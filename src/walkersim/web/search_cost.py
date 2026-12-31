@@ -19,6 +19,9 @@ from walkersim.geometry.satellite_view import earth_central_angle_deg
 
 MEAN_NUM_IN_VIEW = 2.2
 """For one satellite to be in view always, about so many are in view on average. From twelve searches."""
+SHARE_FOR_EACH_FURTHER = 0.8
+"""Each further satellite that must be in view takes this share of the number for the first one again. From
+nine searches for one to four."""
 WIDENED_BY = 0.25
 """Footprints reach over the edges of the band. This share of their radius is added to it on either side."""
 SATS_OF_ONE_LAYOUT = 3000
@@ -33,7 +36,8 @@ def expected_num_sats(config: SynthesisConfig, orbit_height_km: float) -> float:
     centre. The band from latitude a to b, with b the one nearer a pole, covers (sin b - sin a) / 2. The
     satellites that serve it have an inclination of about b, and are between a and b for the share
     acos(sin a / sin b) / pi of the time. So the number of satellites, times that share, times the area of a
-    footprint, is the area of the band times the mean number in view.
+    footprint, is the area of the band times the mean number in view. This mean grows with the number that must
+    be in view always.
     """
     radius_deg = float(earth_central_angle_deg(orbit_height_km * 1e3, config.min_elevation_deg))
     south_deg, north_deg = config.latitude_range_deg
@@ -46,7 +50,8 @@ def expected_num_sats(config: SynthesisConfig, orbit_height_km: float) -> float:
     footprint = 1 - math.cos(math.radians(radius_deg))
     if footprint == 0:  # nothing in view, however many there are
         return math.inf
-    return MEAN_NUM_IN_VIEW * (sin_far - sin_near) / share_of_time / footprint
+    mean_num_in_view = MEAN_NUM_IN_VIEW * (1 + SHARE_FOR_EACH_FURTHER * (config.min_satellites_in_view - 1))
+    return mean_num_in_view * (sin_far - sin_near) / share_of_time / footprint
 
 
 def expected_work(config: SynthesisConfig) -> float:

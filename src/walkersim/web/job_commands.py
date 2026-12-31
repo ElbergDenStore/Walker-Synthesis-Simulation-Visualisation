@@ -16,7 +16,7 @@ import shlex
 from dataclasses import dataclass
 
 from walkersim.plotting.plain_words import ARRANGEMENTS, TERMS
-from walkersim.web.configuration_text import configuration_of
+from walkersim.web.configuration_text import configuration_of, satellites_needed
 from walkersim.web.job_types import JobRequest
 from walkersim.web.latitude_bands import side_of, view_point_of
 
@@ -78,7 +78,8 @@ def commands_to_repeat(request: JobRequest) -> list[Command]:
     """Return the commands that make all that the page of a job can show: its own and, where there are any,
     those for the engineers' figures, which are another job. All run in one folder."""
     configuration = {"search": SMALLEST_DESIGN, "simulation": CONFIGURATION}.get(request.kind)
-    return [*commands_of(request), *(_engineers_figures(configuration) if configuration else [])]
+    figures = _engineers_figures(configuration, request) if configuration else []
+    return [*commands_of(request), *figures]
 
 
 def _search(request: JobRequest) -> list[Command]:
@@ -123,7 +124,7 @@ def _search(request: JobRequest) -> list[Command]:
             takes_threads=True,
             takes_device=True,
         ),
-        _maps("simulation"),
+        _maps("simulation", request),
     ]
 
 
@@ -139,7 +140,7 @@ def _simulation(request: JobRequest) -> list[Command]:
             takes_device=not has_link,
         ),
         _globe(CONFIGURATION, request),
-        _maps("result"),
+        _maps("result", request),
     ]
 
 
@@ -184,7 +185,7 @@ def _explanation(request: JobRequest) -> list[Command]:
 def _globe(configuration: str, request: JobRequest) -> Command:
     """Return the command that draws the satellites, seen from above the chosen places if there are any."""
     view = ["view", configuration, "--users", "covered", "--region", "--plain"]
-    view += ["--output", f"{PICTURES}/Globe.png"]
+    view += [*_enough_satellites(request), "--output", f"{PICTURES}/Globe.png"]
     view_point = view_point_of(request.places)
     if view_point is not None:
         latitude_deg, longitude_deg = view_point
@@ -192,23 +193,33 @@ def _globe(configuration: str, request: JobRequest) -> Command:
     return Command(tuple(view), "Drawing the Earth with the satellites", configuration)
 
 
-def _maps(simulation: str) -> Command:
+def _enough_satellites(request: JobRequest) -> list[str]:
+    """Return the option that tells a picture how many satellites a place needs, if more than one."""
+    needed = satellites_needed(request)
+    return ["--min-satellites-in-view", str(needed)] if needed > 1 else []
+
+
+def _maps(simulation: str, request: JobRequest) -> Command:
     """Return the command that draws the maps of a simulation for everybody."""
-    figure = ("figure", "run", simulation, "--plain", "--output", PICTURES)
+    figure = ("figure", "run", simulation, "--plain", *_enough_satellites(request), "--output", PICTURES)
     return Command(figure, "Drawing the map", f"{simulation}/result.h5")
 
 
 def _figures(request: JobRequest) -> list[Command]:
-    return _engineers_figures(CONFIGURATION)
+    return _engineers_figures(CONFIGURATION, request)
 
 
-def _engineers_figures(configuration: str) -> list[Command]:
+def _engineers_figures(configuration: str, request: JobRequest) -> list[Command]:
     """Return the commands that simulate again and draw every figure. This simulation also keeps which
     satellite serves each user, which the maps for everybody do not need and a GPU cannot say."""
     simulate = ("simulate", configuration, "--output", ENGINEERS, "--store-service", "--overwrite")
     return [
         Command(simulate, "Following the satellites", configuration, is_essential=True, takes_threads=True),
-        Command(("figure", "run", ENGINEERS), "Drawing the figures", is_essential=True),
+        Command(
+            ("figure", "run", ENGINEERS, *_enough_satellites(request)),
+            "Drawing the figures",
+            is_essential=True,
+        ),
     ]
 
 

@@ -7,6 +7,7 @@ one, such as another height, add it here.
 import math
 from dataclasses import dataclass
 
+from walkersim import _core
 from walkersim.plotting.plain_words import ARRANGEMENTS, TERMS
 from walkersim.web.limits import LARGEST_COUNTS
 
@@ -32,6 +33,31 @@ VIEW_CHOICES = (
     ViewChoice("open", "Open view", "At sea, on a plain or on a hilltop.", 10.0),
     ViewChoice("normal", "Normal view", "In the countryside, with some trees and houses around.", 20.0),
     ViewChoice("blocked", "Blocked view", "In a town, a forest or a valley.", 30.0),
+)
+
+
+@dataclass(frozen=True)
+class InViewChoice:
+    """How many satellites every place needs in view at once, and what that is good for."""
+
+    key: str
+    """What the form sends."""
+    name: str
+    explanation: str
+    number: int
+
+    @property
+    def satellites_in_picture(self) -> list[tuple[float, float]]:
+        """Where so many satellites are drawn: 50 from the person, spread over the sky, with y pointing
+        down."""
+        angles_rad = [math.pi * (place + 1) / (self.number + 1) for place in range(self.number)]
+        return [(50 * math.cos(angle), -50 * math.sin(angle)) for angle in angles_rad]
+
+
+IN_VIEW_CHOICES = (
+    InViewChoice("one", "At least one", "Enough for a connection.", 1),
+    InViewChoice("two", "At least two", "A reserve, and a change to the next one without a break.", 2),
+    InViewChoice("four", "At least four", "For finding a position, as satellite navigation does.", 4),
 )
 
 
@@ -103,6 +129,10 @@ OWN = "own"
 """The key of the choice that has fields of its own to fill in."""
 CHOICES = {
     "view": (f"{TERMS.minimum_elevation}s", (*(choice.key for choice in VIEW_CHOICES), OWN)),
+    "in_view": (
+        f"numbers of satellites {TERMS.in_view}",
+        (*(choice.key for choice in IN_VIEW_CHOICES), OWN),
+    ),
     "height": (f"{TERMS.orbit_height}s", (*(choice.key for choice in HEIGHT_CHOICES), OWN)),
     "arrangement": (f"kinds of {TERMS.constellation}", tuple(choice.key for choice in ARRANGEMENT_CHOICES)),
 }
@@ -112,6 +142,7 @@ NUMBERS = {
     "south_deg": ("The southern edge", -90, 90),
     "north_deg": ("The northern edge", -90, 90),
     "min_elevation_deg": (f"The {TERMS.minimum_elevation}", 0, 80),
+    "min_satellites_in_view": (f"The number of satellites {TERMS.in_view}", 1, _core.LARGEST_RANK),
     "lowest_km": (f"The lowest {TERMS.orbit_height}, in km,", 100, 50_000),
     "highest_km": (f"The greatest {TERMS.orbit_height}, in km,", 100, 50_000),
     "num_heights": (f"The number of {TERMS.orbit_height}s", 1, LARGEST_COUNTS["count"]),

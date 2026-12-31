@@ -33,6 +33,7 @@ from walkersim.config.result_folder import SEARCH, OtherContentError, check_fold
 from walkersim.config.simulation import ExcludedBox
 from walkersim.exact_coverage.exact_check import Design
 from walkersim.geometry.northern_image import northern_image_deg
+from walkersim.plotting.plain_words import at_least_in_view
 from walkersim.plotting.stated_design import as_printed
 from walkersim.synthesis.candidates import zone_of
 from walkersim.synthesis.explain import constellation_of
@@ -61,6 +62,8 @@ class StatedDesign:
     """As text, because its number of decimals is part of the statement."""
     margin_deg: float | None
     """Proven margin of the design with this inclination. None after a sampled search."""
+    min_satellites_in_view: int = 1
+    """How many satellites the design keeps in view of every place at once."""
 
 
 def state_design(config: SynthesisConfig, altitude: AltitudeResult) -> StatedDesign | None:
@@ -89,6 +92,7 @@ def state_design(config: SynthesisConfig, altitude: AltitudeResult) -> StatedDes
         phasing=found.phasing,
         inclination_deg=inclination,
         margin_deg=margin_deg,
+        min_satellites_in_view=config.min_satellites_in_view,
     )
 
 
@@ -167,6 +171,7 @@ def read_stated_designs(folder: Path | str) -> list[StatedDesign]:
                 phasing=float(row["phasing"]),
                 inclination_deg=row["inclination_deg"],
                 margin_deg=float(row["margin_deg"]) if row["margin_deg"] else None,
+                min_satellites_in_view=int(row.get("min_satellites_in_view", 1)),
             )
             for row in csv.DictReader(file)
         ]
@@ -232,6 +237,12 @@ def _write_smallest(
     write_atomically(path, lambda temporary: save_config(simulation, temporary))
 
 
+def _requirement_text(design: StatedDesign) -> str:
+    """Return what a design does beyond ordinary coverage: ", at least 2 satellites in view", or nothing."""
+    needed = design.min_satellites_in_view
+    return "" if needed == 1 else f", {at_least_in_view(needed)}"
+
+
 def _print_designs(folder: Path, designs: Sequence[StatedDesign]) -> None:
     if not designs:
         print(f"The search in {folder} found no design that covers the region.")
@@ -240,5 +251,6 @@ def _print_designs(folder: Path, designs: Sequence[StatedDesign]) -> None:
         print(
             f"{design.orbit_height_km:g} km: {design.num_sats} satellites, Walker {design.kind.capitalize()} "
             f"{design.num_sats}/{design.num_planes}/{design.phasing:g} at {design.inclination_deg} degrees"
+            f"{_requirement_text(design)}"
         )
     print(f"Wrote {folder / 'designs.csv'} and the simulations in {folder / 'designs'}")

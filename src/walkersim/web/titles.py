@@ -1,6 +1,7 @@
 """What a job is called in lists and above its result.
 
-A title names the places, the minimum elevation and the orbit height, and whatever else differs from the
+A title names the places, the minimum elevation, the number of satellites that must be in view if it is more
+than one, the orbit height, and whatever else differs from the
 first page as it opens. So two results with different answers have different titles.
 """
 
@@ -8,7 +9,7 @@ from walkersim.angle_text import full_angle
 from walkersim.config import SimulationConfig, SynthesisConfig
 from walkersim.plotting import plain_words
 from walkersim.plotting.plain_words import TERMS
-from walkersim.web.configuration_text import configuration_of
+from walkersim.web.configuration_text import configuration_of, satellites_needed
 from walkersim.web.form import Answers, answers_from
 from walkersim.web.job_types import Job, JobRequest
 from walkersim.web.latitude_bands import MOST_NAMES, names_in_words, served_in_words
@@ -23,6 +24,8 @@ def title_of(job: Job) -> str:
     except (ValueError, ArithmeticError, TypeError):  # accepted by an older version of the program
         return names_in_words(request.places, MOST_NAMES) or f"A {request.kind} that cannot be read any more"
     where = f"{_place_of(request, config)}, {TERMS.minimum_elevation} {full_angle(config.min_elevation_deg)}°"
+    if (needed := satellites_needed(request)) > 1:
+        where += f", {plain_words.at_least_in_view(needed)}"
     if request.kind == "search":
         heights_km = config.orbit_height_values_km()
         called = TERMS.orbit_height if len(set(heights_km)) == 1 else f"{TERMS.orbit_height}s"

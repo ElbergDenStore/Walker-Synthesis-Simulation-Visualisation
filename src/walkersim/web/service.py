@@ -13,7 +13,7 @@ from walkersim.plotting.stated_search import smallest_of
 from walkersim.provenance import git_state, package_versions
 from walkersim.web import job_folder
 from walkersim.web.addresses import AddressNames
-from walkersim.web.configuration_text import as_text, configuration_of
+from walkersim.web.configuration_text import as_text, configuration_of, satellites_needed
 from walkersim.web.form import Answers, configurations_of, places_in
 from walkersim.web.job_commands import SMALLEST_DESIGN
 from walkersim.web.job_types import DesignChoice, Job, JobRequest, Visitor
@@ -78,16 +78,30 @@ class Service:
         return self._queue(request, visitor)
 
     def ask_with_text(
-        self, text: str, visitor: Visitor, places: tuple[str, ...] = (), asked_from: str | None = None
+        self,
+        text: str,
+        visitor: Visitor,
+        places: tuple[str, ...] = (),
+        asked_from: str | None = None,
+        min_satellites_in_view: int = 1,
     ) -> Job:
-        """Queue the search or the simulation that a configuration describes."""
+        """Queue the search or the simulation that a configuration describes. For a simulation of a design
+        that a search found, `min_satellites_in_view` is what that search wanted."""
         checked = check_configuration(text, self.settings)
         config = checked.config
         if isinstance(config, SynthesisConfig):
             kind, family = "search", f"search {config.kind} {config.verification}"
         else:
             kind, family = "simulation", f"simulation {'with' if config.link else 'without'} link"
-        request = JobRequest(kind, checked.text, checked.work, family, places, asked_from=asked_from)
+        request = JobRequest(
+            kind,
+            checked.text,
+            checked.work,
+            family,
+            places,
+            min_satellites_in_view=min_satellites_in_view,
+            asked_from=asked_from,
+        )
         return self._queue(request, visitor)
 
     def ask_with_places(self, text: str, field: str, visitor: Visitor) -> Job:
@@ -111,7 +125,13 @@ class Service:
             raise Refusal("The search has not finished, or it has no design at that height.")
         path = job_folder.configuration_of_design(folder, design)
         text = path.read_text(encoding="utf-8")
-        return self.ask_with_text(text, visitor, search.request.places, asked_from=search.id)
+        return self.ask_with_text(
+            text,
+            visitor,
+            search.request.places,
+            asked_from=search.id,
+            min_satellites_in_view=design.min_satellites_in_view,
+        )
 
     def ask_with_more_planes(self, search: Job, visitor: Visitor) -> Job:
         """Queue a search again, with the next larger limit of orbital planes."""
@@ -161,8 +181,15 @@ class Service:
             return None
         checked = check_configuration(text, self.settings)
         family = f"figures {'with' if checked.config.link else 'without'} link"
-        places = shown.request.places
-        return JobRequest("figures", checked.text, checked.work, family, places, asked_from=shown.id)
+        return JobRequest(
+            "figures",
+            checked.text,
+            checked.work,
+            family,
+            shown.request.places,
+            min_satellites_in_view=satellites_needed(shown.request),
+            asked_from=shown.id,
+        )
 
     def ask_explanation(self, search: Job, design: DesignChoice, visitor: Visitor) -> Job:
         """Queue the question why a design does not cover the region of a search. Without a phasing it is a

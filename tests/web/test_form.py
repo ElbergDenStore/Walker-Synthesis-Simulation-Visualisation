@@ -7,7 +7,14 @@ import pytest
 
 from walkersim.config import EvenlySpaced, load_preset
 from walkersim.web import form
-from walkersim.web.choices import ARRANGEMENT_CHOICES, CHOICES, HEIGHT_CHOICES, NUMBERS, VIEW_CHOICES
+from walkersim.web.choices import (
+    ARRANGEMENT_CHOICES,
+    CHOICES,
+    HEIGHT_CHOICES,
+    IN_VIEW_CHOICES,
+    NUMBERS,
+    VIEW_CHOICES,
+)
 from walkersim.web.configuration_text import as_text
 from walkersim.web.field_notes import all_notes
 from walkersim.web.form import (
@@ -31,6 +38,8 @@ def test_the_page_opens_with_a_search_that_this_server_accepts() -> None:
 def test_every_place_view_and_height_makes_an_accepted_search_and_comes_back() -> None:
     fields = [{"places": name} for name in all_places()]
     fields += [{"view": choice.key} for choice in VIEW_CHOICES]
+    fields += [{"in_view": choice.key} for choice in IN_VIEW_CHOICES]
+    fields += [{"in_view": "own", "min_satellites_in_view": "3"}]
     fields += [{"height": choice.key} for choice in HEIGHT_CHOICES]
     fields += [{"arrangement": choice.key} for choice in ARRANGEMENT_CHOICES]
     for entered in fields:
@@ -52,6 +61,12 @@ def test_a_changed_text_keeps_the_wish_for_both_arrangements_if_there_are_both()
     assert answers_from(delta, ("Greenland",), "both").arrangement == "both"
     assert answers_from(delta, ("Greenland",)).arrangement == "delta"
     assert answers_from(star, ("Greenland",), "both").arrangement == "star"
+
+
+def test_the_number_in_view_is_asked_of_both_kinds_of_constellation() -> None:
+    for chosen, number in ({}, 1), ({"in_view": "two"}, 2), ({"in_view": "four"}, 4):
+        configs = configurations_of(read_answers(chosen))
+        assert [config.min_satellites_in_view for config in configs] == [number, number]
 
 
 def test_a_range_of_heights_has_its_two_ends_and_a_single_height_is_one() -> None:
@@ -121,6 +136,9 @@ def test_both_arrangements_are_two_searches() -> None:
         ({"most_rings": "2.5"}, "whole number"),
         ({"most_rings": "1"}, "between 2 and"),
         ({"arrangement": "?"}, "kinds of constellation"),
+        ({"in_view": "?"}, "numbers of satellites in view"),
+        ({"in_view": "own", "min_satellites_in_view": "0"}, "satellites in view must be between 1 and 20"),
+        ({"in_view": "own", "min_satellites_in_view": "1.5"}, "satellites in view must be a whole number"),
     ],
 )
 def test_an_impossible_answer_is_refused_in_the_words_of_the_page(

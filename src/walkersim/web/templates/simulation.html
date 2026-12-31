@@ -9,7 +9,11 @@
 {% import "parts.html" as parts %}
 {% set orbit = config.constellation %}
 <p class="over">{{ title_of(job) }}</p>
-{% if summary.worst_coverage_pct == 100 %}
+{% if needed > 1 and summary.min_visible_satellites >= needed %}
+<h1>Always at least {{ needed }} satellites in view</h1>
+{% elif needed > 1 %}
+<h1>There are times with fewer than {{ needed }} satellites</h1>
+{% elif summary.worst_coverage_pct == 100 %}
 <h1>Always a satellite in view</h1>
 {% elif summary.mean_coverage_pct == 0 %}
 <h1>Never a satellite in view</h1>
@@ -20,9 +24,15 @@
   {{ plain.constellation_in_words(config) }}, followed for {{ words.clock_in_words(config.duration_s) }}.
 </p>
 <p>
+  {% if needed > 1 %}
+  Every place that was followed had at least {{ plain.satellites_in_words(summary.min_visible_satellites) }} at the {{ t.minimum_elevation }} of
+  {{ config.min_elevation_deg | angle }}° or higher at every moment that was looked at.
+  {% else %}
   The worst place had a satellite at the {{ t.minimum_elevation }} of {{ config.min_elevation_deg | angle }}° or higher for
   {{ "%.6g" | format(summary.worst_coverage_pct) }} % of the time.
   {% if summary.longest_gap_s %}The longest {{ t.coverage_gap }} was about {{ words.clock_in_words(summary.longest_gap_s) }}.{% endif %}
+  The fewest at one place and moment {{ "was" if summary.min_visible_satellites == 1 else "were" }} {{ summary.min_visible_satellites }}.
+  {% endif %}
   On average, {{ "%.1f" | format(summary.mean_visible_satellites) }} satellites stood that high.
 </p>
 {% for shown in pictures if shown.is_for_everyone %}{{ parts.picture(job, shown) }}{% endfor %}
@@ -30,13 +40,19 @@
 <details class="engineers" id="engineers" {{ "open" if is_open_for_engineers }}>
   <summary>For engineers: the numbers, the configuration, the files</summary>
   <h3>Summary</h3>
+  {% if needed > 1 %}
+  <p>
+    The shares of coverage and the gaps in this table count from one satellite on. Whether there were always {{ needed }} is in
+    <code>min_visible_satellites</code>.
+  </p>
+  {% endif %}
   <table>
     <tbody>{% for name, value in summary.items() %}
       <tr><td><code>{{ name }}</code></td><td>{{ "%.6g" | format(value) if value is not none else "none" }}</td></tr>{% endfor %}
     </tbody>
   </table>
   <div data-part="engineers">
-    {{ parts.engineers_figures(job, figures, engineers_pictures, has_link=config.link is not none) }}
+    {{ parts.engineers_figures(job, figures, engineers_pictures, has_link=config.link is not none, needed=needed) }}
   </div>
   {{ parts.behind_the_result(job, commands, "", files) }}
 </details>

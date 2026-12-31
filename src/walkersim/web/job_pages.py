@@ -9,7 +9,7 @@ from fastapi.responses import FileResponse, RedirectResponse, Response, Streamin
 
 from walkersim.plotting.stated_search import StatedDesign, smallest_of
 from walkersim.web import job_folder
-from walkersim.web.configuration_text import configuration_of
+from walkersim.web.configuration_text import configuration_of, satellites_needed
 from walkersim.web.job_commands import commands_to_repeat
 from walkersim.web.job_types import DesignChoice, Job
 from walkersim.web.limits import checked_number
@@ -55,6 +55,7 @@ def _job_page(
     content = {
         "job": job,
         "config": configuration_of(job.request.configuration),
+        "needed": satellites_needed(job.request),
         "commands": commands_to_repeat(job.request),
         "kinds": kinds_searched(job),
         "is_drawing": job.state == "running",
@@ -80,7 +81,9 @@ def _figures_for_engineers(job: Job, service: Service) -> dict[str, Any]:
     duration_s = configuration_of(figures.request.configuration).duration_s
     return {
         "figures": figures,
-        "engineers_pictures": job_folder.pictures_of(service.folder_of(figures), duration_s),
+        "engineers_pictures": job_folder.pictures_of(
+            service.folder_of(figures), duration_s, satellites_needed(figures.request)
+        ),
     }
 
 

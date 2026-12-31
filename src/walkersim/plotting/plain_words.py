@@ -29,6 +29,8 @@ class Terms:
     inclination: str = "inclination"
     elevation: str = "elevation"
     minimum_elevation: str = "minimum elevation"
+    in_view: str = "in view"
+    """Of a satellite that stands at the minimum elevation or higher: "at least 2 satellites in view"."""
     footprint: str = "footprint"
     coverage: str = "coverage"
     coverage_gap: str = "coverage gap"
@@ -62,13 +64,44 @@ LEGEND = {
 """Of the 3D view, by the names that engineers read. What is not here has the same name for everybody."""
 
 
+def satellites_in_words(number: int) -> str:
+    """Return "1 satellite" or for example "2 satellites"."""
+    return f"{number} satellite{'' if number == 1 else 's'}"
+
+
+def at_least_in_view(number: int) -> str:
+    """Return what a search asks for, for example "at least 2 satellites in view"."""
+    return f"at least {satellites_in_words(number)} {TERMS.in_view}"
+
+
+def rank_in_words(number: int) -> str:
+    """Return which satellite, counted from the highest, decides whether a place has `number` in view:
+    "highest", "second highest", "11th highest"."""
+    named = {1: "highest", 2: "second highest", 3: "third highest"}
+    return named.get(number, f"{number}th highest")
+
+
+def users_in_legend(min_satellites_in_view: int, is_plain: bool) -> dict[str, str]:
+    """Return what the 3D view calls the users who have enough satellites and those who do not, by the names
+    `Covered` and `Not Covered`."""
+    if min_satellites_in_view == 1:
+        return {name: LEGEND.get(name, name) if is_plain else name for name in ("Covered", "Not Covered")}
+    needed = min_satellites_in_view
+    if is_plain:
+        return {
+            "Covered": f"{needed} or more satellites {TERMS.in_view}",
+            "Not Covered": f"Fewer than {needed} {TERMS.in_view}",
+        }
+    return {"Covered": f"{needed} or More in View", "Not Covered": f"Fewer Than {needed} in View"}
+
+
 def planes_in_words(num_planes: int, sats_per_plane: int, inclination: str) -> str:
     """Return for example "4 orbital planes of 14 satellites, inclination 76.91°". `inclination` is in
     degrees, as text."""
     planes = f"{num_planes} {TERMS.orbital_plane}{'' if num_planes == 1 else 's'}"
-    satellites = f"{sats_per_plane} satellite{'' if sats_per_plane == 1 else 's'}"
+    satellites = satellites_in_words(sats_per_plane)
     if float(inclination) == 0:  # all planes are the same one then
-        planes, satellites = f"1 {TERMS.orbital_plane}", f"{num_planes * sats_per_plane} satellites"
+        planes, satellites = f"1 {TERMS.orbital_plane}", satellites_in_words(num_planes * sats_per_plane)
     return f"{planes} of {satellites}, {TERMS.inclination} {inclination}°"
 
 

@@ -31,6 +31,7 @@ from matplotlib.lines import Line2D
 from walkersim.angle_text import full_angle, latitude_text
 from walkersim.config import SimulationConfig, load_config_or_preset
 from walkersim.config.backhaul import describe_backhaul
+from walkersim.plotting.in_view_option import add_in_view_option
 from walkersim.plotting.plain_words import constellation_in_words
 from walkersim.plotting.save import check_figure_path, save_figure
 from walkersim.plotting.style import (
@@ -207,6 +208,7 @@ def main(arguments: Sequence[str] | None = None) -> int:
         time_s=parsed.time_s,
         footprints=parsed.footprints,
         users=parsed.users,
+        min_satellites_in_view=parsed.min_satellites_in_view,
         region=parsed.region,
         flight_directions=parsed.directions,
         frame=parsed.frame,
@@ -236,6 +238,7 @@ def _parse_arguments(arguments: Sequence[str]) -> argparse.Namespace:
         default="none",
         help="how to colour the users",
     )
+    add_in_view_option(parser)
     parser.add_argument(
         "--region", action="store_true", help="draw the southern and northern edge of the region"
     )

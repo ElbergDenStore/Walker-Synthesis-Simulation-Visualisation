@@ -13,7 +13,7 @@
 </p>
 <p>
   But it has a {{ t.coverage_gap }}: at one moment, nobody near {{ words.latitude_in_words(miss.latitude_deg | round(1)) }},
-  {{ words.longitude_in_words(miss.longitude_deg | round(1)) }}, has a satellite that is high enough. The highest one is
+  {{ words.longitude_in_words(miss.longitude_deg | round(1)) }}, has {{ "a satellite that is" if needed == 1 else "%d satellites that are" | format(needed) }} high enough. The {{ plain.rank_in_words(needed) }} one is
   {{ words.not_quite(miss.best_elevation_deg, miss.min_elevation_deg) }}, and the {{ t.minimum_elevation }} is {{ miss.min_elevation_deg | angle }}°. The gap is
   then about {{ words.about(2 * miss.gap_radius_km) }} km across. At its middle it
   {% if miss.wait_s is none %}lasts for an hour or more{% else %}is over after {{ words.clock_in_words(miss.wait_s) }}{% endif %},

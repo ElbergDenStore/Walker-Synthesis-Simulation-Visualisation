@@ -70,9 +70,9 @@ CAPTIONS = {
     ),
     "Map_Min_Sats": (
         "Satellites in view, at the worst moment",
-        "1 means that there was always one, and at times only one.",
+        "{needed} means that there were always at least {needed}, and at times no more.",
     ),
-    "Map_Coverage_Prob": ("Share of the time with a satellite", ""),
+    "Map_Coverage_Prob": ("Share of the time with {enough}", ""),
     "Map_Mean_Throughput": ("How fast data arrives", "The average over {followed} at each place."),
     "Elevation_distribution": ("How high the serving satellite stands", ""),
     "nadir_steering_distribution": ("Angle at which a satellite points its beam", ""),
@@ -83,15 +83,16 @@ CAPTIONS = {
     "Gap": (
         "The worst moment",
         f"Seen from above the {TERMS.coverage_gap}, which is in the middle of the purple circle. The orange "
-        f"lines are the edges of the {TERMS.footprint}s. No satellite serves the purple points.",
+        f"lines are the edges of the {TERMS.footprint}s. The purple points have {{too_few}} high enough in the sky.",
     ),
 }
-"""By file name, in the order in which a page shows them: title and caption. The same name can be there twice,
+"""By file name, in the order in which a page shows them: title and caption, with `{followed}` for how long the
+satellites were followed, and `{enough}` and `{too_few}` for "at least 2" and "fewer than 2". The same name can be there twice,
 for everyone, and with all symbols and settings for engineers."""
 
 
 MORE_FOR_EVERYONE = {
-    "Map_Mean_Sats": " A place in orange has fewer than one, so at times it has none.",
+    "Map_Mean_Sats": " A place in orange has fewer than {needed} on average, so at times {missing}.",
 }
 """What the caption adds where the picture for everybody looks different from the engineers' one."""
 
@@ -154,21 +155,29 @@ def packed(folder: Path) -> Iterator[bytes]:
     yield outgoing.take()
 
 
-def pictures_of(folder: Path, duration_s: float) -> list[Picture]:
+def pictures_of(folder: Path, duration_s: float, min_satellites_in_view: int = 1) -> list[Picture]:
     """Return the pictures that are finished, in the order of `CAPTIONS`, those for everyone first.
 
-    `duration_s` is how long the satellites were followed, for the captions.
+    For the captions, `duration_s` is how long the satellites were followed, and `min_satellites_in_view` how
+    many of them a place needs at once.
     """
     files = files_of(folder)
     # A picture is finished when the file that says how it was made is there, which is written after it.
     finished = [name for name in files if name.endswith(".png") and f"{name[:-4]}.json" in files]
-    followed = "a day" if duration_s == 86_400 else clock_in_words(duration_s)
+    needed = min_satellites_in_view
+    said = {
+        "followed": "a day" if duration_s == 86_400 else clock_in_words(duration_s),
+        "needed": needed,
+        "enough": "a satellite" if needed == 1 else f"at least {needed} satellites",
+        "too_few": "no satellite" if needed == 1 else f"fewer than {needed} satellites",
+        "missing": "it has none" if needed == 1 else "it does not have enough",
+    }
     pictures = []
     for stem, (title, caption) in CAPTIONS.items():
         for name in finished:
             if Path(name).stem == stem:
                 more = MORE_FOR_EVERYONE.get(stem, "") if name.startswith(f"{PICTURES}/") else ""
-                pictures.append(Picture(name, title, caption.format(followed=followed) + more))
+                pictures.append(Picture(name, title.format(**said), (caption + more).format(**said)))
     return sorted(pictures, key=lambda picture: not picture.is_for_everyone)
 
 

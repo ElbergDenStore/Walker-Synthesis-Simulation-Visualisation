@@ -7,6 +7,7 @@ from fastapi import APIRouter
 from pydantic import BaseModel
 
 from walkersim.web import job_folder
+from walkersim.web.configuration_text import satellites_needed
 from walkersim.web.job_types import DesignChoice, Job
 from walkersim.web.page_setup import TheJob, TheService, TheVisitor
 from walkersim.web.places import all_places
@@ -19,7 +20,8 @@ class NewJob(BaseModel):
     """A search or a simulation."""
 
     configuration: str
-    """The text of a configuration file."""
+    """The text of a configuration file. For a search, `min_satellites_in_view` in it says how many satellites
+    every place needs at once."""
     places: list[str] = []
     """For a search, names as `/api/places` lists them. Their band goes before `latitude_range_deg`."""
 
@@ -131,6 +133,7 @@ def _describe(service: Service, job: Job) -> dict[str, Any]:
         "message": job.message,
         "configuration": job.request.configuration,
         "places": job.request.places,
+        "min_satellites_in_view": satellites_needed(job.request),
         "second_configuration": job.request.second_configuration,
         "page": f"/jobs/{job.id}",
         "queue": asdict(service.queue.now().outlook(job)) if job.state == "queued" else None,

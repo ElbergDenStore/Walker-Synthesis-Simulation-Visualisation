@@ -12,7 +12,14 @@ from walkersim.plotting.plain_words import TERMS
 from walkersim.plotting.stated_search import smallest_of
 from walkersim.web import job_folder
 from walkersim.web.about_band import about_band
-from walkersim.web.choices import ARRANGEMENT_CHOICES, EXAMPLES, HEIGHT_CHOICES, OWN, VIEW_CHOICES
+from walkersim.web.choices import (
+    ARRANGEMENT_CHOICES,
+    EXAMPLES,
+    HEIGHT_CHOICES,
+    IN_VIEW_CHOICES,
+    OWN,
+    VIEW_CHOICES,
+)
 from walkersim.web.configuration_text import as_text, configuration_of
 from walkersim.web.form import (
     Answers,
@@ -168,6 +175,7 @@ def _start_page(
         other_names=OTHER_NAMES,
         common_places=COMMON_PLACES,
         view_choices=VIEW_CHOICES,
+        in_view_choices=IN_VIEW_CHOICES,
         height_choices=HEIGHT_CHOICES,
         arrangement_choices=ARRANGEMENT_CHOICES,
         own=OWN,

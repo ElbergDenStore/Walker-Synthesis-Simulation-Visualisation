@@ -116,7 +116,7 @@ def check_words_of_the_field(page: str) -> None:
 RETIRED = re.compile(r"\brings?\b|tilt|criss|side-by-side|\bstrips?\b|\breach(?:es)?\b", re.IGNORECASE)
 WORDS_OF_THE_FIELD = re.compile(
     r"\b(?:orbit heights?|orbital planes?|orbits?|planes?|inclinations?|minimum elevations?|elevations?"
-    r"|footprints?|coverage gaps?|zonal coverage|coverage|constellations?|shells?|Walker \w+|phasings?"
+    r"|footprints?|in view|coverage gaps?|zonal coverage|coverage|constellations?|shells?|Walker \w+|phasings?"
     r"|latitude bands?|mirror bands?|bands?|latitudes?|ground tracks?|proven|altitudes?|apogees?|perigees?"
     r"|eccentricity|ascending nodes?|RAAN|azimuth|nadir|zenith|slant range|beams?|throughput|SINR|PFD"
     r"|geostationary|TOML|UTC|UEs?|margins?|seams?)\b",
@@ -568,7 +568,7 @@ def test_a_refused_form_comes_back_as_it_was_sent(idle: TestClient) -> None:
     assert "greatest orbit height" in text_of(page.text)
     assert re.findall(r"<option selected [^>]*>([^<]*)<", page.text) == ["Kenya", "Norway"]
     checked = re.findall(r'name="(\w+)" value="(\w+)" checked', page.text)
-    assert checked == [("view", "open"), ("height", "own"), ("arrangement", "star")]
+    assert checked == [("view", "open"), ("in_view", "one"), ("height", "own"), ("arrangement", "star")]
     values = dict(re.findall(r'<input name="(\w+)" type="number" [^>]*value="([^"]*)"', page.text))
     assert (values["lowest_km"], values["highest_km"], values["num_tilts"]) == ("700", "", "7.5")
 

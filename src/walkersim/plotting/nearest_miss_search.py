@@ -28,7 +28,8 @@ class _Layout:
     def __init__(self, config: SynthesisConfig, orbit_height_m: float, candidates: np.ndarray) -> None:
         self.config, self.orbit_height_m, self.candidates = config, orbit_height_m, candidates
         self.at_most_deg = np.full(len(candidates), np.inf)
-        """`[candidate]` The highest satellite stands no higher than this at the worst moment."""
+        """`[candidate]` At the worst moment, the satellite that decides stands no higher than this: the
+        highest, or the k-th highest if k are needed."""
 
     @property
     def promise_deg(self) -> float:
@@ -48,6 +49,7 @@ class _Layout:
             moment.latitude_deg,
             moment.longitude_deg,
             moment.seconds_since_start,
+            self.config.min_satellites_in_view,
         )
         self.at_most_deg = np.minimum(self.at_most_deg, elevations_deg)
 
@@ -62,7 +64,7 @@ def find_nearest_miss(
     """Return the design with fewer than `fewer_than` satellites whose worst moment is the least bad.
 
     One look at any place and time tells how high a design's highest satellite stands at most at its worst
-    moment. So the designs are taken in the order of what they still promise, and each is worked out exactly.
+    moment. If k satellites are needed, the same holds for the k-th highest. So the designs are taken in the order of what they still promise, and each is worked out exactly.
     When nothing left promises more than the best one found, that one is it. This takes a second or a few,
     because of many thousands of designs only some dozens have to be worked out.
     """

@@ -1,9 +1,16 @@
 """The estimate of a search's work against searches that were run."""
 
+import numpy as np
 import pytest
 
 from walkersim.web.configuration_text import as_text
-from walkersim.web.form import HEIGHT_CHOICES, VIEW_CHOICES, configurations_of, read_answers
+from walkersim.web.form import (
+    HEIGHT_CHOICES,
+    IN_VIEW_CHOICES,
+    VIEW_CHOICES,
+    configurations_of,
+    read_answers,
+)
 from walkersim.web.limits import check_configuration, num_designs_per_height
 from walkersim.web.search_cost import expected_num_sats, expected_work
 from walkersim.web.settings import load_settings
@@ -29,6 +36,25 @@ def test_the_expected_size_is_near_what_was_found(fields: dict[str, str], num_sa
     assert expected_num_sats(config, orbit_height_km) == pytest.approx(num_sats, rel=0.15)
 
 
+@pytest.mark.parametrize(
+    ("fields", "found"),
+    [
+        ({"places": "Greenland"}, (46, 81, 112, 150)),
+        ({"places": "Denmark"}, (39, 72, 104, 140)),
+        ({"places": "The tropics"}, (48, 78, 125, 154)),
+    ],
+)
+def test_the_expected_size_grows_with_the_number_in_view_as_what_was_found(
+    fields: dict[str, str], found: tuple[int, ...]
+) -> None:
+    expected = []
+    for number in range(1, len(found) + 1):
+        wanted = {"arrangement": "delta", "in_view": "own", "min_satellites_in_view": str(number)}
+        (config,) = configurations_of(read_answers(wanted | fields))
+        expected.append(expected_num_sats(config, 1000.0))
+    assert np.divide(expected, expected[0]) == pytest.approx(np.divide(found, found[0]), rel=0.15)
+
+
 def test_a_search_is_more_work_from_a_lower_orbit_and_for_a_wider_band() -> None:
     def work(**fields: str) -> float:
         (config,) = configurations_of(read_answers({"arrangement": "delta"} | fields))
@@ -40,6 +66,7 @@ def test_a_search_is_more_work_from_a_lower_orbit_and_for_a_wider_band() -> None
         < work(places="The whole Earth", height="low")
     )
     assert work(places="Greenland") < work(places="Greenland", view="blocked")
+    assert work(places="Greenland") < work(places="Greenland", in_view="two")
 
 
 def test_no_more_layouts_are_expected_than_there_are() -> None:

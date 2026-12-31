@@ -53,6 +53,9 @@ class JobRequest:
     second_configuration: str | None = None
     """Of a search that is made as well: the same question for the other kind of constellation. The answer
     is then the smaller of the two results."""
+    min_satellites_in_view: int = 1
+    """For a day with a design of a search, or the figures of it: how many satellites the search wanted in view
+    at once. The configuration of a search says it itself (`configuration_text.satellites_needed`)."""
     asked_from: str | None = None
     """The id of the search on whose page this was asked for, to link back to it."""
 

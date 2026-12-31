@@ -48,7 +48,7 @@ WORDS_OF_THE_TEXT = {
     "work": (
         "layouts that would probably have to be tried, large ones counted several times",
         "Search fewer orbit heights or greater ones, a narrower latitude_range_deg, a lower "
-        "min_elevation_deg or fewer inclinations",
+        "min_elevation_deg, a lower min_satellites_in_view or fewer inclinations",
     ),
 }
 """What a refusal calls each limit of a search, and what it advises, to somebody who wrote a configuration."""
@@ -65,8 +65,8 @@ WORDS_OF_THE_FORM = {
     ),
     "work": (
         f"{TERMS.constellation}s that would probably have to be tried, large ones counted several times",
-        f"Choose greater {TERMS.orbit_height}s or fewer of them, a narrower {TERMS.latitude_band}, or a "
-        f"smaller {TERMS.minimum_elevation}",
+        f"Choose greater {TERMS.orbit_height}s or fewer of them, a narrower {TERMS.latitude_band}, a "
+        f"smaller {TERMS.minimum_elevation}, or fewer satellites {TERMS.in_view} at once",
     ),
 }
 """The same to somebody who answered the questions of the first page."""

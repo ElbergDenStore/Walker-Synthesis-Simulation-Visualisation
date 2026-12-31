@@ -109,7 +109,11 @@ def draw_gap(
         simulation,
         path,
         command=command,
-        options=ViewOptions(time_s=rejection.seconds_since_start, users="covered"),
+        options=ViewOptions(
+            time_s=rejection.seconds_since_start,
+            users="covered",
+            min_satellites_in_view=config.min_satellites_in_view,
+        ),
         camera=Camera(
             latitude_deg=rejection.latitude_deg,
             longitude_deg=rejection.longitude_deg,
@@ -191,11 +195,6 @@ def main(arguments: Sequence[str] | None = None) -> int:
             raise ValueError(
                 "--start-times is for sampled searches; this one was exact, which holds for every start"
             )
-        if options.draw and config.min_satellites_in_view > 1:
-            raise ValueError(
-                "--draw shows who has no satellite at all, not who has fewer than "
-                f"{config.min_satellites_in_view}. Leave it out for the place and time in words"
-            )
         candidate = find_candidate(
             config, options.planes, options.sats_per_plane, options.inclination_deg, options.phasing
         )
@@ -254,7 +253,7 @@ def _parse_arguments(arguments: Sequence[str]) -> argparse.Namespace:
     parser = argparse.ArgumentParser(
         prog="walkersim synthesize explain",
         description="Judge one design of a search again and say where and when it leaves a user without a "
-        "satellite, or that it does not.",
+        "satellite, or with fewer than the search wants in view, or that it does not.",
     )
     parser.add_argument("folder", type=Path, metavar="FOLDER", help="folder of the search (its config.toml)")
     add_orbit_height_option(parser, "needed if the search has several")
