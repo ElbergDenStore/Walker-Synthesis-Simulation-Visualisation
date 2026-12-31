@@ -22,17 +22,17 @@ Last updated: 2026-12-30. Branch: `claude/inspiring-bell-p4sltp`, pull request 1
 - Since then the package was made right where MATLAB was not (D35): the link budget, the geometry of the
   Walker Star, the analytical baseline, and the axes in which orbits are given (D39).
 - **The main result of the review work:** the sampled coverage test cannot see gaps between its rows of users.
-  An exact check finds gaps in 38 of the paper's 71 Walker Deltas. See "Needs the user", first point.
-- In progress: the exact check and the document for the reviewers (task 29), and the first round of
-  speed-ups, on the simulation kernels (task 30).
-- Next: the exact check becomes the search's acceptance test (task 34, D40), then speed-ups of the search, the
-  structure pass (task 36), and the cut-over last (D31).
+  An exact check finds gaps in 38 of the paper's 71 Walker Deltas, and the saving of Delta over Star shrinks.
+  See "Needs the user", the first two points, and `docs/certificate.md`.
+- In progress: the exact check as the search's acceptance test (task 34, D40), an independent check of its
+  proof, and the first round of speed-ups, on the simulation kernels (task 30).
+- Next: speed-ups of the search, the structure pass (task 36), and the cut-over last (D31).
 
 ## What works
 
 Commands: `walkersim simulate`, `walkersim synthesize analytical | numerical | table | explain`,
-`walkersim figure`, `walkersim view`. `make check` runs lint, the build and 1377 tests in three minutes (25 skip:
-19 need the GPU build, 6 lack inputs; 6 are expected failures that document decisions D27 and D28). CI runs the
+`walkersim figure`, `walkersim view`. `make check` runs lint, the build and 1412 tests in three minutes (24 skip:
+19 need the GPU build, 5 lack inputs; 6 are expected failures that document decisions D27 and D28). CI runs the
 same on every push, and the GPU build as a second job.
 
 | Part | Against MATLAB |
@@ -76,7 +76,6 @@ reproduce it.
 `python3 tools/tasks.py` shows which are free and what each one waits for. Delete a line when its issue is closed.
 
 M7, extensions asked for on 30 December (D29)
-- #30 A stricter check of the selected designs, for the review (task 29)
 - #35 The search decides coverage exactly (task 34)
 - #37 Structure pass after the cold read (task 36)
 - #31 Benchmark, then a swarm of speed-up attempts (task 30)
@@ -88,17 +87,30 @@ M6, cut-over, last (D31)
 
 Nothing here blocks the work. The first three change what the paper can say.
 
-- **The paper's optimality claim does not hold as written, and can be replaced by a stronger one.** The
-  sampled test puts its 2146 users on 22 parallels, 1.4 degrees apart. A Walker design's gaps return at fixed
-  latitudes in bands 0.1 to 1 degree high, so a gap between two rows is never seen, however many time steps.
-  An exact check (branch and bound over latitude, longitude and the phase of the constellation, with a proven
-  bound) finds: 38 of the paper's 71 Walker Deltas have gaps; at 19 heights the true minimum is 1 to 10
-  satellites higher; every smaller design does have a gap, so that half of the claim holds. The conclusion
-  survives: Walker Delta needs from 5 % more to 19 % fewer satellites than the Walker Star formula (the paper
-  says 3 % more to 19 % fewer). The exact check also answers reviewer 1's request for a stricter test and
-  reviewer 3's doubt about the 99 % confidence, without statistics. The numbers and a paragraph for the paper
-  are in `docs/certificate.md` once task 29 is merged. **Yours to decide:** whether the paper takes the exact
-  counts (recommended; the package's search will produce them by default, D40).
+- **The paper's optimality claim does not hold as written, and can be replaced by a stronger one**
+  (`docs/certificate.md`, written for the answer to the reviewers). The sampled test puts its 2146 users on 22
+  parallels, 1.4 degrees apart. A Walker design's gaps return at fixed latitudes in bands 0.1 to 1 degree
+  high, so a gap between two rows is never seen, however many time steps. Coverage of a latitude band by
+  circular orbits can instead be decided exactly: all time is one angle, the phase of the constellation, and a
+  branch and bound over latitude, longitude and phase gives the lowest margin with a proven bound. It finds:
+  - Every smaller design than the reported one has a gap, at all 71 heights. That half of the claim is proven.
+  - 38 of the paper's 71 Walker Deltas have gaps in the paper's own axes. The count changes at 17 heights about
+    the Earth's own axis (19 in the axes of the year 2000), by up to 10 satellites; of the heights in the
+    paper's table only 700 km changes, from 96 to 100.
+  - A strict sampled run as reviewer 1 asked for (f_A = f_T = 1e-4, 460 million samples per design) still
+    misses seven of the gaps, one of them 0.078 degrees deep. Planted gaps that the 99 % formula says are found
+    98.9 % of the time were found 0 times in 100 in one design.
+  **Yours to decide:** whether the paper takes the exact counts and the paragraph offered in the document
+  (recommended; the package's search will produce them by default, D40, task 34), and deletes the sentence on
+  4.6 million samples and 99 % confidence.
+- **The paper's comparison of Delta with Star weakens.** Against the published Star formula the Walker Delta
+  needs from 5 % more to 19 % fewer satellites, 6 % fewer on average (the paper says 3 % more to 19 % fewer).
+  Against the smallest Walker Star that really covers, which reviewer 1 points to and `docs/baseline.md`
+  recommends as the fair baseline, it needs from 8 % more to 13 % fewer, 2.9 % fewer on average, and saves
+  nothing at 32 of 71 heights. Reviewer 1's 48 satellites at 1200 km are a real design about the Earth's own
+  axis (margin 0.03 degrees). **Yours to decide:** which baseline the paper compares with, and how the
+  conclusion is worded. An independent check of the proof is under way; treat the numbers as the workers'
+  until `STATUS.md` says it passed.
 - **Orbits are now given about the Earth's own axis (D39).** MATLAB's toolbox reads a constellation's
   inclination against the celestial equator of the year 2000, which is tilted 0.14 degrees against today's. A
   "polar" orbit then misses the pole and results depend on the calendar year. Some minimal designs cover in
