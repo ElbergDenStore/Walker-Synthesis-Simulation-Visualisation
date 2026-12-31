@@ -4,6 +4,7 @@
 All classes are frozen: change a value with `dataclasses.replace`.
 """
 
+from walkersim.config.backhaul import BackhaulConfig, GroundStationConfig, InterSatelliteLinkConfig
 from walkersim.config.presets import load_preset, preset_names, preset_path
 from walkersim.config.simulation import (
     BeamConfig,
@@ -17,11 +18,14 @@ from walkersim.config.synthesis import DetailedStageConfig, EvenlySpaced, StageC
 from walkersim.config.toml_files import load_config, save_config
 
 __all__ = [
+    "BackhaulConfig",
     "BeamConfig",
     "ConstellationConfig",
     "DetailedStageConfig",
     "EvenlySpaced",
     "ExcludedBox",
+    "GroundStationConfig",
+    "InterSatelliteLinkConfig",
     "LinkConfig",
     "SimulationConfig",
     "StageConfig",

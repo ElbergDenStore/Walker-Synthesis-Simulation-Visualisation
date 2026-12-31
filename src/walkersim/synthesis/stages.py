@@ -13,6 +13,7 @@ from functools import lru_cache
 import numpy as np
 
 from walkersim import _core
+from walkersim.backhaul import create_backhaul
 from walkersim.config.simulation import EarthFrameName
 from walkersim.config.synthesis import SynthesisConfig
 from walkersim.coverage import CoverageGap, find_first_gap, simulate_coverage, time_grid
@@ -102,20 +103,23 @@ def check_stage(
     """Simulate one candidate (an element of `candidate_grid`) for one stage from one start time."""
     orbits = candidate_orbits(config, orbit_height_m, candidate)
     propagator = create_propagator(config.propagator, orbits, start_time_utc, stage.earth_frame)
+    backhaul = None
+    if config.backhaul is not None:
+        backhaul = create_backhaul(config.backhaul, config.kind, orbits, int(candidate["num_planes"]))
     users, times_s = stage_samples(config, stage)
     problem = (propagator, users.latitude_deg, users.longitude_deg, times_s, config.min_elevation_deg)
     all_samples = len(users) * len(times_s)
 
     if stage.allows_no_gap:
-        gap = find_first_gap(*problem, num_threads)
+        gap = find_first_gap(*problem, num_threads, backhaul)
         if gap is None:
             return StageCheck(True, all_samples, 100.0, None)
         return StageCheck(False, (gap.time_step + 1) * len(users), np.nan, gap)
 
-    coverage_pct = simulate_coverage(*problem, num_threads).worst_coverage_pct
+    coverage_pct = simulate_coverage(*problem, num_threads, backhaul).worst_coverage_pct
     if coverage_pct >= stage.min_coverage_pct:
         return StageCheck(True, all_samples, coverage_pct, None)
-    return StageCheck(False, all_samples, coverage_pct, find_first_gap(*problem, num_threads))
+    return StageCheck(False, all_samples, coverage_pct, find_first_gap(*problem, num_threads, backhaul))
 
 
 def stage_samples(config: SynthesisConfig, stage: Stage) -> tuple[Users, np.ndarray]:

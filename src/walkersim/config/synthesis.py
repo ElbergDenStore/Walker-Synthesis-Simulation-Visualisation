@@ -16,6 +16,7 @@ from datetime import UTC, datetime
 
 import numpy as np
 
+from walkersim.config.backhaul import BackhaulConfig
 from walkersim.config.checks import (
     check,
     check_choices,
@@ -127,6 +128,8 @@ class SynthesisConfig:
     propagator: PropagatorName = "kepler"
     earth_frame: EarthFrameName = "equator_of_date"
     """The axes in which the inclinations are given, as in `SimulationConfig`."""
+    backhaul: BackhaulConfig | None = None
+    """How a satellite must reach the ground network to serve users, as in `SimulationConfig`."""
 
     def __post_init__(self) -> None:
         check_choices(self)

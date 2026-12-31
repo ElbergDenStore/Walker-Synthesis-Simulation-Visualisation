@@ -9,6 +9,7 @@ void register_atmosphere(pybind11::module_& module);   // bindings_atmosphere.cp
 void register_propagation(pybind11::module_& module);  // bindings_propagation.cpp
 void register_beams(pybind11::module_& module);        // bindings_beams.cpp
 void register_link(pybind11::module_& module);         // bindings_link.cpp
+void register_backhaul(pybind11::module_& module);     // bindings_backhaul.cpp
 void register_simulation(pybind11::module_& module);   // bindings_simulation.cpp
 }  // namespace walkersim
 
@@ -19,5 +20,6 @@ PYBIND11_MODULE(_core, module) {
   walkersim::register_propagation(module);
   walkersim::register_beams(module);
   walkersim::register_link(module);
+  walkersim::register_backhaul(module);
   walkersim::register_simulation(module);
 }

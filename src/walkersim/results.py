@@ -28,6 +28,7 @@ import h5py
 import numpy as np
 
 from walkersim.config import SimulationConfig, load_config, save_config
+from walkersim.config.backhaul import service_requirement
 from walkersim.coverage import Coverage, ServiceHistory
 from walkersim.link.result_types import BeamSignals, LinkBudget, Throughput
 from walkersim.link.setup import LinkSetup
@@ -155,6 +156,7 @@ def save_run(
         check_holds_no_run(folder)
     details = {
         "result_version": RESULT_VERSION,
+        "service_requirement": service_requirement(config.backhaul),
         "summary": {name: _finite_or_none(value) for name, value in result.summary.items()},
         # equal_area_users draws nothing at random
         "seed": None if config.users.kind == "equal_area" else config.users.seed,

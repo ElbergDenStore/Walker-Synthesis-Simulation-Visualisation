@@ -7,8 +7,11 @@
 
 `simulate_coverage` only counts, so any number of time steps fits in memory. `find_first_gap` answers whether
 the coverage is continuous, and stops as soon as it is not. `simulate_service` keeps the serving satellite of
-every user at every time, which the link budget needs. When a satellite is visible and
-which one serves is written out in `walkersim.reference.visibility`.
+every user at every time, which the link budget needs. When a satellite is visible and which one serves is
+written out in `walkersim.reference.visibility`.
+
+With a `backhaul` (`walkersim.backhaul`), only satellites that reach a ground station at that time can serve.
+The others count as not visible.
 """
 
 import math
@@ -25,7 +28,10 @@ NO_SATELLITE = -1
 
 @dataclass(frozen=True)
 class Coverage:
-    """How often and by how many satellites each user is covered, all arrays `[ue]`."""
+    """How often and by how many satellites each user is covered, all arrays `[ue]`.
+
+    With a backhaul, "visible" means visible and connected to the ground network.
+    """
 
     coverage_probability_pct: np.ndarray
     """Share of the time steps with at least one visible satellite."""
@@ -47,18 +53,27 @@ class Coverage:
 
 @dataclass(frozen=True)
 class CoverageGap:
-    """A user without a satellite at one time: the proof that coverage is not continuous."""
+    """A user without a satellite at one time: the proof that coverage is not continuous.
+
+    The last two fields say why, and count all satellites, also those without backhaul.
+    """
 
     time_step: int
     ue: int
     best_elevation_deg: float
-    """Elevation of the satellite that stood highest for this user. The limit minus this value is how much
-    was missing."""
+    """Elevation of the satellite that stood highest for this user. If it is below the limit, the difference
+    is how much was missing."""
+    num_in_view: int = 0
+    """Satellites at or above the minimum elevation, none of which had backhaul. 0 means that the user saw no
+    satellite at all."""
 
 
 @dataclass(frozen=True)
 class ServiceHistory:
-    """Which satellite serves each user at each time, all arrays `[ue, time]`."""
+    """Which satellite serves each user at each time, all arrays `[ue, time]`.
+
+    With a backhaul, "visible" means visible and connected to the ground network.
+    """
 
     num_visible: np.ndarray
     serving_satellite: np.ndarray
@@ -89,10 +104,12 @@ def simulate_coverage(
     seconds_since_epoch: np.ndarray,
     min_elevation_deg: float,
     num_threads: int | None = None,
+    backhaul: _core.Backhaul | None = None,
 ) -> Coverage:
     """Return the coverage of users at height 0 over the given time steps.
 
-    A satellite covers a user at or above `min_elevation_deg`. `num_threads` is the number of processors
+    A satellite covers a user at or above `min_elevation_deg`. With a `backhaul`, it must also reach a ground
+    station at that time. `num_threads` is the number of processors
     unless given, and does not change the result.
     """
     _check_not_empty(latitude_deg, seconds_since_epoch)
@@ -103,6 +120,7 @@ def simulate_coverage(
         seconds_since_epoch,
         min_elevation_deg,
         _num_processors() if num_threads is None else num_threads,
+        backhaul=backhaul,
     )
     return _coverage_from_counts(**counts, num_time_steps=len(seconds_since_epoch))
 
@@ -114,12 +132,14 @@ def find_first_gap(
     seconds_since_epoch: np.ndarray,
     min_elevation_deg: float,
     num_threads: int | None = None,
+    backhaul: _core.Backhaul | None = None,
 ) -> CoverageGap | None:
     """Return the first moment at which a user sees no satellite, or None if all are covered all the time.
 
     The arguments are those of `simulate_coverage`. The time steps are searched in their order, and nothing
     after the first gap is simulated. If several users are uncovered at that time step, the one deepest in the
-    gap is returned: the one whose highest satellite stands lowest.
+    gap is returned: the one whose highest satellite stands lowest. With a `backhaul`, a user who sees no
+    satellite at all therefore comes before one who sees only satellites without a ground station.
     """
     _check_not_empty(latitude_deg, seconds_since_epoch)
     gap = _core.find_first_gap(
@@ -129,6 +149,7 @@ def find_first_gap(
         seconds_since_epoch,
         min_elevation_deg,
         _num_processors() if num_threads is None else num_threads,
+        backhaul=backhaul,
     )
     return None if gap is None else CoverageGap(*gap)
 
@@ -140,6 +161,7 @@ def simulate_service(
     seconds_since_epoch: np.ndarray,
     min_elevation_deg: float,
     num_threads: int | None = None,
+    backhaul: _core.Backhaul | None = None,
 ) -> ServiceHistory:
     """Return the serving satellite and its direction for every user and time.
 
@@ -153,6 +175,7 @@ def simulate_service(
         seconds_since_epoch,
         min_elevation_deg,
         _num_processors() if num_threads is None else num_threads,
+        backhaul=backhaul,
     )
     return ServiceHistory(**history)
 

@@ -4,6 +4,7 @@ Call `apply_style()` once before making a figure, and write its text with `axis_
 `add_colorbar`. Save it with `walkersim.plotting.save.save_figure`.
 """
 
+import textwrap
 from collections.abc import Mapping
 
 import matplotlib as mpl
@@ -45,6 +46,8 @@ MARKER_SIZE_PT = 6.0
 GRID_COLOR = "#DDDDDD"
 
 PARAMETERS_PER_TITLE_LINE = 3
+PARAMETERS_WITH_OWN_LINE = ("backhaul",)  # too long to share a line with others
+LETTERS_PER_TITLE_LINE = 62
 LOWERCASE_WORDS = {
     "a",
     "an",
@@ -133,11 +136,18 @@ def figure_title(subject: str, parameters: Mapping[str, str]) -> str:
     `parameters` maps a name to its value with unit, for example `{"Orbit Height": "1000 km"}`. Name every
     parameter that changes the result, and none that does not.
     """
-    entries = [f"{title_case(name)}: {value}" for name, value in parameters.items()]
+    entries = [
+        f"{title_case(name)}: {value}"
+        for name, value in parameters.items()
+        if name not in PARAMETERS_WITH_OWN_LINE
+    ]
     lines = [
         " | ".join(entries[start : start + PARAMETERS_PER_TITLE_LINE])
         for start in range(0, len(entries), PARAMETERS_PER_TITLE_LINE)
     ]
+    for name in PARAMETERS_WITH_OWN_LINE:
+        if name in parameters:
+            lines += textwrap.wrap(f"{title_case(name)}: {parameters[name]}", LETTERS_PER_TITLE_LINE)
     return "\n".join([title_case(subject), *lines])
 
 

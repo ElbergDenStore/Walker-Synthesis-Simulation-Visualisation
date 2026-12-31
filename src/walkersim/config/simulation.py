@@ -15,6 +15,7 @@ from dataclasses import dataclass
 from datetime import datetime
 from typing import Literal
 
+from walkersim.config.backhaul import BackhaulConfig
 from walkersim.config.checks import (
     check,
     check_choices,
@@ -196,6 +197,8 @@ class SimulationConfig:
     constellation: ConstellationConfig
     users: UserConfig
     link: LinkConfig | None = None
+    backhaul: BackhaulConfig | None = None
+    """How a satellite must reach the ground network to serve users. Without it, every satellite serves."""
     propagator: PropagatorName = "kepler"
     earth_frame: EarthFrameName = "equator_of_date"
     """The axes in which the orbits are given: `equator_of_date`, the Earth's own equator and axis at the

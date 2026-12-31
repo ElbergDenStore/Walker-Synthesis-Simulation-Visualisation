@@ -1,4 +1,5 @@
 """The 3D scene: a globe with the orbits, satellites, footprints and users of one simulation at one instant.
+With a backhaul, also the ground stations and the inter-satellite links that exist at that instant.
 
 `Scene.draw` places everything in Earth-fixed axes, in metres. It can be called again for another instant.
 viewer.py turns a scene into an image or a window.
@@ -12,17 +13,22 @@ import numpy as np
 import pyvista as pv
 from matplotlib.colors import to_rgb
 
+from walkersim.backhaul import existing_links, satellites_with_backhaul
 from walkersim.config import SimulationConfig
 from walkersim.coverage import simulate_service
 from walkersim.geodesy import geodetic_to_ecef
 from walkersim.plotting.style import BLUE, COLORMAP, GREEN, ORANGE, PURPLE
 from walkersim.plotting.viewer_geometry import ConstellationMotion, footprint_outlines, latitude_circle
 from walkersim.plotting.viewer_globe import INCLUDED_MAP, coastlines, globe_mesh, land_map
+from walkersim.simulate import backhaul_from_config
 from walkersim.users import Users
 
 COAST_COLOR = "#8C8C8C"
 ORBIT_COLOR = BLUE
 SATELLITE_COLOR = "#002F5C"
+NOT_CONNECTED_COLOR = "#A6A6A6"
+GROUND_STATION_COLOR = "#000000"
+LINK_COLOR = "#E69F00"
 FOOTPRINT_COLOR = ORANGE
 REGION_COLOR = "#222222"
 COVERED_COLOR = GREEN
@@ -95,6 +101,7 @@ class Scene:
         self._config = config
         self._options = options
         self._users = users
+        self._backhaul = backhaul_from_config(config)
         self.max_visible_count = self._highest_visible_count() if options.users == "visible_count" else None
 
         plotter.set_background("white")
@@ -113,12 +120,23 @@ class Scene:
         if options.region:
             circles = [latitude_circle(latitude_deg) for latitude_deg in config.latitude_range_deg]
             self._draw_lines("region", circles, REGION_COLOR, width=6)
+        if config.backhaul is not None:
+            stations = config.backhaul.ground_stations
+            stations_m = geodetic_to_ecef(
+                [station.latitude_deg for station in stations],
+                [station.longitude_deg for station in stations],
+                [station.height_m for station in stations],
+            )
+            self._draw_points("ground stations", stations_m, size=40, color=GROUND_STATION_COLOR)
 
     def draw(self, time_s: float) -> None:
         """Draw everything that moves, in place of what was drawn for another instant."""
         satellites_m = self.motion.satellites(time_s)
         self._draw_lines("orbits", self.motion.orbit_rings(time_s), ORBIT_COLOR, width=7)
-        self._draw_points("satellites", satellites_m, size=32, color=SATELLITE_COLOR)
+        if self._backhaul is None:
+            self._draw_points("satellites", satellites_m, size=32, color=SATELLITE_COLOR)
+        else:
+            self._draw_backhaul(satellites_m)
         if self._options.footprints:
             outlines = footprint_outlines(satellites_m, self._config.min_elevation_deg)
             self._draw_lines("footprints", outlines, FOOTPRINT_COLOR, width=5)
@@ -174,16 +192,22 @@ class Scene:
         if self._options.users == "covered":
             entries.append(("Covered", COVERED_COLOR, "point"))
             entries.append(("Not Covered", NOT_COVERED_COLOR, "point"))
+        if self._backhaul is not None:
+            entries.append(("Not Connected", NOT_CONNECTED_COLOR, "point"))
+            entries.append(("Ground Station", GROUND_STATION_COLOR, "point"))
+            if self._config.backhaul.inter_satellite_links is not None:
+                entries.append(("Link", LINK_COLOR, "line"))
         return entries
 
     def visible_counts(self, times_s: np.ndarray) -> np.ndarray:
-        """Return how many satellites each user sees, `[ue, time]`."""
+        """Return how many satellites that can serve each user sees, `[ue, time]`."""
         return simulate_service(
             self.motion.propagator,
             self._users.latitude_deg,
             self._users.longitude_deg,
             times_s,
             self._config.min_elevation_deg,
+            backhaul=self._backhaul,
         ).num_visible
 
     def _highest_visible_count(self) -> int:
@@ -194,6 +218,17 @@ class Scene:
     def _distance_showing_all_orbits_m(self) -> float:
         half_view_rad = np.radians(FIELD_OF_VIEW_deg / 2)
         return MARGIN_AROUND_ORBITS * self.motion.orbit_radius_m / np.sin(half_view_rad)
+
+    def _draw_backhaul(self, satellites_m: np.ndarray) -> None:
+        """Draw the links, and the satellites in two colours: connected to a ground station or not."""
+        is_connected = satellites_with_backhaul(satellites_m, self._backhaul)
+        colors = np.where(is_connected[:, np.newaxis], to_rgb(SATELLITE_COLOR), to_rgb(NOT_CONNECTED_COLOR))
+        self._draw_points("satellites", satellites_m, size=32, scalars=colors, rgb=True)
+        links = existing_links(satellites_m, self._backhaul)
+        if len(links) > 0:
+            self._draw_lines("links", satellites_m[links], LINK_COLOR, width=6)
+        else:
+            self.plotter.remove_actor("links")
 
     def _draw_users(self, time_s: float) -> None:
         positions_m = geodetic_to_ecef(self._users.latitude_deg, self._users.longitude_deg)

@@ -5,6 +5,10 @@
 #include <cstddef>
 #include <cstdint>
 #include <span>
+#include <stdexcept>
+#include <vector>
+
+#include "physics/visibility.hpp"
 
 /// How the bindings read NumPy arrays: any array of numbers is accepted, and is converted to the type and the
 /// memory order that the kernels need.
@@ -20,5 +24,24 @@ inline std::span<const double> as_span(const DoubleArray& array) {
 inline std::span<const std::int32_t> as_span(const IndexArray& array) {
   return {array.data(), static_cast<std::size_t>(array.size())};
 }
+
+/// Satellites [satellite, xyz] at one moment, copied into the one array per coordinate that kernels take.
+struct SatelliteCoordinates {
+  std::vector<double> x_m, y_m, z_m;
+
+  explicit SatelliteCoordinates(const DoubleArray& satellites_m) {
+    if (satellites_m.ndim() != 2 || satellites_m.shape(1) != 3) {
+      throw std::invalid_argument("satellites_m must be [satellite, xyz]");
+    }
+    const auto xyz = satellites_m.unchecked<2>();
+    for (pybind11::ssize_t sat = 0; sat < xyz.shape(0); ++sat) {
+      x_m.push_back(xyz(sat, 0));
+      y_m.push_back(xyz(sat, 1));
+      z_m.push_back(xyz(sat, 2));
+    }
+  }
+
+  SatellitePositions positions() const { return {x_m, y_m, z_m}; }
+};
 
 }  // namespace walkersim
