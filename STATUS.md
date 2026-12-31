@@ -56,7 +56,11 @@ Last updated: 2026-12-31. Branch: `claude/inspiring-bell-p4sltp`, pull request 1
   (Greenland after 1.7 s, the pictures within 12 s), pictures and sentences use plain words, and "Why not
   fewer?" shows the nearest miss. A second reader tried it as a teacher, a journalist and an engineer: the
   teacher got her answer; the journalist was told "None was enough" for the whole Earth at 550 km with a
-  blocked view, where 510 satellites are enough, because the first page allows 12 rings without saying so (#52).
+  blocked view, where 510 satellites are enough, because the first page allowed 12 rings without saying so.
+  Fixed (task 51): 25 rings, a marked box and one click for more whenever a limit of rings shaped the answer,
+  the two arrangements named and drawn (criss-cross and side-by-side rings), the examples load, and the
+  engineers' figures are drawn when asked for, which takes a third off an ordinary job. The limit itself goes
+  with #53.
 - **A search is 9 to 35 times faster with the same answers** (D57, `docs/performance.md`): one orbit height in
   1.0 to 1.9 s where it took 34 to 43 s, on one process of a busy machine. The gain is the algorithm (the
   candidates of a layout are decided together) and a C++ kernel for the points of the proof; the proof itself is
@@ -64,14 +68,14 @@ Last updated: 2026-12-31. Branch: `claude/inspiring-bell-p4sltp`, pull request 1
   gap in 25 800 recomputed rejections and nine brute-force comparisons; one error in the count of undecided
   designs is fixed (task 49), and a gap on record is now a gap at the time on record. A GPU adds nothing noticeable to such a request; its
   kernel exists and awaits a real GPU.
-- In progress: the smallest Walker Star when it gets the Delta's freedoms (#42); what the website's second
-  visitors found (#52).
+- In progress: the smallest Walker Star when it gets the Delta's freedoms (#42). Then the main search without
+  a grid (#53), which also ends the website's limit of rings.
 - Then: the cut-over (D31; prepared and rehearsed, `port/CUTOVER.md`), and a last read of everything by fresh eyes.
 
 ## What works
 
 Commands: `walkersim simulate`, `walkersim synthesize analytical | numerical | table | explain`,
-`walkersim figure`, `walkersim view`, `walkersim atmosphere`, `walkersim certify`. `make check` runs lint, the build and 2126 tests in about eight minutes (51 skip:
+`walkersim figure`, `walkersim view`, `walkersim atmosphere`, `walkersim certify`. `make check` runs lint, the build and 2145 tests in about seven minutes (51 skip:
 47 need the GPU build, 4 lack inputs; 6 are expected failures that document decisions D27 and D28). CI runs the
 same on every push, and the GPU build as a second job.
 
@@ -131,8 +135,8 @@ M7, extensions asked for on 30 December (D29)
 - #42 The smallest Walker Star with the Delta's freedoms (task 41)
 
 M8, the website (D56), asked for on 31 December
-- #52 The website as its second visitors met it (task 51)
-- then: the main search without a grid, smallest size first (task 52; waits for #42)
+- #53 The main search without a grid: smallest size first, and the trade of planes against satellites (task 52;
+  waits for #42)
 
 M6, cut-over, last (D31)
 - #25 README, deviations, remove MATLAB, final report (task 24)
