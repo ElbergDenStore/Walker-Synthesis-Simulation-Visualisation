@@ -18,16 +18,19 @@ the first gap met, and accepted with a proof and a margin. Inclinations count fr
 - **Every design listed here covers the region at all times**, on circular two-body orbits. `margin_deg` is how far its
   footprints could shrink, as an angle at the Earth's centre: no place has a smaller margin at any time.
 - **Every smaller design of the search grid has a gap**: a place and a time without a satellite. The simulation, which
-  computes the satellites with other code, confirms each one. A Delta with a gap at one height has one at every lower
-  height, so it is tried only once; a Star is tried at every height, because the distance between its planes changes.
+  computes the satellites with other code, confirms each one, at this or a greater height: a Delta with a gap at one height
+  has one at every lower height, so it is tried only once. A Star is tried at every height, because the distance between its
+  planes changes. No design was left undecided (`docs/certificate.md` says when that can happen).
 - The numbers of satellites, and all designs of the smallest size, equal those of the separate exact search in
   `data/certificate/` at all 71 heights. `tests/synthesis/test_stored_sweeps.py` compares them.
+- An independent agent with code of its own found no gap in the design of each height with the smallest margin, and none that
+  covers among 64 828 smaller ones drawn at random (`docs/certificate.md`, "Independent check").
 
 Not proven: other motion than two-body (real orbits rise and fall by some kilometres, which uses up more than the margin of
 many of these designs), and designs between the steps of the grid. `docs/certificate.md` explains the proof and its limits.
 
 These sweeps used to be made by sampling users and times. Of the 71 Deltas shown then, 29 had a gap that no sample met, and
-at 22 heights the number of satellites was too small. Even 460 million samples of one design miss gaps that the proof finds.
+at 22 heights the number of satellites was too small. They are in the git history, last in commit a1999882. Even 460 million samples of one design miss gaps that the proof finds.
 
 ## Files
 

@@ -36,7 +36,7 @@ time step". The second option can be done exactly, for all time.
 - **The proof.** The margin changes by at most 1.02° per degree that the point or the satellites move. So a margin
   at the middle of a box of latitude, longitude and phase bounds the whole box. Boxes that could still hold a gap are
   halved until none is left, or a gap is found. Nothing is sampled. The derivation is in
-  `src/walkersim/certification/margin.py`.
+  `src/walkersim/exact_coverage/margin.py`.
 - **Tested** against dense grids of users with separate code on 300 random constellations, zones and times: the grid
   never found a lower elevation than the check, beyond the 0.0002° at which the check stops.
 
@@ -75,8 +75,9 @@ All heights where the paper's Delta count changes (paper → Earth's own axis; i
 
 **Verdict on the paper as published** (axes of 2000, on 1 June 2025): 33 of its 71 designs cover, 38 have a gap. At 19
 heights no design of its size covers. At 19 more the size is right but the listed inclination or layout is not. About the
-Earth's own axis, 36 of the 71 cover. The port's sampled search has too few satellites at 22 heights, and a gap in the
-design it shows at 29.
+Earth's own axis, 36 of the 71 cover. The port's sampled search had too few satellites at 22 heights, and a gap in the
+design it showed at 29. The port's search now decides every design with this check, and its stored sweeps (`data/sweeps/`)
+equal the proven counts at all 71 heights. The sampled ones are in the git history, last in commit a1999882.
 
 **Numbers in the axes of 2000 belong to that date**, because the Earth's axis moves in them, by up to 0.006° in the year
 after it.
@@ -88,8 +89,8 @@ after it.
   0.0012, 0.0052 and 0.0038°). Checked again every 30 days for a year, all four stay gaps. Two years earlier the 1050 km
   design covers, by 0.0004°.
 
-All 71 heights are in `corrected_counts.csv`, all verdicts on the designs of the paper and the stored sweeps in
-`designs.csv`.
+All 71 heights are in `corrected_counts.csv`, all verdicts on the designs of the paper and the stored exact
+sweeps in `designs.csv`.
 
 ## Why the sampled test accepted designs with gaps
 
@@ -146,15 +147,16 @@ the plane spacing of the Star was taken from this program.
 - **The proven designs:** no gap in the tightest one at each height, for Delta and Star in both axes (284 designs).
 - **Smaller designs:** 64 828 drawn from the grid, about the Earth's own axis. None covers.
 
-It found four faults in the program. None changes a number here, and all are being corrected:
+It found four faults in the program. None changed a number here. All are corrected, each with a test that failed before:
 
-- With a minimum elevation of exactly 0° every design is declared covered. The check must not be used there until this is
-  fixed; the paper uses 20°.
-- A phasing that is not a whole number is cut off instead of refused. The grid has whole numbers only.
+- With a minimum elevation of exactly 0° every design was declared covered, because the margin ended at the horizon. It
+  now goes on below it, and so does the proven bound on its change. For the paper's region the bound is the same as before.
+- A phasing that is not a whole number was cut off. It is now refused. The grid has whole numbers only.
 - The allowance for the motion of the Earth's axis used the rate of the ground, not that of the orbits: 0.00621° instead of
-  0.00623° at 500 km.
-- The search has no limit on its effort. For a margin of almost exactly 0 it may not finish; it then gives no answer, not a
-  wrong one.
+  0.00623° at 500 km. All verdicts in the axes of 2000 were made again with the right one; none changed.
+- The search had no limit on its effort, and for a margin of almost exactly 0 it might not finish. It now stops after 2
+  million points (an ordinary design takes about 10 000) with the verdict "undecided" and the two bounds of the margin. An
+  undecided design does not count as covering. No design in these files is undecided.
 
 Not checked again: the sampled runs, the planted gaps, and the smallest Star of `docs/baseline.md`.
 

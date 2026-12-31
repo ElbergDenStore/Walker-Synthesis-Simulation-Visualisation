@@ -1,7 +1,7 @@
 """One table of satellite counts per orbit height: the paper's, the sampled sweep's and the exact ones.
 
-The sampled sweeps are no longer in `data/sweeps/`, where the exact search took their place. They are in the git
-history; `SampledSweepMissing` says how to get them.
+The sampled sweeps are no longer in `data/sweeps/`, where the exact search took their place. They are in the
+git history; the message of `SampledSweepMissing` says how to get them.
 """
 
 import json

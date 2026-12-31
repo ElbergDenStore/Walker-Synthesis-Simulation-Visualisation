@@ -1,7 +1,8 @@
 # Verdicts behind docs/certificate.md
 
 Do the selected designs really cover the paper's region (54.6° to 83.7° N, minimum elevation 20°) at all times?
-`docs/certificate.md` says what the numbers mean; `src/walkersim/certification/` holds the code.
+`docs/certificate.md` says what the numbers mean. `src/walkersim/exact_coverage/` holds the check, and
+`src/walkersim/certification/` the experiments with it.
 
 Made on 2026-12-30 and 31 with 3 threads of a shared four-core Intel Xeon at 2.10 GHz. Commands, from the root of the
 repository, after
@@ -37,7 +38,7 @@ second for the paper's designs, the first for all others.
 No file holds the four shallow gaps on other dates (`docs/certificate.md`, "Verdict on the paper as published"). One of them:
 
     from datetime import UTC, datetime, timedelta
-    from walkersim.certification.exact_check import Design, ZoneRequirement, check_exactly
+    from walkersim.exact_coverage.exact_check import Design, ZoneRequirement, check_exactly
     design = Design("delta", 1050e3, 78.363636, num_planes=9, sats_per_plane=6, phasing=5)
     for days in (-730, *range(0, 366, 30), 365):
         date = datetime(2025, 6, 1, tzinfo=UTC) + timedelta(days=days)
