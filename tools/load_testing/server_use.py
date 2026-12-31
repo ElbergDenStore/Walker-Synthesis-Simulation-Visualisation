@@ -5,6 +5,7 @@ import threading
 import time
 from collections import defaultdict
 from dataclasses import dataclass
+from itertools import pairwise
 from pathlib import Path
 
 PROC = Path("/proc")
@@ -62,11 +63,11 @@ class ServerWatch:
 
 
 def process_of_website() -> int:
-    """Return the number of the process of `walkersim serve`, or raise LookupError unless there is exactly one."""
+    """Return the number of the process of `walkersim serve`. Raises LookupError unless there is one."""
     found = []
     for folder in PROC.glob("[0-9]*"):
         words = _read(folder / "cmdline").split("\0")
-        if any(first.endswith("/walkersim") and second == "serve" for first, second in zip(words, words[1:])):
+        if any(first.endswith("/walkersim") and second == "serve" for first, second in pairwise(words)):
             found.append(int(folder.name))
     if len(found) != 1:
         raise LookupError(f"expected one running `walkersim serve`, found {len(found)}: {sorted(found)}")
@@ -102,13 +103,13 @@ def _started_by(process: int) -> list[int]:
 
 
 def _stat(process: int) -> list[str]:
-    """Return the values in /proc/<process>/stat from the state on, which is value 3 in proc(5). Before it stands the
-    name, which can hold spaces. Empty if the process has ended."""
+    """Return the values in /proc/<process>/stat from the state on, which is value 3 in proc(5). Before it
+    stands the name, which can hold spaces. Empty if the process has ended."""
     return _read(PROC / str(process) / "stat").rpartition(")")[2].split()
 
 
 def _memory(process: int) -> int:
-    """Return the bytes that a process has for itself. Program files, which processes share, are not counted."""
+    """Return the bytes that a process has for itself. Program files, which processes share, do not count."""
     lines = _read(PROC / str(process) / "status").splitlines()
     return sum(int(line.split()[1]) * 1024 for line in lines if line.startswith(("RssAnon:", "RssShmem:")))
 

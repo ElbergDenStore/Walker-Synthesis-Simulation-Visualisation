@@ -10,10 +10,15 @@ from dataclasses import dataclass
 
 from walkersim.web.job_types import Job
 from walkersim.web.jobs import JobStore
-from walkersim.web.queue_order import FinishedJob, expected_duration_s, expected_waits_s
+from walkersim.web.queue_order import (
+    FinishedJob,
+    expected_duration_s,
+    expected_remaining_s,
+    expected_waits_s,
+)
 
 SECONDS_KEPT = 1.0
-SOONEST_LOOK_S, LATEST_LOOK_S = 2, 30
+SOONEST_LOOK_S, LATEST_LOOK_S = 1, 30
 
 
 @dataclass(frozen=True)
@@ -23,7 +28,8 @@ class Outlook:
     num_ahead: int
     """Jobs that start before it, if nobody else comes, and those that are running."""
     wait_s: float | None
-    """About how long until it starts. None if a job ahead is of a kind that has never finished here."""
+    """About how long until it starts. None if nobody can say: a job ahead is of a kind that has never
+    finished here, or takes much longer than usual."""
 
 
 NEXT = Outlook(0, 0.0)
@@ -83,8 +89,7 @@ def _state_of(store: JobStore, num_workers: int) -> QueueState:
         return expected_duration_s(job.request.family, job.request.work, finished)
 
     def remaining_s(job: Job) -> float | None:
-        whole_s = usual_s(job)
-        return None if whole_s is None else max(whole_s - (now - job.started_at), 0.0)
+        return expected_remaining_s(usual_s(job), now - job.started_at)
 
     waits_s = expected_waits_s(
         [remaining_s(job) for job in jobs.running], [usual_s(job) for job in jobs.waiting], num_workers

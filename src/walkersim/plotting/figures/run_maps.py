@@ -1,28 +1,18 @@
 """Maps of a simulation run: one point per user, coloured by what that user got.
 
-Nothing is interpolated between the users, so that the map shows only what was simulated.
+Nothing is interpolated between the users, so that the map shows only what was simulated. The map itself is
+drawn by run_map_base.py.
 """
 
 import math
-from functools import cache
 
-import cartopy.crs as ccrs
 import numpy as np
-from cartopy.io import shapereader
 from cartopy.mpl.geoaxes import GeoAxes
-from matplotlib import colormaps, patheffects
-from matplotlib import path as mpath
-from matplotlib import pyplot as plt
+from matplotlib import colormaps
 from matplotlib.colors import BoundaryNorm, ListedColormap
 from matplotlib.figure import Figure
-from shapely.geometry.base import BaseGeometry
 
-from walkersim.plotting.figures.region_map import (
-    LAND_COLOR,
-    land_file,
-    map_projection,
-    region_outline,
-)
+from walkersim.plotting.figures.run_map_base import PLATE, WHITE_EDGE, draw_map
 from walkersim.plotting.figures.run_titles import (
     constellation_name,
     geometry_parameters,
@@ -30,16 +20,11 @@ from walkersim.plotting.figures.run_titles import (
     satellites_in_view,
     users_text,
 )
-from walkersim.plotting.style import COLORMAP, FONT_SIZE_PT, ORANGE, add_colorbar, apply_style, figure_title
+from walkersim.plotting.plain_words import constellation_in_words
+from walkersim.plotting.style import COLORMAP, ORANGE, add_colorbar, figure_title
 from walkersim.results import SavedRun
 from walkersim.users import DISTRIBUTIONS, Users
 
-PLATE = ccrs.PlateCarree()
-
-# A region that lies wholly beyond this latitude gets a conic or polar map, any other a world map.
-HIGH_LATITUDE_DEG = 25.0
-
-COASTLINE_COLOR = "#333333"
 MAP_AREA_PT2 = 70_000  # rough area of the map in the figure, to choose the size of the points
 MARKER_AREA_LIMITS_PT2 = (3.0, 250.0)
 MAX_USERS_WITH_NUMBERS = 100
@@ -49,9 +34,12 @@ COVERAGE_LIMITS_PCT = (0.0, 50.0, 90.0, 95.0, 99.0, 99.5, 99.9, 100.0)
 COVERAGE_LABELS = ("0–50", "50–90", "90–95", "95–99", "99–99.5", "99.5–99.9", "99.9–100", "100")
 
 
-def draw_mean_satellites(run: SavedRun) -> Figure:
+def draw_mean_satellites(run: SavedRun, is_plain: bool = False) -> Figure:
     """Draw how many satellites each user sees on average. The colours start at 0."""
     mean_visible = run.result.coverage.mean_visible_satellites
+    if is_plain:
+        title = _plain_title("Satellites high enough in the sky, on average", run)
+        return _draw_values(run, mean_visible, title, "satellites, on average", None, "{:.1f}")
     title = _title(f"mean {satellites_in_view(run.config)}", run)
     return _draw_values(run, mean_visible, title, "mean satellites", None, "{:.1f}")
 
@@ -98,10 +86,13 @@ def draw_coverage(run: SavedRun) -> Figure:
     return figure
 
 
-def draw_mean_throughput(run: SavedRun) -> Figure:
+def draw_mean_throughput(run: SavedRun, is_plain: bool = False) -> Figure:
     """Draw each user's mean throughput over the whole time, with 0 while it has no satellite."""
     bit_s_per_unit, unit = throughput_unit(run)
     mean_throughput = run.result.link.throughput.throughput_bit_s.mean(axis=1) / bit_s_per_unit
+    if is_plain:
+        title = _plain_title("How fast data arrives, on average", run)
+        return _draw_values(run, mean_throughput, title, "speed, on average", unit, "{:.1f}")
     title = _title("mean throughput", run, link_parameters(run))
     return _draw_values(run, mean_throughput, title, "mean throughput", unit, "{:.1f}")
 
@@ -126,36 +117,13 @@ def throughput_unit(run: SavedRun) -> tuple[float, str]:
     return (1e6, "Mbps") if run.config.link.bandwidth_Hz >= 1e6 else (1e3, "kbps")
 
 
-def projection_for(
-    latitude_range_deg: tuple[float, float], longitude_range_deg: tuple[float, float]
-) -> ccrs.Projection:
-    """Return a projection that suits the region.
-
-    - At high latitudes and less than half way around the Earth: the conformal conic projection of the
-      paper's map. This is the case for the Nordic and Arctic region.
-    - At high latitudes and further around: an equal-area map centred on the pole.
-    - Anywhere else, so also for the whole Earth: the Equal Earth projection.
-    """
-    south_deg, north_deg = latitude_range_deg
-    is_high_latitude = south_deg >= HIGH_LATITUDE_DEG or north_deg <= -HIGH_LATITUDE_DEG
-    if not is_high_latitude:
-        return ccrs.EqualEarth(central_longitude=sum(longitude_range_deg) / 2)
-    if _goes_half_way_around(longitude_range_deg):
-        pole_deg = 90 if south_deg > 0 else -90
-        return ccrs.LambertAzimuthalEqualArea(central_latitude=pole_deg)
-    if south_deg > 0:
-        return map_projection(latitude_range_deg, longitude_range_deg)
-    return ccrs.LambertConformal(
-        central_longitude=sum(longitude_range_deg) / 2,
-        central_latitude=sum(latitude_range_deg) / 2,
-        standard_parallels=(-75.0, -15.0),
-        cutoff=30,
-    )
-
-
 def _title(quantity: str, run: SavedRun, more_parameters: dict[str, str] | None = None) -> str:
     subject = f"{quantity}: {constellation_name(run.config)}"
     return figure_title(subject, geometry_parameters(run.config) | (more_parameters or {}))
+
+
+def _plain_title(quantity: str, run: SavedRun) -> str:
+    return f"{quantity}\n{constellation_in_words(run.config)}"
 
 
 def _draw_values(
@@ -170,75 +138,8 @@ def _draw_values(
 
 
 def _draw_map(run: SavedRun, title: str) -> tuple[Figure, GeoAxes]:
-    """Draw the land in the region of the run, framed by the region's outline."""
-    latitude_range_deg = run.config.latitude_range_deg
-    longitude_range_deg = run.config.users.longitude_range_deg
-    projection = projection_for(latitude_range_deg, longitude_range_deg)
-
-    apply_style()
-    figure, axes = plt.subplots(subplot_kw={"projection": projection})
-    outline = _frame(projection, latitude_range_deg, longitude_range_deg)
-    axes.set_xlim(outline.vertices[:, 0].min(), outline.vertices[:, 0].max())
-    axes.set_ylim(outline.vertices[:, 1].min(), outline.vertices[:, 1].max())
-    axes.set_boundary(outline)
-
-    land = _land()
-    axes.add_geometries(land, PLATE, facecolor=LAND_COLOR, edgecolor="none")
-    # The coastlines go over the users, which would hide the land where they are close together.
-    axes.add_geometries(land, PLATE, facecolor="none", edgecolor=COASTLINE_COLOR, linewidth=0.6, zorder=4)
-    grid = axes.gridlines(
-        draw_labels=True, linestyle=":", color="black", linewidth=0.6, x_inline=False, y_inline=False
-    )
-    grid.top_labels = grid.right_labels = False
-    grid.xlabel_style = grid.ylabel_style = {"size": 10, "rotation": 0}
-    # Keep the labels clear of the points on the edge of the region.
-    grid.xpadding = grid.ypadding = 6 + math.sqrt(_marker_area_pt2(len(run.result.users))) / 2
-    _mark_ground_stations(axes, run)
-    figure.suptitle(title, fontsize=FONT_SIZE_PT, weight="bold")  # centred over map and colour bar
-    return figure, axes
-
-
-def _mark_ground_stations(axes: GeoAxes, run: SavedRun) -> None:
-    """Draw the ground stations that lie on the map, if the run has a backhaul."""
-    if run.config.backhaul is None:
-        return
-    stations = run.config.backhaul.ground_stations
-    axes.scatter(
-        [station.longitude_deg for station in stations],
-        [station.latitude_deg for station in stations],
-        marker="^",
-        s=70,
-        color="black",
-        edgecolors="white",
-        linewidths=0.8,
-        transform=PLATE,
-        zorder=6,
-        label="Ground Station",
-    )
-    axes.figure.legend(loc="lower left", fontsize=9)
-
-
-@cache
-def _land() -> list[BaseGeometry]:
-    """Return the land areas. The same objects every time, because Cartopy then projects them only once."""
-    return list(shapereader.Reader(land_file()).geometries())
-
-
-def _frame(
-    projection: ccrs.Projection,
-    latitude_range_deg: tuple[float, float],
-    longitude_range_deg: tuple[float, float],
-) -> mpath.Path:
-    """Return the outline of the region on the map; on a polar map, the circle that contains it."""
-    if isinstance(projection, ccrs.LambertAzimuthalEqualArea):
-        nearest_equator_deg = min(latitude_range_deg, key=abs)
-        longitude_deg = np.linspace(-180, 180, 361)
-        latitude_deg = np.full_like(longitude_deg, nearest_equator_deg)
-    else:
-        # A little inside, because 180° W and 180° E are the same place but opposite edges of a world map.
-        west_deg, east_deg = longitude_range_deg
-        longitude_deg, latitude_deg = region_outline(latitude_range_deg, (west_deg + 1e-6, east_deg - 1e-6))
-    return mpath.Path(projection.transform_points(PLATE, longitude_deg, latitude_deg)[:, :2])
+    """Draw the map, with its labels clear of the points on the edge of the region."""
+    return draw_map(run, title, 6 + math.sqrt(_marker_area_pt2(len(run.result.users))) / 2)
 
 
 def _scatter(axes: GeoAxes, users: Users, **colors):
@@ -263,7 +164,6 @@ def _write_numbers(axes: GeoAxes, users: Users, values: np.ndarray, number_forma
     """Write the value on each point if there are few users."""
     if len(users) >= MAX_USERS_WITH_NUMBERS:
         return
-    white_edge = [patheffects.withStroke(linewidth=2, foreground="white")]
     for latitude_deg, longitude_deg, value in zip(
         users.latitude_deg, users.longitude_deg, values, strict=True
     ):
@@ -276,11 +176,6 @@ def _write_numbers(axes: GeoAxes, users: Users, values: np.ndarray, number_forma
             va="center",
             fontsize=8,
             weight="bold",
-            path_effects=white_edge,
+            path_effects=WHITE_EDGE,
             zorder=5,
         )
-
-
-def _goes_half_way_around(longitude_range_deg: tuple[float, float]) -> bool:
-    west_deg, east_deg = longitude_range_deg
-    return east_deg - west_deg >= 180

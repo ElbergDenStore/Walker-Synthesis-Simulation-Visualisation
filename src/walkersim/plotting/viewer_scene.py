@@ -17,6 +17,7 @@ from walkersim.backhaul import existing_links, satellites_with_backhaul
 from walkersim.config import SimulationConfig
 from walkersim.coverage import simulate_service
 from walkersim.geodesy import geodetic_to_ecef
+from walkersim.plotting import plain_words
 from walkersim.plotting.style import BLUE, COLORMAP, GREEN, ORANGE, PURPLE
 from walkersim.plotting.viewer_geometry import ConstellationMotion, footprint_outlines, latitude_circle
 from walkersim.plotting.viewer_globe import INCLUDED_MAP, coastlines, globe_mesh, land_map
@@ -60,6 +61,10 @@ class ViewOptions:
     the same, because the camera is placed over a point on the Earth."""
     map_resolution: Literal["110m", "50m", "10m"] = INCLUDED_MAP
     """Natural Earth map. The finer ones, for a close view, are downloaded at first use."""
+    mark_center: str = ""
+    """Draw a ring around the middle of the picture and call it this in the legend, to show a small gap."""
+    plain_words: bool = False
+    """Write the title and the legend for people who do not work with satellites (plain_words.py)."""
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -198,7 +203,10 @@ class Scene:
             entries.append(("Not Connected", NOT_CONNECTED_COLOR, "point"))
             entries.append(("Ground Station", GROUND_STATION_COLOR, "point"))
             entries.append(("Link", LINK_COLOR, "line"))
-        return [entry for entry in entries if self._drawn.get(entry[0], True)]
+        drawn = [entry for entry in entries if self._drawn.get(entry[0], True)]
+        if self._options.plain_words:
+            return [(plain_words.LEGEND.get(label, label), color, shape) for label, color, shape in drawn]
+        return drawn
 
     def visible_counts(self, times_s: np.ndarray) -> np.ndarray:
         """Return how many satellites that can serve each user sees, `[ue, time]`."""

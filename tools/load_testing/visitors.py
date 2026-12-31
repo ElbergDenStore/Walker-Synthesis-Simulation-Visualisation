@@ -1,4 +1,4 @@
-"""What a visitor does: choose, ask, wait on the page of the job as static/refresh.js does, look at the result."""
+"""What a visitor does: choose, ask, and wait on the page of the job as static/refresh.js does."""
 
 import html
 import http.client
@@ -7,6 +7,7 @@ import random
 import re
 import threading
 import time
+from collections.abc import Callable
 from dataclasses import dataclass, field
 
 from tools.load_testing.browser import Answer, Browser
@@ -14,6 +15,8 @@ from tools.load_testing.searches import random_answers
 
 SECONDS_TO_CHOOSE = (5.0, 20.0)
 """Between opening the first page and pressing the button."""
+SHARE_THAT_WAITS_FOR_PICTURES = 0.8
+"""The others leave when they know the number. Their job goes on without them."""
 
 
 @dataclass
@@ -21,13 +24,14 @@ class Visit:
     """What one visitor met with."""
 
     ending: str = "error"
-    """`answered`, `refused`, `failed` (the job ended without a result), `unfinished` (the test ended first) or
-    `error`."""
+    """`answered`, `refused`, `failed` (the job ended without a result), `unfinished` (the test ended first)
+    or `error`."""
     reason: str = ""
     """Of a refusal, a failure or an error, in the words of the website."""
-    wait_s: float | None = None
-    """From pressing the button until the result and its pictures were on the screen. Of an unfinished visit,
-    the wait until the test ended."""
+    number_after_s: float | None = None
+    """From pressing the button until the page said how many satellites it takes."""
+    pictures_after_s: float | None = None
+    """The same until the last picture was there; None for a visitor who did not wait for it."""
     job: str = ""
     """The address of the job. Visitors who asked the same question have the same one."""
     lost_requests: list[str] = field(default_factory=list)
@@ -80,34 +84,38 @@ class _Visitor:
             self.visit.ending, self.visit.reason = "refused", _reason_in(answer)
             return
         page = self._must_open(answer.moved_to)
-        if page.address == "/queue":  # two searches were asked for: open one of them
-            page = self._must_open(re.search(r'href="(/jobs/[^"/]+)"', page.text)[1])
-        self.visit.job = page.address
-        is_over = self._wait_on(page)
-        self.visit.wait_s = time.monotonic() - pressed_at
-        self.visit.ending = "unfinished"
-        if is_over:
-            # A visitor sees this on the page. The words of the page may change; these do not.
-            job = json.loads(self.browser.get(f"/api{page.address}").text)
-            self.visit.ending = {"done": "answered"}.get(job["state"], "failed")
-            self.visit.reason = job["message"]
+        self.visit.job, self.visit.ending = page.address, "unfinished"
 
-    def _wait_on(self, page: Answer) -> bool:
-        """Load the page of a job again as often as it says, until it has no more to wait for (refresh.js).
-        Return False if the test ends first."""
-        while (seconds := _next_look_s(page)) is not None:
+        page = self._wait_while(page, lambda now: 'data-part="job"' in now.text and _next_look_s(now))
+        if page is None:
+            return
+        self.visit.number_after_s = time.monotonic() - pressed_at
+        if self.chance.random() < SHARE_THAT_WAITS_FOR_PICTURES:
+            page = self._wait_while(page, _next_look_s)
+            if page is None:
+                return
+            self.visit.pictures_after_s = time.monotonic() - pressed_at
+        # A visitor sees this on the page. The words of the page may change; these do not.
+        job = json.loads(self.browser.get(f"/api{page.address}").text)
+        has_failed = job["state"] in ("failed", "cancelled")
+        self.visit.ending, self.visit.reason = "failed" if has_failed else "answered", job["message"]
+
+    def _wait_while(self, page: Answer, must_wait: Callable[[Answer], object]) -> Answer | None:
+        """Load the page of a job again as often as it says, with the pictures that are new on it
+        (refresh.js). Return the first one for which there is no more to wait, or None if the test ends."""
+        while must_wait(page):
+            seconds = _next_look_s(page)
             if time.monotonic() + seconds > self.leave_at:
-                return False
+                return None
             time.sleep(seconds)
             try:
                 now = self.browser.get(page.address)
+                if now.status == 200:
+                    page = now
+                    self.browser.load_new_files_of(page)
             except (http.client.HTTPException, OSError) as error:
                 self.visit.lost_requests.append(repr(error))
-                continue
-            if now.status == 200:
-                page = now
-        self._must_open(page.address)  # the result, with its pictures
-        return True
+        return page
 
     def _must_open(self, address: str) -> Answer:
         page = self.browser.open(address)
@@ -123,7 +131,7 @@ def _next_look_s(page: Answer) -> float | None:
 
 
 def _reason_in(page: Answer) -> str:
-    """Return what the website says against a request, with N for every number, so that equal ones count together."""
+    """Return what the website says against a request, with N for every number, so that equal ones match."""
     said = re.search(r'role="alert">(.*?)</p>', page.text, re.DOTALL) or re.search(
         r"<h1>(.*?)</h1>", page.text
     )

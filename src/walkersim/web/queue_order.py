@@ -18,6 +18,9 @@ from statistics import median
 SIMILAR_WORK_FACTOR = 3.0
 """Jobs of one family are alike if neither has more than this many times the work of the other."""
 
+LATE_FACTOR, LATE_AFTER_s = 1.5, 10.0
+"""A running job is late when it has taken this many times the usual time, and so many seconds more."""
+
 
 @dataclass(frozen=True)
 class WaitingRequest:
@@ -100,6 +103,14 @@ def expected_duration_s(family: str, work: float, finished: Sequence[FinishedJob
         and work <= job.work * SIMILAR_WORK_FACTOR
     ]
     return median(alike) if alike else None
+
+
+def expected_remaining_s(usual_s: float | None, elapsed_s: float) -> float | None:
+    """Return how long a running job still takes, or None if nobody can say: none like it has finished, or it
+    has already taken much longer than they did."""
+    if usual_s is None or elapsed_s > LATE_FACTOR * usual_s + LATE_AFTER_s:
+        return None
+    return max(usual_s - elapsed_s, 0.0)
 
 
 def expected_waits_s(

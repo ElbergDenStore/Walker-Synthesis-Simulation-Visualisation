@@ -22,7 +22,7 @@ class NewJob(BaseModel):
 
 
 class NewSimulation(BaseModel):
-    """A day with the design that a search found at one orbit height."""
+    """A day with the smallest design that a search found at one orbit height."""
 
     orbit_height_km: float
 
@@ -71,6 +71,12 @@ def explain_a_design(
     return _describe(service, service.ask_explanation(job, DesignChoice(**dict(new)), visitor))
 
 
+@router.post("/jobs/{job_id}/nearest-miss", status_code=201)
+def find_the_nearest_miss(job: TheJob, visitor: TheVisitor, service: TheService) -> dict[str, Any]:
+    """Queue the question which smaller design comes closest to being enough, and where it leaves a gap."""
+    return _describe(service, service.ask_nearest_miss(job, visitor))
+
+
 @router.get("/queue")
 def look_at_the_queue(service: TheService) -> dict[str, Any]:
     """Return how many jobs run and wait, without saying whose they are."""
@@ -86,9 +92,10 @@ def _describe(service: Service, job: Job) -> dict[str, Any]:
         "state": job.state,
         "message": job.message,
         "configuration": job.request.configuration,
+        "second_configuration": job.request.second_configuration,
         "page": f"/jobs/{job.id}",
         "queue": asdict(service.queue.now().outlook(job)) if job.state == "queued" else None,
-        "num_heights_done": len(job_folder.heights_done(folder)),
-        "designs": [asdict(one) for one in job_folder.stated_designs(folder)] if job.state == "done" else [],
+        "num_heights_done": sum(len(search.altitudes) for search in job_folder.searches_in(folder)),
+        "designs": [asdict(one) for one in job_folder.stated_designs(folder)],
         "files": [f"/jobs/{job.id}/files/{name}" for name in job_folder.files_of(folder)],
     }

@@ -42,6 +42,10 @@ COMMANDS = {
         "say why one design of a search does or does not cover the region",
         "walkersim.synthesis.explain:main",
     ),
+    "synthesize nearest-miss": Command(
+        "show the smaller design of a search that comes closest to covering",
+        "walkersim.plotting.nearest_miss:main",
+    ),
     "atmosphere": Command(
         "make the table of rain and gas losses that a link with use_P618 needs",
         "walkersim.link.p618_generation:main",

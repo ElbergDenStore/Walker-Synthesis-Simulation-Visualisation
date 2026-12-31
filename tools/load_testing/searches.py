@@ -1,44 +1,43 @@
-"""What the visitors of a load test ask for: the choices of the first page, most often those that it opens with.
+"""What the visitors of a load test ask for: the choices of the first page, mostly those that it opens with.
 
-The weights are a guess of what people will choose, not a measurement: the website has had no visitors yet. As
+The shares are a guess of what people will choose, not a measurement: the website has had no visitors yet. As
 on a real day, some visitors ask the same question, and then share one job.
 """
 
 import random
 from dataclasses import asdict
 
+from walkersim.web.choices import ARRANGEMENT_CHOICES, HEIGHT_CHOICES, VIEW_CHOICES
 from walkersim.web.form import Answers
+from walkersim.web.places import AREAS, all_places
 
-PLACES = {
-    "Greenland": 40,
-    "The whole Earth": 10,
-    "Denmark": 8,
-    "Norway": 5,
-    "Germany": 5,
-    "United States of America": 5,
-    "India": 5,
-    "Europe without Russia": 4,
-    "Brazil": 4,
-    "Australia": 4,
-    "Japan": 4,
-    "Kenya": 3,
-    "The Arctic, from the polar circle": 3,
-}
-VIEWS = {"normal": 60, "open": 20, "blocked": 20}
-HEIGHTS = {"high": 50, "low": 15, "middle": 10, "higher": 10, "compare": 15}
-ARRANGEMENTS = {"delta": 86, "star": 8, "both": 6}
+SHARE_THAT_KEEPS_AN_ANSWER = 0.5
+"""Of the visitors, for each question. The others choose any of the answers, this one included."""
+SHARE_OF_LARGE_AREAS = 0.4
+"""Of the visitors who choose another place."""
+SHARE_OF_IMPOSSIBLE = 0.05
+"""Ask for the whole Earth from 550 km with a blocked view. The first page allows too few satellites for that,
+which takes the search longest to find out."""
+IMPOSSIBLE = {"place": "The whole Earth", "height": "low", "view": "blocked"}
 
 
 def random_answers(chance: random.Random) -> dict[str, str]:
     """Return the fields of the first page's form, as a visitor leaves them."""
-    chosen = {
-        "place": _one_of(PLACES, chance),
-        "view": _one_of(VIEWS, chance),
-        "height": _one_of(HEIGHTS, chance),
-        "arrangement": _one_of(ARRANGEMENTS, chance),
+    keys = {
+        "place": _places(is_large_area=chance.random() < SHARE_OF_LARGE_AREAS),
+        "view": [choice.key for choice in VIEW_CHOICES],
+        "height": [choice.key for choice in HEIGHT_CHOICES],
+        "arrangement": [choice.key for choice in ARRANGEMENT_CHOICES],
     }
+    chosen = {
+        name: chance.choice(answers)
+        for name, answers in keys.items()
+        if chance.random() > SHARE_THAT_KEEPS_AN_ANSWER
+    }
+    if chance.random() < SHARE_OF_IMPOSSIBLE:
+        chosen |= IMPOSSIBLE
     return {name: str(value) for name, value in (asdict(Answers()) | chosen).items()}
 
 
-def _one_of(weights: dict[str, int], chance: random.Random) -> str:
-    return chance.choices(list(weights), list(weights.values()))[0]
+def _places(is_large_area: bool) -> list[str]:
+    return [place.name for place in all_places().values() if (place.group == AREAS) == is_large_area]

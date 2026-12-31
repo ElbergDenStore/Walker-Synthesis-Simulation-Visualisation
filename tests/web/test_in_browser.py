@@ -45,9 +45,10 @@ def test_two_people_search_wait_and_read_their_results(address: str, tmp_path: P
     assert seen["errors"] == []
     assert seen["otherHosts"] == []
     assert not seen["phoneIsTooWide"]
-    assert seen["bandTop"] == "-57.8"  # the map followed the list: the northern edge of Denmark
+    assert seen["stripTop"] == "-57.8"  # the map followed the list: the northern edge of Denmark
     assert seen["placeAfterEdit"] == "Denmark"
     assert "Someone else's: running" in seen["queue"] and "Yours: waiting" in seen["queue"]
     assert seen["result"] == "24 satellites"
     assert seen["words"].startswith("2 rings of 12 satellites, tilted")
-    assert "The worst gap is at latitude" in seen["explanation"]
+    assert seen["numPictures"] == 2
+    assert seen["miss"].endswith("are not enough")

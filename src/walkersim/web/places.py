@@ -4,10 +4,10 @@ The list is data/places.csv, made from the borders of Natural Earth (1:50 millio
 
     python -m walkersim.web.places
 
-A constellation covers a band of latitudes all around the Earth, so of a place only its southernmost and
-northernmost points count. Overseas territories are places of their own: the band of France ends in Corsica,
+A constellation covers a strip all around the Earth, so of a place only its southernmost and
+northernmost points count. Overseas territories are places of their own: the strip of France ends in Corsica,
 not in French Guiana. A small part far from the rest, such as Australia's Macquarie Island half way to the
-Antarctic, is left out: it would widen the band by 11 degrees.
+Antarctic, is left out: it would widen the strip by 11 degrees.
 """
 
 import csv
@@ -25,7 +25,17 @@ SMALL_SHARE, FAR_AWAY_DEG = 1e-3, 5.0
 left out."""
 POLAR_CIRCLE_DEG = 66.6
 TROPIC_DEG = 23.4
-AREAS, COUNTRIES = "Large areas", "Countries and territories"
+AREAS, COUNTRIES, SEAS = GROUPS = ("Large areas", "Countries and territories", "Seas and oceans")
+KINDS_OF_SEA = ("ocean", "sea", "gulf", "bay", "channel", "strait")
+LEAST_KNOWN_RANK = 3
+"""Natural Earth ranks what is on a map from 0, the oceans, to 4, such as the Bay of Plenty."""
+THINNEST_SEA_DEG = 1.0
+"""The outlines of a few straits are only a line for their name."""
+ARMS_OF_SEAS = {
+    "Baltic Sea": ("Gulf of Bothnia", "Gulf of Finland"),
+    "Mediterranean Sea": ("Adriatic Sea", "Tyrrhenian Sea"),
+}
+"""What most people count as part of a sea, and Natural Earth does not."""
 KINDS_OF_COUNTRY = ("Sovereign country", "Country", "Geo unit", "Dependency", "Disputed")
 
 
@@ -54,6 +64,11 @@ def all_places() -> dict[str, Place]:
     return {place.name: place for place in places}
 
 
+def places_by_group() -> dict[str, list[Place]]:
+    """Return the places by the heading under which the list shows them, in the order of `GROUPS`."""
+    return {group: [place for place in all_places().values() if place.group == group] for group in GROUPS}
+
+
 def view_point_of(name: str | None) -> tuple[float, float] | None:
     """Return the latitude and longitude to look at for a place, or None if no place was chosen."""
     place = all_places().get(name or "")
@@ -80,7 +95,7 @@ def make_places_file() -> None:
         )
         writer = csv.DictWriter(file, list(asdict(areas[0])), lineterminator="\n")
         writer.writeheader()
-        writer.writerows(asdict(place) for place in [*areas, *countries])
+        writer.writerows(asdict(place) for place in [*areas, *countries, *_seas()])
 
 
 def _countries(records: Iterable[Any]) -> list[Place]:
@@ -125,6 +140,40 @@ def _continents(records: Iterable[Any]) -> list[Place]:
         "Asia": "Asia without Russia",
     }
     return [_place(called[name], members[name], AREAS) for name in names]
+
+
+def _seas() -> list[Place]:
+    """Return the oceans, and the seas and gulfs that many people know."""
+    from cartopy.io import shapereader
+
+    reader = shapereader.Reader(shapereader.natural_earth("50m", "physical", "geography_marine_polys"))
+    outlines: dict[str, list[Any]] = defaultdict(list)
+    well_known = set()
+    for record in reader.records():
+        facts = record.attributes
+        if facts["featurecla"] in KINDS_OF_SEA:
+            name = facts["name"].title() if facts["featurecla"] == "ocean" else facts["name_en"]
+            outlines[name].append(record.geometry)
+            if facts["scalerank"] <= LEAST_KNOWN_RANK:
+                well_known.add(name)
+    seas = []
+    for name in sorted(well_known, key=_sorting_key):
+        own = outlines[name]
+        parts = [*own, *(part for arm in ARMS_OF_SEAS.get(name, ()) for part in outlines[arm])]
+        south_deg, north_deg = min(part.bounds[1] for part in parts), max(part.bounds[3] for part in parts)
+        middle = max(own, key=_true_area).representative_point()
+        if north_deg - south_deg >= THINNEST_SEA_DEG:
+            seas.append(
+                Place(
+                    name,
+                    SEAS,
+                    south_deg=math.floor(south_deg * 10) / 10,
+                    north_deg=math.ceil(north_deg * 10) / 10,
+                    view_latitude_deg=round(middle.y, 1),
+                    view_longitude_deg=round(middle.x, 1),
+                )
+            )
+    return seas
 
 
 def _place(name: str, records: list[Any], group: str = COUNTRIES) -> Place:

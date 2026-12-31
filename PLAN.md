@@ -322,6 +322,7 @@ run in parallel.
 | 47 | The website withstands what the security review did to it: no range built before its size is known, results not pushed out by jobs that never ran, the request size, the disk, public settings with a limit per address (issue 48) | M8 | 45 | each attack of the review is a test that fails before and passes after |
 | 48 | The website as a first visitor met it: both arrangements searched by default, a near miss under "Why not fewer?", an honest wait, plain words, guides for adding a question and a kind of job (issue 49) | M8 | 47 | each finding of the first-use read fixed or answered; a fresh reader tries it again |
 | 49 | What the fourth referee found in the faster search: undecided not copied onto clear gaps, a stored gap that is a gap at its stored time, the shortcut's own limit near the zenith (issue 50) | M8 | 46 | the referee's constructed cases as tests; stored sweeps regenerate equal |
+| 50 | Ready for the tower: a load test with its numbers, a service unit, a health page, one page to put the site online under a domain (issue 51) | M8 | 47 | the load test has run here; the page can be followed without knowing the code; what was run and what was not is stated |
 | 24 | README, `docs/deviations.md`, remove MATLAB (reference data kept as fixtures, D30), final report | M6 | all, last (D31) | M6's pass line |
 
 ## Working unattended

@@ -10,11 +10,11 @@ const choose = (name, value) => {
 
 // The map. One unit in it is one degree, and y points south.
 
-function drawBand() {
+function drawStrip() {
   const south = Number(field("south_deg").value), north = Number(field("north_deg").value);
-  const band = map.querySelector(".band");
-  band.setAttribute("y", -north);
-  band.setAttribute("height", Math.max(north - south, 0));
+  const strip = map.querySelector(".strip");
+  strip.setAttribute("y", -north);
+  strip.setAttribute("height", Math.max(north - south, 0));
   for (const handle of map.querySelectorAll(".handle")) {
     const x = handle.dataset.edge === "north_deg" ? 60 : -60;
     handle.setAttribute("transform", `translate(${x} ${-Number(field(handle.dataset.edge).value)})`);
@@ -55,7 +55,7 @@ for (const handle of map.querySelectorAll(".handle")) {
       ? Math.min(Math.max(latitude, south), 90)
       : Math.max(Math.min(latitude, north), -90);
     field("place").value = "";
-    drawBand();
+    drawStrip();
   });
   handle.addEventListener("pointerup", () => follow("answers"));
 }
@@ -79,10 +79,10 @@ async function follow(changed) {
 
 function showAnswers(answers) {
   for (const [name, value] of Object.entries(answers)) {
-    if (["view", "height", "arrangement"].includes(name)) choose(name, value);
+    if (field(name) instanceof RadioNodeList) choose(name, value);
     else field(name).value = value;
   }
-  drawBand();
+  drawStrip();
 }
 
 form.addEventListener("change", (event) => {
@@ -90,6 +90,14 @@ form.addEventListener("change", (event) => {
   if (name === "text") return follow("text");
   if (name === "place") usePlace();
   if (name === "south_deg" || name === "north_deg") field("place").value = "";
-  drawBand();
+  drawStrip();
   follow("answers");
+});
+
+// When a visitor comes back with the browser's button, the browser fills in the fields again but not the map. The
+// text follows too, unless they had changed it.
+window.addEventListener("pageshow", () => {
+  usePlace();
+  drawStrip();
+  if (field("text").value === field("text").defaultValue && !document.querySelector(".problem[role=alert]")) follow("answers");
 });

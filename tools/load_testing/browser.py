@@ -1,9 +1,9 @@
-"""One visitor's browser, as far as the server notices it: a connection, a cookie, and the files that it keeps.
+"""One visitor's browser, as far as the server notices it: a connection, a cookie, the files that it keeps.
 
-Every visitor connects from an address of their own. On Linux the whole network 127.0.0.0/8 is this machine, so
-the eighth visitor comes from 127.1.0.8. The proxy sees as many addresses as there are visitors and applies its
-limits to each, as it does on the internet; no limit is switched off and no header is made up. It also means
-that the test runs on the machine of the website and nowhere else.
+Every visitor connects from an address of their own. On Linux the whole network 127.0.0.0/8 is this machine,
+so the eighth visitor comes from 127.1.0.8. The proxy sees as many addresses as there are visitors and applies
+its limits to each, as it does on the internet; no limit is switched off and no header is made up. It also
+means that the test runs on the machine of the website and nowhere else.
 """
 
 import http.client
@@ -43,17 +43,24 @@ class Browser:
         self._cookie = ""
         self._kept: dict[str, str] = {}
         """For each file that the browser has, the mark (`ETag`) with which it asks whether it has changed."""
+        self._shown: set[str] = set()
+        """The files of the page that is open."""
         self.answers: list[Answer] = []
         """Everything that this visitor asked for."""
 
     def open(self, address: str) -> Answer:
         """Load a page with its style, scripts and pictures."""
         page = self.get(address)
-        for file in dict.fromkeys(
-            re.findall(r'<(?:link|script|img)[^>]*? (?:href|src)="(/[^"]+)"', page.text)
-        ):
-            self.get(file)
+        self._shown.clear()
+        self.load_new_files_of(page)
         return page
+
+    def load_new_files_of(self, page: Answer) -> None:
+        """Load the style, scripts and pictures of a page, except those that are on the screen already."""
+        for file in re.findall(r'<(?:link|script|img)[^>]*? (?:href|src)="(/[^"]+)"', page.text):
+            if file not in self._shown:
+                self._shown.add(file)
+                self.get(file)
 
     def get(self, address: str) -> Answer:
         """Ask for one address."""

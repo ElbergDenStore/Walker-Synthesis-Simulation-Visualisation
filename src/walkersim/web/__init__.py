@@ -1,11 +1,12 @@
 """The website: `walkersim serve` puts the command line behind a page and a queue (D56).
 
-A job is one of the package's own commands, run in a process of its own, followed by the commands that draw
-its result. Nothing here computes, searches or plots.
+A job is one of the package's own commands, or two to compare, each run in a process of its own, followed by
+the commands that draw the result. Nothing here computes, searches or plots.
 
 What a visitor asks for passes through these files, in this order:
 
-    form.py           the questions of the first page, and the configuration that the answers make
+    choices.py        what the first page offers to choose from
+    form.py           the answers to its questions, and the configurations that they make
     limits.py         what a stranger may ask, and the sentence that says why not
     search_cost.py    how much work a search is, before it is run
     job_types.py      what a job is
@@ -19,6 +20,7 @@ What a visitor asks for passes through these files, in this order:
     processes.py      one command as a process: its limits, and how it is stopped
     storage.py        the folders of the jobs, and which are deleted to make room
     job_folder.py     what is in the folder of a job: designs, pictures, files to download
+    wording.py        numbers and results in words
 
     service.py        puts these together: ask, look, cancel
 
@@ -34,5 +36,6 @@ Only these files know the web framework:
 
 Beside them: settings.py (what the owner of the server can change), places.py (the latitudes of countries),
 world_map.py, configuration_text.py and field_notes.py (what every setting means, taken from the classes).
-docs/server.md says how to run it and what strangers can and cannot do.
+docs/server.md says how to run it and what strangers can and cannot do; docs/conventions.md, how to add a
+question or a kind of job.
 """

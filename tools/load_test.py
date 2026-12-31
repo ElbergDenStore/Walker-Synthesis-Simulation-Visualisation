@@ -1,13 +1,14 @@
-"""Find out how many visitors the website can take: let some come at once, and measure what they and the server meet.
+"""Find out how many visitors the website can take: let some come at once, and measure what they meet.
 
 Run on the machine of the website, against a website of its own with an empty data folder (docs/server.md,
 "What it can take"):
 
     uv run --no-sync python -m tools.load_test http://127.0.0.1:8080 --visitors 20
 
-Each visitor opens the first page, chooses for some seconds, asks for a search, waits on the page of the job as
-a browser does, and loads the result with its pictures. All go through the proxy, each from an address of
-their own on this machine (tools/load_testing/browser.py), so every limit is that of the real website.
+Each visitor opens the first page, chooses for some seconds, asks for a search, waits on the page of the job
+as a browser does until it says the number, and most of them also for the pictures. All go through the proxy,
+each from an address of their own on this machine (tools/load_testing/browser.py), so every limit is that of
+the real website.
 
 A website that has already answered the same questions gives them again at once. So use a new data folder for
 every run, and never the website that is in use: its visitors would wait, and its results be replaced.
@@ -45,7 +46,8 @@ def main(arguments: Sequence[str] | None = None) -> int:
 
 def _how_busy(when: str) -> str:
     """Say how many programs wanted a processor lately. This includes the test itself and the website."""
-    return f"load of the machine {when}: {os.getloadavg()[0]:.1f} in the last minute, {os.cpu_count()} processors"
+    load = os.getloadavg()[0]
+    return f"load of the machine {when}: {load:.1f} in the last minute, {os.cpu_count()} processors"
 
 
 def _parser() -> argparse.ArgumentParser:

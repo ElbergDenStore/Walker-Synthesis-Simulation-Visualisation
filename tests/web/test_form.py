@@ -1,45 +1,70 @@
 """The questions of the first page and the text are two views of the same search."""
 
 import dataclasses
+from pathlib import Path
 
 import pytest
 
 from walkersim.config import EvenlySpaced, load_preset
+from walkersim.web import form
+from walkersim.web.choices import ARRANGEMENT_CHOICES, CHOICES, HEIGHT_CHOICES, NUMBERS, VIEW_CHOICES
 from walkersim.web.configuration_text import as_text
 from walkersim.web.field_notes import all_notes
 from walkersim.web.form import (
-    HEIGHT_CHOICES,
-    VIEW_CHOICES,
     Answers,
     answers_from,
     configurations_of,
     read_answers,
 )
 from walkersim.web.limits import Refusal, check_configuration
-from walkersim.web.places import all_places
+from walkersim.web.places import all_places, places_by_group
 from walkersim.web.settings import ServerSettings
 from walkersim.web.world_map import land_path
 
 
 def test_the_page_opens_with_a_search_that_this_server_accepts() -> None:
-    (config,) = configurations_of(read_answers({}))
-    assert config.latitude_range_deg == (59.8, 83.6)
-    assert check_configuration(as_text(config), ServerSettings()).config == config
+    for config in configurations_of(read_answers({})):
+        assert config.latitude_range_deg == (59.8, 83.6)
+        assert check_configuration(as_text(config), ServerSettings()).config == config
 
 
 def test_every_place_view_and_height_makes_an_accepted_search_and_comes_back() -> None:
     fields = [{"place": name} for name in all_places()]
     fields += [{"view": choice.key} for choice in VIEW_CHOICES]
     fields += [{"height": choice.key} for choice in HEIGHT_CHOICES]
-    fields += [{"arrangement": "star"}]
+    fields += [{"arrangement": choice.key} for choice in ARRANGEMENT_CHOICES]
     for entered in fields:
         answers = read_answers(entered)
-        (config,) = configurations_of(answers)
-        checked = check_configuration(as_text(config), ServerSettings())
-        assert answers_from(checked.config, answers.place) == answers, entered
+        first = configurations_of(answers)[0]
+        checked = check_configuration(as_text(first), ServerSettings())
+        assert answers_from(checked.config, answers.place, answers.arrangement) == answers, entered
 
 
-def test_the_place_decides_the_band() -> None:
+def test_every_answer_can_be_checked_and_has_a_field_on_the_page() -> None:
+    names = [field.name for field in dataclasses.fields(Answers)]
+    assert sorted(names) == sorted(["place", *CHOICES, *NUMBERS])
+    page = (Path(form.__file__).parent / "templates/start.html").read_text(encoding="utf-8")
+    assert [name for name in names if f'name="{name}"' not in page and f'number("{name}"' not in page] == []
+
+
+def test_a_changed_text_keeps_the_wish_for_both_arrangements_if_there_are_both() -> None:
+    delta, star = configurations_of(Answers())
+    assert answers_from(delta, "Greenland", "both").arrangement == "both"
+    assert answers_from(delta, "Greenland").arrangement == "delta"
+    assert answers_from(star, "Greenland", "both").arrangement == "star"
+
+
+def test_a_range_of_heights_has_its_two_ends_and_a_single_height_is_one() -> None:
+    def heights_km(lowest: str, highest: str, number: str) -> list[float]:
+        fields = {"height": "own", "lowest_km": lowest, "highest_km": highest, "num_heights": number}
+        return configurations_of(read_answers(fields))[0].orbit_height_values_km()
+
+    assert heights_km("500", "1000", "1") == [500, 1000]
+    assert heights_km("500", "1000", "3") == [500, 750, 1000]
+    assert heights_km("700", "700", "5") == [700]
+
+
+def test_the_place_decides_the_strip() -> None:
     answers = read_answers({"place": "Denmark", "south_deg": "0", "north_deg": "1"})
     assert (answers.south_deg, answers.north_deg) == (54.6, 57.8)
     own = read_answers({"place": "", "south_deg": "-10,5", "north_deg": "1"})
@@ -63,7 +88,7 @@ def test_both_arrangements_are_two_searches() -> None:
         ({"view": "<script>"}, "one of the views"),
         ({"height": "own", "lowest_km": "10", "highest_km": "10"}, "between 100 and 50,000"),
         ({"height": "own", "lowest_km": "900", "highest_km": "800"}, "must not be above"),
-        ({"height": "own", "lowest_km": "800", "highest_km": "900", "num_heights": "1"}, "one height only"),
+        ({"first_tilt_deg": "0", "last_tilt_deg": "2"}, "Allow a larger tilt"),
         ({"height": "own", "num_heights": "0"}, "between 1 and"),
         ({"most_rings": "2.5"}, "whole number"),
         ({"most_rings": "1"}, "between 2 and"),
@@ -74,7 +99,7 @@ def test_an_impossible_answer_is_refused_in_the_words_of_the_page(
     fields: dict[str, str], message: str
 ) -> None:
     with pytest.raises(Refusal, match=message):
-        read_answers(fields)
+        configurations_of(read_answers(fields))
 
 
 def test_a_search_that_the_questions_cannot_express_has_no_answers() -> None:
@@ -88,6 +113,10 @@ def test_the_places_lie_where_they_should() -> None:
     assert places["Australia"].south_deg == -43.7  # without Macquarie Island
     assert places["France"].south_deg == 41.3  # without French Guiana
     assert places["United Kingdom"].north_deg == 60.9  # with Shetland
+    assert places["Baltic Sea"].north_deg == 65.9  # with the Gulf of Bothnia
+    assert places["Barents Sea"].south_deg < 71 < 78 < places["Barents Sea"].north_deg  # Norway to Svalbard
+    grouped = [place for group in places_by_group().values() for place in group]
+    assert sorted(place.name for place in grouped) == sorted(places)
 
 
 def test_the_map_is_the_outline_of_the_land() -> None:

@@ -56,7 +56,7 @@ Last updated: 2026-12-31. Branch: `claude/inspiring-bell-p4sltp`, pull request 1
   designs is fixed (task 49), and a gap on record is now a gap at the time on record. A GPU adds nothing noticeable to such a request; its
   kernel exists and awaits a real GPU.
 - In progress: the smallest Walker Star when it gets the Delta's freedoms (#42); what the website's first
-  visitor found (#49).
+  visitor found (#49); the preparation for the tower (#51).
 - Then: the cut-over (D31; prepared and rehearsed, `port/CUTOVER.md`), and a last read of everything by fresh eyes.
 
 ## What works
@@ -123,6 +123,7 @@ M7, extensions asked for on 30 December (D29)
 
 M8, the website (D56), asked for on 31 December
 - #49 The website as a first visitor met it (task 48)
+- #51 Ready for the tower: a load test, a service, one page to put it online (task 50)
 
 M6, cut-over, last (D31)
 - #25 README, deviations, remove MATLAB, final report (task 24)
