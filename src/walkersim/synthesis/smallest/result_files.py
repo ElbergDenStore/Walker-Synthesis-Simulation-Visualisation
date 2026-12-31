@@ -18,10 +18,11 @@ from dataclasses import asdict, dataclass, fields
 from pathlib import Path
 from typing import Any
 
-from walkersim.config.simulation import ConstellationConfig, SimulationConfig, UserConfig
+from walkersim.config.simulation import SimulationConfig, UserConfig
 from walkersim.config.smallest_search import SmallestSearchConfig
 from walkersim.config.toml_files import load_config, save_config
 from walkersim.exact_coverage.exact_check import ZoneRequirement
+from walkersim.geometry.northern_image import northern_image_deg
 from walkersim.synthesis.smallest.found_design import FoundDesign, unbeaten
 from walkersim.synthesis.sweep_files import write_atomically
 
@@ -95,17 +96,13 @@ class SmallestSearchResult:
 
 
 def zone_of(config: SmallestSearchConfig) -> ZoneRequirement:
-    """Return the region of a configuration for the exact check.
+    """Return the region of a configuration for the exact check: its image in the north, which the same
+    constellations cover (`walkersim/geometry/northern_image.py`).
 
-    A band across the equator stands for both hemispheres, so its half with the farther edge is enough: half
-    an orbit later every satellite is exactly opposite to where it was, and a place that is covered at all
-    times has an opposite place that is, too. That is half the work, and it settles designs at the very edge
-    of coverage for which the exact check would otherwise give up.
+    For a band across the equator that is half the work. It also settles designs at the very edge of coverage
+    for which the exact check would otherwise give up.
     """
-    south_deg, north_deg = config.latitude_range_deg
-    if south_deg < 0 < north_deg:
-        south_deg, north_deg = 0.0, max(-south_deg, north_deg)
-    return ZoneRequirement((south_deg, north_deg), config.min_elevation_deg)
+    return ZoneRequirement(northern_image_deg(config.latitude_range_deg), config.min_elevation_deg)
 
 
 def height_path(folder: Path, orbit_height_km: float) -> Path:
@@ -177,26 +174,12 @@ def write_table(path: Path, designs: Sequence[FoundDesign]) -> None:
 
 def simulation_of(config: SmallestSearchConfig, design: FoundDesign) -> SimulationConfig:
     """Return a day with a design, seen by users all over the region of the search."""
-    return day_over_region(
-        design.constellation(), config.latitude_range_deg, (-180.0, 180.0), config.min_elevation_deg
-    )
-
-
-def day_over_region(
-    constellation: ConstellationConfig,
-    latitude_range_deg: tuple[float, float],
-    longitude_range_deg: tuple[float, float],
-    min_elevation_deg: float,
-    **settings: Any,
-) -> SimulationConfig:
-    """Return a day with a constellation, seen by users all over a region. `settings` are further fields of
-    `SimulationConfig`."""
     return SimulationConfig(
+        start_time_utc=ZoneRequirement.start_time_utc,
         duration_s=DURATION_S,
         sample_time_s=SAMPLE_TIME_S,
-        min_elevation_deg=min_elevation_deg,
-        latitude_range_deg=latitude_range_deg,
-        constellation=constellation,
-        users=UserConfig(kind="spiral", num_ues=NUM_USERS, longitude_range_deg=longitude_range_deg),
-        **{"start_time_utc": ZoneRequirement.start_time_utc} | settings,
+        min_elevation_deg=config.min_elevation_deg,
+        latitude_range_deg=config.latitude_range_deg,
+        constellation=design.constellation(),
+        users=UserConfig(kind="spiral", num_ues=NUM_USERS, longitude_range_deg=(-180.0, 180.0)),
     )

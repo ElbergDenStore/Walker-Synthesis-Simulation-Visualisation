@@ -5,20 +5,20 @@
         ...
 
 **The order of the work.** Sizes are taken from a proven lower bound (`size_bound.py`) upwards. Within a size,
-  the layouts with the fewest planes come first, and each is settled at every value of its open angles
-  (`best_angles.py`). The first one that covers says how many satellites are needed, and in how few planes
-  that number can fly.
+the layouts with the fewest planes come first, and each is settled at every value of its open angles
+(`best_angles.py`). The first one that covers says how many satellites are needed, and in how few planes
+that number can fly.
 
 **Fewer planes.** Then the search goes on upwards, with only the layouts that have fewer planes than that. The
-  sizes below are settled for all of them already. So each find has the fewest satellites for its number of
-  planes or any lower one, and together they are the designs that no other design beats in both numbers. The
-  search ends when every lower number of planes is proven never to cover, or at `LARGEST_SIZE_IN_TRADE` times
-  the smallest size.
+sizes below are settled for all of them already. So each find has the fewest satellites for its number of
+planes or any lower one, and together they are the designs that no other design beats in both numbers. The
+search ends when every lower number of planes is proven never to cover, or at `LARGEST_SIZE_IN_TRADE` times
+the smallest size.
 
 **Orbit heights** must come from the greatest downwards. A layout with a gap at every choice of angles has one
-  at every lower height too (`candidates_left` in `walkersim/synthesis/sweep.py`), and so do planes that never
-  cover. This holds for a Star as well, because its angles are open instead of designed for each height. A
-  `FamilySearch` remembers what it has settled.
+at every lower height too (`candidates_left` in `walkersim/synthesis/sweep.py`), and so do planes that never
+cover. This holds for a Star as well, because its angles are open instead of designed for each height. A
+`FamilySearch` remembers what it has settled.
 """
 
 import logging
@@ -41,9 +41,9 @@ from walkersim.synthesis.smallest.size_bound import fewest_satellites, planes_ne
 
 logger = logging.getLogger(__name__)
 
-LARGEST_SIZE_IN_TRADE = 3
-"""Where the search for fewer planes ends, in units of the smallest size. Two planes can need ten times as
-many satellites as many planes, which nobody would launch."""
+LARGEST_SIZE_IN_TRADE = 2
+"""Where the search for fewer planes ends, in units of the smallest size. The fewest planes that can cover at
+all often need many times as many satellites, which nobody would launch."""
 LARGEST_SIZE = 10
 """In units of the lower bound: where a search ends that has found nothing."""
 HOPEFUL_IN_A_ROW = 3
@@ -108,7 +108,7 @@ class FamilySearch:
         largest_size = max(LARGEST_SIZE * self.lower_bound, size)
         self._is_first = True
         while size <= largest_size and self._may_cover(orbit_height_m, most_planes):
-            found = self._next_design(orbit_height_m, size, largest_size, most_planes)
+            found = self.first_design_between(orbit_height_m, size, largest_size, most_planes)
             if found is None:
                 return
             if self._is_first:
@@ -149,10 +149,18 @@ class FamilySearch:
             if num_hopeful == HOPEFUL_IN_A_ROW:
                 return
 
-    def _next_design(
-        self, orbit_height_m: float, first_size: int, last_size: float, most_planes: float
+    def first_design_between(
+        self,
+        orbit_height_m: float,
+        first_size: int,
+        last_size: float,
+        most_planes: float = math.inf,
     ) -> FoundDesign | None:
-        """Return the first covering design from `first_size` satellites upwards."""
+        """Return the smallest covering design of `first_size` to `last_size` satellites, or None.
+
+        With two equal sizes it answers whether any layout of that size covers. None is a proof unless
+        `undecided` has grown.
+        """
         decide = partial(_decide, self._zone, orbit_height_m)
         layouts = self._open_layouts(first_size, last_size, most_planes)
         while batch := list(islice(layouts, self._layouts_at_once)):

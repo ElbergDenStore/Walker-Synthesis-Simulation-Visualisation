@@ -49,26 +49,45 @@ uv run walkersim figure run runs/default_walker_delta
 uv run walkersim view default_walker_delta --users covered --output runs/view.png
 ```
 
-**Search** for the smallest constellation: Walker Stars (polar planes) at 500 to 1200 km, then all Walker Deltas (inclined
-planes) with at least 50 satellites at 1000 km. Both take seconds, and prove their answer for every place in the region and
-all time.
+**Find** the smallest constellation for a region, here Greenland from 1000 km. This takes some seconds:
 
 ```bash
-uv run walkersim synthesize numerical star --orbit-height-km 500:100:1200
-uv run walkersim synthesize numerical configs/single_altitude_search.toml
+uv run walkersim synthesize numerical greenland
 ```
 
-**Ask why** a smaller design fails. This one has 52 satellites; the answer is the place and time of its worst gap, and a
-picture of it.
+```
+  Satellites  Planes x each  Kind   Phasing  Inclination  Planes apart     Margin
+                                               (degrees)     (degrees)  (degrees)
+          45          9 x 5  Delta        5         75.4             -     0.2113   fewest satellites
+          48          8 x 6  Delta        4        76.42             -     0.8865
+          49          7 x 7  Delta        2        75.35             -     0.7296
+          52         4 x 13  Delta        3        78.65             -     0.6604
+          57         3 x 19  Delta        0        72.49             -     0.0179
+          68         2 x 34  Delta        0      74.7015             -     0.0003   fewest planes
+```
+
+The fewest satellites often fly in many planes, and each plane takes a launch of its own. So the answer is a choice: 52
+satellites in 4 planes do the same as 45 in 9. Every line is proven for every place in the region and all time, with exactly
+the angles printed, and so is that nothing smaller covers: the search goes through every number of planes, every phasing and
+every inclination. The margin says how much a design forgives; real orbits use up to about 0.1 degrees of it. `--max-planes 6`
+sets a limit. To look at one of the lines:
 
 ```bash
-uv run walkersim synthesize explain runs/single_altitude_search --planes 4 --sats-per-plane 13 \
+uv run walkersim view runs/greenland/designs/1000km_delta_4x13.toml --users covered
+```
+
+**Search a grid**, as the paper did, with a largest number of planes and inclinations in steps. It records why each of its
+designs fails, so you can ask. This one has 52 satellites; the answer is the place and time of its worst gap, and a picture of it.
+
+```bash
+uv run walkersim synthesize grid configs/grid_search_1000km.toml
+uv run walkersim synthesize explain runs/grid_search_1000km --planes 4 --sats-per-plane 13 \
     --inclination-deg 76.3 --phasing 2 --draw runs/gap.png
 ```
 
 The proof holds for circular two-body orbits, a region that is a band of latitudes, and a satellite in view as the only
-requirement (`src/walkersim/config/exact_search.py`). For anything else, such as SGP4 or ground stations, write
-`verification = "sampled"` in the configuration. The search then simulates users at chosen places and times: a gap that it
+requirement (`src/walkersim/config/exact_search.py`). For anything else, such as SGP4 or ground stations, search a grid with
+`verification = "sampled"` in the configuration. It then simulates users at chosen places and times: a gap that it
 finds is real; that it finds none is evidence, not proof. `docs/certificate.md` explains the proof.
 
 **In a browser**, for people who do not work with satellites: choose a place, and get the smallest constellation that
@@ -90,7 +109,8 @@ uv run walkersim serve     # then open http://127.0.0.1:8000
 | `runs/default_walker_delta/` | a simulation: `summary.json` (the main numbers), `result.h5` (every array), `config.toml` (all settings) |
 | `runs/default_walker_delta/figures/` | its maps and statistics; the `.json` beside each PNG says how it was made |
 | `runs/website/` | the queue of `walkersim serve` and its results |
-| `runs/star/` | a search: `optimal_constellations.csv` has two rows per orbit height. `walker_star_numerical` (or `walker_delta`) is the smallest design that the search found; `walker_star_analytical` is the Walker Star of the street-of-coverage formula, to compare with |
+| `runs/greenland/` | a search: `designs.csv` has every design of the choice, `designs/` each as a configuration to simulate or view, `smallest_design.toml` the one with the fewest satellites |
+| `runs/grid_search_1000km/` | a grid search: `optimal_constellations.csv` has the smallest Walker Star of the street-of-coverage formula and the smallest design of the grid |
 
 A run is never overwritten unless you say so. A search that was stopped continues when you give the same command again.
 
@@ -108,7 +128,8 @@ uv run walkersim simulate my_constellation.toml
 | `configs/arctic_ground_stations.toml` | coverage when satellites must reach a ground station, directly or through links between satellites |
 | `configs/walker_star_ku_example.toml` | a Walker Star with a 12 GHz downlink |
 | `configs/walker_star_ka_12h.toml`, `configs/walker_delta_fr1.toml` | downlinks at 20 and 2.2 GHz |
-| `configs/single_altitude_search.toml` | a search at one orbit height |
+| `configs/smallest_with_limits.toml` | the smallest constellation with at most so many planes, or from a launch site that reaches only some inclinations |
+| `configs/grid_search_1000km.toml` | a grid search at one orbit height |
 
 Names carry their units (`orbit_height_m`, `frequency_Hz`), and a number that looks like the wrong unit is refused with a
 hint. The classes in `src/walkersim/config/` explain every setting. From Python:

@@ -49,7 +49,7 @@ def start(
     height.
     """
     places, arrangement = (), ""
-    if preset in preset_names():
+    if preset in (*preset_names(SimulationConfig), *preset_names(SynthesisConfig)):
         text = preset_path(preset).read_text(encoding="utf-8")
     elif job:
         earlier = job_of(request, job)

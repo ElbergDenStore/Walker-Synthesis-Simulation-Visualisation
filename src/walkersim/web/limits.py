@@ -19,7 +19,7 @@ from contextlib import contextmanager
 from dataclasses import dataclass
 from typing import Any
 
-from walkersim.config import BackhaulConfig, SimulationConfig, SynthesisConfig
+from walkersim.config import BackhaulConfig, SimulationConfig, SmallestSearchConfig, SynthesisConfig
 from walkersim.config.toml_files import config_from_table
 from walkersim.web.configuration_text import as_text
 from walkersim.web.search_cost import expected_work
@@ -156,6 +156,11 @@ def check_configuration(
         table = tomllib.loads(text)
         _check_numbers(table)
         config = config_from_table(table)
+        if isinstance(config, SmallestSearchConfig):
+            raise Refusal(
+                'This website cannot run task = "find_smallest" yet. Use the questions of the first page, or '
+                "walkersim synthesize numerical on your own computer."
+            )
         _check_files(config)
         work = _check_work(config, settings, words)
         return CheckedConfiguration(config, as_text(config), work)

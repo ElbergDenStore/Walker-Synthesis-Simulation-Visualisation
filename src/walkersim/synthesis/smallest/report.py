@@ -10,6 +10,12 @@ from walkersim.synthesis.smallest.found_design import FoundDesign
 from walkersim.synthesis.smallest.result_files import HeightResult, KindResult, SmallestSearchResult
 
 NAMES = {"delta": "Walker Delta", "star": "Walker Star"}
+EVERY_DESIGN_COVERS = """\
+Every design covers with exactly the angles printed: every place in the region always has a satellite.
+This is proven for circular two-body orbits."""
+ABOUT_THE_MARGIN = """\
+The margin is the angle by which every footprint could shrink. Real orbits rise and fall by some km,
+which uses up to about 0.1 degrees of it. A larger margin was looked for, not ruled out."""
 HEADS = (
     "Satellites  Planes x each  Kind   Phasing  Inclination  Planes apart     Margin",
     "                                             (degrees)     (degrees)  (degrees)",
@@ -38,8 +44,8 @@ def family_in_words(config: SmallestSearchConfig) -> str:
     )
     families = {
         "delta": f"every Walker Delta with {planes}, every phasing and {inclinations}",
-        "star": f"every polar Walker Star with {planes}, neighbouring planes shifted by half a satellite "
-        "spacing, and every distance between planes",
+        "star": f"every polar Walker Star with {planes}, neighbouring planes shifted by\n"
+        "  half a satellite spacing, and every distance between planes",
     }
     return ";\n  ".join(families[kind] for kind in config.kinds)
 
@@ -150,26 +156,27 @@ def _table_of_heights(heights: Sequence[HeightResult]) -> str:
             continue
         others = ", ".join(f"{design.num_sats} in {design.num_planes}" for design in height.designs[1:])
         lines.append(f"  {height.orbit_height_km:>7g}  {_columns(height.designs[0])}  {others}".rstrip())
+    is_undecided = any(kind.undecided_planes for height in heights for kind in height.kinds)
+    doubt = ", or it could not be decided" if is_undecided else ""
+    lines += ["", f"Still fewer planes do not cover, with up to twice the fewest satellites{doubt}."]
     return "\n".join(lines)
 
 
 def meaning(search: SmallestSearchResult) -> str:
     """Return what is proven, and what may lie outside of what was searched."""
     config, found = search.config, [height for height in search.heights if height.designs]
-    num_undecided = sum(kind.num_undecided for height in search.heights for kind in height.kinds)
-    others = "Every smaller design of those searched has a gap."
-    if num_undecided:
-        others = (
-            f"Of the smaller ones of those searched, {count_text(num_undecided, 'layout')} could not be decided "
-            "and may cover. All others have a gap."
-        )
     if not found:
         return "Nothing that was searched covers the region."
+    num_undecided = sum(kind.num_undecided for height in search.heights for kind in height.kinds)
+    smaller = "Every smaller design of those searched has a gap."
+    if num_undecided:
+        smaller = (
+            f"Smaller designs may exist: {count_text(num_undecided, 'layout')} could not be decided. "
+            "All other smaller ones have a gap."
+        )
     sentences = [
-        "Every design is proven to cover with exactly the angles printed: every place in the region always has a "
-        f"satellite,\non circular two-body orbits. {others}",
-        "The margin is the angle by which every footprint could shrink. Real orbits rise and fall by some km, "
-        "which\nuses up to about 0.1 degrees of it. A larger margin was looked for, not ruled out.",
+        f"{EVERY_DESIGN_COVERS}\n{smaller}",
+        ABOUT_THE_MARGIN,
     ]
     if any(is_at_plane_limit(config, height.smallest) for height in found):
         sentences.append(

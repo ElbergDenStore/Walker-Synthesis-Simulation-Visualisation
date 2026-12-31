@@ -47,6 +47,31 @@ stands lower. (On the ellipsoid this can fail within 0.2° of the zenith or the 
 elevation limits up to 89.8°. The limits used are 10, 20 and 30°.) At 500
 and 1000 km, for example, all smaller designs had already failed at a greater height.
 
+## What the main search proves
+
+`walkersim synthesize numerical` (`src/walkersim/synthesis/smallest/`) has no grid. What it says rests on these steps:
+
+1. **Too few satellites.** Every latitude must have a satellite in view on average, so N satellites that are each in view for a
+   share p of the time need N p >= 1. The largest p over all inclinations gives a size below which nothing covers
+   (`size_bound.py`). It lies between 64 and 77 % of the smallest size at the 71 heights of the paper's region.
+2. **Every larger size**, one after the other, in every number of planes and every phasing. For each such layout one of two things
+   is shown: a design that covers, by the exact check above, or a gap at *every* inclination (for a Star, at every distance
+   between planes). The second needs only a few gaps: one of depth m at some inclination is a gap at every inclination nearer than m
+   divided by the proven rate (`lasting_gaps.py`). Most layouts are far too small, and gaps that the simulation has seen at a few places settle them
+   (`quick_look.py`).
+3. **Fewer planes.** After the first design that covers, only layouts with fewer planes are left to search. So each line of the table is
+   the smallest for its number of planes or any lower one. "With 2 planes nothing covers" is proven for any number of
+   satellites: with 720 in each plane and a slightly lower minimum elevation there is still a gap at every choice of angles
+   (`size_bound.py`).
+4. **The design as printed.** The angles are rounded to a few decimals first and proven afterwards.
+
+A layout that is too close to call is counted and named in the result, never passed over. The margin of a design is proven; that no
+other angles have a larger one is not (`walkersim certify every-layout` proves that, too).
+
+What is searched: Walker Deltas, and polar Walker Stars whose neighbouring planes are shifted by half a satellite spacing. A Star with
+another shift or inclination can be smaller at a few heights (`docs/baseline.md`); `certify every-layout --star near-polar`
+searches those, at a hundred times the cost.
+
 ## Counts
 
 Two choices of axes matter. The new version gives the orbits about the **Earth's own axis**, the usual meaning of a

@@ -151,7 +151,7 @@ def test_without_a_display_the_window_is_refused(monkeypatch: pytest.MonkeyPatch
 def test_mistakes_give_one_line(monkeypatch, capsys) -> None:
     monkeypatch.setattr(viewer, "_has_display", lambda: False)
     for name, message in (
-        ("regional_delta", "describes a search, not a simulation"),
+        ("regional_delta", "describes a grid search: use walkersim synthesize grid"),
         ("missing.toml", "there is no file missing.toml"),
         ("default_walker_star", "there is no display to open a window on; add --output FILE.png"),
     ):

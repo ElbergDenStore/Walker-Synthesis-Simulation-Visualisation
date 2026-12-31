@@ -136,10 +136,7 @@ def test_an_undecided_design_does_not_count_as_covering_and_is_reported(
 
     save_config(without_margin, tmp_path / "search.toml")
     folder = tmp_path / "out"
-    assert (
-        walkersim_main(["synthesize", "numerical", str(tmp_path / "search.toml"), "--output", str(folder)])
-        == 0
-    )
+    assert walkersim_main(["synthesize", "grid", str(tmp_path / "search.toml"), "--output", str(folder)]) == 0
     assert "Undecided: 1 candidate, with neither a proof nor a gap" in capsys.readouterr().out
     performance = json.loads((folder / "summary.json").read_text(encoding="utf-8"))["filter_performance"]
     assert performance["num_undecided"] == 1
@@ -232,7 +229,7 @@ def test_the_command_says_what_is_proven(tmp_path: Path, capsys) -> None:
     )
     save_config(config, tmp_path / "small.toml")
     arguments = [str(tmp_path / "small.toml"), "--output", str(tmp_path / "out")]
-    assert walkersim_main(["synthesize", "numerical", *arguments]) == 0
+    assert walkersim_main(["synthesize", "grid", *arguments]) == 0
     printed = capsys.readouterr().out
     assert "Proven for " in printed and "evidence" not in printed
     assert "Every smaller design in the configured ranges has a gap (fewer than 40 satellites" in printed

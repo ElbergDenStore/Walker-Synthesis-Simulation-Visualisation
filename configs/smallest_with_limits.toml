@@ -1,0 +1,9 @@
+# The smallest constellations for Greenland with two limits that a person may have a reason for. Without the last two
+# lines the search takes as many planes, and any inclination, as it needs.
+task = "find_smallest"
+kind = "delta"  # or "star", or "both"
+orbit_heights_km = [800, 1000]  # or { first = 500, last = 1200, count = 8 }
+latitude_range_deg = [59.8, 83.6]
+min_elevation_deg = 20
+max_num_planes = 6  # each plane takes a launch of its own
+inclination_range_deg = [70, 85]  # what the launch site reaches

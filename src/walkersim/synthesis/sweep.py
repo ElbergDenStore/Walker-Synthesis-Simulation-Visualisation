@@ -193,7 +193,7 @@ def _altitude_result(search: GridsearchResult, made_with: dict[str, Any]) -> Alt
 
 
 def main(arguments: Sequence[str] | None = None) -> int:
-    """Run `walkersim synthesize numerical` with the arguments after those words."""
+    """Run `walkersim synthesize grid` with the arguments after those words."""
     options = _parser().parse_args(arguments)
 
     logging.basicConfig(format="%(message)s")
@@ -212,19 +212,19 @@ def main(arguments: Sequence[str] | None = None) -> int:
         )
     except OtherSearchError as error:
         print(
-            f"walkersim synthesize numerical: {error}. Add --output DIR to write to another folder, or "
+            f"walkersim synthesize grid: {error}. Add --output DIR to write to another folder, or "
             "--no-resume to delete that search and start again",
             file=sys.stderr,
         )
         return 1
     except OtherContentError as error:
         print(
-            f"walkersim synthesize numerical: {error}. Add --output DIR to write to another folder",
+            f"walkersim synthesize grid: {error}. Add --output DIR to write to another folder",
             file=sys.stderr,
         )
         return 1
     except (ValueError, OSError) as error:
-        print(f"walkersim synthesize numerical: {error}", file=sys.stderr)
+        print(f"walkersim synthesize grid: {error}", file=sys.stderr)
         return 1
     print(f"\n{totals(config, filter_performance(folder))}")
     print(f"Service requirement: {service_requirement(config.backhaul)}")
@@ -236,7 +236,7 @@ def main(arguments: Sequence[str] | None = None) -> int:
 
 def _parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
-        prog="walkersim synthesize numerical",
+        prog="walkersim synthesize grid",
         description="Search for the smallest constellation that covers a region, at each orbit height. "
         "A sweep that was stopped continues when the same command is given again.",
     )

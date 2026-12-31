@@ -2,9 +2,9 @@
 them.
 
 **Satellites.** A place at the latitude f must always have k satellites in view, so it has at least k in view
-  on average, over all longitudes and all phases. Every satellite of a constellation spends the same share
-  p(f, i) of the time in view of a place at that latitude, where i is the inclination, because the Earth turns
-  every longitude under every orbit. So N satellites give N p(f, i) on average, and
+on average, over all longitudes and all phases. Every satellite of a constellation spends the same share
+p(f, i) of the time in view of a place at that latitude, where i is the inclination, because the Earth turns
+every longitude under every orbit. So N satellites give N p(f, i) on average, and
 
     N >= k / p(f, i)      for every latitude f of the zone.
 
@@ -13,18 +13,17 @@ grids, and the grids must not raise the bound:
 
 - Latitudes left out can only lower it.
 - A satellite is in view only if its direction from the Earth's centre is within an angle g of that of the
-  place
-  (`_largest_reach`). Between two grid points of the inclination or of the position along the orbit, it is
-  less than half a step from where it stands at the nearest one (`lasting_gaps.py`, "How far a satellite
+  place (`_largest_reach`). Between two grid points of the inclination or of the position along the orbit, it
+  is less than half a step from where it stands at the nearest one (`lasting_gaps.py`, "How far a satellite
   moves"). So with g larger by half a step of each, p is too large at the grid points for all that lies
   between them, and the bound too small, never too large.
 
 **Planes.** With ever more satellites in a plane, its footprints merge into a street along the orbit. If P
-  such streets leave a gap for every choice of the open angles, P planes never cover. This is tested with many
-  satellites per plane instead of infinitely many. No place on an orbit is farther than half their distance
-  from one of them, so a satellite there has a margin at most k m larger (`margin.py`), with the rate k and m
-  half the distance. Lowering the minimum elevation by as much makes up for it. The shift from plane to plane
-  and the phasing do not matter, because streets have none.
+such streets leave a gap for every choice of the open angles, P planes never cover. This is tested with many
+satellites per plane instead of infinitely many. No place on an orbit is farther than half their distance
+from one of them, so a satellite there has a margin at most k m larger (`margin.py`), with the rate k and m
+half the distance. Lowering the minimum elevation by as much makes up for it. The shift from plane to plane
+and the phasing do not matter, because streets have none.
 """
 
 import math

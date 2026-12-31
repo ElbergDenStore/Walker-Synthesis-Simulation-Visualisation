@@ -87,7 +87,7 @@ machine, Linux 6.18, GCC 13.3, `-O3`. The JSON file has the rest.
 
 ## What a search costs
 
-`verification = "exact"`, the default of the website and of every preset. Three requests that a visitor would make, on one
+The grid search with `verification = "exact"`, as on the website. Three requests that a visitor would make, on one
 process of a busy machine, without the 0.3 s in which the program starts:
 
 | Request | Orbit heights | Candidates decided | Smallest | Before | Now |
@@ -152,20 +152,70 @@ The same by what became of the candidate:
   neighbours in the grid (111 inclinations of one layout) mostly fail for the same reason.
 - Starting the program takes 0.3 s. Files and the start of the processes take less.
 
-### What the search should become
+## The main search and the grid
 
-`walkersim certify every-layout` settles all inclinations of a layout, not only those of the grid. One process, with the
-evaluation in C++:
+`walkersim synthesize numerical` goes through every layout at every inclination (`src/walkersim/synthesis/smallest/`). Twelve
+requests, one process, on a machine whose four processors had seven to eight programs to run, so all times are up to twice too
+long. "Grid" is the grid search with the settings of the website: up to 25 planes of up to 60, whole degrees. "Every layout, before" is
+`certify every-layout` as it was when only that experiment searched without a grid. Satellites are given as "45 in 9 planes";
+of several designs of the smallest size, the new search takes the one with the fewest planes.
 
-| Request | The grid | Every inclination in the same range |
-|---|---|---|
-| `one` | 1.0 s, 56 satellites | 1.1 s, 56 satellites (1.8 s with NumPy) |
-| `global` | 3.0 s, 182 satellites | 6.7 s, **175 satellites** (13 s with NumPy) |
-| `eight` | 6.5 s | 10.1 s, the same sizes |
+| Request | Kind | Grid | | Every layout, before | Main search: first number | Everything | Smallest | Fewer planes |
+|---|---|---|---|---|---|---|---|---|
+| Greenland (59.8 to 83.6°), 1000 km | Delta | 1.4 s | 46 in 23 | 11.5 s | 1.6 s | 4.0 s | 45 in 9 | 48 in 8, 49 in 7, 52 in 4, 57 in 3, 68 in 2 |
+| | Star | 0.2 s | 56 in 4 | 3.3 s | 0.3 s | 0.8 s | 52 in 4 | 66 in 3 |
+| Kenya (4.7° S to 5.5° N), 1000 km | Delta | 22.7 s | 13 in 1 | failed after 346 s | 0.3 s | 2.6 s | 13 in 1 | |
+| | Star | 4.3 s | 112 in 8 | 324 s | 0.9 s | 6.8 s | 112 in 7 | 186 in 6 |
+| Norway (58.0 to 71.2°), 500 to 1200 km, 8 heights | Delta | 9.3 s | 117 in 9 at 500 km | 156 s | 1.6 s | 39 s | 106 in 53 | 108 in 9, 120 in 8, 126 in 6, 135 in 5, 200 in 4 |
+| | Star | 2.8 s | 154 in 7 at 500 km | 19.5 s | 0.3 s | 5.6 s | 154 in 7 | 156 in 6 |
+| The paper's region, 500, 700, 1000, 1200 km | Delta | 12.7 s | 171 in 19 at 500 km | 468 s | 0.9 s | 53 s | 161 in 23 | 171 in 19, 180 in 18, 189 in 7, 228 in 6 |
+| | Star | 2.4 s | 168 in 7 at 500 km | 24.4 s | 0.5 s | 5.7 s | 168 in 7 | 192 in 6 |
+| Denmark (54.6 to 57.8°), 1000 km | Delta | 2.8 s | 39 in 13 | 12.0 s | 0.4 s | 1.3 s | 35 in 35 | 36 in 12, 39 in 3 |
+| | Star | 0.4 s | 64 in 4 | 3.7 s | 0.4 s | 0.6 s | 60 in 4 | |
+| The cap from 75° N, 1000 km | Delta | 2.2 s | 24 in 4 | 22.5 s | 0.3 s | 2.1 s | 24 in 4 | 26 in 2, 35 in 1 |
+| | Star | 0.5 s | 24 in 4 | 95.6 s | 0.2 s | 1.4 s | 24 in 3 | 26 in 2, 35 in 1 |
+| The whole Earth, 1200 km | Delta | 7.0 s | 105 in 7 | 119 s | 8.2 s | 10.9 s | 99 in 99 | 100 in 50, 102 in 34, 105 in 7 |
+| | Star | 0.7 s | 84 in 7 | 53.9 s | 1.1 s | 5.8 s | 84 in 7 | 90 in 6 |
+| The whole Earth, 1000 km, from 10° up | Delta | 4.6 s | 75 in 25 | 29.4 s | 4.0 s | 6.1 s | 68 in 68 | 72 in 36, 75 in 5 |
+| | Star | 1.0 s | 60 in 6 | 158 s | 0.4 s | 1.5 s | 60 in 5 | |
+| 0 to 30° N, 500 km | Delta | 11.7 s | 182 in 13 | 381 s | 54 s | 62 s | 172 in 172 | 174 in 58, 175 in 25, 176 in 11, 180 in 10, 207 in 9, 248 in 8 |
+| | Star | 4.5 s | 299 in 13 | 337 s | 6.5 s | 60 s | 299 in 13 | 300 in 12, 330 in 11, 510 in 10 |
+| Brazil (33.8° S to 5.3° N), 800 km | Delta | 4.7 s | 92 in 23 | 68 s | 8.2 s | 13.3 s | 92 in 23 | 95 in 19, 96 in 8, 112 in 7, 120 in 6 |
+| | Star | 6.9 s | 150 in 10 | 92 s | 3.8 s | 15.6 s | 144 in 9 | 160 in 8, 259 in 7 |
+| 50 to 50.5° N, 800 km, from 40° up | Delta | 6.9 s | 120 in 15 | 225 s | 13.5 s | 16.7 s | 117 in 117 | 120 in 4 |
+| | Star | 1.1 s | 319 in 11 | 41.6 s | 4.6 s | 7.5 s | 319 in 11 | 320 in 10, 378 in 9 |
+| The whole Earth, 550 km, from 30° up, up to 25 planes | Delta | 82.1 s | 646 in 19 | stopped after 900 s | 49 s | 126 s | 646 in 17 | 705 in 15 |
+| | Star | 9.8 s | 510 in 17 | not reached | 13 s | 102 s | 510 in 17 | 512 in 16, 540 in 15, 616 in 14 |
 
-The steps of the grid no longer save time worth having, and in the band around the equator, where the grid has steps of a whole
-degree, they cost seven satellites. So the search of the website should be this one, and "how fine is the grid" should no longer
-be a question for the visitor.
+The last request has a limit of 25 planes in the main search too; the others have none. For several heights, "first number" is that of the greatest one, and the designs are those of the lowest.
+
+**Where the time goes.** The number of layouts up to N satellites is about 0.8 N² without a limit of planes, because every number of
+planes P has P phasings, and about N times the limit with one. Each takes 2 to 3 ms of processor time. So from about 150 satellites on, a limit of
+25 planes makes a search several times faster; below that it hardly matters. For the Stars of a zone at the equator or at the poles, the proofs take the time:
+their margin is the same along whole curves of places.
+
+**What made it 5 to 10 times faster than the experiment:**
+
+- The quick look (`quick_look.py`): one low place, looked at by the simulation under two dozen inclinations at once, settles most
+  layouts in 1 to 2 ms of processor time. The search for the deepest gap took 4 to 14.
+- The first design is enough. The best angles are looked for once per printed line, not for every layout that covers.
+  At the equator 46 designs of one size cover.
+- Sizes below the bound (`size_bound.py`) are never listed: about half of all layouts.
+- A zone across the equator is searched as its northern half.
+- Not used: gaps carried from one phasing to the next (they rarely last), a finer first cut of the inclinations (slower).
+
+**The stored results come out again.** At all 71 heights the smallest size and the fewest planes at that size are those of
+`data/reviewer_experiments/`, with nothing undecided and the lower bound below the answer everywhere:
+
+| Stored search | Heights | Different | Processor time |
+|---|---|---|---|
+| `grid/every_inclination` (the paper's ranges) | 71 | 0 | 13 s |
+| `delta_in_ranges_10deg`, `20deg`, `30deg` | 71 each | 0 | 11, 24, 100 s |
+| `every_delta_10deg`, `20deg`, `30deg` | 71 each | 0 | 17, 71, 654 s |
+| `smallest_star_10deg`, `20deg`, `30deg` | 71 each | 0 | 4, 8, 22 s |
+
+The grid search is as it was: both sweeps in `data/sweeps/` regenerate with the same `config.toml` and
+`optimal_constellations.csv`, byte for byte, and margins within 1e-13 degrees.
 
 ## Where the time goes in a simulation and in a sampled search
 
@@ -311,7 +361,6 @@ The gains are estimates from the profile. The first two are what is left for the
 
 | Idea | Why | Expected gain | Likely to pay? |
 |---|---|---|---|
-| Make the search over every inclination the search of `synthesize numerical` | see "What the search should become" | none in time; fewer satellites where the grid is coarse | yes |
 | Place the satellites of a candidate once, not four times (check, simulation twice, neighbours), and write the overview from what is in memory instead of reading all files again | 10 to 15 % of a request | 1.1 times | yes, when somebody edits these files anyway |
 | Sort the users by place before they are cut into groups, and give the results back in the old order | users in random order gain little or nothing from the short lists of satellites | random users: up to 4 times in coverage; no effect on users that come in rows | only if such runs become long; it belongs in `machinery/` |
 | Add up the counts on the GPU | with a GPU, the processor still computes positions, reads back every cell and adds up: 1.7 s of the large case, against 4.1 s for the whole case without a GPU | a GPU can be at most 2.4 times faster than this processor until then | only if the run on a real GPU shows that this part is what is left. The cells that the processor recounts must then be sent back separately |

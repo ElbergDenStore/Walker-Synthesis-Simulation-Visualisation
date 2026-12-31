@@ -2,10 +2,12 @@
 
     walkersim figure search runs/regional_delta                         into runs/regional_delta/figures/
     walkersim figure search runs/regional_delta --compare runs/star     two searches of one region
+    walkersim figure search runs/arctic                                 a search without a grid, both kinds
 
 It shows the smallest constellation at each height, and beside it that of the other search. Without another
 search it is the smallest Walker Star of the street-of-coverage formula, where that applies (a region in the
-north, no ground stations).
+north, no ground stations). A search without a grid (`walkersim synthesize numerical`) has both kinds in one
+folder.
 """
 
 import argparse
@@ -18,13 +20,15 @@ from matplotlib.figure import Figure
 from matplotlib.ticker import MaxNLocator
 
 from walkersim.angle_text import latitude_text
-from walkersim.config.result_folder import SEARCH, content_of
+from walkersim.config import SmallestSearchConfig, SynthesisConfig
+from walkersim.config.result_folder import SEARCH, SMALLEST_SEARCH, content_of
 from walkersim.plotting.figures.designs import WalkerDesign, read_designs
 from walkersim.plotting.figures.output import figure_command
 from walkersim.plotting.figures.stored_sweeps import sweep_origin
 from walkersim.plotting.plain_words import ARRANGEMENTS
 from walkersim.plotting.save import save_figure
 from walkersim.plotting.style import BLUE, ORANGE, apply_style, axis_label, figure_title
+from walkersim.synthesis.smallest.result_files import read_search
 from walkersim.synthesis.sweep_files import SweepResult, read_sweep
 
 FILE_NAME = "Smallest_Constellations.png"
@@ -37,7 +41,7 @@ def add_arguments(parser: argparse.ArgumentParser) -> None:
     parser.set_defaults(output=None)
     parser.epilog = "Without --output, the figure goes to the folder `figures` in the folder of the search."
     parser.add_argument(
-        "search", type=_search_folder, metavar="SEARCH", help="folder of walkersim synthesize numerical"
+        "search", type=_search_folder, metavar="SEARCH", help="folder of walkersim synthesize grid"
     )
     parser.add_argument(
         "--compare",
@@ -54,6 +58,8 @@ def make(
     output_dir: Path | None, search: Path, compare: Path | None = None, plain: bool = False
 ) -> list[Path]:
     """Write `Smallest_Constellations.png`, or print why there is nothing to draw."""
+    if content_of(search) == SMALLEST_SEARCH:
+        return _make_of_smallest(output_dir, search, compare, plain)
     sweeps = [read_sweep(folder) for folder in (search, compare) if folder is not None]
     if len(sweeps) == 2 and _question(sweeps[0]) != _question(sweeps[1]):
         raise SystemExit("walkersim figure search: the two searches are not of the same region")
@@ -73,6 +79,39 @@ def make(
     return [path]
 
 
+def _make_of_smallest(
+    output_dir: Path | None, folder: Path, compare: Path | None, is_plain: bool
+) -> list[Path]:
+    """Draw a search without a grid: the smallest design of each kind at each height."""
+    if compare is not None:
+        raise SystemExit("walkersim figure search: --compare is for two grid searches")
+    search = read_search(folder)
+    counts = {
+        kind.kind: [
+            (height.orbit_height_km, one.designs[0].num_sats)
+            for height in search.heights
+            for one in height.kinds
+            if one.kind == kind.kind and one.designs
+        ]
+        for kind in search.heights[0].kinds
+    }
+    if max(map(len, counts.values())) < FEWEST_HEIGHTS:
+        print(f"Skipped {FILE_NAME}: it needs a design at {FEWEST_HEIGHTS} orbit heights or more")
+        return []
+    apply_style()
+    figure, axes = plt.subplots()
+    looks = {"star": ("o", ORANGE, {"fillstyle": "none"}), "delta": (".", BLUE, {"markersize": 10})}
+    for kind in ("star", "delta"):  # the open circles stay visible below the dots
+        marker, color, options = looks[kind]
+        if counts.get(kind):
+            name = ARRANGEMENTS[kind] if is_plain else f"Walker {kind.capitalize()}"
+            axes.plot(*zip(*counts[kind], strict=True), marker, color=color, label=name, **options)
+    _label(axes, search.config, is_plain)
+    command = figure_command("search", output=output_dir) + f" {folder}" + (" --plain" if is_plain else "")
+    path = (output_dir or folder / "figures") / FILE_NAME
+    return [save_figure(figure, path, command=command, config=search.config, seed=None)]
+
+
 def draw(sweeps: Sequence[SweepResult], is_plain: bool = False) -> Figure:
     """Draw the number of satellites against orbit height, from one search or two."""
     apply_style()
@@ -84,19 +123,23 @@ def draw(sweeps: Sequence[SweepResult], is_plain: bool = False) -> Figure:
         formula = _formula_stars(sweeps[0].folder / TABLE)
         _plot(axes, formula, "o", "Walker Star (Formula)", ORANGE, fillstyle="none")
     _plot(axes, _found(sweeps[0]), ".", _name_of(sweeps[0], is_plain), BLUE, markersize=10)
+    _label(axes, sweeps[0].config, is_plain)
+    return figure
+
+
+def _label(axes: plt.Axes, config: SynthesisConfig | SmallestSearchConfig, is_plain: bool) -> None:
+    """Write the title, the legend and the names of the axes."""
     axes.yaxis.set_major_locator(MaxNLocator(integer=True))
     axes.set_ylim(0, None)
     axes.legend(loc="upper right")
     if is_plain:
         axes.set(xlabel="Height of the satellites (km)", ylabel="Satellites needed")
         axes.set_title("Satellites needed at each height")
-        return figure
+        return
     axes.set(xlabel=axis_label("orbit height", "km"), ylabel=axis_label("total satellites", None))
-    config = sweeps[0].config
     south, north = (latitude_text(latitude_deg) for latitude_deg in config.latitude_range_deg)
     parameters = {"latitude": f"{south} to {north}", "min. elevation": f"{config.min_elevation_deg:g}°"}
     axes.set_title(figure_title("smallest walker constellations", parameters))
-    return figure
 
 
 def _question(sweep: SweepResult) -> tuple:
@@ -137,6 +180,6 @@ def _formula_stars(table: Path) -> list[WalkerDesign]:
 
 
 def _search_folder(text: str) -> Path:
-    if content_of(text) != SEARCH:
+    if content_of(text) not in (SEARCH, SMALLEST_SEARCH):
         raise argparse.ArgumentTypeError(f"{text} is not the folder of a search")
     return Path(text)

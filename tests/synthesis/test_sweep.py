@@ -352,7 +352,7 @@ def test_an_impossible_number_of_threads_is_refused_before_anything_happens(tmp_
     assert main(["star", "--output", str(tmp_path / "star"), "--threads", "0"]) == 1
     printed = capsys.readouterr()
     assert printed.out == ""
-    expected = "walkersim synthesize numerical: the number of threads is 0, expected at least 1"
+    expected = "walkersim synthesize grid: the number of threads is 0, expected at least 1"
     assert printed.err.splitlines() == [expected]
     assert not (tmp_path / "star").exists()
 

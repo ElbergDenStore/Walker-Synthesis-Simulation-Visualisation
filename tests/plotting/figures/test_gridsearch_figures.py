@@ -89,7 +89,7 @@ def test_a_grid_search_and_a_search_do_not_replace_each_other(
     assert (folder / "summary.json").read_bytes() == summary
 
     save_config(result.config, tmp_path / "config.toml")
-    with pytest.raises(FileExistsError, match="holds a search"):
+    with pytest.raises(FileExistsError, match="holds a grid search"):
         write_gridsearch(result, tmp_path, num_threads=3)
 
 

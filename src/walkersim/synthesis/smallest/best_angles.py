@@ -18,6 +18,7 @@ What the answer rests on:
 - "This design covers, with this margin" is the verdict of `check_exactly`.
 """
 
+import contextlib
 import heapq
 import math
 from collections.abc import Callable
@@ -135,11 +136,13 @@ def better_design(
     )
     for end_deg in layout.angle_ranges_deg.T:
         search.try_angles(end_deg, np.zeros(3))
-    try:
+    # What cannot be decided matters only to a proof that nothing is better, and none is asked for here.
+    with contextlib.suppress(UndecidedError):
         search.run(is_enough=lambda: search.num_checks >= max_boxes)
-    except UndecidedError:  # which matters only to a proof that nothing is better
-        pass
-    return search.result(margin_lost_deg=tolerance_deg, precision_deg=tolerance_deg / 10)
+    try:
+        return search.result(margin_lost_deg=tolerance_deg, precision_deg=tolerance_deg / 10)
+    except UndecidedError:
+        return LayoutResult(None, None, search.num_checks)
 
 
 class _AngleSearch:

@@ -204,9 +204,9 @@ def main(arguments: Sequence[str] | None = None) -> int:
 def _parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="walkersim synthesize numerical",
-        description="Find the constellation with the fewest satellites that covers a region at all times, and "
-        "what designs with fewer planes cost. A search that was stopped continues when the same command is "
-        "given again.",
+        description="Find the constellation with the fewest satellites that covers a region at all times, "
+        "and what designs with fewer planes cost. A search that was stopped continues when the same command "
+        "is given again.",
     )
     presets = ", ".join(preset_names(SmallestSearchConfig))
     parser.add_argument("config", help=f"a .toml file, or a preset: {presets}")
