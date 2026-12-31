@@ -2,22 +2,24 @@
 
 import json
 import logging
+from collections.abc import Callable, Sequence
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
 from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import FileResponse, RedirectResponse, Response, StreamingResponse
 
-from walkersim.config import SynthesisConfig
-from walkersim.plotting.stated_search import StatedDesign
-from walkersim.web import job_folder
-from walkersim.web.job_commands import commands_of
+from walkersim.plotting.stated_search import DURATION_S, StatedDesign, smallest_of
+from walkersim.synthesis.sweep_files import SweepResult
+from walkersim.web import job_folder, wording
+from walkersim.web.configuration_text import configuration_of
+from walkersim.web.job_commands import PICTURES, commands_of
 from walkersim.web.job_types import DesignChoice, Job
 from walkersim.web.limits import checked_number, num_designs_per_height
 from walkersim.web.page_setup import Form, TheJob, TheService, TheVisitor, job_of, page
 from walkersim.web.queue_state import next_look_s
 from walkersim.web.service import Service
-from walkersim.web.wording import configuration_of
 
 router = APIRouter(include_in_schema=False)
 logger = logging.getLogger(__name__)
@@ -35,45 +37,53 @@ def show_job(request: Request, job: TheJob, visitor: TheVisitor, service: TheSer
 
 
 def _job_page(request: Request, job: Job, is_own: bool, service: Service) -> Response:
+    """Return the result as soon as there is one, and before that how far the job is."""
     folder = service.folder_of(job)
-    config = configuration_of(job.request.configuration)
     content = {
         "job": job,
-        "config": config,
-        "pictures": job_folder.pictures_of(folder),
+        "config": configuration_of(job.request.configuration),
         "commands": commands_of(job.request),
+        "kinds": _kinds_searched(job),
+        "is_drawing": job.state == "running",
+        "doing": service.workers.doing.get(job.id, "Starting"),
     }
-    if job.state != "done":
-        now, queue = service.store.clock(), service.queue.now()
-        outlook = queue.outlook(job) if job.state == "queued" else None
-        elapsed_s = now - (job.started_at or now)
-        return page(
-            request,
-            "job.html",
-            **content,
-            is_own=is_own,
-            outlook=outlook,
-            usual_duration_s=queue.usual_duration_s(job),
-            elapsed_s=elapsed_s,
-            next_look_s=next_look_s(outlook.wait_s if outlook else elapsed_s),
-            max_minutes=service.settings.max_minutes,
-            doing=service.workers.doing.get(job.id, "Starting"),
-            heights=job_folder.heights_done(folder),
-        )
-    content |= {"files": job_folder.files_of(folder), "printed": job_folder.printed_by(folder)}
-    if job.request.kind == "search":
-        content |= _result_of_search(folder, config)
-    elif job.request.kind == "simulation":
-        details = json.loads((folder / "result/summary.json").read_text(encoding="utf-8"))
-        content["summary"] = details["summary"]
-    return page(request, f"{job.request.kind}.html", **content)
+    if job.state == "done" or (job.state == "running" and job_folder.has_answer(folder)):
+        result = RESULTS[job.request.kind]
+        content |= {"files": job_folder.files_of(folder), "printed": job_folder.printed_by(folder)}
+        return page(request, result.template, **content, **result.content(folder, job))
+    return _waiting_page(request, job, is_own, service, content)
+
+
+def _waiting_page(
+    request: Request, job: Job, is_own: bool, service: Service, content: dict[str, Any]
+) -> Response:
+    now, queue = service.store.clock(), service.queue.now()
+    outlook = queue.outlook(job) if job.state == "queued" else None
+    elapsed_s = now - (job.started_at or now)
+    folder = service.folder_of(job)
+    searches = job_folder.searches_in(folder)
+    return page(
+        request,
+        "job.html",
+        **content,
+        is_own=is_own,
+        outlook=outlook,
+        usual_duration_s=queue.usual_duration_s(job),
+        elapsed_s=elapsed_s,
+        next_look_s=next_look_s(outlook.wait_s if outlook else elapsed_s),
+        max_minutes=service.settings.max_minutes,
+        size_tried=job_folder.size_tried(folder) if job.state == "running" else None,
+        num_heights_to_search=_num_searches(job),
+        num_heights_done=sum(len(search.altitudes) for search in searches),
+        table=found_so_far(searches),
+    )
 
 
 @router.post("/jobs/{job_id}/cancel")
 def cancel(job: TheJob, visitor: TheVisitor, service: TheService) -> Response:
     """Take back a request."""
     service.cancel(job, visitor)
-    return RedirectResponse("/queue", 303)
+    return RedirectResponse("/queue?cancelled=yes", 303)
 
 
 @router.post("/jobs/{job_id}/simulate")
@@ -81,6 +91,12 @@ def simulate(job: TheJob, form: Form, visitor: TheVisitor, service: TheService) 
     """Queue a day with the design of one orbit height."""
     new = service.ask_simulation(job, _number(form, "orbit_height_km"), visitor)
     return RedirectResponse(f"/jobs/{new.id}", 303)
+
+
+@router.post("/jobs/{job_id}/nearest-miss")
+def nearest_miss(job: TheJob, visitor: TheVisitor, service: TheService) -> Response:
+    """Queue the question why fewer satellites are not enough."""
+    return RedirectResponse(f"/jobs/{service.ask_nearest_miss(job, visitor).id}", 303)
 
 
 @router.post("/jobs/{job_id}/explain")
@@ -115,7 +131,7 @@ def download(job: TheJob, name: str, service: TheService) -> Response:
 
 
 @router.get("/queue")
-def queue(request: Request, visitor: TheVisitor, service: TheService) -> Response:
+def queue(request: Request, visitor: TheVisitor, service: TheService, cancelled: str = "") -> Response:
     """Show the visitor's own jobs, and of the others only that they are there."""
     own, queue = service.store.of_visitor(visitor.cookie), service.queue.now()
     return page(
@@ -123,6 +139,7 @@ def queue(request: Request, visitor: TheVisitor, service: TheService) -> Respons
         "queue.html",
         own=own,
         own_ids={job.id for job in own},
+        was_cancelled=bool(cancelled),
         running=queue.running,
         waiting=queue.waiting,
         smallest={
@@ -132,33 +149,96 @@ def queue(request: Request, visitor: TheVisitor, service: TheService) -> Respons
     )
 
 
-def _result_of_search(folder: Path, config: SynthesisConfig) -> dict[str, Any]:
-    """Return what the page of a finished search shows, besides what every page of a result does."""
-    smallest = _smallest(folder)
-    altitudes = {altitude.orbit_height_km: altitude for altitude in job_folder.heights_done(folder)}
-    miss, num_undecided = None, sum(len(altitude.undecided_indices) for altitude in altitudes.values())
+def _result_of_search(folder: Path, job: Job) -> dict[str, Any]:
+    """Return what the page of a search shows, besides what every page of a result does."""
+    configs = [configuration_of(text) for text in job.request.configurations]
+    designs, searches = job_folder.stated_designs(folder), job_folder.searches_in(folder)
+    smallest = smallest_of(designs)
+    if smallest is None and sum(len(search.altitudes) for search in searches) < _num_searches(job):
+        raise ValueError("a part of the search is missing, so it is not known whether it found anything")
+    comparison = ""
     if smallest is not None:
-        altitude = altitudes[smallest.orbit_height_km]
-        miss = job_folder.nearest_miss(altitude, config.kind)
-        num_undecided = len(altitude.undecided_indices)
+        comparison = wording.comparison_in_words(smallest, designs, _kinds_searched(job))
     return {
-        "designs": job_folder.stated_designs(folder),
+        "designs": designs,
         "smallest": smallest,
-        "miss": miss,
-        "num_undecided": num_undecided,
-        "num_searched": num_designs_per_height(config),
+        "configs": configs,
+        "comparison": comparison,
+        "table": found_so_far(searches),
+        "num_undecided": sum(
+            len(altitude.undecided_indices)
+            for search in searches
+            for altitude in search.altitudes
+            if smallest is None or altitude.orbit_height_km == smallest.orbit_height_km
+        ),
+        "num_searched": {config.kind: num_designs_per_height(config) for config in configs},
+        "pictures": job_folder.pictures_of(folder, DURATION_S),
     }
 
 
-def _smallest(folder: Path) -> StatedDesign | None:
-    """Return the design with the fewest satellites, or None. Of several, the lowest orbit."""
-    return min(job_folder.stated_designs(folder), key=lambda design: design.num_sats, default=None)
+def _result_of_simulation(folder: Path, job: Job) -> dict[str, Any]:
+    duration_s = configuration_of(job.request.configuration).duration_s
+    details = json.loads((folder / "result/summary.json").read_text(encoding="utf-8"))
+    return {"summary": details["summary"], "pictures": job_folder.pictures_of(folder, duration_s)}
+
+
+def _result_of_nearest_miss(folder: Path, job: Job) -> dict[str, Any]:
+    miss = json.loads((folder / PICTURES / "nearest_miss.json").read_text(encoding="utf-8"))
+    return {"miss": miss, "pictures": job_folder.pictures_of(folder, 0)}
+
+
+def _result_of_explanation(folder: Path, job: Job) -> dict[str, Any]:
+    return {"pictures": job_folder.pictures_of(folder, 0)}
+
+
+@dataclass(frozen=True)
+class ResultPage:
+    """How the result of one kind of job is shown."""
+
+    template: str
+    content: Callable[[Path, Job], dict[str, Any]]
+    """Given the folder of a job, what its template needs besides what `_job_page` gives to all."""
+
+
+RESULTS = {
+    "search": ResultPage("search.html", _result_of_search),
+    "simulation": ResultPage("simulation.html", _result_of_simulation),
+    "nearest_miss": ResultPage("nearest_miss.html", _result_of_nearest_miss),
+    "explanation": ResultPage("explanation.html", _result_of_explanation),
+}
+
+
+def found_so_far(searches: Sequence[SweepResult]) -> list[dict[str, Any]]:
+    """Return a row per orbit height, lowest first: the height, and by the kind of constellation the smallest
+    number of satellites. It is None if none is enough, and missing if this has not been searched yet."""
+    rows: dict[float, dict[str, Any]] = {}
+    for search in searches:
+        for altitude in search.altitudes:
+            row = rows.setdefault(altitude.orbit_height_km, {"height_km": altitude.orbit_height_km})
+            row[search.config.kind] = altitude.selected and altitude.selected.num_sats
+    return [rows[height_km] for height_km in sorted(rows)]
+
+
+def _kinds_searched(job: Job) -> list[str]:
+    """Return the kinds of constellation that a job searches, "delta" and "star"."""
+    if job.request.kind != "search":
+        return []
+    return [configuration_of(text).kind for text in job.request.configurations]
+
+
+def _num_searches(job: Job) -> int:
+    """Return how many orbit heights a job searches, counted once for each arrangement of the rings."""
+    if job.request.kind != "search":
+        return 0
+    configs = [configuration_of(text) for text in job.request.configurations]
+    return sum(len(set(config.orbit_height_values_km())) for config in configs)
 
 
 def _smallest_if_readable(folder: Path) -> StatedDesign | None:
-    """Return the same for the list of all jobs, which one damaged result must not stop."""
+    """Return the smallest design of a search for the list of all jobs, which one damaged result must not
+    stop."""
     try:
-        return _smallest(folder)
+        return smallest_of(job_folder.stated_designs(folder))
     except (ValueError, KeyError, TypeError, OSError):
         logger.exception("the designs in %s cannot be read", folder)
         return None

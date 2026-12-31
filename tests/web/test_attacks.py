@@ -226,7 +226,7 @@ def test_an_impossible_answer_gives_a_sentence_and_no_error(
 ) -> None:
     answer = server.post(address, data={"use": "answers"} | fields)
     assert answer.status_code < 500
-    assert "tilts must be between" in answer.text or "inclination_deg = 1 is 1 degrees" in answer.text
+    assert "tilts must be between" in answer.text or "Allow a larger tilt" in answer.text
 
 
 @pytest.mark.parametrize(

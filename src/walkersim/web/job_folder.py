@@ -4,19 +4,27 @@ The files are those of the commands (job_commands.py); this file only finds and 
 from a visitor is never made into a path: it is looked up in the list of files that are there.
 """
 
+import re
 import zipfile
 from collections.abc import Iterator
 from dataclasses import dataclass
 from pathlib import Path
 
 from walkersim.plotting.stated_search import StatedDesign, read_stated_designs
-from walkersim.synthesis.sweep_files import AltitudeResult, read_sweep
+from walkersim.synthesis.sweep_files import SweepResult, read_sweep
+from walkersim.web.job_commands import PICTURES, SEARCHES, SMALLEST_DESIGN
 from walkersim.web.job_types import DesignChoice
+from walkersim.web.wording import clock_in_words
 
 ALL_FILES = "everything.zip"
 """The address of all files in one, which is made while it is sent (`packed`) and never stored."""
 PIECE_BYTES = 1024**2
-FOLDERS_OF_RESULTS = ("result", "simulation", "search")
+ERRORS = "errors.txt"
+"""Where the worker keeps the warnings and errors of the commands, for the owner of the server only. A search
+also says there which sizes it has tried."""
+LAST_BYTES = 4000
+"""Of that file, enough for its last lines."""
+FOLDERS_OF_RESULTS = (PICTURES, *SEARCHES, "simulation", "search")
 
 
 @dataclass(frozen=True)
@@ -27,50 +35,48 @@ class Picture:
     """Its name in the folder of the job."""
     title: str
     caption: str
-    is_for_everyone: bool
-    """False for what only an engineer asks for."""
+
+    @property
+    def is_for_everyone(self) -> bool:
+        """False for what only an engineer asks for."""
+        return self.file.startswith(f"{PICTURES}/")
 
 
-PICTURES = {
-    "Gap": (
-        "The gap",
-        "The moment of the worst gap, seen from above it. Inside an orange line a satellite is high "
-        "enough. The purple points are in no circle: nobody there has a satellite.",
-        True,
-    ),
+CAPTIONS = {
     "Globe": (
         "The satellites around the Earth",
-        "One moment, seen from above. Each dark dot is a satellite on its ring. The orange lines show from "
-        "where a satellite is high enough, and the green points are places with at least one.",
-        True,
+        "One moment, seen from above. Each dark dot is a satellite, and the blue lines are the rings on "
+        "which they fly. Inside an orange line, a satellite is high enough in the sky.",
     ),
     "Smallest_Constellations": (
         "Satellites needed at each height",
-        "A satellite that flies higher sees more of the Earth, so fewer are needed. The open circles are "
-        "what rings over the poles need, by a simple formula.",
-        True,
+        "A satellite that flies higher sees more of the Earth, so fewer are needed.",
     ),
     "Map_Mean_Sats": (
-        "Satellites in view, on average",
-        "Followed for a day: how many satellites are high enough at each place, on average.",
-        True,
+        "Satellites in the sky",
+        "The satellites were followed for {followed}. The colour of a place says how many of them were high "
+        "enough there at the same time, on average.",
     ),
     "Map_Min_Sats": (
         "Satellites in view, at the worst moment",
-        "The same day, but the moment with the fewest satellites. 1 means that there was always one, and at "
-        "times only one.",
-        False,
+        "1 means that there was always one, and at times only one.",
     ),
-    "Map_Coverage_Prob": ("Share of the time with a satellite", "", False),
-    "Map_Mean_Throughput": ("Mean data rate", "", True),
-    "Elevation_distribution": ("How high the serving satellite stands", "", False),
-    "nadir_steering_distribution": ("Angle at which a satellite points its beam", "", False),
-    "Global_Stats": ("Data rates of all users", "", True),
-    "Throughput_CDF": ("Distribution of the data rate", "", False),
-    "SINR_CDF": ("Distribution of the signal quality", "", False),
-    "Map_UE_Distribution": ("The places that were followed", "", False),
+    "Map_Coverage_Prob": ("Share of the time with a satellite", ""),
+    "Map_Mean_Throughput": ("How fast data arrives", "The average over {followed} at each place."),
+    "Elevation_distribution": ("How high the serving satellite stands", ""),
+    "nadir_steering_distribution": ("Angle at which a satellite points its beam", ""),
+    "Global_Stats": ("Data rates of all users", ""),
+    "Throughput_CDF": ("Distribution of the data rate", ""),
+    "SINR_CDF": ("Distribution of the signal quality", ""),
+    "Map_UE_Distribution": ("The places that were followed", ""),
+    "Gap": (
+        "The worst moment",
+        "Seen from above the gap, which is in the middle of the purple ring. The orange lines show how far "
+        "each satellite reaches. No circle reaches the purple points.",
+    ),
 }
-"""By file name, in the order in which a page shows them: title, caption, and whether it is for everyone."""
+"""By file name, in the order in which a page shows them: title and caption. The same name can be there twice,
+in plain words for everyone and in the words of the trade for engineers."""
 
 
 def files_of(folder: Path) -> list[str]:
@@ -80,7 +86,10 @@ def files_of(folder: Path) -> list[str]:
     such as the log of errors, is not in the list.
     """
     results = [name for name in FOLDERS_OF_RESULTS if (folder / name).is_dir()]
-    paths = [path for name in results for path in sorted((folder / name).rglob("*"))]
+    paths = [
+        folder / SMALLEST_DESIGN,
+        *(path for name in results for path in sorted((folder / name).rglob("*"))),
+    ]
     return [
         path.relative_to(folder).as_posix()
         for path in paths
@@ -127,10 +136,22 @@ def packed(folder: Path) -> Iterator[bytes]:
     yield outgoing.take()
 
 
-def pictures_of(folder: Path) -> list[Picture]:
-    """Return the pictures that have been drawn so far, in the order of `PICTURES`."""
-    files = {Path(name).stem: name for name in files_of(folder) if name.endswith(".png")}
-    return [Picture(files[stem], *about) for stem, about in PICTURES.items() if stem in files]
+def pictures_of(folder: Path, duration_s: float) -> list[Picture]:
+    """Return the pictures that are finished, in the order of `CAPTIONS`, those for everyone first.
+
+    `duration_s` is how long the satellites were followed, for the captions.
+    """
+    files = files_of(folder)
+    # A picture is finished when the file that says how it was made is there, which is written after it.
+    finished = [name for name in files if name.endswith(".png") and f"{name[:-4]}.json" in files]
+    followed = "a day" if duration_s == 86_400 else clock_in_words(duration_s)
+    pictures = [
+        Picture(name, title, caption.format(followed=followed))
+        for stem, (title, caption) in CAPTIONS.items()
+        for name in finished
+        if Path(name).stem == stem
+    ]
+    return sorted(pictures, key=lambda picture: not picture.is_for_everyone)
 
 
 def printed_by(folder: Path, number: int = 1) -> str:
@@ -139,29 +160,49 @@ def printed_by(folder: Path, number: int = 1) -> str:
     return path.read_text(encoding="utf-8", errors="replace") if path.is_file() else ""
 
 
-def heights_done(folder: Path) -> tuple[AltitudeResult, ...]:
-    """Return the orbit heights that a search has finished, highest first, also while it runs. None for a
-    job of another kind."""
-    if not (folder / "result/altitudes").is_dir():
-        return ()
-    return read_sweep(folder / "result").altitudes
+def searches_in(folder: Path) -> list[SweepResult]:
+    """Return the searches of a job, one per arrangement of the rings, also while they run. None for a job of
+    another kind."""
+    return [read_sweep(folder / name) for name in SEARCHES if (folder / name / "altitudes").is_dir()]
+
+
+def size_tried(folder: Path) -> int | None:
+    """Return the number of satellites up to which nothing was enough so far, while a search runs."""
+    path = folder / ERRORS
+    if not path.is_file():
+        return None
+    with open(path, "rb") as file:
+        file.seek(max(path.stat().st_size - LAST_BYTES, 0))
+        said = file.read().decode("utf-8", "replace")
+    sizes = re.findall(r"^(\d+) satellites: .* no gap found in 0\b", said, flags=re.MULTILINE)
+    return int(sizes[-1]) if sizes else None
 
 
 def stated_designs(folder: Path) -> list[StatedDesign]:
-    """Return the designs of a finished search as they are stated (D55), lowest orbit first."""
-    return read_stated_designs(folder / "result")
+    """Return the designs of the searches of a job as they are stated (D55), once all have finished: those of
+    the first search, lowest orbit first, and then those of the second."""
+    if not has_answer(folder):
+        return []
+    return [design for name in SEARCHES for design in read_stated_designs(folder / name)]
 
 
-def nearest_miss(altitude: AltitudeResult, kind: str) -> DesignChoice | None:
-    """Return the largest design below the smallest one that covers, of those the one that came closest."""
-    smaller = [size for size in altitude.sizes if size.num_passed == 0 and size.closest is not None]
-    if altitude.selected is None or not smaller:
-        return None
-    closest = max(smaller, key=lambda size: size.num_sats).closest
+def has_answer(folder: Path) -> bool:
+    """Return whether the searches have found something and compared it. The pictures may come later."""
+    return (folder / SMALLEST_DESIGN).is_file()
+
+
+def as_choice(design: StatedDesign) -> DesignChoice:
+    """Return a design of a result as numbers, to ask something about it."""
     return DesignChoice(
-        orbit_height_km=altitude.orbit_height_km,
-        num_planes=closest.num_planes,
-        sats_per_plane=closest.sats_per_plane,
-        inclination_deg=closest.inclination_deg,
-        phasing=closest.phasing if kind == "delta" else None,
+        orbit_height_km=design.orbit_height_km,
+        num_planes=design.num_planes,
+        sats_per_plane=design.sats_per_plane,
+        inclination_deg=float(design.inclination_deg),
+        phasing=design.phasing if design.kind == "delta" else None,
     )
+
+
+def configuration_of_design(folder: Path, design: StatedDesign) -> Path:
+    """Return the file with a day of a design, which the search wrote beside its result."""
+    (search,) = [one for one in searches_in(folder) if one.config.kind == design.kind]
+    return search.folder / f"designs/{design.orbit_height_km:g}km.toml"

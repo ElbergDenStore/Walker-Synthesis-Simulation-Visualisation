@@ -2,21 +2,28 @@
 
 They run in the folder of the job and name only files in it, so no path of the server is in any result:
 
-    configuration.toml    what was asked
-    result/               the folder that the first command writes
-    simulation/           of a search: a day with the smallest design
+    configuration.toml       what was asked
+    second.toml              the same for the other arrangement of the rings, if both are searched
+    result/                  the folder that the first command writes
+    second/                  that of the second search
+    smallest_design.toml     the smallest design of the two searches
+    simulation/              a day with it
+    pictures/                what everybody is shown, in plain words. Pictures elsewhere are for engineers
 """
 
 import shlex
 from dataclasses import dataclass
 
-from walkersim.web.job_types import Job, JobRequest
+from walkersim.plotting.plain_words import ARRANGEMENTS
+from walkersim.web.configuration_text import configuration_of
+from walkersim.web.job_types import JobRequest
 from walkersim.web.places import view_point_of
 
-CONFIGURATION = "configuration.toml"
-SEARCH_CONFIGURATION = "search/config.toml"
-"""Where `synthesize explain` looks for it, given the folder `search`."""
-SMALLEST_DESIGN = "result/smallest_design.toml"
+CONFIGURATION, SECOND_CONFIGURATION = "configuration.toml", "second.toml"
+SEARCHES = ("result", "second")
+"""The folders of the first and the second search."""
+SMALLEST_DESIGN = "smallest_design.toml"
+PICTURES = "pictures"
 
 
 @dataclass(frozen=True)
@@ -38,40 +45,76 @@ class Command:
         return shlex.join(["walkersim", *self.arguments])
 
 
-def configuration_file(job: Job) -> str:
-    """Return the name of the file that holds the configuration of the job."""
-    return SEARCH_CONFIGURATION if job.request.kind == "explanation" else CONFIGURATION
+def files_to_write(request: JobRequest) -> dict[str, str]:
+    """Return the files that the commands read, by their names in the folder of the job."""
+    if request.kind in ("explanation", "nearest_miss"):  # they ask about a search, given as its folder
+        return {"search/config.toml": request.configuration}
+    return dict(zip((CONFIGURATION, SECOND_CONFIGURATION), request.configurations, strict=False))
 
 
 def commands_of(request: JobRequest) -> list[Command]:
-    """Return the commands of a job in their order. The first does the work, the others draw."""
-    return {"search": _search, "simulation": _simulation, "explanation": _explanation}[request.kind](request)
+    """Return the commands of a job in their order. The first do the work, the others draw."""
+    return COMMANDS_OF_KIND[request.kind](request)
 
 
 def _search(request: JobRequest) -> list[Command]:
-    search = ("synthesize", "numerical", CONFIGURATION, "--output", "result", "--no-candidates")
-    return [
-        Command(search, "Searching", is_essential=True, takes_threads=True),
-        Command(("synthesize", "designs", "result"), "Checking the designs", is_essential=True),
-        Command(("figure", "search", "result"), "Drawing satellites against height", SMALLEST_DESIGN),
-        _globe(SMALLEST_DESIGN, "result/figures/Globe.png", request),
+    """The numbers come first and are shown at once; what the visitor looks at is drawn next, and what only
+    engineers ask for at the end."""
+    searches = list(
+        zip((CONFIGURATION, SECOND_CONFIGURATION), SEARCHES, request.configurations, strict=False)
+    )
+    folders = [folder for _, folder, _ in searches]
+    commands = [
         Command(
-            ("simulate", SMALLEST_DESIGN, "--output", "simulation", "--store-service", "--overwrite"),
-            "Following the constellation for a day",
-            SMALLEST_DESIGN,
+            ("synthesize", "numerical", file, "--output", folder, "--no-candidates", "--verbose"),
+            f"Trying {ARRANGEMENTS[configuration_of(text).kind].lower()}",
+            is_essential=True,
             takes_threads=True,
+        )
+        for file, folder, text in searches
+    ]
+    commands += [
+        Command(
+            ("synthesize", "designs", *folders, "--smallest", SMALLEST_DESIGN),
+            "Comparing the results",
+            is_essential=True,
         ),
-        Command(("figure", "run", "simulation"), "Drawing the maps", "simulation/result.h5"),
+        _globe(SMALLEST_DESIGN, request),
+    ]
+    if len(set(configuration_of(request.configuration).orbit_height_values_km())) > 1:
+        figure = ("figure", "search", folders[0], "--plain", "--output", PICTURES)
+        compare = ("--compare", folders[1]) if len(folders) > 1 else ()
+        commands.append(Command((*figure, *compare), "Drawing satellites against height", SMALLEST_DESIGN))
+    simulate = ("simulate", SMALLEST_DESIGN, "--output", "simulation", "--store-service", "--overwrite")
+    return [
+        *commands,
+        Command(simulate, "Following the satellites for a day", SMALLEST_DESIGN, takes_threads=True),
+        *_maps("simulation"),
     ]
 
 
 def _simulation(request: JobRequest) -> list[Command]:
     simulate = ("simulate", CONFIGURATION, "--output", "result", "--store-service", "--overwrite")
     return [
-        Command(simulate, "Simulating", is_essential=True, takes_threads=True),
-        _globe(CONFIGURATION, "result/figures/Globe.png", request),
-        Command(("figure", "run", "result"), "Drawing the maps", "result/result.h5"),
+        Command(simulate, "Following the satellites", is_essential=True, takes_threads=True),
+        _globe(CONFIGURATION, request),
+        *_maps("result"),
     ]
+
+
+def _nearest_miss(request: JobRequest) -> list[Command]:
+    enough = request.design
+    search = (
+        "synthesize",
+        "nearest-miss",
+        "search",
+        f"--orbit-height-km={enough.orbit_height_km!r}",
+        f"--fewer-than={enough.num_planes * enough.sats_per_plane}",
+        "--plain",
+        "--output",
+        PICTURES,
+    )
+    return [Command(search, "Looking for the smaller group that comes closest", is_essential=True)]
 
 
 def _explanation(request: JobRequest) -> list[Command]:
@@ -93,11 +136,29 @@ def _explanation(request: JobRequest) -> list[Command]:
     ]
 
 
-def _globe(configuration: str, picture: str, request: JobRequest) -> Command:
-    """Return the command that draws the constellation, seen from above the chosen place if there is one."""
-    view = ["view", configuration, "--users", "covered", "--region", "--output", picture]
+def _globe(configuration: str, request: JobRequest) -> Command:
+    """Return the command that draws the satellites, seen from above the chosen place if there is one."""
+    view = ["view", configuration, "--users", "covered", "--region", "--plain"]
+    view += ["--output", f"{PICTURES}/Globe.png"]
     view_point = view_point_of(request.place)
     if view_point is not None:
         latitude_deg, longitude_deg = view_point
         view += ["--camera", f"{latitude_deg:g}", f"{longitude_deg:g}"]
-    return Command(tuple(view), "Drawing the globe", configuration)
+    return Command(tuple(view), "Drawing the Earth with the satellites", configuration)
+
+
+def _maps(simulation: str) -> list[Command]:
+    """Return the commands that draw a simulation: for everybody, and then for engineers."""
+    figure, needs = ("figure", "run", simulation), f"{simulation}/result.h5"
+    return [
+        Command((*figure, "--plain", "--output", PICTURES), "Drawing the map", needs),
+        Command(figure, "Drawing the pictures for engineers", needs),
+    ]
+
+
+COMMANDS_OF_KIND = {
+    "search": _search,
+    "simulation": _simulation,
+    "nearest_miss": _nearest_miss,
+    "explanation": _explanation,
+}

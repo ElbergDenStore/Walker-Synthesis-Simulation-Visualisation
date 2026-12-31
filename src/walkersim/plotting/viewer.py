@@ -31,6 +31,7 @@ from matplotlib.lines import Line2D
 from walkersim.angle_text import full_angle, latitude_text
 from walkersim.config import SimulationConfig, load_config_or_preset
 from walkersim.config.backhaul import describe_backhaul
+from walkersim.plotting.plain_words import constellation_in_words
 from walkersim.plotting.save import check_figure_path, save_figure
 from walkersim.plotting.style import (
     FIGURE_SIZE_IN,
@@ -40,7 +41,13 @@ from walkersim.plotting.style import (
     axis_label,
     figure_title,
 )
-from walkersim.plotting.viewer_scene import Camera, Scene, ViewOptions, visible_count_colormap
+from walkersim.plotting.viewer_scene import (
+    NOT_COVERED_COLOR,
+    Camera,
+    Scene,
+    ViewOptions,
+    visible_count_colormap,
+)
 from walkersim.simulate import users_from_config
 from walkersim.users import Users
 
@@ -98,7 +105,7 @@ def render_constellation(
     finally:
         scene.plotter.close()
 
-    figure = _figure_around(image, scene, _title(config, options))
+    figure = _figure_around(image, scene, _title(config, options), options.mark_center)
     settings = {
         "simulation": dataclasses.asdict(dataclasses.replace(config, link=None)),
         "view": dataclasses.asdict(options),
@@ -204,6 +211,7 @@ def main(arguments: Sequence[str] | None = None) -> int:
         flight_directions=parsed.directions,
         frame=parsed.frame,
         map_resolution=parsed.map,
+        plain_words=parsed.plain,
     )
     if parsed.output is None:
         view_constellation(config, options=options, camera=camera)
@@ -234,6 +242,9 @@ def _parse_arguments(arguments: Sequence[str]) -> argparse.Namespace:
     parser.add_argument("--directions", action="store_true", help="draw the satellites' flight directions")
     parser.add_argument("--frame", choices=("earth_fixed", "inertial"), default="earth_fixed")
     parser.add_argument("--map", choices=("110m", "50m", "10m"), default="110m", help="map resolution")
+    parser.add_argument(
+        "--plain", action="store_true", help="title and legend for people who do not work with satellites"
+    )
     place = parser.add_mutually_exclusive_group()
     place.add_argument("--pole", action="store_true", help="look down on the North Pole")
     place.add_argument(
@@ -243,7 +254,7 @@ def _parse_arguments(arguments: Sequence[str]) -> argparse.Namespace:
     return parser.parse_args(arguments)
 
 
-def _figure_around(image: np.ndarray, scene: Scene, title: str) -> Figure:
+def _figure_around(image: np.ndarray, scene: Scene, title: str, mark_center: str) -> Figure:
     """Return a figure of the house size with a title, the 3D image below it, and a legend."""
     apply_style()
     figure = plt.figure(layout="none")
@@ -262,6 +273,17 @@ def _figure_around(image: np.ndarray, scene: Scene, title: str) -> Figure:
         Line2D([], [], label=label, color=color, **shapes[shape])
         for label, color, shape in scene.legend_entries()
     ]
+    if mark_center:
+        ring = {"marker": "o", "markersize": 16, "markerfacecolor": "none", "markeredgewidth": 2}
+        handles += axes.plot(
+            0.5,
+            0.5,
+            transform=axes.transAxes,
+            color=NOT_COVERED_COLOR,
+            linestyle="none",
+            label=mark_center,
+            **ring,
+        )
     axes.legend(handles=handles, loc="lower left", handlelength=1.2)
     if scene.max_visible_count is not None:
         _add_count_colorbar(figure, scene.max_visible_count)
@@ -282,7 +304,9 @@ def _add_count_colorbar(figure: Figure, max_visible_count: int) -> None:
 
 
 def _title(config: SimulationConfig, options: ViewOptions) -> str:
-    """Return the title with every setting that changes the image."""
+    """Return the title with every setting that changes the image, or in plain words what it is."""
+    if options.plain_words:
+        return f"{constellation_in_words(config)}\nOne moment, seen from above"
     constellation = config.constellation
     subject = f"Walker {constellation.kind} {constellation.num_planes}×{constellation.sats_per_plane}"
     parameters = {

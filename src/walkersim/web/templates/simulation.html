@@ -13,9 +13,7 @@
 <h1>There are times without a satellite</h1>
 {% endif %}
 <p class="lead">
-  {{ orbit.num_sats }} satellites, {{ orbit.num_planes }} ring{{ "" if orbit.num_planes == 1 else "s" }} of
-  {{ orbit.sats_per_plane }}, {{ "%g" | format(orbit.orbit_height_m / 1000) }} km up, followed for
-  {{ "%g" | format(config.duration_s / 3600) }} hours.
+  {{ plain.constellation_in_words(config) }}, followed for {{ words.clock_in_words(config.duration_s) }}.
 </p>
 <p>
   The worst place had a satellite at least {{ config.min_elevation_deg | angle }}° above the horizon for

@@ -18,6 +18,9 @@ from typing import Annotated, Any, Literal, get_args, get_origin, get_type_hints
 from walkersim.config import SimulationConfig, SynthesisConfig
 from walkersim.config.plausible import Between
 
+FOR_READERS_OF_THE_SOURCE = "; see the top of this file"
+"""Left out: nobody who reads the page has the file."""
+
 
 @dataclass(frozen=True)
 class FieldNote:
@@ -74,7 +77,7 @@ def _texts_below_fields(config_class: type) -> dict[str, str]:
 
 def _without_line_ends(text: str) -> str:
     """Return a docstring with each paragraph on one line, so that the page breaks the lines itself."""
-    return re.sub(r"(?<!\n)\n(?!\n)", " ", inspect.cleandoc(text))
+    return re.sub(r"(?<!\n)\n(?!\n)", " ", inspect.cleandoc(text)).replace(FOR_READERS_OF_THE_SOURCE, "")
 
 
 def _expects(field_type: Any) -> str:

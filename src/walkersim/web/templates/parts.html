@@ -9,15 +9,55 @@
 </figure>
 {% endmacro %}
 
+{% macro picture_to_come(title, is_drawing) %}
+{% if is_drawing %}
+<figure>
+  <div class="to-come">Being drawn …</div>
+  <figcaption><strong>{{ title }}.</strong></figcaption>
+</figure>
+{% else %}
+<p>The picture “{{ title }}” could not be drawn.</p>
+{% endif %}
+{% endmacro %}
+
+{% macro reload_without_scripts() %}
+<script src="/static/refresh.js" defer></script>
+<noscript><meta http-equiv="refresh" content="5"></noscript>
+{% endmacro %}
+
+{% macro counts(table, kinds) %}
+{# The smallest number at each height, a column for each arrangement of the rings. #}
+<div class="wide">
+<table>
+  <thead><tr><th>Height</th>{% for kind in kinds %}<th>{{ plain.ARRANGEMENTS[kind] }}</th>{% endfor %}<th></th></tr></thead>
+  <tbody>
+    {% for row in table %}
+    <tr>
+      <td>{{ "%g" | format(row.height_km) }} km</td>
+      {% for kind in kinds %}
+      <td>{% if kind not in row %}…{% elif row[kind] is none %}not enough{% else %}{{ row[kind] }}{% endif %}</td>
+      {% endfor %}
+      <td>{{ caller(row) }}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+</div>
+{% endmacro %}
+
 {% macro behind_the_result(job, commands, printed, files) %}
-<h3>The configuration</h3>
-<pre>{{ job.request.configuration }}</pre>
+{% set files_to_write = files_to_write(job.request) %}
+<h3>The configuration{{ "s" if files_to_write | length > 1 }}</h3>
+{% for name, text in files_to_write.items() %}
+<p><code>{{ name }}</code></p>
+<pre>{{ text }}</pre>
+{% endfor %}
 <p><a href="/?job={{ job.id }}">Change it and run it again</a></p>
 
 <h3>The same on your own computer</h3>
 <p>
-  Save the text above as <code>{{ "search/config.toml" if job.request.kind == "explanation" else "configuration.toml" }}</code>
-  and run these commands of the program <code>walkersim</code>, on which this website is built:
+  Save the text above under the name that stands over it, and run these commands of the program <code>walkersim</code>, on
+  which this website is built:
 </p>
 <pre class="wrapped">{% for command in commands %}{{ command.as_typed() }}
 {% endfor %}</pre>
@@ -28,7 +68,7 @@
 {% endif %}
 
 <h3>Files</h3>
-<p><a class="button quiet" href="/jobs/{{ job.id }}/files/everything.zip">Download everything</a></p>
+{% if job.state == "done" %}<p><a class="button quiet" href="/jobs/{{ job.id }}/files/everything.zip">Download everything</a></p>{% endif %}
 <details>
   <summary>One by one ({{ files | length }})</summary>
   <ul class="files">

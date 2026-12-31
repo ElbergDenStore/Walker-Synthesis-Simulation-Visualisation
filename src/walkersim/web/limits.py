@@ -14,7 +14,7 @@ What a job costs beyond the estimate is caught while it runs (worker.py): time, 
 
 import math
 import tomllib
-from collections.abc import Iterator
+from collections.abc import Iterator, Mapping
 from contextlib import contextmanager
 from dataclasses import dataclass
 from typing import Any
@@ -33,6 +33,40 @@ class Refusal(ValueError):
 class TooBusy(Refusal):
     """What was asked is fine, but not now."""
 
+
+WORDS_OF_THE_TEXT = {
+    "heights": ("orbit heights", "Search fewer"),
+    "satellites": (
+        "satellites in the largest design",
+        "Lower the end of num_planes_range or sats_per_plane_range",
+    ),
+    "designs": (
+        "designs at each orbit height",
+        "Narrow num_planes_range or sats_per_plane_range, or lower the count of inclination_deg",
+    ),
+    "work": (
+        "layouts that would probably have to be tried, large ones counted several times",
+        "Search fewer orbit heights or greater ones, a narrower latitude_range_deg, a lower "
+        "min_elevation_deg or fewer inclinations",
+    ),
+}
+"""What a refusal calls each limit of a search, and what it advises, to somebody who wrote a configuration."""
+WORDS_OF_THE_FORM = {
+    "heights": ("heights", "Choose fewer"),
+    "satellites": (
+        "satellites, with the most rings and the most satellites in each",
+        "Allow fewer rings, or fewer satellites in a ring",
+    ),
+    "designs": (
+        "arrangements to try at each height",
+        "Allow fewer rings or fewer satellites in a ring, or try fewer tilts",
+    ),
+    "work": (
+        "arrangements that would probably have to be tried, large ones counted several times",
+        "Choose greater heights or fewer of them, a smaller strip, or an angle nearer the horizon",
+    ),
+}
+"""The same to somebody who answered the questions of the first page."""
 
 LARGEST_NUMBER = 1e15
 """No quantity in a configuration comes near this: the largest are frequencies, about 1e11 Hz."""
@@ -108,8 +142,10 @@ def mistakes_refused() -> Iterator[None]:
         ) from error
 
 
-def check_configuration(text: str, settings: ServerSettings) -> CheckedConfiguration:
-    """Return the configuration in `text`, or raise a `Refusal`."""
+def check_configuration(
+    text: str, settings: ServerSettings, words: Mapping[str, tuple[str, str]] = WORDS_OF_THE_TEXT
+) -> CheckedConfiguration:
+    """Return the configuration in `text`, or raise a `Refusal`, which speaks of the limits in `words`."""
     try:
         num_bytes = len(text.encode("utf-8"))
     except UnicodeEncodeError as error:  # half of a character, which JSON can hold and nothing else
@@ -121,7 +157,7 @@ def check_configuration(text: str, settings: ServerSettings) -> CheckedConfigura
         _check_numbers(table)
         config = config_from_table(table)
         _check_files(config)
-        work = _check_work(config, settings)
+        work = _check_work(config, settings, words)
         return CheckedConfiguration(config, as_text(config), work)
 
 
@@ -155,10 +191,14 @@ def _check_files(config: SynthesisConfig | SimulationConfig) -> None:
                 raise Refusal(f"{setting} names a file, and this server opens none for visitors: {instead}.")
 
 
-def _check_work(config: SynthesisConfig | SimulationConfig, settings: ServerSettings) -> float:
+def _check_work(
+    config: SynthesisConfig | SimulationConfig,
+    settings: ServerSettings,
+    words: Mapping[str, tuple[str, str]],
+) -> float:
     """Return how much work a configuration is, or refuse it."""
     if isinstance(config, SynthesisConfig):
-        return _check_search(config, settings)
+        return _check_search(config, settings, words)
     num_steps = config.duration_s // config.sample_time_s + 1
     num_users = config.users.num_ues or 0
     num_sats = config.constellation.num_sats
@@ -202,26 +242,16 @@ def _num_backhaul_partners(
     return num_stations + 2 + across_seam
 
 
-def _check_search(config: SynthesisConfig, settings: ServerSettings) -> float:
+def _check_search(
+    config: SynthesisConfig, settings: ServerSettings, words: Mapping[str, tuple[str, str]]
+) -> float:
     num_heights = len(set(config.orbit_height_values_km()))
-    num_designs = num_designs_per_height(config)
-    _check_limit(num_heights, settings.max_orbit_heights, "orbit heights", "Search fewer")
-    _check_limit(
-        config.num_planes_range[1] * config.sats_per_plane_range[1],
-        settings.max_satellites,
-        "satellites in the largest design",
-        "Lower the end of num_planes_range or sats_per_plane_range",
-    )
-    fewer = "Narrow num_planes_range or sats_per_plane_range, or lower the count of inclination_deg"
-    _check_limit(num_designs, settings.max_designs_per_height, "designs at each orbit height", fewer)
+    num_sats = config.num_planes_range[1] * config.sats_per_plane_range[1]
+    _check_limit(num_heights, settings.max_orbit_heights, *words["heights"])
+    _check_limit(num_sats, settings.max_satellites, *words["satellites"])
+    _check_limit(num_designs_per_height(config), settings.max_designs_per_height, *words["designs"])
     work = expected_work(config)
-    _check_limit(
-        work,
-        settings.max_search_work,
-        "layouts that would probably have to be tried, large ones counted several times",
-        "Search fewer orbit heights or greater ones, a narrower band, a lower min_elevation_deg or fewer "
-        "inclinations",
-    )
+    _check_limit(work, settings.max_search_work, *words["work"])
     if config.verification == "sampled":
         num_planes, sats_per_plane = config.num_planes_range[1], config.sats_per_plane_range[1]
         partners = _num_backhaul_partners(config.backhaul, config.kind, num_planes, sats_per_plane)

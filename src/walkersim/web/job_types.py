@@ -5,7 +5,9 @@ import json
 from dataclasses import asdict, dataclass
 from typing import Literal
 
-JobKind = Literal["search", "simulation", "explanation"]
+JobKind = Literal["search", "simulation", "nearest_miss", "explanation"]
+"""A search; a day with one constellation; the smaller constellation that comes closest to being enough; and
+why one that a visitor names is not enough. docs/conventions.md says how to add a kind."""
 JobState = Literal["queued", "running", "done", "failed", "cancelled"]
 
 
@@ -21,7 +23,7 @@ class Visitor:
 
 @dataclass(frozen=True)
 class DesignChoice:
-    """One constellation of a search, for the question why it does not cover the region."""
+    """One constellation of a search."""
 
     orbit_height_km: float
     num_planes: int
@@ -45,7 +47,15 @@ class JobRequest:
     place: str | None = None
     """The name of the place that was chosen from the list, for titles and for the view of the globe."""
     design: DesignChoice | None = None
-    """For an explanation."""
+    """For an explanation, the one to explain. For a nearest miss, the smallest one that is enough."""
+    second_configuration: str | None = None
+    """Of a search that is made as well: the same question for the other arrangement of the rings. The answer
+    is then the smaller of the two results."""
+
+    @property
+    def configurations(self) -> tuple[str, ...]:
+        """The configuration, and the second one if there is one."""
+        return tuple(text for text in (self.configuration, self.second_configuration) if text is not None)
 
     def fingerprint(self, program: str) -> str:
         """Return the same text for the same request to the same version of the program."""

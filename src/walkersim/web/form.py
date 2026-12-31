@@ -1,68 +1,27 @@
 """The questions of the first page, in plain words, and the configuration that the answers make.
 
 The page asks what a person knows: where, how free the view of the sky is, how high the satellites fly. The
-rest has a default that gives a good answer within a minute or two. The form and the text under "Advanced"
-are two views of one search: `configurations_of` goes from the answers to the text, `answers_from` the other
-way.
+rest has a default that gives a good answer within seconds. What there is to choose from is in choices.py. The
+form and the text under "Advanced" are two views of one search: `configurations_of` goes from the answers to
+the text, `answers_from` the other way.
 """
 
-import math
 from collections.abc import Mapping
 from dataclasses import asdict, dataclass, replace
 
 from walkersim.config import EvenlySpaced, SynthesisConfig
-from walkersim.web.limits import LARGEST_COUNTS, Refusal, checked_number, mistakes_refused
+from walkersim.web.choices import (
+    ARRANGEMENT_CHOICES,
+    ARRANGEMENT_KEYS,
+    HEIGHT_CHOICES,
+    HEIGHT_KEYS,
+    NUMBERS,
+    OWN,
+    VIEW_CHOICES,
+    VIEW_KEYS,
+)
+from walkersim.web.limits import Refusal, checked_number, mistakes_refused
 from walkersim.web.places import all_places
-
-
-@dataclass(frozen=True)
-class ViewChoice:
-    """How high above the horizon a satellite must stand, as a person on the ground would say it."""
-
-    key: str
-    """What the form sends."""
-    name: str
-    explanation: str
-    angle_deg: float
-
-    @property
-    def satellite_in_picture(self) -> tuple[float, float]:
-        """Where a satellite at this angle is drawn: 100 from the person, with y pointing down."""
-        angle_rad = math.radians(self.angle_deg)
-        return 100 * math.cos(angle_rad), -100 * math.sin(angle_rad)
-
-
-VIEW_CHOICES = (
-    ViewChoice("open", "Open view", "At sea, on a plain or on a hilltop.", 10.0),
-    ViewChoice("normal", "Normal view", "In the countryside, with some trees and houses around.", 20.0),
-    ViewChoice("blocked", "Blocked view", "In a town, a forest or a valley.", 30.0),
-)
-
-
-@dataclass(frozen=True)
-class HeightChoice:
-    """A height at which the satellites can fly."""
-
-    key: str
-    """What the form sends."""
-    name: str
-    explanation: str
-    heights_km: tuple[float, float, int]
-    """Lowest, highest and how many."""
-
-
-HEIGHT_CHOICES = (
-    HeightChoice("low", "550 km", "Low, like most Starlink satellites.", (550, 550, 1)),
-    HeightChoice("middle", "800 km", "Close to where the Iridium satellites fly.", (800, 800, 1)),
-    HeightChoice("high", "1000 km", "A good first try.", (1000, 1000, 1)),
-    HeightChoice("higher", "1200 km", "High, like the OneWeb satellites.", (1200, 1200, 1)),
-    HeightChoice("compare", "Compare", "Eight heights from 500 to 1200 km. Takes longer.", (500, 1200, 8)),
-)
-OWN = "own"
-"""The key of the choice that has fields of its own to fill in."""
-VIEW_KEYS = (*(choice.key for choice in VIEW_CHOICES), OWN)
-HEIGHT_KEYS = (*(choice.key for choice in HEIGHT_CHOICES), OWN)
-ARRANGEMENTS = ("delta", "star", "both")
 
 
 @dataclass(frozen=True)
@@ -70,7 +29,7 @@ class Answers:
     """The answers on the first page. The defaults are the example that the page opens with."""
 
     place: str = "Greenland"
-    """A name in the list of places, or empty for a band of the visitor's own."""
+    """A name in the list of places, or empty for a strip of the visitor's own."""
     south_deg: float = 59.8
     north_deg: float = 83.6
     view: str = "normal"
@@ -81,8 +40,8 @@ class Answers:
     lowest_km: float = 1000.0
     highest_km: float = 1000.0
     num_heights: int = 1
-    arrangement: str = "delta"
-    """`delta`, `star` or `both`."""
+    arrangement: str = "both"
+    """The key of an `ArrangementChoice`."""
     most_rings: int = 12
     most_per_ring: int = 60
     first_tilt_deg: float = 0.0
@@ -90,27 +49,10 @@ class Answers:
     num_tilts: int = 91
 
 
-NUMBERS = {
-    "south_deg": ("The southern edge", -90, 90),
-    "north_deg": ("The northern edge", -90, 90),
-    "min_elevation_deg": ("The angle above the horizon", 0, 80),
-    "lowest_km": ("The lowest height, in km,", 100, 50_000),
-    "highest_km": ("The greatest height, in km,", 100, 50_000),
-    "num_heights": ("The number of heights", 1, LARGEST_COUNTS["count"]),
-    "most_rings": ("The largest number of rings", 2, LARGEST_COUNTS["num_planes"]),
-    "most_per_ring": ("The largest number of satellites in a ring", 1, LARGEST_COUNTS["sats_per_plane"]),
-    "first_tilt_deg": ("The smallest tilt", 0, 180),
-    "last_tilt_deg": ("The largest tilt", 0, 180),
-    "num_tilts": ("The number of tilts", 1, LARGEST_COUNTS["count"]),
-}
-"""What a message calls each number, and the smallest and largest that it can be. How much of it this server
-takes is a question for limits.py."""
-
-
 def read_answers(fields: Mapping[str, str]) -> Answers:
     """Return the answers in the fields of the form, or raise a `Refusal` that says which one to change.
 
-    A field that is missing has its default. A place in the list decides the band, whatever the two edges say.
+    A field that is missing has its default. A place in the list decides the strip, whatever its edges say.
     """
     defaults = asdict(Answers())
     values = {name: fields.get(name, default) for name, default in defaults.items()}
@@ -130,9 +72,16 @@ def read_answers(fields: Mapping[str, str]) -> Answers:
     for name, (called, lowest, highest) in NUMBERS.items():
         is_whole = isinstance(defaults[name], int)
         values[name] = checked_number(values[name], called, lowest, highest, is_whole=is_whole)
-    answers = Answers(**values)
+    answers = _with_a_fitting_number_of_heights(Answers(**values))
     _check(answers)
     return answers
+
+
+def _with_a_fitting_number_of_heights(answers: Answers) -> Answers:
+    """Two equal heights are one, and a range has at least its two ends, whatever the third field says."""
+    if answers.lowest_km == answers.highest_km:
+        return replace(answers, num_heights=1)
+    return replace(answers, num_heights=max(answers.num_heights, 2))
 
 
 def answers_as_sent(fields: Mapping[str, str]) -> Answers:
@@ -159,7 +108,7 @@ def _with_answer(answers: Answers, name: str, sent: str) -> Answers:
         "place": all_places(),
         "view": VIEW_KEYS,
         "height": HEIGHT_KEYS,
-        "arrangement": ARRANGEMENTS,
+        "arrangement": ARRANGEMENT_KEYS,
     }[name]
     if sent not in choices:
         raise Refusal(f"There is no such {name}.")
@@ -179,9 +128,7 @@ def _check(answers: Answers) -> None:
         raise Refusal("Choose one of the heights.")
     if answers.lowest_km > answers.highest_km:
         raise Refusal("The lowest height must not be above the greatest height.")
-    if answers.num_heights == 1 and answers.lowest_km != answers.highest_km:
-        raise Refusal("To search one height only, give the same number as the lowest and the greatest.")
-    if answers.arrangement not in ARRANGEMENTS:
+    if answers.arrangement not in ARRANGEMENT_KEYS:
         raise Refusal("Choose one of the arrangements of the rings.")
     if answers.first_tilt_deg > answers.last_tilt_deg:
         raise Refusal("The smallest tilt must not be above the largest.")
@@ -190,13 +137,21 @@ def _check(answers: Answers) -> None:
 
 
 def configurations_of(answers: Answers) -> list[SynthesisConfig]:
-    """Return the search that the answers describe, or the two searches of `both`, the Delta first.
+    """Return the search that the answers describe, or the two searches for both arrangements.
 
     Raises a `Refusal` if there can be no such search, for example because its rings never come near the
     place.
     """
-    with mistakes_refused():
-        return _configurations_of(answers)
+    try:
+        with mistakes_refused():
+            return _configurations_of(answers)
+    except Refusal as refusal:
+        if "inclination_deg" in str(refusal):  # the package speaks to somebody who wrote a configuration
+            raise Refusal(
+                "Rings with so little tilt stay near the equator, and their satellites never come high "
+                "enough over your strip. Allow a larger tilt."
+            ) from refusal
+        raise
 
 
 def _configurations_of(answers: Answers) -> list[SynthesisConfig]:
@@ -222,11 +177,16 @@ def _configurations_of(answers: Answers) -> list[SynthesisConfig]:
         num_planes_range=(2, answers.most_rings),
         inclination_deg=EvenlySpaced(first=90.0, last=90.0, count=1),
     )
-    return {"delta": [delta], "star": [star], "both": [delta, star]}[answers.arrangement]
+    configurations = {"delta": delta, "star": star}
+    (kinds,) = [choice.kinds for choice in ARRANGEMENT_CHOICES if choice.key == answers.arrangement]
+    return [configurations[kind] for kind in kinds]
 
 
-def answers_from(config: SynthesisConfig, place: str = "") -> Answers | None:
-    """Return the answers that lead to this search, or None if the form cannot express it."""
+def answers_from(config: SynthesisConfig, place: str = "", arrangement: str = "") -> Answers | None:
+    """Return the answers that lead to this search, or None if the form cannot express it.
+
+    With `arrangement` "both", they are those that lead to this search and the other one, if there are any.
+    """
     heights_km = config.orbit_height_values_km()
     lowest_km, highest_km, num_heights = min(heights_km), max(heights_km), len(heights_km)
     views = [choice.key for choice in VIEW_CHOICES if choice.angle_deg == config.min_elevation_deg]
@@ -234,7 +194,7 @@ def answers_from(config: SynthesisConfig, place: str = "") -> Answers | None:
         choice.key for choice in HEIGHT_CHOICES if choice.heights_km == (lowest_km, highest_km, num_heights)
     ]
     answers = Answers(
-        place=_place_with_band(config.latitude_range_deg, place),
+        place=_place_with_strip(config.latitude_range_deg, place),
         south_deg=config.latitude_range_deg[0],
         north_deg=config.latitude_range_deg[1],
         view=views[0] if views else OWN,
@@ -252,15 +212,22 @@ def answers_from(config: SynthesisConfig, place: str = "") -> Answers | None:
         answers = replace(
             answers, first_tilt_deg=tilts.first, last_tilt_deg=tilts.last, num_tilts=tilts.count
         )
+    both = replace(answers, arrangement="both")
+    if arrangement == "both" and _lead_to(both, config):
+        return both
+    return answers if _lead_to(answers, config) else None
+
+
+def _lead_to(answers: Answers, config: SynthesisConfig) -> bool:
+    """Return whether a configuration is the first that the answers make."""
     try:
-        (same,) = configurations_of(answers)
+        return _is_same_search(configurations_of(answers)[0], config)
     except Refusal:
-        return None
-    return answers if _is_same_search(same, config) else None
+        return False
 
 
-def _place_with_band(latitude_range_deg: tuple[float, float], place: str) -> str:
-    """Return `place` if it is in the list and has this band, otherwise nothing."""
+def _place_with_strip(latitude_range_deg: tuple[float, float], place: str) -> str:
+    """Return `place` if it is in the list and has this strip, otherwise nothing."""
     chosen = all_places().get(place)
     is_it = chosen is not None and (chosen.south_deg, chosen.north_deg) == latitude_range_deg
     return place if is_it else ""

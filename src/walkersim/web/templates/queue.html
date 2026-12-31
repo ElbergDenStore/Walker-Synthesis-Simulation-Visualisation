@@ -1,11 +1,13 @@
 {% extends "base.html" %}
 {% block title %}My searches{% endblock %}
 {% block head %}
-{% if running or waiting %}<script src="/static/refresh.js" defer></script>{% endif %}
+{% import "parts.html" as parts %}
+{% if running or waiting %}{{ parts.reload_without_scripts() }}{% endif %}
 {% endblock %}
 {% block main %}
-<div {% if running or waiting %}data-live="5"{% endif %}>
+<div data-part="queue" {% if running or waiting %}data-live="5"{% endif %}>
 <h1>My searches</h1>
+{% if was_cancelled %}<p class="lead">Your search is cancelled.</p>{% endif %}
 {% if own %}
 <div class="wide">
 <table>
@@ -23,7 +25,7 @@
 </table>
 </div>
 {% else %}
-<p class="lead">You have not asked for anything yet. <a href="/">Start a search</a>.</p>
+<p class="lead">There is nothing of yours here. <a href="/">Start a search</a>.</p>
 {% endif %}
 
 <h2>Everybody's queue</h2>

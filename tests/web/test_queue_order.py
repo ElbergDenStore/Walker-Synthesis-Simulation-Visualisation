@@ -5,6 +5,7 @@ from walkersim.web.queue_order import (
     History,
     WaitingRequest,
     expected_duration_s,
+    expected_remaining_s,
     expected_waits_s,
     service_order,
 )
@@ -58,6 +59,13 @@ def test_a_job_waits_until_a_worker_is_free() -> None:
     # Two workers: the first is free after 10 s and takes the job of 50 s, the second after 30 s that of 5 s.
     assert expected_waits_s([10, 30], [50, 5, 99], num_workers=2) == [10, 30, 35]
     assert expected_waits_s([30], [99], num_workers=2) == [0]
+
+
+def test_a_job_that_is_late_ends_nobody_knows_when() -> None:
+    assert expected_remaining_s(None, 5) is None
+    assert expected_remaining_s(60, 20) == 40
+    assert expected_remaining_s(60, 70) == 0  # a little late is not worth a word
+    assert expected_remaining_s(60, 200) is None
 
 
 def test_after_a_job_of_unknown_length_nothing_is_known() -> None:

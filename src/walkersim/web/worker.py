@@ -17,7 +17,8 @@ import time
 from dataclasses import dataclass
 from pathlib import Path
 
-from walkersim.web.job_commands import Command, commands_of, configuration_file
+from walkersim.web.job_commands import Command, commands_of, files_to_write
+from walkersim.web.job_folder import ERRORS
 from walkersim.web.job_types import Job
 from walkersim.web.jobs import JobStore
 from walkersim.web.processes import (
@@ -37,7 +38,6 @@ PROGRAM = (str(Path(sys.executable).with_name("walkersim")),)
 """The command line program that is installed beside this Python."""
 SECONDS_BETWEEN_LOOKS = 0.2
 SECONDS_BETWEEN_MEASUREMENTS = 1.0
-ERRORS = "errors.txt"
 
 UNEXPECTED = (
     "The program stopped with an error of its own, which is not your fault. The owner of this server can "
@@ -116,9 +116,9 @@ class Workers:
 
     def _run_commands(self, job: Job) -> Outcome:
         folder = self.storage.folder_of(job.id)
-        configuration = folder / configuration_file(job)
-        configuration.parent.mkdir(parents=True, exist_ok=True)
-        configuration.write_text(job.request.configuration, encoding="utf-8")
+        for name, text in files_to_write(job.request).items():
+            (folder / name).parent.mkdir(parents=True, exist_ok=True)
+            (folder / name).write_text(text, encoding="utf-8")
         ends_at = time.monotonic() + self.settings.max_minutes * 60
         for number, command in enumerate(commands_of(job.request), start=1):
             if command.needs is not None and not (folder / command.needs).is_file():
@@ -185,8 +185,8 @@ class Workers:
         )
         if job.request.kind == "search":
             message += (
-                " Satellites that fly higher, an angle nearer the horizon or a narrower band need a smaller "
-                "constellation, which is found sooner."
+                " It takes long when very many satellites are needed. Fewer are enough if they fly higher, "
+                "if they count nearer the horizon, or if the strip around the Earth is smaller."
             )
         return message
 
