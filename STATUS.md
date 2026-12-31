@@ -11,7 +11,10 @@ Last updated: 2026-12-31. Branch: `claude/inspiring-bell-p4sltp`, pull request 1
 - 2026-12-31: "I have a dream of hosting a website where you can input configs and it will produce the relevant
   plots. It should also have a queue when more users are requesting results. In the end it should be hosted on
   the tower with a super strong gpu. But many things should be possible to test before tower is up again." And:
-  "Website mainly for orbital synthesis." Hence D56 and milestone M8.
+  "Website mainly for orbital synthesis." Then: "If we ever get bottlenecked by cpu we move more to gpu. Maybe
+  even all. If another algoritm is more fit for gpu im interested. This is not for paper, this is for
+  usefulness. Im thinking of buying a domain to host onto. Everybody also non technical users should be able
+  to use it." Hence D56 and milestone M8.
 - 2026-12-30, later: "if you see something stupid, dont port stupidity, i need you to be intelligent and
   reflective not just doing tasks fast. This is what the subagents are for, you need to think." Hence D35 and
   D36 in `PLAN.md`: right by default, MATLAB's behaviour only as explicit inputs of the reference tests.
@@ -106,6 +109,7 @@ M7, extensions asked for on 30 December (D29)
 
 M8, the website (D56), asked for on 31 December
 - #46 A website for orbital synthesis: configurations in, figures out, with a queue (task 45)
+- #47 What a search costs and how to make it fast: algorithm, C++, GPU (task 46)
 
 M6, cut-over, last (D31)
 - #25 README, deviations, remove MATLAB, final report (task 24)
