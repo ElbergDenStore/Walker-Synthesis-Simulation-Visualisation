@@ -47,3 +47,20 @@ def design_at(designs: list[WalkerDesign], orbit_height_km: float) -> WalkerDesi
         if design.orbit_height_km == orbit_height_km:
             return design
     raise ValueError(f"there is no constellation at {orbit_height_km:g} km")
+
+
+def read_best_designs(path: Path) -> dict[float, WalkerDesign]:
+    """Return the best design per orbit height (km) from a file of `walkersim certify every-layout`."""
+    if not path.is_file():
+        raise SystemExit(f"{path} is missing. It is part of the repository, not of an installed package.")
+    with path.open(newline="", encoding="utf-8") as file:
+        return {
+            float(row["orbit_height_km"]): WalkerDesign(
+                orbit_height_km=float(row["orbit_height_km"]),
+                num_planes=int(row["best_num_planes"]),
+                sats_per_plane=int(row["best_sats_per_plane"]),
+                inclination_deg=float(row["best_inclination_deg"]),
+                phasing=float(row["best_phasing"]),
+            )
+            for row in csv.DictReader(file)
+        }

@@ -19,8 +19,12 @@ from walkersim.plotting.figures.designs import WalkerDesign
 from walkersim.plotting.figures.global_constellations import (
     HEIGHTS_KM,
     MIN_ELEVATION_DEG,
+    DesignSet,
     GlobalConstellations,
+    add_designs_argument,
+    designs_option,
     global_constellations,
+    origin_of_deltas,
 )
 from walkersim.plotting.figures.output import figure_command
 from walkersim.plotting.save import save_figure
@@ -50,7 +54,8 @@ LATITUDE_TICKS_DEG = (-90, -60, -30, 0, 30, 60, 90)
 
 
 def add_arguments(parser: argparse.ArgumentParser) -> None:
-    """Add the option of this figure."""
+    """Add the options of this figure."""
+    add_designs_argument(parser)
     parser.add_argument(
         "--orbit-height-km", type=int, choices=HEIGHTS_KM, default=1000, help="orbit height to compare at"
     )
@@ -147,13 +152,15 @@ def draw(orbit_height_km: float, designs: GlobalConstellations, visibility: Visi
     return figure
 
 
-def make(output_dir: Path, orbit_height_km: int = 1000) -> list[Path]:
+def make(output_dir: Path, orbit_height_km: int = 1000, designs: DesignSet = "corrected") -> list[Path]:
     """Write `Coverage_vs_Population_<height>km.png`."""
-    designs = global_constellations(orbit_height_km)
+    constellations = global_constellations(orbit_height_km, designs)
     path = save_figure(
-        draw(orbit_height_km, designs, visibility_by_latitude(designs)),
+        draw(orbit_height_km, constellations, visibility_by_latitude(constellations)),
         output_dir / f"Coverage_vs_Population_{orbit_height_km}km.png",
-        command=figure_command("coverage-vs-population", orbit_height_km=orbit_height_km),
+        command=figure_command(
+            "coverage-vs-population", orbit_height_km=orbit_height_km, designs=designs_option(designs)
+        ),
         config={
             "orbit_height_km": orbit_height_km,
             "min_elevation_deg": MIN_ELEVATION_DEG,
@@ -166,16 +173,16 @@ def make(output_dir: Path, orbit_height_km: int = 1000) -> list[Path]:
             "constellations": {
                 name: _design_settings(design)
                 for name, design in (
-                    ("star", designs.star),
-                    ("delta", designs.delta),
-                    ("composite_low_latitude", designs.low_latitude_delta),
-                    ("composite_high_latitude", designs.high_latitude_delta),
+                    ("star", constellations.star),
+                    ("delta", constellations.delta),
+                    ("composite_low_latitude", constellations.low_latitude_delta),
+                    ("composite_high_latitude", constellations.high_latitude_delta),
                 )
             },
         },
         notes=(
-            "Computed now: the satellites in view and the Walker Star design. Stored MATLAB results: the "
-            "Walker Delta designs (global_constellations.csv) and the population per latitude, summed from "
+            "Computed now: the satellites in view and the Walker Star design. Walker Deltas: "
+            f"{origin_of_deltas(designs)}. Population per latitude: a stored MATLAB result, summed from "
             "WorldPop 2020 (population_by_latitude.csv)."
         ),
     )

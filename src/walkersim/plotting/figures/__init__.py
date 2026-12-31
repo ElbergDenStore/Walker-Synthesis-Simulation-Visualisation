@@ -84,6 +84,21 @@ FIGURES = {
     "table-global-constellations": FigureEntry(
         "Paper Table 5", "constellations for global coverage", "global_constellations.make"
     ),
+    "elevation-limits": FigureEntry(
+        "Reviewer 3",
+        "smallest Walker Delta and Star for minimum elevations of 10, 20 and 30 degrees",
+        "elevation_limits.make_figure",
+    ),
+    "saving-vs-footprint": FigureEntry(
+        "Reviewer 3",
+        "what the Delta saves against the size of a footprint, for the same three limits",
+        "elevation_limits.make_saving",
+    ),
+    "table-elevation-limits": FigureEntry(
+        "Reviewer 3",
+        "what the Delta saves for minimum elevations of 10, 20 and 30 degrees",
+        "elevation_limits.make_table",
+    ),
     "delta-inclination": FigureEntry(
         "Report fig:delta_across_altitude_inclination",
         "inclination of the smallest Walker Deltas",

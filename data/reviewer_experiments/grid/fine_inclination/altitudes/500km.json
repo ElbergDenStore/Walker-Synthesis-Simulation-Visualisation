@@ -1,0 +1,158 @@
+{
+  "orbit_height_km": 500.0,
+  "full_grid_size": 7783776,
+  "reduced_grid_size": 5891917,
+  "stages": [
+    {
+      "name": "exact",
+      "num_entered": 1216246,
+      "num_passed": 10,
+      "num_samples": 85254388,
+      "evaluation_time_s": 678.9919963866414
+    }
+  ],
+  "sizes": [
+    {"num_sats": 100, "num_passed": 0, "num_rejected": [31], "median_samples_to_rejection": 64.0, "gaps_per_latitude_band": [31, 0, 0, 0, 0, 0], "closest": {"num_planes": 20, "sats_per_plane": 5, "inclination_deg": 78.7, "phasing": 14.0, "stage": "exact", "start_time": 0, "num_samples": 64, "time_utc": "2025-06-01T00:09:57.243Z", "latitude_deg": 54.583333333333336, "longitude_deg": 0.9990088722827863, "best_elevation_deg": 16.252162125531836, "num_in_view": 0}, "num_without_backhaul": 0, "num_undecided": 0},
+    {"num_sats": 102, "num_passed": 0, "num_rejected": [23023], "median_samples_to_rejection": 64.0, "gaps_per_latitude_band": [10681, 2432, 82, 1178, 0, 8650], "closest": {"num_planes": 6, "sats_per_plane": 17, "inclination_deg": 70.0, "phasing": 0.0, "stage": "exact", "start_time": 0, "num_samples": 64, "time_utc": "2025-06-01T00:04:37.104Z", "latitude_deg": 83.66666666666667, "longitude_deg": 23.765278463046997, "best_elevation_deg": 6.893343389772015, "num_in_view": 0}, "num_without_backhaul": 0, "num_undecided": 0},
+    {"num_sats": 104, "num_passed": 0, "num_rejected": [21021], "median_samples_to_rejection": 64.0, "gaps_per_latitude_band": [8944, 1737, 0, 1122, 0, 9218], "closest": {"num_planes": 8, "sats_per_plane": 13, "inclination_deg": 70.0, "phasing": 0.0, "stage": "exact", "start_time": 0, "num_samples": 64, "time_utc": "2025-06-01T00:05:10.549Z", "latitude_deg": 83.66666666666667, "longitude_deg": 31.75426219514125, "best_elevation_deg": 5.204032267625172, "num_in_view": 0}, "num_without_backhaul": 0, "num_undecided": 0},
+    {"num_sats": 105, "num_passed": 0, "num_rejected": [48048], "median_samples_to_rejection": 64.0, "gaps_per_latitude_band": [25861, 13, 392, 1808, 172, 19802], "closest": {"num_planes": 21, "sats_per_plane": 5, "inclination_deg": 78.66, "phasing": 4.0, "stage": "exact", "start_time": 0, "num_samples": 576, "time_utc": "2025-06-01T00:16:09.817Z", "latitude_deg": 61.85416666666667, "longitude_deg": 10.233746549771467, "best_elevation_deg": 13.199345897072394, "num_in_view": 0}, "num_without_backhaul": 0, "num_undecided": 0},
+    {"num_sats": 108, "num_passed": 0, "num_rejected": [45045], "median_samples_to_rejection": 64.0, "gaps_per_latitude_band": [20191, 2577, 1300, 1164, 0, 19813], "closest": {"num_planes": 6, "sats_per_plane": 18, "inclination_deg": 70.0, "phasing": 0.0, "stage": "exact", "start_time": 0, "num_samples": 64, "time_utc": "2025-06-01T00:05:04.684Z", "latitude_deg": 83.66666666666667, "longitude_deg": 24.544931272234265, "best_elevation_deg": 7.390544589644259, "num_in_view": 0}, "num_without_backhaul": 0, "num_undecided": 0},
+    {"num_sats": 110, "num_passed": 0, "num_rejected": [48048], "median_samples_to_rejection": 64.0, "gaps_per_latitude_band": [24315, 976, 1468, 1568, 424, 19297], "closest": {"num_planes": 5, "sats_per_plane": 22, "inclination_deg": 70.0, "phasing": 0.0, "stage": "exact", "start_time": 0, "num_samples": 64, "time_utc": "2025-06-01T00:00:04.126Z", "latitude_deg": 83.66666666666667, "longitude_deg": 51.76658249796307, "best_elevation_deg": 8.382923637617084, "num_in_view": 0}, "num_without_backhaul": 0, "num_undecided": 0},
+    {"num_sats": 112, "num_passed": 0, "num_rejected": [45045], "median_samples_to_rejection": 64.0, "gaps_per_latitude_band": [20537, 1137, 370, 2065, 0, 20936], "closest": {"num_planes": 7, "sats_per_plane": 16, "inclination_deg": 70.0, "phasing": 0.0, "stage": "exact", "start_time": 0, "num_samples": 64, "time_utc": "2025-06-01T00:03:16.597Z", "latitude_deg": 83.66666666666667, "longitude_deg": 29.322073061631016, "best_elevation_deg": 7.50397922585027, "num_in_view": 0}, "num_without_backhaul": 0, "num_undecided": 0},
+    {"num_sats": 114, "num_passed": 0, "num_rejected": [25025], "median_samples_to_rejection": 64.0, "gaps_per_latitude_band": [11708, 2736, 155, 1155, 0, 9271], "closest": {"num_planes": 6, "sats_per_plane": 19, "inclination_deg": 70.0, "phasing": 0.0, "stage": "exact", "start_time": 0, "num_samples": 64, "time_utc": "2025-06-01T00:01:36.170Z", "latitude_deg": 83.66666666666667, "longitude_deg": 33.88998104650892, "best_elevation_deg": 7.790613659736924, "num_in_view": 0}, "num_without_backhaul": 0, "num_undecided": 0},
+    {"num_sats": 115, "num_passed": 0, "num_rejected": [28028], "median_samples_to_rejection": 64.0, "gaps_per_latitude_band": [15052, 151, 130, 1250, 163, 11282], "closest": {"num_planes": 23, "sats_per_plane": 5, "inclination_deg": 78.95, "phasing": 17.0, "stage": "exact", "start_time": 0, "num_samples": 576, "time_utc": "2025-06-01T00:16:09.817Z", "latitude_deg": 56.03750000000001, "longitude_deg": -1.4432720837689033, "best_elevation_deg": 18.65657993788016, "num_in_view": 0}, "num_without_backhaul": 0, "num_undecided": 0},
+    {"num_sats": 117, "num_passed": 0, "num_rejected": [22022], "median_samples_to_rejection": 64.0, "gaps_per_latitude_band": [9519, 391, 1241, 0, 0, 10871], "closest": {"num_planes": 13, "sats_per_plane": 9, "inclination_deg": 79.16, "phasing": 2.0, "stage": "exact", "start_time": 0, "num_samples": 576, "time_utc": "2025-06-01T00:07:53.081Z", "latitude_deg": 58.94583333333333, "longitude_deg": 17.40804575732622, "best_elevation_deg": 10.751678567966797, "num_in_view": 0}, "num_without_backhaul": 0, "num_undecided": 0},
+    {"num_sats": 119, "num_passed": 0, "num_rejected": [24024], "median_samples_to_rejection": 64.0, "gaps_per_latitude_band": [11486, 58, 394, 849, 0, 11237], "closest": {"num_planes": 7, "sats_per_plane": 17, "inclination_deg": 70.0, "phasing": 0.0, "stage": "exact", "start_time": 0, "num_samples": 64, "time_utc": "2025-06-01T00:04:03.661Z", "latitude_deg": 83.66666666666667, "longitude_deg": 0.7092241864729374, "best_elevation_deg": 6.871256974099876, "num_in_view": 0}, "num_without_backhaul": 0, "num_undecided": 0},
+    {"num_sats": 120, "num_passed": 0, "num_rejected": [100100], "median_samples_to_rejection": 64.0, "gaps_per_latitude_band": [47063, 6629, 1093, 4188, 179, 40948], "closest": {"num_planes": 20, "sats_per_plane": 6, "inclination_deg": 78.28, "phasing": 14.0, "stage": "exact", "start_time": 0, "num_samples": 576, "time_utc": "2025-06-01T00:05:54.811Z", "latitude_deg": 56.03750000000001, "longitude_deg": 13.517572779533083, "best_elevation_deg": 12.19161106321126, "num_in_view": 0}, "num_without_backhaul": 0, "num_undecided": 0},
+    {"num_sats": 121, "num_passed": 0, "num_rejected": [11011], "median_samples_to_rejection": 64.0, "gaps_per_latitude_band": [4218, 197, 929, 0, 413, 5254], "closest": {"num_planes": 11, "sats_per_plane": 11, "inclination_deg": 70.0, "phasing": 0.0, "stage": "exact", "start_time": 0, "num_samples": 64, "time_utc": "2025-06-01T00:02:17.346Z", "latitude_deg": 83.66666666666667, "longitude_deg": 29.650777942242485, "best_elevation_deg": 3.7792829712559723, "num_in_view": 0}, "num_without_backhaul": 0, "num_undecided": 0},
+    {"num_sats": 125, "num_passed": 0, "num_rejected": [30030], "median_samples_to_rejection": 64.0, "gaps_per_latitude_band": [16745, 0, 348, 1311, 165, 11461], "closest": {"num_planes": 5, "sats_per_plane": 25, "inclination_deg": 70.0, "phasing": 0.0, "stage": "exact", "start_time": 0, "num_samples": 64, "time_utc": "2025-06-01T00:03:16.373Z", "latitude_deg": 83.66666666666667, "longitude_deg": 8.310369996556375, "best_elevation_deg": 8.460236762890158, "num_in_view": 0}, "num_without_backhaul": 0, "num_undecided": 0},
+    {"num_sats": 126, "num_passed": 0, "num_rejected": [75075], "median_samples_to_rejection": 64.0, "gaps_per_latitude_band": [33523, 3301, 1145, 1898, 0, 35208], "closest": {"num_planes": 14, "sats_per_plane": 9, "inclination_deg": 77.72, "phasing": 2.0, "stage": "exact", "start_time": 0, "num_samples": 576, "time_utc": "2025-06-01T00:07:53.081Z", "latitude_deg": 58.94583333333333, "longitude_deg": 16.023430372710834, "best_elevation_deg": 11.985531842055098, "num_in_view": 0}, "num_without_backhaul": 0, "num_undecided": 0},
+    {"num_sats": 128, "num_passed": 0, "num_rejected": [24024], "median_samples_to_rejection": 64.0, "gaps_per_latitude_band": [10914, 1814, 0, 1299, 0, 9997], "closest": {"num_planes": 16, "sats_per_plane": 8, "inclination_deg": 79.56, "phasing": 9.0, "stage": "exact", "start_time": 0, "num_samples": 576, "time_utc": "2025-06-01T00:04:20.194Z", "latitude_deg": 56.03750000000001, "longitude_deg": 18.60038670499094, "best_elevation_deg": 17.68738608008432, "num_in_view": 0}, "num_without_backhaul": 0, "num_undecided": 0},
+    {"num_sats": 130, "num_passed": 0, "num_rejected": [23023], "median_samples_to_rejection": 64.0, "gaps_per_latitude_band": [7793, 2005, 708, 640, 0, 11877], "closest": {"num_planes": 10, "sats_per_plane": 13, "inclination_deg": 78.25, "phasing": 3.0, "stage": "exact", "start_time": 0, "num_samples": 576, "time_utc": "2025-06-01T00:05:27.517Z", "latitude_deg": 61.85416666666667, "longitude_deg": 19.631605642645923, "best_elevation_deg": 15.477447076105532, "num_in_view": 0}, "num_without_backhaul": 0, "num_undecided": 0},
+    {"num_sats": 132, "num_passed": 0, "num_rejected": [51051], "median_samples_to_rejection": 64.0, "gaps_per_latitude_band": [22281, 3217, 2001, 1016, 351, 22185], "closest": {"num_planes": 12, "sats_per_plane": 11, "inclination_deg": 76.55, "phasing": 6.0, "stage": "exact", "start_time": 0, "num_samples": 576, "time_utc": "2025-06-01T00:02:44.210Z", "latitude_deg": 56.03750000000001, "longitude_deg": 20.313917980610398, "best_elevation_deg": 15.717634101267427, "num_in_view": 0}, "num_without_backhaul": 0, "num_undecided": 0},
+    {"num_sats": 133, "num_passed": 0, "num_rejected": [26026], "median_samples_to_rejection": 64.0, "gaps_per_latitude_band": [11317, 218, 193, 808, 0, 13490], "closest": {"num_planes": 19, "sats_per_plane": 7, "inclination_deg": 77.36, "phasing": 3.0, "stage": "exact", "start_time": 0, "num_samples": 576, "time_utc": "2025-06-01T00:10:53.303Z", "latitude_deg": 58.94583333333333, "longitude_deg": 9.1125567302347, "best_elevation_deg": 10.970829873424398, "num_in_view": 0}, "num_without_backhaul": 0, "num_undecided": 0},
+    {"num_sats": 135, "num_passed": 0, "num_rejected": [24024], "median_samples_to_rejection": 64.0, "gaps_per_latitude_band": [10143, 204, 995, 0, 0, 12682], "closest": {"num_planes": 15, "sats_per_plane": 9, "inclination_deg": 78.36, "phasing": 2.0, "stage": "exact", "start_time": 0, "num_samples": 576, "time_utc": "2025-06-01T00:08:38.136Z", "latitude_deg": 58.94583333333333, "longitude_deg": 6.835185646302307, "best_elevation_deg": 9.9025109366132, "num_in_view": 0}, "num_without_backhaul": 0, "num_undecided": 0},
+    {"num_sats": 136, "num_passed": 0, "num_rejected": [25025], "median_samples_to_rejection": 64.0, "gaps_per_latitude_band": [11434, 551, 0, 1227, 0, 11813], "closest": {"num_planes": 17, "sats_per_plane": 8, "inclination_deg": 76.77, "phasing": 9.0, "stage": "exact", "start_time": 0, "num_samples": 576, "time_utc": "2025-06-01T00:03:32.886Z", "latitude_deg": 56.03750000000001, "longitude_deg": 12.345837785366939, "best_elevation_deg": 15.999610394142508, "num_in_view": 0}, "num_without_backhaul": 0, "num_undecided": 0},
+    {"num_sats": 138, "num_passed": 0, "num_rejected": [29029], "median_samples_to_rejection": 64.0, "gaps_per_latitude_band": [14402, 2338, 207, 1017, 0, 11065], "closest": {"num_planes": 23, "sats_per_plane": 6, "inclination_deg": 77.16, "phasing": 8.0, "stage": "exact", "start_time": 0, "num_samples": 576, "time_utc": "2025-06-01T00:10:38.660Z", "latitude_deg": 61.85416666666667, "longitude_deg": 10.375109264029192, "best_elevation_deg": 14.97175825033878, "num_in_view": 0}, "num_without_backhaul": 0, "num_undecided": 0},
+    {"num_sats": 140, "num_passed": 0, "num_rejected": [51051], "median_samples_to_rejection": 64.0, "gaps_per_latitude_band": [20914, 1804, 757, 1691, 0, 25885], "closest": {"num_planes": 7, "sats_per_plane": 20, "inclination_deg": 76.34, "phasing": 2.0, "stage": "exact", "start_time": 0, "num_samples": 576, "time_utc": "2025-06-01T00:02:45.578Z", "latitude_deg": 56.03750000000001, "longitude_deg": 42.165343487591656, "best_elevation_deg": 19.58041972538521, "num_in_view": 0}, "num_without_backhaul": 0, "num_undecided": 0},
+    {"num_sats": 143, "num_passed": 0, "num_rejected": [24024], "median_samples_to_rejection": 64.0, "gaps_per_latitude_band": [8664, 259, 924, 0, 248, 13929], "closest": {"num_planes": 11, "sats_per_plane": 13, "inclination_deg": 76.23, "phasing": 6.0, "stage": "exact", "start_time": 0, "num_samples": 576, "time_utc": "2025-06-01T00:00:21.834Z", "latitude_deg": 61.85416666666667, "longitude_deg": 8.090591891327875, "best_elevation_deg": 11.101238033118076, "num_in_view": 0}, "num_without_backhaul": 0, "num_undecided": 0},
+    {"num_sats": 144, "num_passed": 0, "num_rejected": [93093], "median_samples_to_rejection": 64.0, "gaps_per_latitude_band": [39393, 4747, 2426, 2257, 0, 44270], "closest": {"num_planes": 8, "sats_per_plane": 18, "inclination_deg": 79.58, "phasing": 0.0, "stage": "exact", "start_time": 0, "num_samples": 576, "time_utc": "2025-06-01T00:02:37.693Z", "latitude_deg": 58.94583333333333, "longitude_deg": 19.02864345757027, "best_elevation_deg": 14.945934086042174, "num_in_view": 0}, "num_without_backhaul": 0, "num_undecided": 0},
+    {"num_sats": 147, "num_passed": 0, "num_rejected": [28028], "median_samples_to_rejection": 64.0, "gaps_per_latitude_band": [11848, 751, 427, 754, 0, 14248], "closest": {"num_planes": 21, "sats_per_plane": 7, "inclination_deg": 77.17, "phasing": 14.0, "stage": "exact", "start_time": 0, "num_samples": 2640, "time_utc": "2025-06-01T00:07:41.817Z", "latitude_deg": 54.946875000000006, "longitude_deg": 10.213348697170062, "best_elevation_deg": 19.564491703863254, "num_in_view": 0}, "num_without_backhaul": 0, "num_undecided": 0},
+    {"num_sats": 150, "num_passed": 0, "num_rejected": [56056], "median_samples_to_rejection": 64.0, "gaps_per_latitude_band": [22716, 4612, 504, 1933, 0, 26291], "closest": {"num_planes": 25, "sats_per_plane": 6, "inclination_deg": 76.81, "phasing": 6.0, "stage": "exact", "start_time": 0, "num_samples": 576, "time_utc": "2025-06-01T00:12:13.276Z", "latitude_deg": 61.85416666666667, "longitude_deg": 4.1363170777017615, "best_elevation_deg": 16.044465725028438, "num_in_view": 0}, "num_without_backhaul": 0, "num_undecided": 0},
+    {"num_sats": 152, "num_passed": 0, "num_rejected": [27027], "median_samples_to_rejection": 64.0, "gaps_per_latitude_band": [11719, 1131, 54, 1181, 0, 12942], "closest": {"num_planes": 19, "sats_per_plane": 8, "inclination_deg": 76.41, "phasing": 5.0, "stage": "exact", "start_time": 0, "num_samples": 576, "time_utc": "2025-06-01T00:07:29.427Z", "latitude_deg": 58.94583333333333, "longitude_deg": 9.964364117233146, "best_elevation_deg": 15.912523195430134, "num_in_view": 0}, "num_without_backhaul": 0, "num_undecided": 0},
+    {"num_sats": 153, "num_passed": 0, "num_rejected": [26026], "median_samples_to_rejection": 64.0, "gaps_per_latitude_band": [10292, 446, 986, 0, 0, 14302], "closest": {"num_planes": 17, "sats_per_plane": 9, "inclination_deg": 77.17, "phasing": 9.0, "stage": "exact", "start_time": 0, "num_samples": 2822, "time_utc": "2025-06-01T00:05:21.019Z", "latitude_deg": 60.036458333333336, "longitude_deg": 7.92346220669242, "best_elevation_deg": 19.6126819598961, "num_in_view": 0}, "num_without_backhaul": 0, "num_undecided": 0},
+    {"num_sats": 154, "num_passed": 0, "num_rejected": [54054], "median_samples_to_rejection": 64.0, "gaps_per_latitude_band": [20216, 1652, 1762, 958, 70, 29396], "closest": {"num_planes": 11, "sats_per_plane": 14, "inclination_deg": 76.02, "phasing": 3.0, "stage": "exact", "start_time": 0, "num_samples": 576, "time_utc": "2025-06-01T00:00:22.527Z", "latitude_deg": 61.85416666666667, "longitude_deg": 2.6331503640684844, "best_elevation_deg": 18.56152168759664, "num_in_view": 0}, "num_without_backhaul": 0, "num_undecided": 0},
+    {"num_sats": 156, "num_passed": 0, "num_rejected": [25025], "median_samples_to_rejection": 64.0, "gaps_per_latitude_band": [6802, 2120, 1038, 0, 156, 14909], "closest": {"num_planes": 12, "sats_per_plane": 13, "inclination_deg": 77.16, "phasing": 1.0, "stage": "exact", "start_time": 0, "num_samples": 564, "time_utc": "2025-06-01T00:01:49.172Z", "latitude_deg": 61.85416666666667, "longitude_deg": 20.543868547548612, "best_elevation_deg": 14.501513838554416, "num_in_view": 0}, "num_without_backhaul": 0, "num_undecided": 0},
+    {"num_sats": 160, "num_passed": 0, "num_rejected": [54054], "median_samples_to_rejection": 64.0, "gaps_per_latitude_band": [22143, 3249, 163, 2365, 170, 25964], "closest": {"num_planes": 20, "sats_per_plane": 8, "inclination_deg": 79.99, "phasing": 13.0, "stage": "exact", "start_time": 0, "num_samples": 2126, "time_utc": "2025-06-01T00:00:17.740Z", "latitude_deg": 55.310416666666676, "longitude_deg": 0.6758786389766271, "best_elevation_deg": 19.871349733219574, "num_in_view": 0}, "num_without_backhaul": 0, "num_undecided": 0},
+    {"num_sats": 161, "num_passed": 10, "num_rejected": [30020], "median_samples_to_rejection": 64.0, "gaps_per_latitude_band": [12339, 682, 553, 779, 0, 15667], "closest": {"num_planes": 23, "sats_per_plane": 7, "inclination_deg": 77.55, "phasing": 16.0, "stage": "exact", "start_time": 0, "num_samples": 6240, "time_utc": "2025-06-01T00:08:04.837Z", "latitude_deg": 58.55832773844399, "longitude_deg": 10.741699620746772, "best_elevation_deg": 19.999977548789044, "num_in_view": 0}, "num_without_backhaul": 0, "num_undecided": 0}
+  ],
+  "wall_time_s": 365.1914017759991,
+  "passing": [
+    {
+      "index": 3101843,
+      "num_planes": 23,
+      "sats_per_plane": 7,
+      "num_sats": 161,
+      "inclination_deg": 77.45,
+      "phasing": 16.0,
+      "margin_deg": 0.0048096351183136285
+    },
+    {
+      "index": 3101844,
+      "num_planes": 23,
+      "sats_per_plane": 7,
+      "num_sats": 161,
+      "inclination_deg": 77.46,
+      "phasing": 16.0,
+      "margin_deg": 0.009917486661547455
+    },
+    {
+      "index": 3101845,
+      "num_planes": 23,
+      "sats_per_plane": 7,
+      "num_sats": 161,
+      "inclination_deg": 77.47,
+      "phasing": 16.0,
+      "margin_deg": 0.015022292115365264
+    },
+    {
+      "index": 3101846,
+      "num_planes": 23,
+      "sats_per_plane": 7,
+      "num_sats": 161,
+      "inclination_deg": 77.48,
+      "phasing": 16.0,
+      "margin_deg": 0.02014292554497536
+    },
+    {
+      "index": 3101847,
+      "num_planes": 23,
+      "sats_per_plane": 7,
+      "num_sats": 161,
+      "inclination_deg": 77.49,
+      "phasing": 16.0,
+      "margin_deg": 0.025244212019807463
+    },
+    {
+      "index": 3101848,
+      "num_planes": 23,
+      "sats_per_plane": 7,
+      "num_sats": 161,
+      "inclination_deg": 77.5,
+      "phasing": 16.0,
+      "margin_deg": 0.027471390098272416
+    },
+    {
+      "index": 3101849,
+      "num_planes": 23,
+      "sats_per_plane": 7,
+      "num_sats": 161,
+      "inclination_deg": 77.51,
+      "phasing": 16.0,
+      "margin_deg": 0.02195242012527761
+    },
+    {
+      "index": 3101850,
+      "num_planes": 23,
+      "sats_per_plane": 7,
+      "num_sats": 161,
+      "inclination_deg": 77.52,
+      "phasing": 16.0,
+      "margin_deg": 0.01641029066862999
+    },
+    {
+      "index": 3101851,
+      "num_planes": 23,
+      "sats_per_plane": 7,
+      "num_sats": 161,
+      "inclination_deg": 77.53,
+      "phasing": 16.0,
+      "margin_deg": 0.010886059299907514
+    },
+    {
+      "index": 3101852,
+      "num_planes": 23,
+      "sats_per_plane": 7,
+      "num_sats": 161,
+      "inclination_deg": 77.54,
+      "phasing": 16.0,
+      "margin_deg": 0.005340656402494115
+    }
+  ],
+  "num_passed_in_total": 10,
+  "made_with": {
+    "git": {
+      "commit": "a74bc34ed1de7100de045cea127dc77c26415a15",
+      "dirty": true
+    },
+    "versions": {
+      "python": "3.13.18",
+      "walkersim": "0.1.0",
+      "numpy": "2.6.0",
+      "scipy": "1.18.1",
+      "matplotlib": "3.11.2"
+    },
+    "num_threads": 2
+  },
+  "undecided_indices": []
+}

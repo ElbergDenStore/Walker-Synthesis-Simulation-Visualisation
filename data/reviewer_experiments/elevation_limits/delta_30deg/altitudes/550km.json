@@ -1,0 +1,63 @@
+{
+  "orbit_height_km": 550.0,
+  "full_grid_size": 1718496,
+  "reduced_grid_size": 421895,
+  "stages": [
+    {
+      "name": "exact",
+      "num_entered": 6,
+      "num_passed": 3,
+      "num_samples": 36896,
+      "evaluation_time_s": 0.17360543898394099
+    }
+  ],
+  "sizes": [
+    {"num_sats": 336, "num_passed": 3, "num_rejected": [3], "median_samples_to_rejection": 3752.0, "gaps_per_latitude_band": [0, 2, 0, 0, 0, 1], "closest": {"num_planes": 24, "sats_per_plane": 14, "inclination_deg": 77.81818181818181, "phasing": 14.0, "stage": "exact", "start_time": 0, "num_samples": 3812, "time_utc": "2025-06-01T00:01:54.580Z", "latitude_deg": 83.64394531250001, "longitude_deg": 9.208773809129895, "best_elevation_deg": 29.935876018729108, "num_in_view": 0}, "num_without_backhaul": 0, "num_undecided": 0}
+  ],
+  "wall_time_s": 0.3667016320032417,
+  "passing": [
+    {
+      "index": 1294484,
+      "num_planes": 24,
+      "sats_per_plane": 14,
+      "num_sats": 336,
+      "inclination_deg": 77.9090909090909,
+      "phasing": 14.0,
+      "margin_deg": 0.03316068563476454
+    },
+    {
+      "index": 1294485,
+      "num_planes": 24,
+      "sats_per_plane": 14,
+      "num_sats": 336,
+      "inclination_deg": 78.0,
+      "phasing": 14.0,
+      "margin_deg": 0.0538917833125882
+    },
+    {
+      "index": 1294486,
+      "num_planes": 24,
+      "sats_per_plane": 14,
+      "num_sats": 336,
+      "inclination_deg": 78.0909090909091,
+      "phasing": 14.0,
+      "margin_deg": 6.332204240617846e-05
+    }
+  ],
+  "num_passed_in_total": 3,
+  "made_with": {
+    "git": {
+      "commit": "a74bc34ed1de7100de045cea127dc77c26415a15",
+      "dirty": true
+    },
+    "versions": {
+      "python": "3.13.18",
+      "walkersim": "0.1.0",
+      "numpy": "2.6.0",
+      "scipy": "1.18.1",
+      "matplotlib": "3.11.2"
+    },
+    "num_threads": 2
+  },
+  "undecided_indices": []
+}

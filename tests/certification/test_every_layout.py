@@ -99,6 +99,12 @@ def test_a_star_equals_the_baseline_which_was_found_in_another_way(tmp_path: Pat
     assert float(found["best_margin_deg"]) == pytest.approx(float(baseline["smallest_margin_deg"]), abs=3e-2)
 
 
+def test_a_star_with_a_gap_of_less_than_ten_metres_is_decided() -> None:
+    """Its deepest gap is 0.00006 degrees, at the best of all spacings, 16.8525 degrees."""
+    zone = replace(ZONE, min_elevation_deg=30.0)
+    assert best_design(zone, 510e3, StarLayout(11, 29), range_deg=(16.85247, 16.85248)).best is None
+
+
 def test_a_stopped_search_continues(tmp_path: Path) -> None:
     config = replace(DELTA_SEARCH, num_planes_range=(6, 7), sats_per_plane_range=(6, 7))
     whole, resumed = tmp_path / "whole.csv", tmp_path / "resumed.csv"

@@ -1,0 +1,72 @@
+{
+  "orbit_height_km": 950.0,
+  "full_grid_size": 1718496,
+  "reduced_grid_size": 1206004,
+  "stages": [
+    {
+      "name": "exact",
+      "num_entered": 7,
+      "num_passed": 4,
+      "num_samples": 39112,
+      "evaluation_time_s": 0.10835815399332205
+    }
+  ],
+  "sizes": [
+    {"num_sats": 120, "num_passed": 4, "num_rejected": [3], "median_samples_to_rejection": 3562.0, "gaps_per_latitude_band": [1, 2, 0, 0, 0, 0], "closest": {"num_planes": 24, "sats_per_plane": 5, "inclination_deg": 79.0, "phasing": 18.0, "stage": "exact", "start_time": 0, "num_samples": 4696, "time_utc": "2025-06-01T00:13:29.247Z", "latitude_deg": 54.60605468750001, "longitude_deg": 9.353278665632928, "best_elevation_deg": 29.959864627595405, "num_in_view": 0}, "num_without_backhaul": 0, "num_undecided": 0}
+  ],
+  "wall_time_s": 0.2994847810041392,
+  "passing": [
+    {
+      "index": 511268,
+      "num_planes": 24,
+      "sats_per_plane": 5,
+      "num_sats": 120,
+      "inclination_deg": 78.63636363636364,
+      "phasing": 18.0,
+      "margin_deg": 0.022359964772685995
+    },
+    {
+      "index": 511269,
+      "num_planes": 24,
+      "sats_per_plane": 5,
+      "num_sats": 120,
+      "inclination_deg": 78.72727272727272,
+      "phasing": 18.0,
+      "margin_deg": 0.06867181557835789
+    },
+    {
+      "index": 511270,
+      "num_planes": 24,
+      "sats_per_plane": 5,
+      "num_sats": 120,
+      "inclination_deg": 78.81818181818181,
+      "phasing": 18.0,
+      "margin_deg": 0.11358080888086353
+    },
+    {
+      "index": 511271,
+      "num_planes": 24,
+      "sats_per_plane": 5,
+      "num_sats": 120,
+      "inclination_deg": 78.9090909090909,
+      "phasing": 18.0,
+      "margin_deg": 0.04277342586274451
+    }
+  ],
+  "num_passed_in_total": 4,
+  "made_with": {
+    "git": {
+      "commit": "a74bc34ed1de7100de045cea127dc77c26415a15",
+      "dirty": true
+    },
+    "versions": {
+      "python": "3.13.18",
+      "walkersim": "0.1.0",
+      "numpy": "2.6.0",
+      "scipy": "1.18.1",
+      "matplotlib": "3.11.2"
+    },
+    "num_threads": 2
+  },
+  "undecided_indices": []
+}

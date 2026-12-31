@@ -1,0 +1,157 @@
+# Experiments for the reviewers
+
+Three questions about the paper, answered with the exact check: nothing here is sampled. `docs/findings.md` (finding 5
+and part B) says what the answers mean for the text. **These are results of this program, not MATLAB's.**
+
+| Folder | Question |
+|---|---|
+| `elevation_limits/` | Does the Delta still save satellites at a minimum elevation of 10 or 30 degrees? (reviewer 3) |
+| `global/` | What are the right numbers for the paper's Table 5, the constellations for global coverage? |
+| `grid/` | Is the minimum of the grid the minimum? |
+
+Throughout: circular two-body orbits about the Earth's own axis (`earth_frame = "equator_of_date"`), all longitudes, all
+time. The paper's region is 54°35' to 83°40' N.
+
+## Two kinds of search
+
+**`walkersim synthesize numerical`** goes through a grid, as in `data/sweeps/`. It wrote the sub-folders. Their files
+are described in `data/sweeps/README.md`.
+
+**`walkersim certify every-layout`** leaves nothing between the steps. It wrote the `.csv` files. For each number of
+planes, satellites per plane and phasing it proves for *every* inclination that there is a gap, or finds the inclination
+with the largest margin. A gap of 1° of depth at one inclination rules out the inclinations within about 1° of it, so 4
+to 15 checks settle a layout, and the search is faster than the grid. For a polar Star, the distance between the planes
+takes the place of the inclination. The argument is at the top of `src/walkersim/certification/every_layout.py`. Every
+gap is confirmed by the simulation.
+
+- With `--within-ranges` it keeps to the ranges of planes, satellites per plane and inclinations in the configuration.
+- Without, it takes any number of planes, down to one satellite per plane, and any inclination.
+
+### Columns
+
+`X.csv` has one row per orbit height:
+
+| Column | Meaning |
+|---|---|
+| `smallest_num_sats` | the fewest satellites that cover |
+| `num_covering_layouts` | how many combinations of planes and phasing of that size cover at some inclination. `X_layouts.csv` lists each with its best inclination |
+| `best_...` | the one with the largest margin. The margin (degrees at the Earth's centre) is proven, and at most 0.001° (Delta) or 0.03° (Star) below the largest possible |
+| `num_smaller_layouts` | layouts with fewer satellites. Each has a gap at every angle, at this or a greater height |
+| `num_layouts_searched_here`, `num_checks_here` | the work done at this height |
+
+## `elevation_limits/`: the paper's region at 10, 20 and 30 degrees
+
+500 to 1200 km in steps of 10 km.
+
+| Files | What was searched |
+|---|---|
+| `smallest_star_*deg.csv` | polar Stars of any number of planes, satellites and any plane spacing |
+| `delta_in_ranges_*deg.csv` | Deltas with 2 to 25 planes and 2 to 25 satellites per plane, as in the paper, at every inclination that can cover (below) |
+| `every_delta_*deg.csv` | Deltas of any number of planes and any inclination |
+| `delta_10deg/`, `delta_30deg/` | the grid search with the same ranges. For 20 degrees: `data/sweeps/regional_delta/` |
+| `star_10deg/`, `star_30deg/` | the grid search for Stars, whose plane spacing comes from the exact street-of-coverage formula |
+
+Why these ranges:
+
+- **Inclination.** To see the region's northern edge, an orbit must reach the latitude 83.67° less a footprint radius.
+  The footprint is largest from 1200 km: 24.3° for a limit of 10 degrees, 18.0° for 20 and 13.4° for 30, so nothing
+  below 59°, 65° and 70° can cover. The ranges start there and end at 90°, because beyond it a Delta is the mirror image
+  of one below. No answer touches them. The best inclinations are 71.9 to 80.3° (10 degrees), 72.6 to 81.9° (20) and
+  75.3 to 82.8° (30), so the paper's 70 to 80° cuts off some. At 20 degrees that costs satellites at 660, 840 and 850
+  km. The step is the paper's, 1/11 of a degree.
+- **Planes and satellites per plane.** The paper's limits, to compare like with like. The limit of 25 planes is touched
+  at 2 heights for 10 degrees, 5 for 20 and 6 for 30. So the counts in `delta_in_ranges_*` and in the grid searches are
+  minima of their ranges only. `every_delta_*` has the true minima, and the figures use them. At 10 degrees
+  and 14 of the greater heights the best design has 2 planes, the lower limit, but a single plane does no better.
+- **Star.** The grid has 1 to 20 planes and 2 to 60 satellites per plane, wider than the preset `star`. No answer
+  touches them.
+
+## `global/`: Table 5
+
+500, 700, 1000 and 1200 km, minimum elevation 20 degrees.
+
+| Files | What was searched | Table 5 |
+|---|---|---|
+| `star.csv` | polar Stars, 0 to 90° N, any planes and plane spacing | equal to the formula's Stars, which the table shows |
+| `delta_to_80deg.csv` | Deltas, 0 to 90° N, up to 25 planes and 40 satellites per plane, inclination 70 to 80° as in the paper | Delta at 700, 1000 and 1200 km |
+| `delta_to_82deg.csv` | the same up to 82° | Delta at 500 km |
+| `delta_to_90deg.csv` | the same up to 90° | |
+| `low_latitude_in_ranges.csv` | Deltas, 0 to 54.58° N, up to 25 planes, 30 to 80° | first half of the composite |
+| `high_latitude_in_ranges.csv` | Deltas, 54.58 to 90° N, up to 25 planes, 70 to 82° | second half |
+| `every_delta.csv`, `every_low_latitude.csv`, `every_high_latitude.csv` | the same three bands, any number of planes and any inclination | `--designs any-planes` |
+
+- **Why 0 to 90° N is the whole globe.** Half an orbit later, every satellite is exactly opposite to where it was. A
+  place that is covered at all times therefore has an opposite place that is, too. This holds for any set of circular
+  orbits of one height, so for Delta, Star and each shell of a composite.
+- **Why 82° at 500 km.** The footprint radius at the pole is 9.72°, so an orbit below 80.28° never sees the pole. The
+  paper's 79° at 500 km cannot be global, whatever the number of satellites.
+- **Which limits are touched.** The Delta at 500 km and, to 82°, at 1000 km has its best inclination at the upper limit:
+  more inclined ones are smaller still (`delta_to_90deg.csv`). At 500 km the low-latitude shell has 25 planes, the
+  limit. `every_*.csv` has no limits.
+- **What the check says about a composite.** The exact check takes one shell of equal orbits. Each shell is proven for
+  its own band. The bands meet at 54.58°, which belongs to both, so together the shells cover the globe, however they
+  drift against each other. If they do drift freely, the bands are also necessary: a latitude where both shells have a
+  gap now and then is some day uncovered by both at once. The division at 54.58° is the paper's choice. Other divisions
+  were not searched, so another one may need fewer satellites.
+
+## `grid/`: the paper's grid, finer
+
+The paper's region at 20 degrees, 2 to 25 planes, 2 to 25 satellites per plane, 70 to 80° of inclination.
+
+| Files | What was searched |
+|---|---|
+| `fine_inclination/` | the grid search at the table's four heights with a step of 0.01° instead of 0.0909° |
+| `every_inclination.csv` | no steps at all, all 71 heights |
+
+The margin of the best designs falls by 0.1 to 0.7° per degree of inclination. So a step of 0.0909° can miss a design
+whose largest margin is below 0.03°, and one of 0.01° a design below 0.004°.
+
+## How they were made
+
+On 2026-12-31 with 1 to 3 processes on a shared four-core Intel Xeon at 2.10 GHz. The `wall_time_s` columns say how long
+each height took. All together took about two hours, most of it for the Stars at 30 degrees and the global
+constellations. From the root of the repository:
+
+    export OPENBLAS_NUM_THREADS=1      # each process then uses one processor
+    E=data/reviewer_experiments
+    every() { walkersim certify every-layout "$@" --threads 3; }
+
+    for limit in 10 30; do
+        walkersim synthesize numerical $E/elevation_limits/star_${limit}deg/config.toml --threads 3 --output runs/star_${limit}deg
+        walkersim synthesize numerical $E/elevation_limits/delta_${limit}deg/config.toml --threads 3 --output runs/delta_${limit}deg
+        every $E/elevation_limits/star_${limit}deg/config.toml --output runs/smallest_star_${limit}deg.csv
+        every $E/elevation_limits/delta_${limit}deg/config.toml --output runs/every_delta_${limit}deg.csv
+        every $E/elevation_limits/delta_${limit}deg/config.toml --within-ranges --output runs/delta_in_ranges_${limit}deg.csv
+    done
+    every star --output runs/smallest_star_20deg.csv
+    every regional_delta --output runs/every_delta_20deg.csv
+    every $E/elevation_limits/delta_20deg.toml --within-ranges --output runs/delta_in_ranges_20deg.csv
+
+    every $E/global/star.toml --output runs/star.csv
+    for limit in 80 82 90; do
+        every $E/global/delta_to_${limit}deg.toml --within-ranges --output runs/delta_to_${limit}deg.csv
+    done
+    every $E/global/delta_to_90deg.toml --output runs/every_delta.csv
+    for band in low high; do
+        every $E/global/${band}_latitude.toml --within-ranges --output runs/${band}_latitude_in_ranges.csv
+        every $E/global/${band}_latitude.toml --output runs/every_${band}_latitude.csv
+    done
+
+    walkersim synthesize numerical $E/grid/fine_inclination/config.toml --threads 3 --output runs/fine_inclination
+    every regional_delta --within-ranges --output runs/every_inclination.csv
+
+A search that was stopped continues when the same command is given again. The figures and tables:
+
+    walkersim figure elevation-limits
+    walkersim figure saving-vs-footprint
+    walkersim figure table-elevation-limits
+    walkersim figure table-global-constellations                       # corrected; --designs any-planes, --designs paper
+
+## How sure is it?
+
+- The search over every layout and the grid search are two programs that share the exact check. Where their ranges are
+  equal, they agree at all heights but those where a smaller design lies between two inclinations of the grid.
+- The best designs were also checked with separate code (own orbits, ellipsoid and elevation; random places and times,
+  and a descent from the worst of them): all 27 in `global/` and 28 regional ones, at 10, 20 and 30 degrees, cover. Of 3
+  100 smaller layouts at random inclinations, each had a gap. That code is not stored.
+- `tests/certification/test_reviewer_experiments.py` checks designs of each file again and compares the files.

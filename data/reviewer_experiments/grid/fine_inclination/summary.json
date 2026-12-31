@@ -1,0 +1,39 @@
+{
+  "kind": "delta",
+  "verification": "exact",
+  "seed": null,
+  "num_altitudes_in_config": 4,
+  "filter_performance": {
+    "num_altitudes": 4,
+    "full_grid_size": 31135104,
+    "reduced_grid_size": 27828073,
+    "stages": [
+      {
+        "name": "exact",
+        "num_entered": 3108378,
+        "num_passed": 283,
+        "num_samples": 246348416,
+        "evaluation_time_s": 1377.3418178607171
+      }
+    ],
+    "wall_time_s": 744.0810071010055,
+    "num_valid_designs": 283,
+    "num_undecided": 0
+  },
+  "made_with": [
+    {
+      "git": {
+        "commit": "a74bc34ed1de7100de045cea127dc77c26415a15",
+        "dirty": true
+      },
+      "versions": {
+        "python": "3.13.18",
+        "walkersim": "0.1.0",
+        "numpy": "2.6.0",
+        "scipy": "1.18.1",
+        "matplotlib": "3.11.2"
+      },
+      "num_threads": 2
+    }
+  ]
+}

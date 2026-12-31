@@ -39,6 +39,8 @@ AVAILABLE_FIGURES = {
     "gridsearch-inclination": "inclination",
     "gridsearch-phasing": "phasing",
     "delta-vs-star": "Comparison_Delta_Star",
+    "elevation-limits": "Elevation_Limits",
+    "saving-vs-footprint": "Saving_vs_Footprint",
     "star-validation": "WalkerStarValidation",
     "coverage-vs-population": "Coverage_vs_Population_1000km",
     "delta-inclination": "Delta_Inclination_vs_Altitude",
@@ -108,6 +110,7 @@ AVAILABLE_TABLES = [
     "table-filter-performance",
     "table-walker-comparison",
     "table-global-constellations",
+    "table-elevation-limits",
     "table-propagators",
 ]
 

@@ -49,6 +49,8 @@ logger = logging.getLogger(__name__)
 
 SHALLOW_GAP_deg = 0.02
 """If the first gap met is shallower, the deepest one is looked for, because it settles a wider range."""
+FINEST_TOLERANCE_deg = 1e-3
+"""The largest margin of a layout is not looked for more exactly than this."""
 NARROWEST_RANGE_deg = 1e-7
 """A layout whose best margin is 0 to within this is reported as undecided."""
 
@@ -85,17 +87,18 @@ def best_design(
         low_deg, high_deg = ranges.pop(0)
         middle_deg = (low_deg + high_deg) / 2
         design = layout.at(orbit_height_m, middle_deg)
-        verdict = _verdict(design, zone, layout.margin_tolerance_deg / 10)
+        tolerance_deg = _margin_tolerance_deg(layout, margin_deg)
+        verdict = _verdict(design, zone, tolerance_deg / 10)
         num_checks += 1
         if verdict.is_covered and (margin_deg is None or verdict.margin_lower_bound_deg > margin_deg):
             best, margin_deg = design, verdict.margin_lower_bound_deg
 
         # Only a margin above this would change the answer.
-        to_beat_deg = 0.0 if margin_deg is None else margin_deg + layout.margin_tolerance_deg
+        to_beat_deg = 0.0 if margin_deg is None else margin_deg + tolerance_deg
         reserve_deg = to_beat_deg - verdict.lowest_margin_deg
         if verdict.is_covered:
             # A check that stops early knows the margin less exactly than asked.
-            reserve_deg = max(reserve_deg, layout.margin_tolerance_deg)
+            reserve_deg = max(reserve_deg, tolerance_deg)
         settled_deg = reserve_deg / margin_per_degree
         if settled_deg < NARROWEST_RANGE_deg:
             raise ArithmeticError(f"{design} is undecided, so the smallest design is not known")
@@ -107,7 +110,18 @@ def best_design(
             )
             if first_deg < last_deg
         ]
+    if best is not None:
+        # The search knew the margin of the best design no more exactly than it needed.
+        exact = check_exactly(best, zone, FINEST_TOLERANCE_deg / 10)
+        margin_deg = max(margin_deg, exact.margin_lower_bound_deg)
     return LayoutResult(best, margin_deg, num_checks)
+
+
+def _margin_tolerance_deg(layout: Layout, margin_deg: float | None) -> float:
+    """Return how exactly the largest margin is wanted: a small one more exactly than a large one."""
+    if margin_deg is None:
+        return layout.margin_tolerance_deg
+    return min(layout.margin_tolerance_deg, max(margin_deg / 3, FINEST_TOLERANCE_deg))
 
 
 def _verdict(design: Design, zone: ZoneRequirement, tolerance_deg: float) -> ExactVerdict:
@@ -117,6 +131,10 @@ def _verdict(design: Design, zone: ZoneRequirement, tolerance_deg: float) -> Exa
     """
     verdict = find_gap(design, zone, tolerance_deg)
     if not verdict.is_covered and verdict.lowest_margin_deg > -SHALLOW_GAP_deg:
+        verdict = check_exactly(design, zone, tolerance_deg)
+    while -tolerance_deg < verdict.lowest_margin_deg and not verdict.is_covered and tolerance_deg > 1e-6:
+        # The gap found may be much shallower than the deepest one, which lies within the tolerance.
+        tolerance_deg /= 10
         verdict = check_exactly(design, zone, tolerance_deg)
     if not (verdict.is_covered or is_confirmed_by_simulation(design, zone, verdict)):
         raise ArithmeticError(f"{design} is undecided, so the smallest design is not known")

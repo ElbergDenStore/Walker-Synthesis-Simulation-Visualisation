@@ -1,0 +1,5 @@
+orbit_height_km,smallest_num_sats,num_covering_layouts,best_num_planes,best_sats_per_plane,best_phasing,best_inclination_deg,best_margin_deg,num_smaller_layouts,num_layouts_searched_here,num_checks_here,wall_time_s
+1200,84,4,12,7,4,44.317600,0.3433,1850,1917,12089,11
+1000,102,1,17,6,8,49.635970,0.0780,2308,421,5645,6
+700,168,2,21,8,10,47.240949,0.1660,3709,1468,16106,14
+500,300,1,25,12,8,47.804777,0.1313,6338,2621,38545,31

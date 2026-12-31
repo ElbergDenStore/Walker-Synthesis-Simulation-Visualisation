@@ -50,7 +50,8 @@ class DeltaLayout:
     """Degrees that a satellite moves at most per degree of the open angle. Here an orbit tilts about its
     nodes."""
     margin_tolerance_deg = 1e-3
-    """How far the margin that a search reports may be below the largest one of the layout, about."""
+    """How far the margin that a search reports may be below the largest one of the layout, about. If that is
+    more than a third of the margin, the search is more exact."""
 
     def at(self, orbit_height_m: float, angle_deg: float) -> Design:
         """Return the constellation with the open angle set."""
