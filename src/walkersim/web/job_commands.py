@@ -22,6 +22,8 @@ from walkersim.web.places import view_point_of
 CONFIGURATION, SECOND_CONFIGURATION = "configuration.toml", "second.toml"
 SEARCHES = ("result", "second")
 """The folders of the first and the second search."""
+SEARCHES_ASKED_ABOUT = ("search", "second-search")
+"""The same for a job that asks about searches. They hold the configurations only."""
 SMALLEST_DESIGN = "smallest_design.toml"
 PICTURES = "pictures"
 
@@ -47,9 +49,10 @@ class Command:
 
 def files_to_write(request: JobRequest) -> dict[str, str]:
     """Return the files that the commands read, by their names in the folder of the job."""
-    if request.kind in ("explanation", "nearest_miss"):  # they ask about a search, given as its folder
-        return {"search/config.toml": request.configuration}
-    return dict(zip((CONFIGURATION, SECOND_CONFIGURATION), request.configurations, strict=False))
+    names = (CONFIGURATION, SECOND_CONFIGURATION)
+    if request.kind in ("explanation", "nearest_miss"):  # they ask about searches, given as their folders
+        names = tuple(f"{folder}/config.toml" for folder in SEARCHES_ASKED_ABOUT)
+    return dict(zip(names, request.configurations, strict=False))
 
 
 def commands_of(request: JobRequest) -> list[Command]:
@@ -107,7 +110,7 @@ def _nearest_miss(request: JobRequest) -> list[Command]:
     search = (
         "synthesize",
         "nearest-miss",
-        "search",
+        *SEARCHES_ASKED_ABOUT[: len(request.configurations)],
         f"--orbit-height-km={enough.orbit_height_km!r}",
         f"--fewer-than={enough.num_planes * enough.sats_per_plane}",
         "--plain",

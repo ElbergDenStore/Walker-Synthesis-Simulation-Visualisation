@@ -1,6 +1,7 @@
 """The command `walkersim synthesize nearest-miss`: the smaller design that comes closest to covering.
 
     walkersim synthesize nearest-miss runs/regional_delta --orbit-height-km 1000 --fewer-than 56 --output miss
+    walkersim synthesize nearest-miss runs/delta runs/star --orbit-height-km 1000 --fewer-than 112
 
 It answers "why not fewer?". Every design has a worst moment: the place and time at which its highest
 satellite stands lowest. The nearest miss is the design with fewer satellites whose worst moment is the least
@@ -115,8 +116,8 @@ def find_nearest_miss(
 
     One look at any place and time tells how high a design's highest satellite stands at most at its worst
     moment. So the designs are taken in the order of what they still promise, and each is worked out exactly.
-    When nothing left promises more than the best one found, that one is it. This takes a second for most
-    searches, because a few looks rule out all but some dozens of thousands of designs.
+    When nothing left promises more than the best one found, that one is it. This takes a second or a few,
+    because of many thousands of designs only some dozens have to be worked out.
     """
     if config.verification != "exact":
         raise ValueError('the nearest miss is known only for a search with verification = "exact"')
@@ -150,6 +151,23 @@ def find_nearest_miss(
     if best is None:
         raise ValueError(f"every design with fewer than {fewer_than} satellites covers the region")
     return best, best_verdict
+
+
+def nearest_miss_of(
+    configs: Sequence[SynthesisConfig], orbit_height_m: float, fewer_than: int
+) -> tuple[SynthesisConfig, np.void]:
+    """Return the nearest miss of several searches of one region, and the search that it belongs to."""
+    found, problems = [], []
+    for config in configs:
+        try:
+            candidate, verdict = find_nearest_miss(config, orbit_height_m, fewer_than)
+            found.append((verdict.best_elevation_deg, config, candidate))
+        except ValueError as problem:  # one of them may have no design that is so small
+            problems.append(str(problem))
+    if not found:
+        raise ValueError("; ".join(problems))
+    _, config, candidate = max(found, key=lambda one: one[0])
+    return config, candidate
 
 
 def describe_miss(
@@ -245,11 +263,13 @@ def main(arguments: Sequence[str] | None = None) -> int:
     arguments = sys.argv[1:] if arguments is None else list(arguments)
     options = _parser().parse_args(arguments)
     try:
-        config = load_config(options.folder / "config.toml")
-        if not isinstance(config, SynthesisConfig):
-            raise ValueError(f"{options.folder} is not the folder of a search")
+        configs = [load_config(folder / "config.toml") for folder in options.folders]
+        if not all(isinstance(config, SynthesisConfig) for config in configs):
+            raise ValueError("give the folders of searches, not of simulations")
+        if len({(config.latitude_range_deg, config.min_elevation_deg) for config in configs}) > 1:
+            raise ValueError("the searches are not of the same region")
         orbit_height_m = options.orbit_height_km * 1e3
-        candidate, _ = find_nearest_miss(config, orbit_height_m, options.fewer_than)
+        config, candidate = nearest_miss_of(configs, orbit_height_m, options.fewer_than)
         text, gap = explain_design(config, orbit_height_m, candidate)
         if gap is None:  # so shallow that the simulation cannot confirm it
             raise ValueError(f"the nearest miss is too close to tell from a design that covers. {text}")
@@ -279,7 +299,9 @@ def _parser() -> argparse.ArgumentParser:
         description="Find the design with fewer satellites that comes closest to covering the region of a "
         "search, and say where and when it leaves a gap.",
     )
-    parser.add_argument("folder", type=Path, metavar="FOLDER", help="folder of the search (its config.toml)")
+    parser.add_argument(
+        "folders", type=Path, nargs="+", metavar="FOLDER", help="folder of a search (its config.toml)"
+    )
     parser.add_argument("--orbit-height-km", type=float, required=True, metavar="KM")
     parser.add_argument(
         "--fewer-than",

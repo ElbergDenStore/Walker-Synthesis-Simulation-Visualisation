@@ -4,10 +4,10 @@
 gets the smallest constellation with its pictures. When several people ask at once, they wait in a queue.
 
 The website is the command line with a queue in front (decision D56). A job is one `walkersim` command in a process of its
-own, followed by the commands that draw its result. The page of a result shows an ordinary result folder, which can be
+own, or two searches to compare, followed by the commands that draw the result. The page of a result shows an ordinary result folder, which can be
 downloaded and opened with the command line. The website itself computes, searches and plots nothing.
 
-![The first page: a list of places, a map with the band that is covered, and pictures of 10, 20 and 30 degrees](images/website_start.png)
+![The first page: a list of places, a map with the strip that is served, and pictures of 10, 20 and 30 degrees](images/website_start.png)
 
 ## Start it
 
@@ -32,19 +32,43 @@ that are still being sent after 5 seconds are cut off.
 ## Use it
 
 1. Choose a place, how much of the sky can be seen there, and how high the satellites fly. Every question has an answer
-   already, so one click on "Find the smallest constellation" works.
+   already, so one click on "Find the smallest number" works.
 2. Wait. The page says how many jobs are ahead and, once similar jobs have finished on this server, about how long that
-   takes. A search over several heights shows each height as it finishes.
-3. Read the result: the number of satellites in words, the pictures, and "Why not fewer?", which shows the place that the
-   next smaller constellation leaves without a satellite.
+   takes. A search shows up to how many satellites nothing was enough, and each height as it finishes. One that takes longer than
+   usual says so, and when it will be stopped.
+3. Read the result: the number of satellites, what the other arrangement of the rings would need, and what was tried. The page
+   opens as soon as the number is known; the pictures come one after the other. "Why not fewer?" shows the smaller
+   constellation that comes closest, at its worst moment.
 4. "For engineers" opens the Walker notation with phasing and margin, the configuration, the commands that repeat the job, and
    the files. "Advanced" on the first page is the search as text. The questions and the text follow each other; the text can
-   say more, for example ground stations or the simulation of one constellation.
+   say more, for example ground stations or the simulation of one constellation. It is one search, for tilted rings; the
+   questions search rings over the poles as well.
 
 ![The result: the number of satellites, how they fly, and a picture of them around the Earth](images/website_result.png)
 
 "My searches" lists what was asked for from the same browser. Everybody who has the address of a result can open it; the
 addresses cannot be guessed. A script uses the same jobs as JSON: the page `/scripts` has an example.
+
+**What a visitor waits for.** From the click, on one processor of a shared machine with four, on 31 December 2026, with nobody
+ahead:
+
+| Search (first page, 1000 km and 20° unless said) | The number | The globe | The map | Everything |
+|---|---|---|---|---|
+| Greenland | 1.7 s | 4.5 s | 7.3 s | 12 s |
+| Denmark | 1.6 s | 4.3 s | 7.2 s | 12 s |
+| Kenya | 5.6 s | 8.4 s | 12 s | 16 s |
+| The whole Earth | 4.7 s | 7.9 s | 12 s | 18 s |
+| The whole Earth, 550 km | 14 s | 18 s | 22 s | 28 s |
+| Greenland, eight heights | 8.4 s | 11 s | 15 s | 19 s |
+| The whole Earth, eight heights, blocked view: the most that the choices ask for | 56 s | 59 s | 64 s | 71 s |
+
+The pictures take the same ten seconds for every search. Every command starts Python and its libraries anew, about 1 s; the globe is
+about 0.5 s of drawing and 1.5 s of preparing the scene and writing the file; a map is projected and laid out in 1 to 2 s, and six more
+pictures for engineers follow. Only a program that stays in memory, or fewer pictures, would change much.
+
+**The words.** Visitors see pictures drawn with `--plain` (`src/walkersim/plotting/plain_words.py`): the same commands and the same
+drawing, with other titles and legends. They are in the folder `pictures/` of a result. The pictures in the words of the trade
+are under "For engineers". `tests/web/test_pages.py` looks for such words on the pages that everybody sees.
 
 **Who is next:** the oldest job of the visitor who has waited longest. A visitor waits from the moment they asked or, if one of
 their jobs has finished since, from then on; while a job of theirs runs, they come after everybody who is not being served. So
@@ -90,8 +114,8 @@ file given with `--settings` goes before both.
 decision D57.
 
 - *One processor per job, three jobs at once.* The search itself is now the smaller part of most jobs; the rest is a simulated day and
-  the pictures. A job for Greenland took 12.6 s with one processor and 11.9 s with three, for the whole Earth 15 and 14 s, and for eight
-  heights over the whole Earth with a blocked view, the most that the first page's choices ask for, 40 and 29 s. With more
+  the pictures ("What a visitor waits for"). A job for Greenland took 12.6 s with one processor and 11.9 s with three, when it
+  searched tilted rings only. With more
   processors, raise `--workers`, one less than there are.
 - *5 minutes, 2 GB.* These jobs needed at most 0.85 GB. 400 000 layouts are about three minutes, and nearly three times what the first
   page's choices need. The largest simulation with a link takes about two and a half minutes.
@@ -103,7 +127,7 @@ decision D57.
 **How much work a search is** (`search_cost.py`). It tries designs from the fewest satellites upwards, so it takes long when many
 satellites are needed. A closed formula, from the area of a footprint and of the band and the time that satellites spend over it,
 estimates how many. The layouts up to that number are counted: a number of planes, of satellites per plane and a phasing, for which all
-inclinations are decided together. Large ones count several times. At 0.4 ms for each, against searches with one process:
+inclinations are decided together. Large ones count several times. A job for both arrangements counts both. At 0.4 ms for each, against searches of one arrangement with one process:
 
 | Search (first page, 1000 km and 20° unless said) | Satellites, expected | found | Processor time, expected | measured |
 |---|---|---|---|---|
@@ -214,13 +238,16 @@ has been written or tried yet.
 `queue_order.py`, `queue_state.py`), the limits (`limits.py`, `search_cost.py`), the worker (`worker.py`) and the folders
 (`storage.py`) are plain Python and know no web framework. The pages are
 templates in `templates/`, with one stylesheet and two short scripts in `static/`. The pages work without the scripts, except
-that a waiting page reloads as a whole and the band on the map does not move.
+that a waiting page reloads as a whole, the strip on the map does not move, and the questions and the text under "Advanced" do not
+follow each other: each of the two buttons sends what belongs to it.
 
-The list of places and the latitudes between which they lie is `data/places.csv`, made from the borders of Natural Earth;
+`docs/conventions.md` says how to add a question to the first page, and a kind of job.
+
+The list of places and the latitudes between which they lie is `data/places.csv`, made from the borders and seas of Natural Earth;
 `places.py` says how, and how to make it again.
 
 The tests are in `tests/web/`. `test_attacks.py` and `test_server.py` hold what a security review did to the
-website. `test_in_browser.py` lets two people use the website in a real browser and is skipped where there is none. It also makes the pictures of this page, which are then cut and made smaller. `website_start_phone.png` is the first page on a phone:
+website. `test_in_browser.py` lets two people use the website in a real browser and is skipped where there is none. It also makes pictures like those of this page. `website_start_phone.png` is the first page on a phone:
 
 ```bash
 WALKERSIM_PICTURES=/tmp uv run pytest tests/web/test_in_browser.py

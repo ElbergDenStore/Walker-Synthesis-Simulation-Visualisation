@@ -16,6 +16,10 @@ while job["state"] in ("queued", "running"):
 print(job["state"], job["message"], job["designs"])
 for file in job["files"]:
     print(server + file)</pre>
+<p>
+  The questions on the first page make two searches in one job, with <code>kind = "delta"</code> and
+  <code>kind = "star"</code>, and give the smaller result. A script asks for each and compares them.
+</p>
 <p>A request that is refused has a status of 400 or more and an <code>error</code> that says why.</p>
 <div class="wide">
 <table>

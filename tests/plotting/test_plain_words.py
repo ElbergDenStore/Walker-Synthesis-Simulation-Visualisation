@@ -13,7 +13,7 @@ from walkersim.config import SimulationConfig, SynthesisConfig, load_config, loa
 from walkersim.exact_coverage.exact_check import check_exactly
 from walkersim.plotting import viewer
 from walkersim.plotting.figures import run_map_base, run_maps, search_figures
-from walkersim.plotting.nearest_miss import TOLERANCE_deg, find_nearest_miss
+from walkersim.plotting.nearest_miss import TOLERANCE_deg, find_nearest_miss, nearest_miss_of
 from walkersim.plotting.plain_words import rings_in_words
 from walkersim.plotting.viewer_scene import ViewOptions
 from walkersim.results import SavedRun
@@ -145,6 +145,14 @@ def test_the_command_writes_the_numbers_and_a_picture(searches: dict[str, Path],
     assert miss["best_elevation_deg"] < miss["min_elevation_deg"] == 10
     assert miss["gap_radius_km"] > 0 and miss["wait_s"] > 0
     assert (tmp_path / "miss/Gap.png").is_file()
+
+
+def test_the_nearest_miss_of_two_searches_is_the_better_one() -> None:
+    configs = [small_search("delta"), small_search("star")]
+    best_deg = [find_nearest_miss(config, HEIGHT_m, 40)[1].best_elevation_deg for config in configs]
+    config, _ = nearest_miss_of(configs, HEIGHT_m, 40)
+    assert config is configs[int(np.argmax(best_deg))]
+    assert nearest_miss_of(configs, HEIGHT_m, 13)[0].kind in ("delta", "star")
 
 
 def test_the_nearest_miss_of_nothing_is_refused(

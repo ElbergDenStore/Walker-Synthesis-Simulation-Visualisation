@@ -12,7 +12,7 @@ from pathlib import Path
 
 from walkersim.plotting.stated_search import StatedDesign, read_stated_designs
 from walkersim.synthesis.sweep_files import SweepResult, read_sweep
-from walkersim.web.job_commands import PICTURES, SEARCHES, SMALLEST_DESIGN
+from walkersim.web.job_commands import PICTURES, SEARCHES, SEARCHES_ASKED_ABOUT, SMALLEST_DESIGN
 from walkersim.web.job_types import DesignChoice
 from walkersim.web.wording import clock_in_words
 
@@ -24,7 +24,7 @@ ERRORS = "errors.txt"
 also says there which sizes it has tried."""
 LAST_BYTES = 4000
 """Of that file, enough for its last lines."""
-FOLDERS_OF_RESULTS = (PICTURES, *SEARCHES, "simulation", "search")
+FOLDERS_OF_RESULTS = (PICTURES, *SEARCHES, "simulation", *SEARCHES_ASKED_ABOUT)
 
 
 @dataclass(frozen=True)

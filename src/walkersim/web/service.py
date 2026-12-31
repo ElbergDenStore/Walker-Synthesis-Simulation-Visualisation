@@ -98,16 +98,16 @@ class Service:
         smallest = smallest_of(job_folder.stated_designs(self.folder_of(search)))
         if smallest is None:
             raise Refusal("The search has not finished, or it has found no design.")
-        configuration = configuration_of_kind(search, smallest.kind)
-        if configuration_of(configuration).verification != "exact":
+        if configuration_of(search.request.configuration).verification != "exact":
             raise Refusal('This is known only for a search with verification = "exact".')
         request = JobRequest(
             "nearest_miss",
-            configuration,
+            search.request.configuration,
             work=search.request.work,
             family="nearest miss",
             place=search.request.place,
             design=job_folder.as_choice(smallest),
+            second_configuration=search.request.second_configuration,
         )
         return self._queue(request, visitor)
 
