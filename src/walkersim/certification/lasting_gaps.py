@@ -64,18 +64,21 @@ class LastingGaps:
     def largest_margin_in_box(self, middle_deg: np.ndarray, half_widths_deg: np.ndarray) -> tuple[float, int]:
         """Return a limit that no constellation in the box exceeds with its lowest margin.
 
-        Also returns the angle that adds most to this limit: the one to halve if the limit is too high.
+        Also returns the angle to halve if the limit is too high: the one that adds most for the deepest gap.
+        The gap that sets the limit may be a shallow one that lasts long, and no halving makes that deeper.
         """
         if not len(self._gaps):
             return np.inf, int(np.argmax(half_widths_deg))
         margin_deg, moves = self._satellites_seen_from(self._gaps, middle_deg)
         rises_deg = self._geometry.rate_per_orbit_angle * half_widths_deg[:, None, None] * moves
         limits_deg = margin_deg + rises_deg.sum(axis=0)
-        gap = limits_deg.max(axis=1).argmin()
-        satellite = limits_deg[gap].argmax()
+        deepest = margin_deg.max(axis=1).argmin()
+        satellite = limits_deg[deepest].argmax()
+        widest = int(rises_deg[:, deepest, satellite].argmax())
         # The gap that helped is likely to help with the next box, so it is remembered longest.
-        self._gaps[[0, gap]] = self._gaps[[gap, 0]]
-        return float(limits_deg[gap, satellite]), int(rises_deg[:, gap, satellite].argmax())
+        lowest = limits_deg.max(axis=1).argmin()
+        self._gaps[[0, lowest]] = self._gaps[[lowest, 0]]
+        return float(limits_deg[lowest].max()), widest
 
     def look_for_gaps(self, middle_deg: np.ndarray, half_widths_deg: np.ndarray) -> float:
         """Look for deep gaps of the constellation in the middle of a box and remember them.

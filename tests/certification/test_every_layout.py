@@ -6,86 +6,121 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from walkersim.certification.every_layout import best_design, search_every_layout
+from walkersim.certification.best_angles import best_design
+from walkersim.certification.every_layout import search_every_layout
 from walkersim.certification.exact_search import read_rows
-from walkersim.certification.layouts import DeltaLayout, Layout, StarLayout, layouts_of_size
+from walkersim.certification.lasting_gaps import LastingGaps
+from walkersim.certification.layouts import STAR_FAMILIES, DeltaLayout, Layout, delta_layout, layouts_of_size
 from walkersim.config import load_preset
 from walkersim.exact_coverage.exact_check import ZoneRequirement, check_exactly
-from walkersim.exact_coverage.margin import margin_geometry
+from walkersim.propagation import walker_star_orbits_with_seam
 from walkersim.synthesis.gridsearch import gridsearch
 
 DELTA_SEARCH = load_preset("regional_delta")
 STAR_SEARCH = load_preset("star")
 ZONE = ZoneRequirement(DELTA_SEARCH.latitude_range_deg, DELTA_SEARCH.min_elevation_deg)
+HALF_STAGGER, POLAR, NEAR_POLAR = (STAR_FAMILIES[name] for name in ("half-stagger", "polar", "near-polar"))
+TOLERANCE_deg = 1.1e-3
+"""`check_exactly` stops within 0.001 degrees of the lowest margin."""
 
 
-def random_layouts(count: int) -> list[tuple[Layout, float, float]]:
-    """Return layouts with an orbit height (m) and a value of the open angle (degrees)."""
+def random_layouts(count: int) -> list[tuple[Layout, float, np.ndarray]]:
+    """Return Deltas and Stars in turn, each with an orbit height (m) and a value of every angle."""
     random = np.random.default_rng(38)
     cases = []
     for number in range(count):
         num_planes, sats_per_plane = random.integers(2, 12, 2).tolist()
-        phasing = int(random.integers(num_planes))
         layout = (
-            StarLayout(num_planes, sats_per_plane)
+            NEAR_POLAR.layout(num_planes, sats_per_plane)
             if number % 2
-            else DeltaLayout(num_planes, sats_per_plane, phasing)
+            else delta_layout(num_planes, sats_per_plane, int(random.integers(num_planes)))
         )
-        lowest_deg, highest_deg = layout.open_range_deg
-        share = random.uniform(0.3, 0.9)
-        cases.append((layout, random.uniform(500e3, 1200e3), lowest_deg + share * (highest_deg - lowest_deg)))
+        first_deg, last_deg = layout.angle_ranges_deg.T
+        angles_deg = first_deg + random.uniform(0.3, 0.9, 3) * (last_deg - first_deg)
+        cases.append((layout, random.uniform(500e3, 1200e3), angles_deg))
     return cases
 
 
-@pytest.mark.parametrize(("layout", "orbit_height_m", "angle_deg"), random_layouts(16))
-def test_the_margin_changes_no_faster_with_the_open_angle_than_assumed(
-    layout: Layout, orbit_height_m: float, angle_deg: float
+@pytest.mark.parametrize(("layout", "orbit_height_m", "angles_deg"), random_layouts(16))
+def test_no_design_in_a_box_of_angles_has_a_larger_margin_than_the_gap_found_allows(
+    layout: Layout, orbit_height_m: float, angles_deg: np.ndarray
 ) -> None:
-    design = layout.at(orbit_height_m, angle_deg)
-    geometry = margin_geometry(design.orbit_radius_m, ZONE.min_elevation_deg, ZONE.latitude_range_deg)
-    margin_deg = check_exactly(design, ZONE).lowest_margin_deg
-    for change_deg in (-0.05, 0.05, 0.5):
-        changed = check_exactly(layout.at(orbit_height_m, angle_deg + change_deg), ZONE)
-        largest_deg = geometry.rate_per_orbit_angle * layout.largest_move * abs(change_deg)
-        assert abs(changed.lowest_margin_deg - margin_deg) <= largest_deg + 1e-3
+    """Whether the angles change together or one by one, a little or by several degrees."""
+    random = np.random.default_rng(layout.num_planes)
+    first_deg, last_deg = layout.angle_ranges_deg.T
+    for size in (0.0003, 0.003, 0.03):
+        half_widths_deg = size * (last_deg - first_deg)
+        gaps = LastingGaps(layout, orbit_height_m, ZONE)
+        gaps.look_for_gaps(angles_deg, half_widths_deg)
+        limit_deg, _ = gaps.largest_margin_in_box(angles_deg, half_widths_deg)
+        directions = [*np.eye(3), *-np.eye(3), *random.choice([-1.0, 1.0], (4, 3))]
+        for direction in directions:
+            design = layout.at(orbit_height_m, angles_deg + direction * half_widths_deg)
+            assert check_exactly(design, ZONE).margin_lower_bound_deg <= limit_deg
 
 
-@pytest.mark.parametrize(("layout", "orbit_height_m", "angle_deg"), random_layouts(12)[::2])
-def test_the_mirror_image_of_a_delta_covers_as_much(
-    layout: DeltaLayout, orbit_height_m: float, angle_deg: float
+@pytest.mark.parametrize(("layout", "orbit_height_m", "angles_deg"), random_layouts(8))
+def test_the_formula_for_a_box_agrees_with_the_exact_check_at_a_point(
+    layout: Layout, orbit_height_m: float, angles_deg: np.ndarray
 ) -> None:
-    mirrored = replace(layout, phasing=(layout.num_planes - layout.phasing) % layout.num_planes)
-    designs = layout.at(orbit_height_m, angle_deg), mirrored.at(orbit_height_m, 180 - angle_deg)
+    gaps = LastingGaps(layout, orbit_height_m, ZONE)
+    proven_deg = gaps.prove(angles_deg, np.zeros(3), tolerance_deg=1e-3)
+    seen_deg, _ = gaps.largest_margin_in_box(angles_deg, np.zeros(3))
+    verdict = check_exactly(layout.at(orbit_height_m, angles_deg), ZONE)
+    assert (proven_deg >= 0) == verdict.is_covered
+    assert seen_deg >= verdict.margin_lower_bound_deg
+
+
+def test_a_star_with_half_stagger_is_the_star_of_the_program() -> None:
+    star = HALF_STAGGER.layout(5, 7).at(900e3, [33.0, 180 / 7, 90.0])
+    expected = walker_star_orbits_with_seam(900e3, 90.0, 5, 7, seam_ratio=(180 - 4 * 33) / 33)
+    for one, other in zip(star.orbits(ZONE), expected, strict=True):
+        for name in ("radius_m", "inclination_rad", "ascending_node_rad", "argument_of_latitude_rad"):
+            assert getattr(one, name) == pytest.approx(getattr(other, name), abs=1e-12)
+
+
+@pytest.mark.parametrize(("layout", "orbit_height_m", "angles_deg"), random_layouts(8))
+def test_the_mirror_image_covers_as_much(
+    layout: Layout, orbit_height_m: float, angles_deg: np.ndarray
+) -> None:
+    """So a range of inclinations on one side of 90 degrees is enough, if every shift is searched."""
+    spacing_deg, shift_deg, inclination_deg = angles_deg
+    if isinstance(layout, DeltaLayout):
+        mirrored = delta_layout(layout.num_planes, layout.sats_per_plane, -layout.phasing % layout.num_planes)
+    else:
+        mirrored = layout
+    mirrored_deg = [spacing_deg, 360 / layout.sats_per_plane - shift_deg, 180 - inclination_deg]
+    designs = layout.at(orbit_height_m, angles_deg), mirrored.at(orbit_height_m, mirrored_deg)
     margins_deg = [check_exactly(design, ZONE).lowest_margin_deg for design in designs]
-    assert margins_deg[0] == pytest.approx(margins_deg[1], abs=1.1e-3)
+    assert margins_deg[0] == pytest.approx(margins_deg[1], abs=TOLERANCE_deg)
 
 
-@pytest.mark.parametrize(("layout", "orbit_height_m", "angle_deg"), random_layouts(8))
+@pytest.mark.parametrize(("layout", "orbit_height_m", "angles_deg"), random_layouts(8))
 def test_the_southern_hemisphere_is_covered_like_the_northern(
-    layout: Layout, orbit_height_m: float, angle_deg: float
+    layout: Layout, orbit_height_m: float, angles_deg: np.ndarray
 ) -> None:
     """Half an orbit later every satellite is opposite to where it was, so one band stands for both."""
     south_deg, north_deg = ZONE.latitude_range_deg
     southern = replace(ZONE, latitude_range_deg=(-north_deg, -south_deg))
-    design = layout.at(orbit_height_m, angle_deg)
+    design = layout.at(orbit_height_m, angles_deg)
     margins_deg = [check_exactly(design, zone).lowest_margin_deg for zone in (ZONE, southern)]
-    assert margins_deg[0] == pytest.approx(margins_deg[1], abs=1.1e-3)
+    assert margins_deg[0] == pytest.approx(margins_deg[1], abs=TOLERANCE_deg)
 
 
 def test_all_layouts_of_a_size_are_listed() -> None:
-    assert [one.num_planes for one in layouts_of_size("delta", 6)] == [1] + [2] * 2 + [3] * 3 + [6] * 6
-    assert [one.num_planes for one in layouts_of_size("star", 6)] == [1, 2, 3, 6]
-    planes_in_the_paper_ranges = {one.num_planes for one in layouts_of_size("delta", 42, DELTA_SEARCH)}
+    assert [one.num_planes for one in layouts_of_size(6)] == [1] + [2] * 2 + [3] * 3 + [6] * 6
+    assert [one.num_planes for one in layouts_of_size(6, POLAR)] == [1, 2, 3, 6]
+    planes_in_the_paper_ranges = {one.num_planes for one in layouts_of_size(42, within=DELTA_SEARCH)}
     assert planes_in_the_paper_ranges == {2, 3, 6, 7, 14, 21}
 
 
 def test_the_best_inclination_is_at_least_as_good_as_the_grid() -> None:
     config = replace(DELTA_SEARCH, num_planes_range=(7, 7), sats_per_plane_range=(6, 6))
     best_of_grid_deg = float(np.nanmax(gridsearch(config, 1200e3, num_threads=1).margin_deg))
-    found = best_design(ZONE, 1200e3, DeltaLayout(7, 6, 2))
+    found = best_design(ZONE, 1200e3, delta_layout(7, 6, 2))
     assert best_of_grid_deg <= found.margin_deg + 1e-3
     assert found.margin_deg - best_of_grid_deg < 0.05  # half a step of the grid, about 1 degree per degree
-    assert best_design(ZONE, 1200e3, DeltaLayout(7, 6, 3)).best is None
+    assert best_design(ZONE, 1200e3, delta_layout(7, 6, 3)).best is None
 
 
 def test_the_star_at_1200_km_equals_the_one_found_by_trying_spacings(tmp_path: Path) -> None:
@@ -99,7 +134,35 @@ def test_the_star_at_1200_km_equals_the_one_found_by_trying_spacings(tmp_path: P
 def test_a_star_with_a_gap_of_less_than_ten_metres_is_decided() -> None:
     """Its deepest gap is 0.00006 degrees, at the best of all spacings, 16.8525 degrees."""
     zone = replace(ZONE, min_elevation_deg=30.0)
-    assert best_design(zone, 510e3, StarLayout(11, 29), range_deg=(16.85247, 16.85248)).best is None
+    layout = replace(HALF_STAGGER.layout(11, 29), spacing_range_deg=(16.85247, 16.85248))
+    assert best_design(zone, 510e3, layout).best is None
+
+
+@pytest.mark.parametrize(
+    ("orbit_height_km", "sats_per_plane", "angles", "margin_deg"),
+    [(1060, 14, (44.994, 0.3418, 90.0), 0.088), (1050, 14, (44.87965, 0.34853, 90.2488), 0.0087)],
+)
+def test_the_stars_of_the_second_referee_cover(
+    orbit_height_km: int, sats_per_plane: int, angles: tuple[float, float, float], margin_deg: float
+) -> None:
+    """Found with other code, before this search existed. With half-stagger, 60 satellites are needed."""
+    spacing_deg, shift, inclination_deg = angles
+    layout = NEAR_POLAR.layout(4, sats_per_plane)
+    design = layout.at(orbit_height_km * 1e3, [spacing_deg, shift * 360 / sats_per_plane, inclination_deg])
+    verdict = check_exactly(design, ZONE)
+    assert verdict.is_covered
+    assert verdict.lowest_margin_deg == pytest.approx(margin_deg, abs=TOLERANCE_deg)
+    assert best_design(ZONE, orbit_height_km * 1e3, HALF_STAGGER.layout(4, sats_per_plane)).best is None
+
+
+def test_the_best_polar_star_is_at_least_as_good_as_the_one_of_the_second_referee() -> None:
+    found = best_design(ZONE, 1060e3, POLAR.layout(4, 14))
+    assert found.margin_deg >= 0.088
+    assert found.margin_deg == check_exactly(found.best, ZONE, 1e-4).margin_lower_bound_deg
+
+
+def test_no_star_of_55_satellites_covers_at_1050_km_with_11_planes() -> None:
+    assert best_design(ZONE, 1050e3, NEAR_POLAR.layout(11, 5)).best is None
 
 
 def test_a_stopped_search_continues(tmp_path: Path) -> None:

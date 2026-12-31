@@ -38,8 +38,8 @@ NARROWEST_BOX_deg = 1e-7
 """A layout whose best margin is 0 to within about this is undecided, which is an error."""
 MAX_BOXES = 500_000
 DESIGNS_DRAWN = 3
-CLIMBING_STEPS = 300
-FIRST_CLIMBING_STEP_deg = 0.05
+WORTH_CLIMBING_deg = 0.01
+"""With a tolerance above this, a better design is looked for near each covering one."""
 
 
 @dataclass(frozen=True)
@@ -82,6 +82,8 @@ def best_design(zone: ZoneRequirement, orbit_height_m: float, layout: Layout) ->
             proven_deg = gaps.prove(box.middle_deg, box.half_widths_deg, layout.margin_tolerance_deg / 5)
             if proven_deg >= 0 and (best_deg is None or proven_deg > margin_deg):
                 best_deg, margin_deg = box.middle_deg, proven_deg
+                if layout.margin_tolerance_deg > WORTH_CLIMBING_deg:
+                    best_deg, margin_deg = _climb(gaps, layout, best_deg, margin_deg)
                 to_beat_deg = margin_deg + layout.margin_tolerance_deg
         largest_deg, widest = gaps.largest_margin_in_box(box.middle_deg, box.half_widths_deg)
         if largest_deg < to_beat_deg:
@@ -97,7 +99,7 @@ def best_design(zone: ZoneRequirement, orbit_height_m: float, layout: Layout) ->
     if best_deg is None:
         _draw_designs(zone, orbit_height_m, layout)
         return LayoutResult(None, None, num_checks)
-    best = layout.at(orbit_height_m, _improve(gaps, layout, best_deg, margin_deg))
+    best = layout.at(orbit_height_m, best_deg)
     return LayoutResult(
         best, check_exactly(best, zone, FINEST_TOLERANCE_deg).margin_lower_bound_deg, num_checks
     )
@@ -123,20 +125,23 @@ def _draw_designs(zone: ZoneRequirement, orbit_height_m: float, layout: Layout) 
             raise ArithmeticError(f"{design} was ruled out, but no gap is found in it")
 
 
-def _improve(gaps: LastingGaps, layout: Layout, angles_deg: np.ndarray, margin_deg: float) -> np.ndarray:
-    """Return angles near those of a covering design that give a larger margin, by trying random steps.
+def _climb(
+    gaps: LastingGaps, layout: Layout, angles_deg: np.ndarray, margin_deg: float
+) -> tuple[np.ndarray, float]:
+    """Return angles near those of a covering design that give a larger margin, and that margin.
 
-    This proves nothing about other designs: it only makes use of the tolerance that the search left.
+    It tries random steps, which proves nothing about other designs. But the larger the margin that the others
+    have to beat, the fewer boxes are left.
     """
     first_deg, last_deg = layout.angle_ranges_deg.T
     random = np.random.default_rng(0)
-    point, step_deg = np.zeros(3), FIRST_CLIMBING_STEP_deg
-    for _ in range(CLIMBING_STEPS):
+    point, step_deg = np.zeros(3), 10 * layout.margin_tolerance_deg
+    while step_deg > layout.margin_tolerance_deg / 10:
         tried_deg = np.clip(angles_deg + step_deg * random.normal(size=3), first_deg, last_deg)
         if gaps.look_for_gaps(tried_deg, point) > margin_deg:
-            proven_deg = gaps.prove(tried_deg, point, FINEST_TOLERANCE_deg)
+            proven_deg = gaps.prove(tried_deg, point, layout.margin_tolerance_deg / 100)
             if proven_deg > margin_deg:
                 angles_deg, margin_deg = tried_deg, proven_deg
-                step_deg *= 2
-        step_deg *= 0.95
-    return angles_deg
+                step_deg *= 1.5
+        step_deg *= 0.97
+    return angles_deg, margin_deg

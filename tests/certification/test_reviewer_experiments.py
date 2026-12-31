@@ -6,9 +6,9 @@ from pathlib import Path
 import pytest
 
 from walkersim.certification.exact_search import read_rows
-from walkersim.certification.layouts import DeltaLayout, StarLayout
+from walkersim.certification.layouts import FreeStar
 from walkersim.config import load_config
-from walkersim.exact_coverage.exact_check import find_gap
+from walkersim.exact_coverage.exact_check import Design, find_gap
 from walkersim.synthesis.candidates import zone_of
 from walkersim.synthesis.sweep_files import read_sweep
 
@@ -48,6 +48,20 @@ def counts(path: Path) -> dict[float, int]:
     return {float(row["orbit_height_km"]): int(row["smallest_num_sats"]) for row in read_rows(path)}
 
 
+def best_design_of(row: dict[str, str], kind: str) -> Design:
+    """Return the best design of a row of a stored search."""
+    height_m, inclination_deg, phasing = (
+        float(row["orbit_height_km"]) * 1e3,
+        float(row["best_inclination_deg"]),
+        float(row["best_phasing"]),
+    )
+    planes, sats = int(row["best_num_planes"]), int(row["best_sats_per_plane"])
+    if kind == "delta":
+        return Design(kind, height_m, inclination_deg, planes, sats, phasing)
+    spacing_deg = float(row["best_plane_spacing_deg"])
+    return FreeStar(kind, height_m, inclination_deg, planes, sats, phasing, spacing_deg)
+
+
 def grid_counts(folder: Path) -> dict[float, int]:
     return {one.orbit_height_km: one.selected.num_sats for one in read_sweep(folder).altitudes}
 
@@ -58,16 +72,8 @@ def test_every_best_design_covers(name: str, config_path: Path) -> None:
     rows = read_rows(EXPERIMENTS / f"{name}.csv")
     assert {float(row["orbit_height_km"]) for row in rows} == set(config.orbit_height_values_km())
     for row in rows[:: max(len(rows) // 5, 1)]:
-        planes, sats, phasing = (
-            float(row[f"best_{key}"]) for key in ("num_planes", "sats_per_plane", "phasing")
-        )
-        layout = (
-            StarLayout(int(planes), int(sats))
-            if config.kind == "star"
-            else DeltaLayout(int(planes), int(sats), int(phasing))
-        )
-        design = layout.at(float(row["orbit_height_km"]) * 1e3, float(row[f"best_{layout.open_angle}"]))
-        assert planes * sats == int(row["smallest_num_sats"])
+        design = best_design_of(row, config.kind)
+        assert design.num_planes * design.sats_per_plane == int(row["smallest_num_sats"])
         assert find_gap(design, zone_of(config)).is_covered
 
 
