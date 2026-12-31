@@ -48,11 +48,12 @@ them; on average 11 % did, and for 11 designs none.
   true of the corrected counts only, and of circular orbits only (finding 9).
 
 **3. The advantage of the Delta is smaller than published.** The published saving of up to 19 % holds against the published
-Star. Against the smallest *half-stagger Star* (polar, co-rotating planes equally spaced at any distance, neighbours
-shifted by half a satellite spacing; proven) the mean saving is 2.8 %, and nothing is saved at 32 of 71 heights. What
-remains is an advantage at height: from 900 km up the mean saving is 7.5 %, below 900 km the Delta needs 0.8 % more. All
-Deltas here are those of the paper's grid, with up to 25 planes. With any number of planes the mean is 6.5 %
-("Is it the global minimum?" in part B).
+Star. Against the smallest Walker Star (any number of planes at any equal distance, any shift between neighbours, any
+inclination from 80 to 100°; proven) the mean saving is @GM@ %. The Delta is larger at @GL@ of the 71 heights, equal at @GE@ and
+smaller at @GS@. What remains is an advantage at height: from 900 km up the mean saving is @GHI@ %, below 900 km the Delta
+needs @GLO@ % more. All Deltas here are those of the paper's grid, with up to 25 planes. With any number of planes the mean
+is @AM@ % ("Is it the global minimum?" in part B). Fixing the Star's shift at half a satellite spacing and its orbits at
+90° (the *half-stagger Star*) changes little: it is larger at @NN@ heights only.
 
 - *Evidence:* [baseline.md](baseline.md); `data/baseline/walker_star.csv` with `data/certificate/exact_delta_earth_axis.csv`.
 - *Your decision:* which Star the paper compares with. In all rows but the first, the Deltas are the corrected ones.
@@ -62,7 +63,8 @@ Deltas here are those of the paper's grid, with up to 25 planes. With any number
 | as published, with the published Deltas | -2.9 to 19.2 % | 7.4 % | 14 heights | 38 of the Deltas have gaps |
 | the published formula | -5.0 to 19.2 % | 6.1 % | 20 | Fig. 7 stays, but reviewer 1 has already shown that the formula asks for too much at 1200 km |
 | the exact formula | -5.9 to 19.2 % | 5.1 % | 23 | New Star numbers at 14 heights; does what reviewer 1 asks. A formula is still compared with a search |
-| the smallest half-stagger Star | -8.3 to 12.5 % | 2.8 % | 32 | Two proven searches. The Star still has a fixed stagger and polar orbits: with a free stagger, 56 satellites instead of 60 are known at 1050 and 1060 km. The headline of 19 % is gone, and the conclusion has to say "from about 900 km" |
+| the smallest half-stagger Star | -8.3 to 12.5 % | 2.8 % | 32 | Two proven searches, but the Star has a fixed shift and polar orbits, while the Delta chooses both |
+| the smallest Walker Star | @GNEARP@ | Two proven searches with the same freedoms. The headline of 19 % is gone, and the conclusion has to say "from about 900 km" |
 
 [baseline.md](baseline.md) recommends the last. The sentences to change are at lines 580 and 705.
 
@@ -246,7 +248,9 @@ smallest half-stagger Star (finding 3):
   30° it is not reached up to 1200 km.
 - **Up to 25 planes is the paper's search space, and at 30° it is too small for low orbits.** At 500 km it gives 432
   satellites, against 349 with any number of planes and 330 for the Star. So compare the first column.
-- The Stars are proven minima over all plane spacings, but not over all staggers, so the savings are upper limits.
+- The Stars here are half-stagger Stars: proven minima over all plane spacings, with a fixed shift and polar orbits. At
+  20° the smallest Star of all is known too. It is smaller at @NN@ of the 71 heights and lowers the mean saving from 6.5 to
+  @AM@ % (finding 3). At 10 and 30° it was not searched, so there the savings are upper limits.
   Against the exact formula the Delta saves more (`star_10deg/` and `star_30deg/`).
 - *Evidence:* `data/reviewer_experiments/elevation_limits/`; `walkersim figure elevation-limits` and
   `table-elevation-limits`.
@@ -275,10 +279,10 @@ A paragraph for the reply or the paper, for the region and 20°:
 | Constellations that are not Walker Deltas | Not searched. No claim is made about them |
 
 - **Finding 3 gets milder.** Its table counts Deltas of up to 25 planes. With any number of planes the Delta never needs
-  more satellites than the smallest half-stagger Star. It saves 0 to 16.1 %, 6.5 % on average, 10.5 % from 900 km up and
-  3.3 % below, and nothing at 7 heights instead of 32.
+  more satellites than the smallest Walker Star. It saves 0 to 16.1 %, @AM@ % on average, @AHI@ % from 900 km up and
+  @ALO@ % below, and nothing at @AN@ heights instead of @GNONE@.
 - *Evidence:* `data/reviewer_experiments/grid/` for the first row, `elevation_limits/every_delta_20deg.csv` and
-  `delta_in_ranges_20deg.csv` for the others. The proof is at the top of `src/walkersim/certification/every_layout.py`.
+  `delta_in_ranges_20deg.csv` for the others. The proof is in `src/walkersim/certification/lasting_gaps.py`.
   The new designs and samples of the rejected ones were checked with separate code; nobody else has repeated the
   argument.
 

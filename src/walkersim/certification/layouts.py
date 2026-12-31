@@ -39,7 +39,7 @@ class FreeStar(Design):
     @property
     def shift(self) -> float:
         """The shift as a share of the distance between two satellites of a plane: 0.5 is half-stagger."""
-        return self.phasing / self.num_planes
+        return round(self.phasing / self.num_planes, 12)  # without the rounding error of the division
 
     def orbits(self, zone: ZoneRequirement) -> list[CircularOrbit]:
         """Return the orbit of every satellite."""

@@ -19,10 +19,11 @@ are described in `data/sweeps/README.md`.
 
 **`walkersim certify every-layout`** leaves nothing between the steps. It wrote the `.csv` files. For each number of
 planes, satellites per plane and phasing it proves for *every* inclination that there is a gap, or finds the inclination
-with the largest margin. A gap of 1° of depth at one inclination rules out the inclinations within about 1° of it, so 4
-to 15 checks settle a layout, and the search is faster than the grid. For a polar Star, the distance between the planes
-takes the place of the inclination. The argument is at the top of `src/walkersim/certification/every_layout.py`. Every
-gap is confirmed by the simulation.
+with the largest margin. A gap of 1° of depth at one inclination rules out the inclinations within about 1° of it, so some
+ten checks settle a layout, and the search is faster than the grid. A Star has up to three open angles: the distance
+between its planes, the shift from one plane to the next, and the inclination. A gap then rules out a box of angles, and
+some hundred to ten thousand boxes settle a layout. The argument is in `src/walkersim/certification/lasting_gaps.py` and
+`best_angles.py`. `--star` says which angles are open: `half-stagger`, `polar` or `near-polar`.
 
 - With `--within-ranges` it keeps to the ranges of planes, satellites per plane and inclinations in the configuration.
 - Without, it takes any number of planes, down to one satellite per plane, and any inclination.
@@ -35,7 +36,8 @@ gap is confirmed by the simulation.
 |---|---|
 | `smallest_num_sats` | the fewest satellites that cover |
 | `num_covering_layouts` | how many combinations of planes and phasing of that size cover at some inclination. `X_layouts.csv` lists each with its best inclination |
-| `best_...` | the one with the largest margin. The margin (degrees at the Earth's centre) is proven, and at most 0.001° (Delta) or 0.03° (Star) below the largest possible |
+| `best_...` | the one with the largest margin. The margin (degrees at the Earth's centre) is proven, and at most about 0.001° (Delta) or 0.03° (Star) below the largest possible |
+| `best_shift` | how much further along its orbit a satellite is than its neighbour in the plane before, as a share of the distance between two satellites of a plane |
 | `num_smaller_layouts` | layouts with fewer satellites. Each has a gap at every angle, at this or a greater height |
 | `num_layouts_searched_here`, `num_checks_here` | the work done at this height |
 
@@ -48,7 +50,9 @@ of the zenith and the nadir, so for elevation limits up to 89.8°. The limits he
 
 | Files | What was searched |
 |---|---|
-| `smallest_star_*deg.csv` | half-stagger Stars: polar, co-rotating planes equally spaced at any distance from 0.01° to a closed seam, neighbours shifted by half a satellite spacing; any number of planes and satellites. With another shift some Stars are smaller (`docs/baseline.md`) |
+| `smallest_star_*deg.csv` | half-stagger Stars: polar, co-rotating planes equally spaced at any distance from 0.01° to a closed seam, neighbours shifted by half a satellite spacing; any number of planes and satellites |
+| `smallest_polar_star_20deg.csv` | the same with *any* shift between neighbours |
+| `smallest_near_polar_star_20deg.csv` | with any shift and any inclination from 80 to 100° (a mirror image makes 90 to 100° the same as 80 to 90°). What a Star may choose, and why: `docs/baseline.md` |
 | `delta_in_ranges_*deg.csv` | Deltas with 2 to 25 planes and 2 to 25 satellites per plane, as in the paper, at every inclination that can cover (below) |
 | `every_delta_*deg.csv` | Deltas of any number of planes and any inclination |
 | `delta_10deg/`, `delta_30deg/` | the grid search with the same ranges. For 20 degrees: `data/sweeps/regional_delta/` |
@@ -152,6 +156,8 @@ constellations. From the root of the repository:
         every $E/elevation_limits/delta_${limit}deg/config.toml --within-ranges --output runs/delta_in_ranges_${limit}deg.csv
     done
     every star --output runs/smallest_star_20deg.csv
+    every star --star polar --output runs/smallest_polar_star_20deg.csv
+    every star --star near-polar --output runs/smallest_near_polar_star_20deg.csv
     every regional_delta --output runs/every_delta_20deg.csv
     every $E/elevation_limits/delta_20deg.toml --within-ranges --output runs/delta_in_ranges_20deg.csv
 
@@ -168,7 +174,8 @@ constellations. From the root of the repository:
     walkersim synthesize numerical $E/grid/fine_inclination/config.toml --threads 3 --output runs/fine_inclination
     every regional_delta --within-ranges --output runs/every_inclination.csv
 
-A search that was stopped continues when the same command is given again. The figures and tables:
+A search that was stopped continues when the same command is given again. It refuses a file that was made with other
+settings, or that it did not make: `X.settings.json` beside `X.csv` says how a file was made. The figures and tables:
 
     walkersim figure elevation-limits
     walkersim figure saving-vs-footprint

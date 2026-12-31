@@ -29,7 +29,7 @@ was ever committed here, so no match is proven by file hash.
 | `table-filter-performance` | Table 3 | the sums | none; counts and times of `data/sweeps/regional_delta/`, or `--sweep DIR`. The caption says which rule made the numbers. An exact search has rows for rejected and proven designs instead of stages; a sampled search that rejects at the first gap gets a column more, the samples per candidate; one with coverage thresholds has the paper's columns |
 | `table-walker-comparison` | Table 4 | Stars | none; Deltas as for `delta-vs-star` |
 | `table-global-constellations` | Table 5 | Stars | none; Deltas from the exact searches in `data/reviewer_experiments/global/`. At most 25 planes and 82 degrees; `--designs any-planes` lifts both limits, `--designs paper` shows MATLAB's Deltas and marks those with gaps |
-| `elevation-limits`, `saving-vs-footprint`, `table-elevation-limits` | new, for reviewer 3 | the sums | none; exact searches in `data/reviewer_experiments/elevation_limits/` |
+| `elevation-limits`, `saving-vs-footprint`, `table-elevation-limits` | new, for reviewer 3 | the sums | none; exact searches in `data/reviewer_experiments/elevation_limits/`. The Star is the half-stagger one, because the smallest Star of all is known for 20 degrees only; it differs at @NN@ of 71 heights (`docs/baseline.md`) |
 
 Tables 1 and 2 equal the paper in every cell. So does Table 5 with `--designs paper`, but for the phasing and the decimals
 that it adds, because without them a reader cannot check a design; without the option, the table has Deltas
