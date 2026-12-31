@@ -35,6 +35,7 @@ from walkersim.exact_coverage.exact_check import (
 FINEST_TOLERANCE_deg = 1e-4
 """How exactly the margin of the best design is reported."""
 MARGIN_LOST_BY_ROUNDING_deg = 1e-3
+"""What a stored design may give up at most for angles with few decimals."""
 NARROWEST_BOX_deg = 1e-7
 """A layout whose best margin is 0 to within about this is undecided, which is an error."""
 MAX_BOXES = 500_000
@@ -66,7 +67,12 @@ class _Box:
 
 
 def best_design(zone: ZoneRequirement, orbit_height_m: float, layout: Layout) -> LayoutResult:
-    """Return the design with the largest margin, or the proof that every choice of angles has a gap."""
+    """Return the design with the largest margin, or the proof that every choice of angles has a gap.
+
+    The loop compares two margins. `largest_deg` is a limit that no design in a box exceeds. `to_beat_deg` is
+    what a design needs to matter: 0 as long as none covers, and later the best margin plus the tolerance. A
+    box is settled when the first is below the second.
+    """
     gaps = LastingGaps(layout, orbit_height_m, zone)
     first_deg, last_deg = layout.angle_ranges_deg.T
     boxes = [_Box(-np.inf, 0, (first_deg + last_deg) / 2, (last_deg - first_deg) / 2)]

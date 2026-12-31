@@ -117,6 +117,7 @@ def _search_height(
         num_checks += sum(result.num_checks for result in results)
         covering = [pair for pair in zip(searched, results, strict=True) if pair[1].best is not None]
         if covering:
+            num_sats = size
             sizes.close()  # cancels the larger sizes
             break
     else:
@@ -128,10 +129,10 @@ def _search_height(
     del best["num_sats"]  # it is `smallest_num_sats`
     row = {
         "orbit_height_km": best.pop("orbit_height_km"),
-        "smallest_num_sats": size,
+        "smallest_num_sats": num_sats,
         "num_covering_layouts": len(covering),
         **{f"best_{name}": best[name] for name in best},
-        "num_smaller_layouts": sum(len(layouts(smaller)) for smaller in range(1, size)),
+        "num_smaller_layouts": sum(len(layouts(size)) for size in range(1, num_sats)),
         "num_layouts_searched_here": num_searched,
         "num_checks_here": num_checks,
         "wall_time_s": f"{time.perf_counter() - begin_s:.0f}",
