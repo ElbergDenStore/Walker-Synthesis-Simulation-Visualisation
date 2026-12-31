@@ -96,6 +96,10 @@ To add a figure:
 One module can make several figures; its options then belong to all of them. `delta_vs_star.py` is an example.
 If a number comes from a stored result and not from this code, say so in `notes`.
 
+A table or title that states a design gets it from `as_printed` (`src/walkersim/plotting/stated_design.py`) and
+hands it to `write_table(designs=...)`. No figure rounds an inclination itself: a rounded design can have a gap that
+the stored one has not, and `tests/plotting/figures/test_stated_designs.py` reads every table back and checks.
+
 ## The figures of a simulation run
 
 ```bash

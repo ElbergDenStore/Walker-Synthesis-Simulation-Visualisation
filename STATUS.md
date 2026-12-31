@@ -177,12 +177,16 @@ Nothing here blocks the work. The first three change what the paper can say.
   |---|---|---|---|---|---|
   | 500 | 299 | 525 (paper 500) | 365 | 476 (507) | 464 |
   | 700 | 180 | 304 (285) | 216 | 268 (268) | 261 |
-  | 1000 | 112 | 176 (169) | 131 | 158 (160) | 157 |
+  | 1000 | 112 | 175 (169) | 131 | 158 (160) | 157 |
   | 1200 | 84 | 132 (132, other phasing) | 99 | 132 (128) | 125 |
 
+  "Up to 25 planes" also means an inclination of at most 82 degrees at every height (the paper's 80 cannot be
+  kept: from 500 km an orbit below 80.3 degrees never sees the pole). The generated table prints each design
+  with its phasing and its inclination to two decimals, because the designs rounded to whole degrees have gaps
+  (third referee). Several counts hang on margins near 0.001 degrees, 110 m on the ground
+  (`data/reviewer_experiments/README.md`, "Narrow margins"): they are minima of the ideal model.
   The Star's lead for global coverage stands. Whether the composite beats the single Delta depends on the limit
-  of planes. From 500 km an orbit below 80.3 degrees never sees the pole, so the paper's 79 degrees there cannot
-  be global. The paper's 700 km composite covers, but in the paper's axes its margin (0.0009 degrees) is below
+  of planes. The paper's 700 km composite covers, but in the paper's axes its margin (0.0009 degrees) is below
   the yearly motion of the Earth's axis (0.0062), so it is proven for the start date only; about the Earth's
   own axis the date does not matter. Only the division at 54.6 degrees was searched. **Yours to decide:** which
   columns the table shows.
