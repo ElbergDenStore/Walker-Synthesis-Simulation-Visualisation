@@ -165,6 +165,11 @@ def find_worst_point(
             require_finite("the lower bound of a box", box_bound)
             drop_above = lowest.margin - tolerance
             if stop_at_gap:
+                # Only a box whose bound is below 0 can hold a gap. Others are kept just to bring the lower
+                # bound to within `tolerance` of the lowest margin. But if that margin is 0 or a hair above,
+                # the bound of the box around it stays below 0 however small the box gets. Such a box is
+                # dropped once its bound is within RESOLUTION of the lowest margin found. The lower bound
+                # then stays negative, which means undecided.
                 drop_above = min(max(drop_above, 0.0), lowest.margin - RESOLUTION)
             is_kept = box_bound < drop_above
             lower_bound = min(lower_bound, box_bound[~is_kept].min(initial=np.inf))

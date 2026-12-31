@@ -25,12 +25,12 @@ same names.
 
 | Name | What it is |
 |---|---|
-| `SimulationConfig` | one simulation: time, region, constellation, users, optional link, `propagator` (`kepler`, `sgp4`) and `earth_frame` (`equator_of_date`, `iau_2006`) |
+| `SimulationConfig` | one simulation: time, region, constellation, users, optional link, `propagator` (a name in `walkersim.propagation.PROPAGATORS`, by default `kepler`) and `earth_frame` (`equator_of_date`, `iau_2006`) |
 | `ConstellationConfig` | kind (`delta`, `star`), `orbit_height_m`, inclination, `num_planes`, `sats_per_plane`, phasing (a delta only); `num_sats` follows. A star closes at the region's latitude nearest the equator, unless `seam_latitude_deg` or `seam_ratio` say otherwise |
-| `UserConfig` | how users are placed: `equal_area`, `spiral`, `random` or `population`, and `excluded_boxes` without users |
+| `UserConfig` | how users are placed: `kind` (a name in `walkersim.users.DISTRIBUTIONS`), the settings that this kind needs, and `excluded_boxes` without users |
 | `ExcludedBox` | a latitude and a longitude range |
 | `LinkConfig` | the downlink: frequency and bandwidth of the system (Hz), PFD target (dBW/m²/MHz), receiver gain and noise, `rx_antenna` (`flat_array` facing the zenith, or a `dish` that turns), losses, `interference` (`all_satellites`, `serving_satellite`, `none`), `BeamConfig` |
-| `SynthesisConfig` | a search: `verification` (`exact`, `sampled`), orbit heights (km; an `EvenlySpaced` or a list), region, ranges of planes, satellites and inclination, `min_num_sats`; for a sampled search also `user_layout` (`spiral`, `equal_area`), stages, number of start times, seed |
+| `SynthesisConfig` | a search: `verification` (`exact`, `sampled`), orbit heights (km; an `EvenlySpaced` or a list), region, ranges of planes, satellites and inclination, `min_num_sats`; for a sampled search also `user_layout` (`spiral` by default), stages, number of start times, seed |
 | `BackhaulConfig` | how a satellite must reach the ground network to serve, for a simulation or a search: `ground_stations` and, optionally, `inter_satellite_links`. Without one, every satellite serves |
 | `GroundStationConfig` | name, place and minimum elevation (default 10 degrees) of a ground station |
 | `InterSatelliteLinkConfig` | `topology` (`grid`, `grid_and_seam`, `all_in_view`), minimum altitude of the line of sight (default 80 km), optional longest link (m) and number of hops |
@@ -39,7 +39,10 @@ same names.
 | `EvenlySpaced` | `count` values from `first` to `last` |
 | `load_config(path)` | read a TOML file |
 | `save_config(config, path)` | write one |
-| `load_preset(name)` | a configuration that comes with the package; `preset_names()` lists them |
+| `load_preset(name)` | a configuration that comes with the package |
+| `preset_names(config_class)` | the names of all presets, or of those that hold a `SimulationConfig` or a `SynthesisConfig` |
+| `preset_path(name)` | the TOML file of a preset, to copy and change |
+| `load_config_or_preset(name_or_path, config_class)` | what the commands do with their argument: a file if it ends in `.toml`, otherwise a preset. An error if it holds the other class |
 
 A number outside the plausible range of its field, usually one in the wrong unit, raises a `ValueError` that says how it
 was read and what was probably meant. The ranges are written beside the fields.
@@ -78,7 +81,8 @@ From `walkersim.geodesy`.
 ## Users
 
 From `walkersim.users`. A distribution returns `Users`, with `latitude_deg` and `longitude_deg` `[ue]`. `DISTRIBUTIONS`
-lists them by the name that `UserConfig` uses; how to add one is in `docs/conventions.md`.
+lists them by the name that `UserConfig` uses; how to add one is in `docs/conventions.md`. `DISTRIBUTIONS["random"].place((55, 84), (-180, 180), num_ues=500, seed=1)`
+places users without a configuration. The package itself also calls these by name:
 
 | Name | What it does |
 |---|---|
@@ -214,7 +218,8 @@ From `walkersim.synthesis.explain`. On the command line: `walkersim synthesize e
 | Name | What it does |
 |---|---|
 | `find_candidate(config, num_planes, sats_per_plane, inclination_deg, phasing)` | one design of a search |
-| `simulation_of(config, orbit_height_m, candidate, stage, start_time_utc)` | its `SimulationConfig`, to simulate or view it |
+| `constellation_of(config, orbit_height_m, candidate)` | its `ConstellationConfig`, for a simulation of your own |
+| `simulation_of(config, orbit_height_m, candidate, rejection)` | for a design with a gap (`explain_design` returns it as a `Rejection`): the `SimulationConfig` in which the gap shows. After a sampled search, the stage that found it; after an exact one, one user at the place of the gap, at the start and at the time of the gap |
 
 From `walkersim.synthesis.explanation`.
 

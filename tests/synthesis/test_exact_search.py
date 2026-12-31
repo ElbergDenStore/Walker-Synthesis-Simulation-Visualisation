@@ -23,8 +23,8 @@ from walkersim.config import (
 from walkersim.coverage import simulate_coverage
 from walkersim.exact_coverage.exact_check import check_exactly
 from walkersim.propagation import create_propagator
-from walkersim.synthesis.candidates import candidate_grid
-from walkersim.synthesis.exact_evaluation import design_of, evaluate_exactly, zone_of
+from walkersim.synthesis.candidates import candidate_grid, design_of, zone_of
+from walkersim.synthesis.exact_evaluation import evaluate_exactly
 from walkersim.synthesis.explain import find_candidate
 from walkersim.synthesis.explanation import explain_design
 from walkersim.synthesis.gridsearch import gridsearch

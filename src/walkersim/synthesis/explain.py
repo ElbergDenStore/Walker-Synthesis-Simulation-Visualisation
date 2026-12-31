@@ -13,7 +13,6 @@ import argparse
 import shlex
 import sys
 from collections.abc import Sequence
-from datetime import datetime
 from pathlib import Path
 
 import numpy as np
@@ -21,14 +20,18 @@ import numpy as np
 from walkersim.config.simulation import ConstellationConfig, SimulationConfig, UserConfig
 from walkersim.config.synthesis import SynthesisConfig
 from walkersim.config.toml_files import load_config
+from walkersim.geometry.plane_spacing import latitude_nearest_equator_deg
 from walkersim.synthesis.candidates import candidate_grid
 from walkersim.synthesis.evaluation import Rejection
 from walkersim.synthesis.explanation import count_start_times_passed, explain_design
 from walkersim.synthesis.height_option import add_orbit_height_option
-from walkersim.synthesis.stages import Stage, draw_start_times, stage_samples, stages_of
+from walkersim.synthesis.stages import draw_start_times, stages_of
+from walkersim.users import Users, spiral_users
 
 CAMERA_DISTANCE_M = 9_500e3
 """From the Earth's centre: near enough to see the footprints around a gap."""
+NUM_USERS_AROUND_GAP = 800
+"""About 240 km apart in the region from 55 to 84 degrees north."""
 
 
 def find_candidate(
@@ -54,7 +57,7 @@ def find_candidate(
     same = grid[is_same]
     distance_deg = np.abs(same["inclination_deg"] - inclination_deg)
     spacing = config.inclination_deg
-    step_deg = (spacing.last - spacing.first) / max(spacing.count - 1, 1)
+    step_deg = abs(spacing.last - spacing.first) / max(spacing.count - 1, 1)
     if len(same) == 0 or distance_deg.min() > step_deg + 1e-9:
         raise ValueError(f"the search did not include this design. It tried {_describe_ranges(config)}")
     return same[distance_deg.argmin()]
@@ -76,58 +79,104 @@ def draw_gap(
     rejection: Rejection,
     path: Path,
     command: str,
+    explanation: str,
 ) -> None:
-    """Draw the constellation at the moment of a gap, among the users of a sampled stage: the one that found
-    the gap, or the second one if it was found exactly."""
+    """Draw the constellation at the moment of a gap, seen from above it.
+
+    `explanation` goes into the JSON file beside the picture.
+
+    After a sampled search the users are those of the stage that found the gap. After an exact one, one user
+    stands at the place found, and others around it show what is covered.
+    """
     # The viewer needs PyVista, which takes a second to import.
     from walkersim.plotting.viewer import render_constellation
     from walkersim.plotting.viewer_scene import Camera, ViewOptions
 
+    simulation = simulation_of(config, orbit_height_m, candidate, rejection)
+    users = None
     if config.verification == "exact":
-        stage, start_time_utc = stages_of(config)[1], config.start_time_utc
-    else:
-        stage = stages_of(config)[rejection.stage]
-        start_times_utc = draw_start_times(config, int(candidate["index"]), config.num_start_times)
-        start_time_utc = start_times_utc[rejection.start_time]
+        around = spiral_users(config.latitude_range_deg, config.longitude_range_deg, NUM_USERS_AROUND_GAP)
+        users = Users(
+            np.append(around.latitude_deg, rejection.latitude_deg),
+            np.append(around.longitude_deg, rejection.longitude_deg),
+        )
+        explanation += (
+            f"\nThe last user stands at that place. The {NUM_USERS_AROUND_GAP} others are spread over the "
+            "region to show what is covered; the search did not use them."
+        )
+    time_s = (rejection.time_utc - simulation.start_time_utc).total_seconds()
     render_constellation(
-        simulation_of(config, orbit_height_m, candidate, stage, start_time_utc),
+        simulation,
         path,
         command=command,
-        options=ViewOptions(time_s=(rejection.time_utc - start_time_utc).total_seconds(), users="covered"),
+        options=ViewOptions(time_s=time_s, users="covered"),
         camera=Camera(
             latitude_deg=rejection.latitude_deg,
             longitude_deg=rejection.longitude_deg,
             distance_m=CAMERA_DISTANCE_M,
         ),
-        users=stage_samples(config, stage)[0],
-        notes=explain_design(config, orbit_height_m, candidate)[0],
+        users=users,
+        notes=explanation,
     )
 
 
 def simulation_of(
-    config: SynthesisConfig, orbit_height_m: float, candidate: np.void, stage: Stage, start_time_utc: datetime
+    config: SynthesisConfig, orbit_height_m: float, candidate: np.void, rejection: Rejection
 ) -> SimulationConfig:
-    """Return the simulation of one design in one stage, for example to run it with a link."""
+    """Return a simulation of a rejected design in which the gap on record shows.
+
+    After a sampled search it is the stage that found the gap: the same users, from the same start time. An
+    exact search has no users. Its gap is one place at one time, which evenly spread users would mostly miss.
+    So the simulation has a single user, at that place, and two time steps: the start and the time of the gap.
+    """
+    if config.verification == "exact":
+        start_time_utc = config.start_time_utc
+        # A configuration takes no step below 1 ms. A gap before that is then met to within half of it, in
+        # which a satellite moves by 4 m.
+        duration_s = max((rejection.time_utc - start_time_utc).total_seconds(), 1e-3)
+        sample_time_s = duration_s
+        latitude_range_deg = (rejection.latitude_deg, rejection.latitude_deg)
+        # One random place in a region that is a single point is that point.
+        users = UserConfig(
+            kind="random", num_ues=1, longitude_range_deg=(rejection.longitude_deg, rejection.longitude_deg)
+        )
+    else:
+        stage = stages_of(config)[rejection.stage]
+        start_times_utc = draw_start_times(config, int(candidate["index"]), rejection.start_time + 1)
+        start_time_utc = start_times_utc[rejection.start_time]
+        duration_s, sample_time_s = stage.duration_s, config.sample_time_s
+        latitude_range_deg = config.latitude_range_deg
+        users = UserConfig(
+            kind=config.user_layout, num_ues=stage.num_ues, longitude_range_deg=config.longitude_range_deg
+        )
     return SimulationConfig(
         start_time_utc=start_time_utc,
-        duration_s=stage.duration_s,
-        sample_time_s=config.sample_time_s,
+        duration_s=duration_s,
+        sample_time_s=sample_time_s,
         min_elevation_deg=config.min_elevation_deg,
-        latitude_range_deg=config.latitude_range_deg,
-        constellation=ConstellationConfig(
-            kind=config.kind,
-            orbit_height_m=orbit_height_m,
-            inclination_deg=float(candidate["inclination_deg"]),
-            num_planes=int(candidate["num_planes"]),
-            sats_per_plane=int(candidate["sats_per_plane"]),
-            phasing=float(candidate["phasing"]) if config.kind == "delta" else None,
-        ),
-        users=UserConfig(
-            kind="equal_area", longitude_range_deg=config.longitude_range_deg, num_ues=stage.num_ues
-        ),
+        latitude_range_deg=latitude_range_deg,
+        constellation=constellation_of(config, orbit_height_m, candidate),
+        users=users,
         propagator=config.propagator,
-        earth_frame=stage.earth_frame,
+        earth_frame=config.earth_frame,
         backhaul=config.backhaul,
+    )
+
+
+def constellation_of(
+    config: SynthesisConfig, orbit_height_m: float, candidate: np.void
+) -> ConstellationConfig:
+    """Return a design of a search, for a simulation of your own."""
+    is_star = config.kind == "star"
+    return ConstellationConfig(
+        kind=config.kind,
+        orbit_height_m=orbit_height_m,
+        inclination_deg=float(candidate["inclination_deg"]),
+        num_planes=int(candidate["num_planes"]),
+        sats_per_plane=int(candidate["sats_per_plane"]),
+        phasing=None if is_star else float(candidate["phasing"]),
+        # Said here, so that the planes stay where they are when the simulation has another region.
+        seam_latitude_deg=latitude_nearest_equator_deg(config.latitude_range_deg) if is_star else None,
     )
 
 
@@ -159,7 +208,7 @@ def main(arguments: Sequence[str] | None = None) -> int:
         print("There is no gap to draw.")
     elif options.draw:
         command = shlex.join(["walkersim", "synthesize", "explain", *arguments])
-        draw_gap(config, heights_km[0] * 1e3, candidate, rejection, options.draw, command)
+        draw_gap(config, heights_km[0] * 1e3, candidate, rejection, options.draw, command, text)
         print(f"Wrote {options.draw}")
     return 0
 

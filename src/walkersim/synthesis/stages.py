@@ -12,13 +12,12 @@ from functools import lru_cache
 
 import numpy as np
 
-from walkersim import _core
 from walkersim.backhaul import create_backhaul
 from walkersim.config.simulation import EarthFrameName
 from walkersim.config.synthesis import SynthesisConfig
 from walkersim.coverage import CoverageGap, find_first_gap, simulate_coverage, time_grid
-from walkersim.geometry.plane_spacing import latitude_nearest_equator_deg
-from walkersim.propagation import create_propagator, walker_delta_orbits, walker_star_orbits
+from walkersim.propagation import create_propagator
+from walkersim.synthesis.candidates import design_of, zone_of
 from walkersim.users import DISTRIBUTIONS, Users
 
 
@@ -97,7 +96,7 @@ def check_stage(
     num_threads: int | None = 1,
 ) -> StageCheck:
     """Simulate one candidate (an element of `candidate_grid`) for one stage from one start time."""
-    orbits = candidate_orbits(config, orbit_height_m, candidate)
+    orbits = design_of(config, orbit_height_m, candidate).orbits(zone_of(config))
     propagator = create_propagator(config.propagator, orbits, start_time_utc, stage.earth_frame)
     backhaul = None
     if config.backhaul is not None:
@@ -146,23 +145,3 @@ def _samples(
     """Return users and time steps. They are kept, because all candidates of a search share them."""
     users = DISTRIBUTIONS[user_layout].place(latitude_range_deg, longitude_range_deg, num_ues=num_ues)
     return users, time_grid(duration_s, sample_time_s)
-
-
-def candidate_orbits(
-    config: SynthesisConfig, orbit_height_m: float, candidate: np.void
-) -> list[_core.CircularOrbit]:
-    """Return the orbits of a candidate. A star closes at the latitude nearest the equator."""
-    inclination_deg = float(candidate["inclination_deg"])
-    num_planes = int(candidate["num_planes"])
-    sats_per_plane = int(candidate["sats_per_plane"])
-    if config.kind == "star":
-        return walker_star_orbits(
-            orbit_height_m,
-            inclination_deg,
-            num_planes,
-            sats_per_plane,
-            latitude_nearest_equator_deg(config.latitude_range_deg),
-            config.min_elevation_deg,
-        )
-    phasing = int(candidate["phasing"])
-    return walker_delta_orbits(orbit_height_m, inclination_deg, num_planes, sats_per_plane, phasing)
