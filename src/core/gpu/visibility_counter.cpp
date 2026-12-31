@@ -2,9 +2,8 @@
 
 #include <algorithm>
 #include <cmath>
-#include <stdexcept>
-#include <string>
 
+#include "gpu/program.hpp"
 #include "gpu/single_precision.hpp"
 #include "machinery/nearby_satellites.hpp"
 #include "physics/constants.hpp"
@@ -19,32 +18,13 @@ cl_float4 to_single(const Vector3& vector) {
 
 double distance_from_center(const Vector3& position) { return std::sqrt(dot(position, position)); }
 
-/// Memory of the device that a kernel only reads, filled with these values.
-template <typename Value>
-cl::Buffer copy_to_device(const cl::Context& context, std::vector<Value>& values) {
-  return {context, CL_MEM_READ_ONLY | CL_MEM_COPY_HOST_PTR, values.size() * sizeof(Value), values.data()};
-}
-
-/// The driver compiles the kernel for this device. Options that trade accuracy for speed
-/// (-cl-fast-relaxed-math) must stay out: the error bound relies on the accuracy that OpenCL guarantees.
-cl::Program compile(const cl::Context& context, const cl::Device& device) {
-  cl::Program program(context, VISIBILITY_SOURCE);
-  try {
-    program.build(device);
-  } catch (const cl::Error&) {
-    throw std::runtime_error("the OpenCL driver could not compile visibility.cl:\n" +
-                             program.getBuildInfo<CL_PROGRAM_BUILD_LOG>(device));
-  }
-  return program;
-}
-
 }  // namespace
 
 VisibilityCounter::VisibilityCounter(const cl::Device& device, std::span<const GroundUser> users,
                                      double min_elevation_deg, std::size_t max_steps_per_block)
     : context_(device),
       queue_(context_, device),
-      count_visible_(compile(context_, device), "count_visible"),
+      count_visible_(compile(context_, device, VISIBILITY_SOURCE), "count_visible"),
       users_(users),
       min_elevation_deg_(min_elevation_deg),
       largest_user_distance_m_(0),

@@ -2,8 +2,8 @@
 
 The proof is in `walkersim.exact_coverage`. Every gap is looked up in the simulation too, which computes the
 satellites with other code, so a rejection does not rest on the proof. A candidate is rejected at the first
-gap met, which takes a fraction of a millisecond for most. One that covers gets its margin, which takes about
-15 ms.
+gap met, which takes a fraction of a millisecond for most. One that covers gets its margin, which takes a few
+milliseconds. How a search spares most candidates a check of their own is in layout_evaluation.py.
 """
 
 import logging
@@ -53,9 +53,13 @@ def evaluate_exactly(config: SynthesisConfig, orbit_height_m: float, candidate: 
 
 
 def rejection_of(config: SynthesisConfig, design: Design, verdict: ExactVerdict) -> Rejection:
-    """Return a verdict that is no proof in the form in which the search records gaps."""
+    """Return a verdict that is no proof in the form in which the search records gaps.
+
+    It is a gap if both the exact check and the simulation see one at that place.
+    """
+    is_gap = verdict.has_gap and is_confirmed_by_simulation(design, zone_of(config), verdict)
     return Rejection(
-        stage=0 if is_confirmed_by_simulation(design, zone_of(config), verdict) else UNDECIDED,
+        stage=0 if is_gap else UNDECIDED,
         start_time=0,
         num_samples=verdict.num_points,
         time_utc=config.start_time_utc + timedelta(seconds=verdict.seconds_since_start),
