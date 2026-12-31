@@ -21,7 +21,7 @@ repository, after
 | `masks.csv` | `certify masks --output FILE` | 0 | 15 s |
 | `rejected.csv` | `certify rejected --output FILE` | 0 | 6 min |
 | `brute_force.csv` | `certify brute-force --output FILE` | 0 | 2 min |
-| `strict.csv` | `certify strict --output FILE` (continues when started again) | 29 | about 1 h |
+| `strict.csv` | `certify strict --output FILE` (continues when started again) | 29 | 1.1 h |
 
 `designs` and `counts` read the results of `search`, so `search` comes first. The seeds are in the code. The commits: the
 one that last changed the code in `src/walkersim/certification/` before the file, except
