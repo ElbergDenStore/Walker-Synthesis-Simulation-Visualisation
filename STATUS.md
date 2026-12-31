@@ -112,14 +112,17 @@ Last updated: 2026-12-31. Branch: `claude/inspiring-bell-p4sltp`, pull request 1
   the choice down to 68 satellites in 2 planes, each row one tap away; a number that is enough after 1 s, the
   proof that fewer are not after 2 s, the pictures after 10 s. Of the 405 combinations of the first page, 48 are
   expected to run out of time; the page says so beforehand and shows what was proven.
-- In progress: the seventh referee's findings (#61); the website's second question, "How good can N satellites
-  be?" (#62). Then: a referee for the best-elevation search, the benchmark baseline (#31), the cut-over (#25).
+- The seventh referee's findings are fixed (task 60): with both kinds every row of the table is proven against
+  both, an undecided layout is always named, and the files say whether a number is the smallest or only the
+  smallest so far.
+- In progress: the website's second question, "How good can N satellites be?" (#62); an eighth referee on the
+  best-elevation search and on those fixes. Then: the benchmark baseline (#31), the cut-over (#25).
 - Then: the cut-over (D31; prepared and rehearsed, `port/CUTOVER.md`), and a last read of everything by fresh eyes.
 
 ## What works
 
 Commands: `walkersim simulate`, `walkersim synthesize analytical | numerical | table | explain`,
-`walkersim figure`, `walkersim view`, `walkersim atmosphere`, `walkersim certify`. `make check` runs lint, the build and about 2590 tests in ten to fifteen minutes, depending on what else runs (51 skip:
+`walkersim figure`, `walkersim view`, `walkersim atmosphere`, `walkersim certify`. `make check` runs lint, the build and about 2630 tests in ten to eighteen minutes, depending on what else runs (51 skip:
 47 need the GPU build, 4 lack inputs; 6 are expected failures that document decisions D27 and D28). CI runs the
 same on every push, and the GPU build as a second job.
 
@@ -179,7 +182,6 @@ M7, extensions asked for on 30 December (D29)
 
 M8, the website (D56), asked for on 31 December
 - #55 At least k satellites at once, proven (task 54)
-- #61 What the seventh referee found in the main search (task 60)
 - #62 The website's second question: how good can N satellites be? (task 61)
 - #53 The main search without a grid: smallest size first, and the trade of planes against satellites (task 52)
 
