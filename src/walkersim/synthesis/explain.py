@@ -192,6 +192,11 @@ def main(arguments: Sequence[str] | None = None) -> int:
             raise ValueError(
                 "--start-times is for sampled searches; this one was exact, which holds for every start"
             )
+        if options.draw and config.min_satellites_in_view > 1:
+            raise ValueError(
+                "--draw shows who has no satellite at all, not who has fewer than "
+                f"{config.min_satellites_in_view}. Leave it out for the place and time in words"
+            )
         candidate = find_candidate(
             config, options.planes, options.sats_per_plane, options.inclination_deg, options.phasing
         )
@@ -248,6 +253,7 @@ def _grid_of_one_design(config: SmallestSearchConfig, options: argparse.Namespac
         orbit_heights_km=config.orbit_heights_km,
         latitude_range_deg=config.latitude_range_deg,
         min_elevation_deg=config.min_elevation_deg,
+        min_satellites_in_view=config.min_satellites_in_view,
         num_planes_range=(options.planes, options.planes),
         sats_per_plane_range=(options.sats_per_plane, options.sats_per_plane),
         inclination_deg=EvenlySpaced(first=options.inclination_deg, last=options.inclination_deg, count=1),

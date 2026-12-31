@@ -59,8 +59,12 @@ def test_no_latitude_sees_more_of_a_constellation_on_average_than_the_bound_allo
 
 
 def test_twice_as_many_in_view_take_twice_as_many_satellites() -> None:
-    zone = ZoneRequirement(REGION_deg, 20.0)
-    once, twice = (fewest_satellites(zone, 1000e3, (0.0, 90.0), num_in_view=k) for k in (1, 2))
+    once, twice = (
+        fewest_satellites(
+            ZoneRequirement(REGION_deg, 20.0, min_satellites_in_view=number), 1000e3, (0.0, 90.0)
+        )
+        for number in (1, 2)
+    )
     assert 2 * once - 2 < twice <= 2 * once
 
 

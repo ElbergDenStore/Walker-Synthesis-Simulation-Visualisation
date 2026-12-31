@@ -11,9 +11,10 @@ that.)
 **How the worst point is found.** Branch and bound on boxes of latitude, longitude and phase. The margin at
 the middle of a box, less the largest possible change to its corners (`margin.py`), is a lower bound for the
 whole box. Boxes that cannot hold the worst point are dropped, the others are halved. What remains is the
-lowest margin to within a tolerance, for every point and every phase, not only for the ones evaluated. A
-gap, once met, needs no proof, so a search that only asks whether there is one ends there. The only thing the
-proof leaves out is the rounding of double precision, about 1e-14 against margins of 1e-5 and more.
+lowest margin to within a tolerance, for every point and every phase, not only for the ones evaluated. A gap,
+once met, needs no proof, so a search that only asks whether there is one ends there. If every place needs k
+satellites at once, the margin is that of the k-th highest, and all this holds for it as well. The only thing
+the proof leaves out is the rounding of double precision, about 1e-14 against margins of 1e-5 and more.
 
 **A failed computation proves nothing.** Every comparison with a NaN is false, so a box whose bound is NaN
 would be dropped like one that is covered. A margin or a bound that is not a finite number is therefore an
@@ -76,13 +77,16 @@ class Pattern:
         """The satellites at phase 0 and a quarter of an orbit later, `[(xyz, xyz later), satellite]`."""
         return np.concatenate([self._now, self._quarter_orbit_later])
 
-    def highest_satellite(self, points: np.ndarray) -> np.ndarray:
-        """Return the sine of the elevation of the highest satellite, `[point]`.
+    def highest_satellite(self, points: np.ndarray, rank: int = 1) -> np.ndarray:
+        """Return the sine of the elevation of the highest satellite, `[point]`, or of the one of this `rank`:
+        2 for the second highest, and so on.
 
         `points` are `[point, (latitude, longitude, phase)]` in radians. The formula is written out in
         `walkersim.reference.highest_satellite`.
         """
-        return _core.highest_satellite(self.orbit_radius_m, self._now, self._quarter_orbit_later, points)
+        return _core.highest_satellite(
+            self.orbit_radius_m, self._now, self._quarter_orbit_later, points, rank
+        )
 
 
 @dataclass(frozen=True)
@@ -98,7 +102,7 @@ class WorstPoint:
     """In the axes of `Pattern`, which do not turn with the Earth."""
     phase: float
     elevation: float
-    """Of the satellite that stands highest there."""
+    """Of the satellite that stands highest there, or the k-th highest if k are needed."""
     num_points: int
     """How many points were evaluated."""
 
@@ -111,6 +115,7 @@ def find_worst_point(
     phase_range: tuple[float, float],
     tolerance: float = np.radians(1e-3),
     stop_at_gap: bool = False,
+    min_satellites_in_view: int = 1,
 ) -> WorstPoint:
     """Return the point of lowest margin within the ranges (radians). A single phase is a range of width 0.
 
@@ -127,6 +132,9 @@ def find_worst_point(
     `RESOLUTION`: whether there is a gap then stays open. Otherwise the first uncovered point met is returned,
     which need not be the worst.
 
+    `min_satellites_in_view` is how many satellites a covered point has in view at once. The margin is that of
+    the satellite of this rank, counted from the highest.
+
     A search that would take more than `MAX_POINTS` ends early. What it returns is as true, but the lower
     bound is then further below the margin than asked for.
 
@@ -137,7 +145,7 @@ def find_worst_point(
     if not (ranges[:, 0] <= ranges[:, 1]).all():
         raise ValueError(f"a range of latitude, longitude or phase does not ascend: {ranges.tolist()}")
     geometry.require_match(pattern.orbit_radius_m, latitude_range)
-    lowest = _LowestSoFar(pattern, geometry, stop_at_gap)
+    lowest = _LowestSoFar(pattern, geometry, stop_at_gap, min_satellites_in_view)
     lowest.look_at(first_look(tuple(ranges.ravel())))
     if lowest.is_the_answer:
         return lowest.as_worst_point(geometry.lowest_margin)
@@ -177,8 +185,9 @@ def find_worst_point(
 class _LowestSoFar:
     """The point of lowest margin among all that a search has looked at."""
 
-    def __init__(self, pattern: Pattern, geometry: MarginGeometry, stop_at_gap: bool) -> None:
+    def __init__(self, pattern: Pattern, geometry: MarginGeometry, stop_at_gap: bool, rank: int) -> None:
         self._pattern, self._geometry, self._stop_at_gap = pattern, geometry, stop_at_gap
+        self._rank = rank
         self._sin_elevation = np.inf
         self._point = np.zeros(3)
         self.num_points = 0
@@ -186,7 +195,7 @@ class _LowestSoFar:
 
     def look_at(self, points: np.ndarray) -> np.ndarray:
         """Return the margin of every point, and remember the lowest one."""
-        sin_elevation = self._pattern.highest_satellite(points)
+        sin_elevation = self._pattern.highest_satellite(points, self._rank)
         margin = self._geometry.margin(sin_elevation)
         require_finite("the margin of a point", margin)
         self.num_points += len(points)

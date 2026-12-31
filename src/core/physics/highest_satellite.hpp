@@ -2,9 +2,9 @@
 
 #include <span>
 
-/// How high the highest satellite of a constellation stands above a point on the ground. This is what the
-/// proof that a constellation covers a band of latitudes evaluates, many thousand times per constellation
-/// (src/walkersim/exact_coverage/worst_point.py).
+/// How high the highest satellite of a constellation stands above a point on the ground, or the second
+/// highest, or the third. This is what the proof that a constellation covers a band of latitudes evaluates,
+/// many thousand times per constellation (src/walkersim/exact_coverage/worst_point.py).
 ///
 /// Its twin is src/walkersim/reference/highest_satellite.py. The optional GPU part has it in
 /// src/core/gpu/highest_satellite.cl.
@@ -31,8 +31,16 @@ struct PointAndPhase {
   double phase;
 };
 
-/// The sine of the elevation of the satellite that stands highest above the point, from -1 to 1. NaN if the
-/// elevation of any satellite is not a number, because then nothing is known about the highest.
-double sine_of_highest_satellite(const SatellitePattern& pattern, const PointAndPhase& point);
+/// The largest rank that `sine_of_highest_satellite` takes. The memory it needs grows with this.
+constexpr int LARGEST_RANK = 20;
+
+/// The sine of the elevation of the satellite that stands highest above the point, from -1 to 1.
+///
+/// `rank` k, from 1 to LARGEST_RANK, asks for the k-th highest instead: at least k satellites are in view if
+/// this one is. Satellites at the same elevation each count. If there are fewer than k, the missing ones
+/// count as standing straight below, so the result is -1.
+///
+/// NaN if the elevation of any satellite is not a number, because then nothing is known about the order.
+double sine_of_highest_satellite(const SatellitePattern& pattern, const PointAndPhase& point, int rank = 1);
 
 }  // namespace walkersim

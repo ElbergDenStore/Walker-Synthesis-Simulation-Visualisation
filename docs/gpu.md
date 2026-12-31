@@ -149,6 +149,14 @@ elevation of that satellite in double precision.
   fourth referee emulated a device that names a satellite too low at every seventh point: all 12 designs that cover at
   1000 km were undecided.
 
+**All this is for one satellite in view.** If every place needs k satellites at once (`min_satellites_in_view`), the check asks
+for the k-th highest, and the first point above no longer holds: a wrong satellite can stand higher than the k-th highest, so a
+faulty device could make a gap look covered, and nothing would look at it again. So a device refuses k above 1 with an error,
+and the check runs on the processor. The error bound is not the obstacle. It holds for each satellite, so a device could name the k-th
+highest where its neighbours in the order are far enough away. What would make it safe is a device that names the k
+highest satellites, all different, and a processor that takes the lowest of their k elevations: whichever k satellites
+are named, that is at most the elevation of the k-th highest. It is not built, because no search uses a device.
+
 A device that works as OpenCL demands changes nothing. That is what the error bound is for, it makes the results *equal*: if the second highest satellite is
 closer to the highest than single precision can tell, the device says so, and the processor looks at all satellites. The bound is
 17 x 2^-24 x (1 + 1 / (1 - p)) for the sine of an elevation, with p the Earth's radius over the orbit's: 1.5e-5 at 500 km.

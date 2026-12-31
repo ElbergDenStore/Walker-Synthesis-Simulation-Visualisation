@@ -253,11 +253,11 @@ def _optimal_constellations(sweep: SweepResult) -> str:
 def _analytical_star(config: SynthesisConfig, orbit_height_km: float) -> Any:
     """Return the polar Star of the street-of-coverage formula, or None where the formula does not apply.
 
-    It needs a region north of the equator, and knows nothing about ground stations. The result is
-    kept, because the overview is written again after every orbit height.
+    It needs a region north of the equator, and knows nothing about ground stations or about more than one
+    satellite in view. The result is kept, because the overview is written again after every orbit height.
     """
     southern_edge_deg = config.latitude_range_deg[0]
-    if southern_edge_deg < 0 or config.backhaul is not None:
+    if southern_edge_deg < 0 or config.backhaul is not None or config.min_satellites_in_view > 1:
         return None
     return sweep_walker_star([orbit_height_km * 1e3], southern_edge_deg, config.min_elevation_deg).designs[0]
 

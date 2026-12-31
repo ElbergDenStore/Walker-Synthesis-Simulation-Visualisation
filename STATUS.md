@@ -19,6 +19,15 @@ Last updated: 2026-12-31. Branch: `claude/inspiring-bell-p4sltp`, pull request 1
   at once and it will take the lowest and highest latitudes. I want multiple overlay option where at least x
   satellites are beyond y elevation at all times. I want another version where we find the constellation with
   highest minimum elevation given a specific number of satellites and region." Hence D58 and tasks 53 to 55.
+- 2026-12-31, later: "Nordic countries from denmark to 90 degrees should be a region." "It should be mirrored
+  around equator for the Denmark new zealand one." "I think the mirror area is cool in general as it shows
+  theres really no land below -57 degrees for example." (all in task 53.) "for the non technical part, I want
+  the correct words. so shells instead of rings, inclination instead of tilt, but i want a tab thats called
+  orbital mechanics 101 that explains these. default it should be closed." (D59, task 56.)
+- 2026-12-31, evening: the kind of constellation choosable on the first page; common places first and at most
+  five matches while typing, a chosen place stays chosen; the 101 to show with moving pictures why coverage
+  is zonal, why all planes share height and inclination (J2), and the 63.4 degrees of elliptical orbits; "it
+  should be correct but also simple enough for people to understand" (D59, tasks 56 and 57).
 - 2026-12-30, later: "if you see something stupid, dont port stupidity, i need you to be intelligent and
   reflective not just doing tasks fast. This is what the subagents are for, you need to think." Hence D35 and
   D36 in `PLAN.md`: right by default, MATLAB's behaviour only as explicit inputs of the reference tests.
@@ -144,6 +153,8 @@ M7, extensions asked for on 30 December (D29)
 
 M8, the website (D56), asked for on 31 December
 - #55 At least k satellites at once, proven (task 54)
+- #57 The words of the field on the website, and "Orbital mechanics 101" (task 56)
+- #58 Three moving pictures for "Orbital mechanics 101" (task 57)
 - #56 The best a given number of satellites can do (task 55; waits for #53 and #55)
 - #53 The main search without a grid: smallest size first, and the trade of planes against satellites (task 52)
 

@@ -8,7 +8,9 @@ from pathlib import Path
 import numpy as np
 import pytest
 
+from walkersim.config import load_config
 from walkersim.exact_coverage.exact_check import ZoneRequirement, check_exactly, find_gap
+from walkersim.synthesis.gridsearch import gridsearch
 from walkersim.synthesis.parallel import parallel_map
 from walkersim.synthesis.smallest.found_design import FoundDesign, unbeaten
 from walkersim.synthesis.smallest.layouts import (
@@ -21,6 +23,7 @@ from walkersim.synthesis.smallest.layouts import (
 from walkersim.synthesis.smallest.search import FamilySearch, with_larger_margin
 
 EXPERIMENTS = Path(__file__).parents[3] / "data/reviewer_experiments"
+CONFIGS = Path(__file__).parents[3] / "configs"
 PAPER_ZONE = ZoneRequirement((54.583333333333336, 83.66666666666667), 20.0)
 PAPER_RANGES = DeltaFamily((70.0, 80.0), num_planes_range=(2, 25), sats_per_plane_range=(2, 25))
 HALF_STAGGER = STAR_FAMILIES["half-stagger"]
@@ -154,3 +157,24 @@ def test_an_undecided_layout_is_reported_and_not_passed_over(monkeypatch: pytest
     assert next(search.designs_at(1200e3)).num_sats == 42
     assert [layout.num_planes for layout in search.undecided] == [41]
     assert search.smallest_above == 1  # so the next height asks again
+
+
+TWO_IN_VIEW = replace(PAPER_ZONE, min_satellites_in_view=2)
+
+
+def test_two_satellites_in_view_are_found_with_proof_and_nothing_smaller_in_steps() -> None:
+    zone = ZoneRequirement((40.0, 70.0), 10.0, min_satellites_in_view=2)
+    found = list(FamilySearch(zone, DeltaFamily()).designs_at(4000e3))
+    assert all(check_exactly(design.design(), zone).is_covered for design in found)
+    for size in range(1, found[0].num_sats):
+        for layout in layouts_of_size(size, DeltaFamily()):
+            assert not covers_at_some_step(zone, 4000e3, layout), layout
+
+
+def test_two_satellites_in_view_take_no_more_than_the_grid_found() -> None:
+    """`configs/double_coverage.toml` is that grid search."""
+    found = next(FamilySearch(TWO_IN_VIEW, PAPER_RANGES).designs_at(1000e3))
+    assert check_exactly(found.design(), TWO_IN_VIEW).is_covered
+    grid = replace(load_config(CONFIGS / "double_coverage.toml"), min_num_sats=found.num_sats)
+    of_grid = gridsearch(grid, 1000e3, num_threads=1).passing[0]
+    assert found.num_sats <= of_grid["num_sats"]

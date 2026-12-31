@@ -48,11 +48,13 @@ def _explain_exactly(
             "Covers the region: proven for every place and all time, on circular two-body orbits.\n"
             f"The margin is {margin_text(verdict.margin_lower_bound_deg)} degrees: the footprints of the "
             "satellites could shrink by that angle, seen from the Earth's centre. It is smallest at "
-            f"{_place_and_time(config, verdict)}, where the highest satellite stands at "
+            f"{_place_and_time(config, verdict)}, where the {_deciding_rank(config)} satellite stands at "
             f"{verdict.best_elevation_deg:.4f} degrees.",
             None,
         )
     worst = rejection_of(config, design, verdict)
+    needed = config.min_satellites_in_view
+    circle = "without any footprint" if needed == 1 else f"in which nobody had {needed} satellites"
     if worst.stage == UNDECIDED:
         return (
             f"Undecided: the lowest margin is not known better than {margin_range_text(verdict)}, at "
@@ -62,8 +64,8 @@ def _explain_exactly(
     return (
         f"Fails. The worst gap is at {_place_and_time(config, verdict)}: a user there had "
         f"{_describe_view(config, worst)}.\n"
-        f"The margin is {verdict.lowest_margin_deg:.4f} degrees: the circle around that place without any "
-        f"footprint has a radius of {-verdict.lowest_margin_deg * KM_PER_DEGREE:.0f} km.",
+        f"The margin is {verdict.lowest_margin_deg:.4f} degrees: the circle around that place "
+        f"{circle} has a radius of {-verdict.lowest_margin_deg * KM_PER_DEGREE:.0f} km.",
         worst,
     )
 
@@ -139,9 +141,11 @@ def _describe_view(config: SynthesisConfig, rejection: Rejection) -> str:
     """Return which requirement failed: a satellite that is high enough, or one that is connected."""
     best_deg, limit_deg = rejection.best_elevation_deg, config.min_elevation_deg
     if rejection.num_in_view == 0:
+        needed = config.min_satellites_in_view
+        had = "no satellite" if needed == 1 else f"fewer than {needed} satellites"
         return (
-            f"no satellite: the highest stood at {best_deg:.4f} degrees, {limit_deg - best_deg:.2g} below "
-            f"the limit of {limit_deg:g}"
+            f"{had}: the {_deciding_rank(config)} stood at {best_deg:.4f} degrees, "
+            f"{limit_deg - best_deg:.2g} below the limit of {limit_deg:g}"
         )
     failure = {
         "ground_station_in_view": "none of them in view of a ground station",
@@ -152,3 +156,10 @@ def _describe_view(config: SynthesisConfig, rejection: Rejection) -> str:
         f"{limit_deg:g} degrees, the highest at {best_deg:.4f}, but {failure} "
         f"({describe_backhaul(config.backhaul)})"
     )
+
+
+def _deciding_rank(config: SynthesisConfig) -> str:
+    """Return which satellite, counted from the highest, decides whether a place is covered: "highest", or
+    "second highest" if two are needed."""
+    rank = config.min_satellites_in_view
+    return {1: "highest", 2: "second highest", 3: "third highest"}.get(rank, f"{rank}th highest")

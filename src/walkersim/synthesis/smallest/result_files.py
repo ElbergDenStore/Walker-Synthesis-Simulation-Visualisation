@@ -102,7 +102,11 @@ def zone_of(config: SmallestSearchConfig) -> ZoneRequirement:
     For a band across the equator that is half the work. It also settles designs at the very edge of coverage
     for which the exact check would otherwise give up.
     """
-    return ZoneRequirement(northern_image_deg(config.latitude_range_deg), config.min_elevation_deg)
+    return ZoneRequirement(
+        northern_image_deg(config.latitude_range_deg),
+        config.min_elevation_deg,
+        min_satellites_in_view=config.min_satellites_in_view,
+    )
 
 
 def height_path(folder: Path, orbit_height_km: float) -> Path:

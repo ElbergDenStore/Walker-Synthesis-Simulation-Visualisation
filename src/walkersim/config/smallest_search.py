@@ -20,6 +20,7 @@ from walkersim.config.checks import (
     check,
     check_choices,
     check_inclination_is_in_degrees,
+    check_min_satellites_in_view,
     check_region,
 )
 from walkersim.config.plausible import ORBIT_HEIGHT, check_ranges
@@ -44,6 +45,8 @@ class SmallestSearchConfig:
     latitude_range_deg: tuple[float, float]
     """Region to cover, south to north, at all longitudes."""
     min_elevation_deg: float
+    min_satellites_in_view: int = 1
+    """How many satellites every place must have at or above `min_elevation_deg`, at all times."""
     max_num_planes: int | None = None
     """None: as many as it takes."""
     inclination_range_deg: tuple[float, float] = EVERY_INCLINATION_deg
@@ -52,6 +55,7 @@ class SmallestSearchConfig:
     def __post_init__(self) -> None:
         check_choices(self)
         check_region(self)
+        check_min_satellites_in_view(self)
         check_ranges(self)
         heights_km = self.orbit_heights_km
         if isinstance(heights_km, EvenlySpaced):

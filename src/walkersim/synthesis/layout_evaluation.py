@@ -3,9 +3,9 @@
 The grid of a Walker Delta has about a hundred inclinations per layout, a tenth of a degree apart. A layout
 that is too small has nearly the same gap at all of them. So one candidate, in the middle, goes through the
 exact check (exact_evaluation.py). The place and time of its gap are then looked up for all others of the
-layout in the simulation. Whoever has no satellite there has a gap too, seen directly: this takes no proof,
-and nothing is concluded from one candidate about another. Those that are covered there are taken in the same
-way, again from the middle, until none is left.
+layout in the simulation. Whoever has no satellite there, or fewer than `min_satellites_in_view`, has a gap
+too, seen directly: this takes no proof, and nothing is concluded from one candidate about another. Those that
+are covered there are taken in the same way, again from the middle, until none is left.
 
 If the middle candidate is undecided, the place of its lowest margin is looked up just the same. What is seen
 there is a fact about each of the others and does not depend on what the middle one is. Those with a clear gap
@@ -118,7 +118,8 @@ def _best_elevations_deg(
     config: SynthesisConfig, design: Design, inclinations_deg: np.ndarray, place: Rejection
 ) -> np.ndarray:
     """Return how high the highest satellite stands at a place and time, `[inclination]`, if the design had
-    these inclinations."""
+    these inclinations. If k satellites are needed, it is the k-th highest: when that one is out of view, at
+    most k - 1 are in view."""
     return _core.best_elevations_deg(
         design.orbits(zone_of(config)),
         np.radians(inclinations_deg),
@@ -126,4 +127,5 @@ def _best_elevations_deg(
         place.latitude_deg,
         place.longitude_deg,
         place.seconds_since_start,
+        config.min_satellites_in_view,
     )

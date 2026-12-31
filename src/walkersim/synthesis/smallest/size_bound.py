@@ -42,11 +42,9 @@ NUM_LATITUDES = 9
 SATS_OF_A_STREET = 720
 
 
-def fewest_satellites(
-    zone: ZoneRequirement, orbit_height_m: float, inclination_range_deg: Range, num_in_view: int = 1
-) -> float:
-    """Return a number of satellites below which no constellation covers the zone with `num_in_view`
-    satellites at all times, for equal circular orbits with an inclination in the range.
+def fewest_satellites(zone: ZoneRequirement, orbit_height_m: float, inclination_range_deg: Range) -> float:
+    """Return a number of satellites below which no constellation meets the requirement at all times, for
+    equal circular orbits with an inclination in the range.
 
     It is infinite if no orbit in the range ever comes near enough to some latitude.
     """
@@ -70,7 +68,7 @@ def fewest_satellites(
     largest_share = np.min(share_in_view, axis=0).max()
     if largest_share == 0:
         return math.inf
-    return max(math.ceil(num_in_view / largest_share - 1e-9), 1)
+    return max(math.ceil(zone.min_satellites_in_view / largest_share - 1e-9), 1)
 
 
 def _largest_reach(zone: ZoneRequirement, orbit_height_m: float) -> float:
@@ -101,8 +99,8 @@ def _share_of_longitudes(satellite_latitudes: np.ndarray, place: float, reach: f
 def planes_never_cover(zone: ZoneRequirement, orbit_height_m: float, family: Family, num_planes: int) -> bool:
     """Return whether this many planes are proven to leave a gap however many satellites they hold.
 
-    `zone` asks for one satellite in view. Whoever asks for more needs at least as many planes. The answer
-    False proves nothing: the planes may cover, or it is too close to tell.
+    If more than one satellite is needed, one is needed too, so the test is always for one. The answer False
+    proves nothing: the planes may cover, or it is too close to tell.
     """
     layout = family.layouts(num_planes, SATS_OF_A_STREET)[0]
     orbit_radius_m = EARTH_RADIUS_EQUATOR_m + orbit_height_m
@@ -123,4 +121,6 @@ def _with_lower_elevation(zone: ZoneRequirement, orbit_radius_m: float) -> ZoneR
         else:
             high = middle
     elevation_deg = math.degrees(math.asin(low))
-    return replace(zone, min_elevation_deg=elevation_deg) if elevation_deg > 0 else None
+    if elevation_deg <= 0:
+        return None
+    return replace(zone, min_elevation_deg=elevation_deg, min_satellites_in_view=1)

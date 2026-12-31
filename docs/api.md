@@ -30,8 +30,8 @@ same names.
 | `UserConfig` | how users are placed: `kind` (a name in `walkersim.users.DISTRIBUTIONS`), the settings that this kind needs, and `excluded_boxes` without users |
 | `ExcludedBox` | a latitude and a longitude range |
 | `LinkConfig` | the downlink: frequency and bandwidth of the system (Hz), PFD target (dBW/m²/MHz), receiver gain and noise, `rx_antenna` (`flat_array` facing the zenith, or a `dish` that turns), losses, `interference` (`all_satellites`, `serving_satellite`, `none`), `BeamConfig` |
-| `SmallestSearchConfig` | the main search: `kind` (`delta`, `star`, `both`), orbit heights (km), region, minimum elevation; optional limits `max_num_planes` and `inclination_range_deg` |
-| `SynthesisConfig` | a grid search: `verification` (`exact`, `sampled`), orbit heights (km; an `EvenlySpaced` or a list), region, ranges of planes, satellites and inclination, `min_num_sats`; for a sampled search also `user_layout` (`spiral` by default), stages, number of start times, seed |
+| `SmallestSearchConfig` | the main search: `kind` (`delta`, `star`, `both`), orbit heights (km), region, minimum elevation, `min_satellites_in_view` (1 by default); optional limits `max_num_planes` and `inclination_range_deg` |
+| `SynthesisConfig` | a grid search: `verification` (`exact`, `sampled`), orbit heights (km; an `EvenlySpaced` or a list), region, `min_satellites_in_view` (1 by default: how many satellites every place must have at or above `min_elevation_deg` at once; more than 1 only with `exact`), ranges of planes, satellites and inclination, `min_num_sats`; for a sampled search also `user_layout` (`spiral` by default), stages, number of start times, seed |
 | `BackhaulConfig` | how a satellite must reach the ground network to serve, for a simulation or a search: `ground_stations` and, optionally, `inter_satellite_links`. Without one, every satellite serves |
 | `GroundStationConfig` | name, place and minimum elevation (default 10 degrees) of a ground station |
 | `InterSatelliteLinkConfig` | `topology` (`grid`, `grid_and_seam`, `all_in_view`), minimum altitude of the line of sight (default 80 km), optional longest link (m) and number of hops |
@@ -202,12 +202,13 @@ From `walkersim.exact_coverage.exact_check`: does one design cover a band of lat
 | Name | What it does |
 |---|---|
 | `Design` | one Walker constellation |
-| `ZoneRequirement` | the band of latitudes and the minimum elevation |
-| `check_exactly(design, zone, tolerance_deg)` | an `ExactVerdict`: `is_covered`, `has_gap`, the lowest margin (degrees), where and when |
+| `ZoneRequirement` | the band of latitudes, the minimum elevation, and `min_satellites_in_view`, the number of satellites needed at once (1 by default, at most 20) |
+| `check_exactly(design, zone, tolerance_deg)` | an `ExactVerdict`: `is_covered`, `has_gap`, the lowest margin (degrees), where and when. If k satellites are needed, it is the margin of the k-th highest, and a gap is a place and time with fewer than k in view |
 | `find_gap(design, zone, tolerance_deg)` | the same, but it stops at the first gap: much faster for a design that has one |
 
 `src/walkersim/config/exact_search.py` says when this applies.
 
+<<<<<<< HEAD
 The main search: the fewest satellites, and what fewer planes cost. It goes through every layout and every value of the
 open angles; there is no grid.
 
@@ -245,10 +246,17 @@ From `walkersim.synthesis.smallest.size_bound`.
 
 | Name | What it does |
 |---|---|
-| `fewest_satellites(zone, orbit_height_m, inclination_range_deg, num_in_view)` | a number of satellites below which nothing covers |
+| `fewest_satellites(zone, orbit_height_m, inclination_range_deg)` | a number of satellites below which nothing covers |
 | `planes_never_cover(zone, orbit_height_m, family, num_planes)` | whether so many planes leave a gap however many satellites they hold |
 
 From `walkersim.synthesis.gridsearch`: the grid search.
+=======
+A simulation has no `min_satellites_in_view`. Its coverage stays the share of the time with at least one satellite, because
+one satellite serves the user. How many a user has at the worst moment is in `Coverage.min_visible_satellites`, so whether
+sampled users always have k is `coverage.min_visible_satellites.min() >= k`.
+
+From `walkersim.synthesis.gridsearch`.
+>>>>>>> claude/inspiring-bell-p4sltp
 
 | Name | What it does |
 |---|---|

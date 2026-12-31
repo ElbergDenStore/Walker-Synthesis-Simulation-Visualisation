@@ -4,10 +4,13 @@
     verdict = check_exactly(design, ZoneRequirement((54.6, 83.7), 20.0))
     verdict.is_covered, verdict.lowest_margin_deg
 
+    twice = ZoneRequirement((54.6, 83.7), 20.0, min_satellites_in_view=2)
+    check_exactly(design, twice).has_gap
+
 The proof is in `worst_point.py`. It holds for circular two-body orbits and a band of latitudes, and it asks
-for a satellite in view, nothing more. It does not apply with SGP4, nor with a backhaul: ground stations
-stand at fixed longitudes, so the Earth's rotation then matters (decision D45). The orbits are given about the
-Earth's own axis (`equator_of_date`) or, as in the published paper, in the axes of the year 2000
+for a number of satellites in view, nothing more. It does not apply with SGP4, nor with a backhaul: ground
+stations stand at fixed longitudes, so the Earth's rotation then matters (decision D45). The orbits are given
+about the Earth's own axis (`equator_of_date`) or, as in the published paper, in the axes of the year 2000
 (`iau_2006`), against which the Earth's axis is tilted by 0.14 degrees in 2025. With the first, a verdict
 holds for all time, because that frame keeps the axis where it is at the start; with the second, for a year.
 
@@ -15,8 +18,8 @@ The third verdict is `is_undecided`: neither a proof nor a gap, but the two boun
 margin lies. It is given if the margin is 0 to within a centimetre on the ground, and if a decision would take
 too long (`MAX_POINTS` in `worst_point.py`). No design of the paper's search is undecided.
 
-A design that fails comes with a witness: a place and a time that `simulate_coverage`, the kernel of the grid
-search, also finds uncovered.
+A design that fails comes with a witness: a place and a time at which `simulate_coverage`, the kernel of the
+grid search, also counts too few satellites.
 """
 
 from dataclasses import dataclass
@@ -29,7 +32,7 @@ import numpy as np
 
 from walkersim import _core
 from walkersim._core import CircularOrbit
-from walkersim.config.checks import check, check_latitudes
+from walkersim.config.checks import check, check_latitudes, check_min_satellites_in_view
 from walkersim.constants import EARTH_GRAVITATIONAL_PARAMETER_m3_s2, EARTH_RADIUS_EQUATOR_m
 from walkersim.coverage import simulate_coverage
 from walkersim.exact_coverage.margin import MarginGeometry, margin_geometry
@@ -48,16 +51,22 @@ DAYS_OF_VALIDITY = 365
 
 @dataclass(frozen=True)
 class ZoneRequirement:
-    """What must be covered: every point between two latitudes, at all times."""
+    """What must be covered: every point between two latitudes, at all times, by a number of satellites."""
 
     latitude_range_deg: tuple[float, float]
     min_elevation_deg: float
     earth_frame: str = EARTH_AXIS_FRAME
     start_time_utc: datetime = datetime(2025, 6, 1, tzinfo=UTC)
+    min_satellites_in_view: int = 1
+    """How many satellites must stand at or above the minimum elevation, at every place at the same time."""
 
     def __post_init__(self) -> None:
         check_latitudes(self)
         check(self, "min_elevation_deg", -90 <= self.min_elevation_deg <= 90, "an angle from -90 to 90")
+        check_min_satellites_in_view(self)
+        # At -90 degrees every satellite is in view, and a constellation of too few would seem to do.
+        is_a_limit = self.min_elevation_deg > -90 or self.min_satellites_in_view == 1
+        check(self, "min_elevation_deg", is_a_limit, "above -90 for more than one satellite in view")
 
     @cached_property
     def inertial_to_earth(self) -> np.ndarray:
@@ -133,7 +142,8 @@ class ExactVerdict:
     """The lowest margin of a design over the zone and all time, and where and when it occurs."""
 
     lowest_margin_deg: float
-    """Central angle, see `margin.py`; negative: the angular radius of the largest uncovered cap."""
+    """Central angle, see `margin.py`; negative: the angular radius of the largest uncovered cap. If k
+    satellites are needed, it is the margin of the k-th highest."""
     margin_lower_bound_deg: float
     """Proven for every point and time (with the Earth's axis of the start time)."""
     allowance_deg: float
@@ -143,7 +153,8 @@ class ExactVerdict:
     seconds_since_start: float
     """The worst place, and the first time after the start at which it is reached."""
     best_elevation_deg: float
-    """Elevation of the satellite that stands highest there."""
+    """Elevation of the satellite that stands highest there, or of the k-th highest if k are needed: the one
+    that decides whether the place is covered."""
     num_points: int
 
     @property
@@ -186,7 +197,8 @@ def find_gap(design: Design, zone: ZoneRequirement, tolerance_deg: float = 1e-3)
 
 
 def is_confirmed_by_simulation(design: Design, zone: ZoneRequirement, verdict: ExactVerdict) -> bool:
-    """Return whether the kernel of the grid search also finds the place of a verdict uncovered."""
+    """Return whether the kernel of the grid search also counts too few satellites at the place of a
+    verdict."""
     propagator = kepler_propagator(design.orbits(zone), zone.start_time_utc, zone.earth_frame)
     coverage = simulate_coverage(
         propagator,
@@ -196,7 +208,7 @@ def is_confirmed_by_simulation(design: Design, zone: ZoneRequirement, verdict: E
         zone.min_elevation_deg,
         num_threads=1,
     )
-    return coverage.worst_coverage_pct == 0
+    return int(coverage.min_visible_satellites[0]) < zone.min_satellites_in_view
 
 
 def mean_motion_rad_s(orbit_radius_m: float) -> float:
@@ -223,6 +235,7 @@ def _search(design: Design, zone: ZoneRequirement, tolerance_deg: float, stop_at
         phase_range=(0.0, 2 * np.pi / design.sats_per_plane),
         tolerance=np.radians(tolerance_deg),
         stop_at_gap=stop_at_gap,
+        min_satellites_in_view=zone.min_satellites_in_view,
     )
 
 

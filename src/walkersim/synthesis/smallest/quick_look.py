@@ -65,7 +65,7 @@ def _elevations_at_a_low_place(
     random: np.random.Generator,
 ) -> np.ndarray:
     """Find a place and phase at which one inclination has its satellites low, and return how high the highest
-    one stands there at the inclinations `middles_deg`."""
+    one stands there at the inclinations `middles_deg`. If k satellites are needed, it is the k-th highest."""
     design = layout.at(orbit_height_m, [*layout.angle_ranges_deg[:2, 0], inclination_deg])
     orbits = design.orbits(zone)
     south, north = np.radians(zone.latitude_range_deg)
@@ -73,7 +73,9 @@ def _elevations_at_a_low_place(
     last = np.array([north, longitudes_to_search(design, zone)[1], 2 * np.pi / layout.sats_per_plane])
     places = first + random.random((PLACES, 3)) * (last - first)
     places[0::3, 0], places[1::3, 0] = south, north  # where most gaps are
-    sin_elevation = Pattern(orbits, inertial_to_earth=np.eye(3)).highest_satellite(places)
+    sin_elevation = Pattern(orbits, inertial_to_earth=np.eye(3)).highest_satellite(
+        places, zone.min_satellites_in_view
+    )
     latitude, longitude, phase = places[sin_elevation.argmin()]
     return _core.best_elevations_deg(
         orbits,
@@ -82,4 +84,5 @@ def _elevations_at_a_low_place(
         float(np.degrees(latitude)),
         float(np.degrees(longitude)),
         float(phase / mean_motion_rad_s(design.orbit_radius_m)),
+        zone.min_satellites_in_view,
     )

@@ -33,10 +33,12 @@ class Rejection:
     latitude_deg: float
     longitude_deg: float
     best_elevation_deg: float
-    """Elevation of the satellite that stood highest for the user."""
+    """Elevation of the satellite that stood highest for the user. If `config.min_satellites_in_view` is k, of
+    the k-th highest, which was missing."""
     num_in_view: int
     """Satellites above the minimum elevation, none of which reached a ground station as `config.backhaul`
-    requires. 0 if the user saw no satellite at all, which is the only reason without a backhaul."""
+    requires. 0 if the user saw no satellite at all, which is the only reason without a backhaul. An exact
+    search has no backhaul and always says 0, also if some satellites were in view, but fewer than needed."""
 
     @property
     def time_utc(self) -> datetime:

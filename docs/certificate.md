@@ -240,6 +240,109 @@ height about the Earth's own axis, the reported counts are the proven minima ove
 Delta) or all plane spacings (polar half-stagger Star) within the stated limits, provided each design is quoted with its
 phasing and with its inclination or spacing to the stored precision."
 
+## At least k satellites at once
+
+The requirement can ask for more than one satellite (`min_satellites_in_view`, k below): at every place of the band, at
+every time, at least k satellites stand at or above the minimum elevation. The check above is then made for the k-th
+highest satellite instead of the highest. This section derives why that is a proof. **No referee has examined it yet**;
+the section "Independent check" is about k = 1.
+
+**1. The margin.** A design has n satellites. At a place and phase p, satellite i stands at the elevation e_i(p) and has
+the margin m_i(p) = psi(limit) - psi(e_i(p)), as before. Let M_k(p) be the k-th largest of the numbers m_1(p) ...
+m_n(p), where equal ones count as often as they occur.
+
+- Because psi only falls with the elevation, M_k is the margin of the k-th highest satellite.
+- m_i >= 0 says that satellite i is in view. M_k(p) >= 0 says that at least k of these numbers are not negative. So it
+  is the requirement itself, on the ellipsoid too.
+- No m_i is below the margin of a satellite straight below, so M_k is not either. The bound used before anything is
+  known stays the same.
+- If n is less than k, there is no k-th satellite. The missing ones count as standing straight below. The margin is then
+  that lowest one, which is negative, so the design has a gap. This needs a limit above -90 degrees; at -90 any number
+  of satellites would do, and that case is refused for k above 1.
+- If M_k(p) is negative, fewer than k footprints come nearer to p than its size. On a sphere this is the radius of a cap
+  in which nobody has k satellites. If the lowest M_k is m >= 0, all footprints could shrink by m and every place would
+  still have k.
+
+**2. How fast it changes.** *If going from p to q changes no m_i by more than L, it does not change M_k by more than L.*
+At p, at least k satellites have a margin of M_k(p) or more. At q each of these has at least M_k(p) - L. So at least k
+satellites have that much, which is M_k(q) >= M_k(p) - L. Exchanging p and q gives the other side.
+
+- Nothing here asks which satellite is the k-th, or whether it is the same at p and at q. M_k need not have a derivative
+  where two satellites change places, and none is used. The missing satellites of step 1 do not move, so they fit in
+  too.
+- What it asks is that L holds for *every* satellite, also one far below the horizon. For k = 1 it had to hold for one
+  satellite only, the highest at p. The rates of `margin.py` are the largest over all elevations from -90 to 90 degrees,
+  all places of the zone, and all directions of motion, so they are a bound for each satellite by itself.
+- *Straight above and straight below* the derivation divides by cos e = 0, and an m_i can have a kink. m_i is continuous
+  there. Take a path from p to q. On the part of it where satellite i stands exactly straight above, m_i has one
+  constant value, and on the part where it is straight below, another. Outside these parts the rate holds. Between two
+  moments of the same part, m_i has changed by 0. So only the stretches outside count, and there are finitely many that
+  lead from one part to the other, because m_i needs a stretch of some length for that. The sum is at most the rate
+  times the length of the path.
+- *At a pole* the longitude has no meaning, and a box there has no width along the parallel (its cosine is taken at the
+  latitude nearest the equator). The point and its vertical are the same for every longitude, and the two radii of
+  curvature are equal. Nothing in this is about the number of satellites.
+
+So the lower bound of a box, the margin M_k at its middle less the largest change to its faces, is a bound for the whole
+box, with the same rates as for k = 1. Branch and bound does not know what function it is given: "covers", "gap" and
+"undecided" mean what they meant, for M_k. Undecided is a lowest M_k between 0 and 1e-7 degrees, or no answer after 2
+million points.
+
+**3. All time and all longitudes.** After one satellite spacing the satellites have exchanged places, and a Walker Delta
+turned by one plane spacing is the same set of satellites at another phase. M_k depends on the set and not on the
+numbering. So the same ranges of phase and longitude stand for all.
+
+**4. The motion of the Earth's axis** is a turn of all satellites by at most one angle against the ground, whatever its
+direction. It changes each m_i by at most that angle times the rate of the satellites, so by step 2 also M_k. The
+allowance is the same for every k.
+
+**5. A gap is a gap at every lower height** (Walker Delta, limits up to 89.8 degrees as before). Lower a satellite along
+its line from the Earth's centre. If it was out of view at some place, it stays so. So at the same place and phase, no
+more satellites are in view than before. If they were fewer than k, they still are. For a Star this does not hold, for k
+= 1 neither, because its planes are placed anew for each height.
+
+**6. A gap shared by a layout.** The search looks up the place and time of one design's gap under the other
+inclinations, in the simulation. It now asks how high the k-th highest satellite stands there. If that is below the
+limit by more than 1e-6 degrees and the rounding, so are all satellites after it, and at most k - 1 are in view. The
+k-th largest of the computed sines is wrong by no more than a single sine, by step 2 with the rounding as L. Nothing is
+concluded from one design about another, as before. The search over every inclination or plane spacing does conclude
+something: a gap of depth m stays one while no satellite has moved by more than m divided by the rate. That is step 2
+again, so it holds for M_k.
+
+**What follows at once.** M_k is never above M_(k-1), so a design proven for k covers for k - 1, and the smallest design
+of a family for k has at least as many satellites as that for k - 1. That it has more is seen, not proven: a design for
+k with one satellite taken away covers for k - 1, but it is no Walker constellation.
+
+**Tested** by the worker who wrote this, with a brute force that shares no code with the check
+(`tests/exact_coverage/several_satellites.py`: orbits, WGS84, elevation from the local vertical, 20 000 points and a
+search around the worst 80):
+
+- 525 random Walker Deltas for k = 1 to 4 (300 to 2500 km, inclinations from 0 to 140 degrees, bands from pole to pole
+  and single parallels). For each, the limit was put 0.0001, 0.001 and 0.03 degrees above the lowest elevation that the
+  brute force met, so that there is a gap for certain. None was called covering, and the simulation counted fewer than k
+  at every gap reported.
+- With the limit 0.001 degrees below that elevation, 480 cover, and the two lowest elevations agree to 0.0009 degrees.
+  In 29 the check found a lower place than the brute force, which the simulation confirmed. The other 16 were undecided
+  after 2 million points. In none of these k was 1, and most have one or two planes: with k above 1 the lowest margin is
+  more often the same along a whole curve of places and times. The searches of the paper's grids at 1000 km for k = 1 to
+  4, Delta and Star, left no design undecided.
+- For k = 1, 2444 designs (every stored one, and smaller ones with gaps) and four whole searches give the same numbers
+  as before the change, to the last bit.
+
+**What does not carry over, or needs care:**
+
+- **The device.** For k = 1 a faulty device can never create coverage, because no satellite it could name stands higher
+  than the highest. A wrongly named satellite can stand higher than the k-th. So for k above 1 "covers" would rest on
+  the device, and it refuses (`docs/gpu.md`).
+- **The sampled search** and its stages reject at the first user with no satellite at all. With k above 1 only
+  `verification = "exact"` is accepted.
+- **Two satellites at one place count as two.** So the requirement reads, and so the simulation counts. In a Walker
+  Delta of inclination 0 or 180 degrees whole planes can lie on each other, and near these inclinations almost. For a
+  serving system such a pair is worth little, and it would collide.
+- **The planes of a Walker Star** are spaced by the street-of-coverage formula for one satellite. For k above 1 this is
+  a family of designs like any other, but no longer one made for the task. A Star with free plane spacing can be much
+  smaller.
+
 ## What to write
 
 > The region is a latitude band and the orbits are circular, so coverage for all time depends on one angle, the phase

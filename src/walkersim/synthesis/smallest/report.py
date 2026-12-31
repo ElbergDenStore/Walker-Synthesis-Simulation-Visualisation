@@ -10,9 +10,6 @@ from walkersim.synthesis.smallest.found_design import FoundDesign
 from walkersim.synthesis.smallest.result_files import HeightResult, KindResult, SmallestSearchResult
 
 NAMES = {"delta": "Walker Delta", "star": "Walker Star"}
-EVERY_DESIGN_COVERS = """\
-Every design covers with exactly the angles printed: every place in the region always has a satellite.
-This is proven for circular two-body orbits."""
 ABOUT_THE_MARGIN = """\
 The margin is the angle by which every footprint could shrink. Real orbits rise and fall by some km,
 which uses up to about 0.1 degrees of it. A larger margin was looked for, not ruled out."""
@@ -27,10 +24,16 @@ def question(config: SmallestSearchConfig) -> str:
     south, north = (latitude_text(latitude_deg) for latitude_deg in config.latitude_range_deg)
     heights = count_text(len(set(config.orbit_height_values_km())), "orbit height")
     return (
-        f"The fewest satellites that cover latitude {south} to {north} at all times, at an elevation of "
-        f"{config.min_elevation_deg:g} degrees or more,\nat {heights}.\n"
+        f"The fewest satellites that keep {_satellites_needed(config)} above every place from {south} to "
+        f"{north} at all times,\nat an elevation of {config.min_elevation_deg:g} degrees or more, at "
+        f"{heights}.\n"
         f"Searched:\n  {family_in_words(config)}."
     )
+
+
+def _satellites_needed(config: SmallestSearchConfig) -> str:
+    number = config.min_satellites_in_view
+    return "a satellite" if number == 1 else f"at least {number} satellites"
 
 
 def family_in_words(config: SmallestSearchConfig) -> str:
@@ -175,7 +178,8 @@ def meaning(search: SmallestSearchResult) -> str:
             "All other smaller ones have a gap."
         )
     sentences = [
-        f"{EVERY_DESIGN_COVERS}\n{smaller}",
+        "Every design covers with exactly the angles printed: every place in the region always has "
+        f"{_satellites_needed(config)}.\nThis is proven for circular two-body orbits.\n{smaller}",
         ABOUT_THE_MARGIN,
     ]
     if any(is_at_plane_limit(config, height.smallest) for height in found):
