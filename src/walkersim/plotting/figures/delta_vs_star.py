@@ -14,6 +14,7 @@ from matplotlib import pyplot as plt
 from matplotlib.figure import Figure
 
 from walkersim.angle_text import latitude_text
+from walkersim.certification.layouts import star_to_check
 from walkersim.config import load_preset
 from walkersim.exact_coverage.exact_check import ZoneRequirement
 from walkersim.geometry.plane_spacing import PlaneSpacingRule
@@ -32,7 +33,6 @@ from walkersim.plotting.stated_design import (
     as_printed,
     gap_footnote,
     latitude_in_latex,
-    star_to_check,
 )
 from walkersim.plotting.style import BLUE, ORANGE, apply_style, axis_label, figure_title
 from walkersim.synthesis.analytical import WalkerStarDesign, design_walker_star

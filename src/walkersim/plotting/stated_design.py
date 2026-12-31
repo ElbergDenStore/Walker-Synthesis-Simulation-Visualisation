@@ -15,7 +15,7 @@ Text, such as the title of a figure, has room for the stored value itself: `walk
 from dataclasses import dataclass, replace
 
 from walkersim.angle_text import full_angle, latitude_text
-from walkersim.certification.layouts import PolarStar
+from walkersim.certification.layouts import FreeStar
 from walkersim.exact_coverage.exact_check import (
     Design,
     ExactVerdict,
@@ -23,7 +23,6 @@ from walkersim.exact_coverage.exact_check import (
     check_exactly,
     find_gap,
 )
-from walkersim.synthesis.analytical import WalkerStarDesign
 
 FEWEST_DECIMALS = 2
 """Fewer would often cover too, but give away margin: up to 0.05 degrees with one decimal, 0.5 with none."""
@@ -69,7 +68,7 @@ class PrintedDesign:
         """All that is needed to check the design again, and its margin."""
         south, north = (full_angle(latitude_deg) for latitude_deg in self.zone.latitude_range_deg)
         planes = ""
-        if isinstance(self.design, PolarStar):
+        if isinstance(self.design, FreeStar):
             planes = f", planes {full_angle(self.design.plane_spacing_deg)} degrees apart"
         covers = "covers" if self.verdict.is_covered else "HAS A GAP"
         # For a design that covers, this is the proven bound, at most 0.0001 degrees below the lowest margin.
@@ -111,19 +110,6 @@ def gap_footnote(rows: str, num_columns: int) -> str:
     if GAP_MARK not in rows:
         return ""
     return rf"    \multicolumn{{{num_columns}}}{{l}}{{{GAP_MARK} Leaves a coverage gap}} \\" + "\n"
-
-
-def star_to_check(star: WalkerStarDesign) -> PolarStar:
-    """Return a Star of the street-of-coverage formula, with its plane spacing, for the exact check."""
-    return PolarStar(
-        "star",
-        star.orbit_height_m,
-        star.inclination_deg,
-        star.num_planes,
-        star.sats_per_plane,
-        star.phasing,
-        star.co_rotating_spacing_deg,
-    )
 
 
 def latitude_in_latex(latitude_deg: float) -> str:

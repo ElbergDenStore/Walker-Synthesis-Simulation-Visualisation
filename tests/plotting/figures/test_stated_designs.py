@@ -13,13 +13,13 @@ from matplotlib.figure import Figure
 
 from tests.exact_coverage.test_exact_check import equatorial_zone
 from walkersim.certification.exact_search import read_rows
-from walkersim.certification.layouts import StarLayout
+from walkersim.certification.layouts import STAR_FAMILIES, star_to_check
 from walkersim.exact_coverage.exact_check import Design, ZoneRequirement, check_exactly, find_gap
 from walkersim.plotting.figures import FIGURES, delta_vs_star, elevation_limits, global_constellations
 from walkersim.plotting.figures.constellation_views import view_config
 from walkersim.plotting.figures.run_titles import geometry_parameters
 from walkersim.plotting.figures.stored_sweeps import DELTA_SWEEP, PAPER_SWEEP, read_deltas
-from walkersim.plotting.stated_design import as_printed, star_to_check
+from walkersim.plotting.stated_design import as_printed
 from walkersim.synthesis.analytical import design_walker_star
 
 GAP_MARK = r"$^\dagger$"
@@ -156,7 +156,8 @@ def test_the_counts_for_other_elevation_limits_belong_to_stored_designs_that_cov
             planes, sats = int(stored["best_num_planes"]), int(stored["best_sats_per_plane"])
             height_m = float(height_km) * 1e3
             if family == "smallest_star":
-                design = StarLayout(planes, sats).at(height_m, float(stored["best_plane_spacing_deg"]))
+                star_angles_deg = (float(stored["best_plane_spacing_deg"]), 180 / sats, 90)
+                design = STAR_FAMILIES["half-stagger"].layout(planes, sats).at(height_m, star_angles_deg)
             else:
                 inclination_deg = float(stored["best_inclination_deg"])
                 design = Design(

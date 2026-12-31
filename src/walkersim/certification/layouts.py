@@ -1,117 +1,220 @@
-"""A Walker constellation with one angle left open: the inclination of a Delta, the plane spacing of a Star.
+"""Walker constellations with some of their angles left open.
 
-What is fixed is a layout: whole numbers of planes, satellites per plane and phasing. T satellites can be
-split into P planes only if P divides T, and the phasing goes from 0 to P - 1, so all layouts of one size can
-be listed. `every_layout.py` searches them over the open angle.
+Every Walker constellation of P planes with S satellites each is given by three angles, all in degrees:
+
+- the *spacing*: from one plane to the next, the ascending node is this much further east;
+- the *shift*: from one plane to the next, the satellites are this much further along their orbit;
+- the *inclination*, the same for all planes.
+
+A Walker Delta spreads its nodes over the full circle. The circle must close, so its spacing is 360 / P and
+its shift F 360 / (P S), with a whole number F, the phasing. Only its inclination is open. A Walker Star
+spreads its nodes over less than a half circle. Between its last plane and the first is a seam, where the
+satellites of the two move in opposite directions. Nothing has to close there, so its spacing and its shift
+are open too.
+
+A layout is the whole numbers, with a range for each angle; an angle that is not open has a range of width 0.
+T satellites can be split into P planes only if P divides T, and the phasing goes from 0 to P - 1, so all
+layouts of one size can be listed. `every_layout.py` searches them.
 """
 
 from collections.abc import Sequence
 from dataclasses import dataclass
 
+import numpy as np
+
 from walkersim._core import CircularOrbit
 from walkersim.config.synthesis import SynthesisConfig
 from walkersim.exact_coverage.exact_check import Design, ZoneRequirement
-from walkersim.propagation import walker_star_orbits_with_seam
+from walkersim.synthesis.analytical import WalkerStarDesign
+
+Range = tuple[float, float]
 
 
 @dataclass(frozen=True)
-class PolarStar(Design):
-    """A Walker Star whose neighbouring planes are `plane_spacing_deg` apart. The seam gets what is left."""
+class FreeStar(Design):
+    """A Walker Star with any spacing and any shift. Its phasing is Walker's F, here not a whole number."""
 
     plane_spacing_deg: float
 
+    @property
+    def shift(self) -> float:
+        """The shift as a share of the distance between two satellites of a plane: 0.5 is half-stagger."""
+        return round(self.phasing / self.num_planes, 12)  # without the rounding error of the division
+
     def orbits(self, zone: ZoneRequirement) -> list[CircularOrbit]:
         """Return the orbit of every satellite."""
-        seam_deg = 180 - (self.num_planes - 1) * self.plane_spacing_deg
-        return walker_star_orbits_with_seam(
-            self.orbit_height_m,
-            self.inclination_deg,
-            self.num_planes,
-            self.sats_per_plane,
-            seam_deg / self.plane_spacing_deg,
-        )
+        spacing, inclination = np.radians([self.plane_spacing_deg, self.inclination_deg]).tolist()
+        between_sats = 2 * np.pi / self.sats_per_plane
+        return [
+            CircularOrbit(
+                self.orbit_radius_m, inclination, plane * spacing, (slot + plane * self.shift) * between_sats
+            )
+            for plane in range(self.num_planes)
+            for slot in range(self.sats_per_plane)
+        ]
+
+
+def star_to_check(star: WalkerStarDesign) -> FreeStar:
+    """Return a Star of the street-of-coverage formula, with its plane spacing, for the exact check."""
+    return FreeStar(
+        "star",
+        star.orbit_height_m,
+        star.inclination_deg,
+        star.num_planes,
+        star.sats_per_plane,
+        star.phasing,
+        star.co_rotating_spacing_deg,
+    )
 
 
 @dataclass(frozen=True)
-class DeltaLayout:
-    """A Walker Delta without its inclination.
+class Layout:
+    """Whole numbers of planes and satellites per plane, and the ranges of the three angles."""
+
+    num_planes: int
+    sats_per_plane: int
+    spacing_range_deg: Range
+    shift_range_deg: Range
+    inclination_range_deg: Range
+
+    @property
+    def angle_ranges_deg(self) -> np.ndarray:
+        """First and last value of each angle, `[angle, 2]`: spacing, shift, inclination."""
+        return np.array([self.spacing_range_deg, self.shift_range_deg, self.inclination_range_deg])
+
+
+@dataclass(frozen=True)
+class DeltaLayout(Layout):
+    """A Walker Delta without its inclination. Make it with `delta_layout`."""
+
+    phasing: int
+
+    open_columns = ()
+    """What a table must say of a design besides the columns that all designs have."""
+    margin_tolerance_deg = 1e-3
+    """How far the margin that a search reports may be below the largest one of the layout."""
+
+    def at(self, orbit_height_m: float, angles_deg: Sequence[float]) -> Design:
+        """Return the constellation with these three angles, of which two are fixed."""
+        inclination_deg = float(angles_deg[2])
+        return Design(
+            "delta", orbit_height_m, inclination_deg, self.num_planes, self.sats_per_plane, self.phasing
+        )
+
+    def rounded(self, angles_deg: Sequence[float], num_decimals: int) -> list[float]:
+        """Return the angles with a rounded inclination. The other two are exact fractions of the circle."""
+        spacing_deg, shift_deg, inclination_deg = angles_deg
+        return [spacing_deg, shift_deg, round(float(inclination_deg), num_decimals)]
+
+
+@dataclass(frozen=True)
+class StarLayout(Layout):
+    """A Walker Star without its angles. Make it with `StarFamily.layout`."""
+
+    open_columns = ("plane_spacing_deg", "shift")
+    margin_tolerance_deg = 3e-2
+    """Coarser than for a Delta. The worst places of a polar Star lie along whole curves, so that its margin
+    takes a hundred times as many points; and near the best Star, spacing and shift can make up for each
+    other, so that many Stars are almost as good."""
+
+    def at(self, orbit_height_m: float, angles_deg: Sequence[float]) -> FreeStar:
+        """Return the constellation with these three angles."""
+        spacing_deg, shift_deg, inclination_deg = map(float, angles_deg)
+        shift = shift_deg * self.sats_per_plane / 360
+        phasing = round(
+            shift * self.num_planes, 12
+        )  # so that 4 x 0.3417 is 1.3668 and not 1.3668000000000002
+        return FreeStar(
+            "star",
+            orbit_height_m,
+            inclination_deg,
+            self.num_planes,
+            self.sats_per_plane,
+            phasing,
+            spacing_deg,
+        )
+
+    def rounded(self, angles_deg: Sequence[float], num_decimals: int) -> list[float]:
+        """Return rounded angles, the shift as a share of the distance between two satellites of a plane."""
+        between_sats_deg = 360 / self.sats_per_plane
+        spacing_deg, shift_deg, inclination_deg = map(float, angles_deg)
+        shift = round(shift_deg / between_sats_deg, num_decimals + 1)  # a share says about a tenth as much
+        return [
+            round(spacing_deg, num_decimals),
+            shift * between_sats_deg,
+            round(inclination_deg, num_decimals),
+        ]
+
+
+def delta_layout(
+    num_planes: int, sats_per_plane: int, phasing: int, inclination_range_deg: Range = (0.0, 90.0)
+) -> DeltaLayout:
+    """Return a Walker Delta with an open inclination.
 
     Inclinations from 0 to 90 degrees are enough. The mirror image of a Delta at the inclination i is a Delta
     at 180 - i, with the phasing P - F, and a band of latitudes is its own mirror image.
     """
-
-    num_planes: int
-    sats_per_plane: int
-    phasing: int
-
-    open_angle = "inclination_deg"
-    open_range_deg = (0.0, 90.0)
-    largest_move = 1.0
-    """Degrees that a satellite moves at most per degree of the open angle. Here an orbit tilts about its
-    nodes."""
-    margin_tolerance_deg = 1e-3
-    """How far the margin that a search reports may be below the largest one of the layout, about. If that is
-    more than a third of the margin, the search is more exact."""
-
-    def at(self, orbit_height_m: float, angle_deg: float) -> Design:
-        """Return the constellation with the open angle set."""
-        return Design("delta", orbit_height_m, angle_deg, self.num_planes, self.sats_per_plane, self.phasing)
+    spacing_deg = 360 / num_planes
+    shift_deg = phasing * 360 / (num_planes * sats_per_plane)
+    return DeltaLayout(
+        num_planes, sats_per_plane, (spacing_deg,) * 2, (shift_deg,) * 2, inclination_range_deg, phasing
+    )
 
 
 @dataclass(frozen=True)
-class StarLayout:
-    """A half-stagger Star: a polar Walker Star without its plane spacing.
+class StarFamily:
+    """Which Walker Stars are searched. The spacing is always open: from planes on top of each other to nodes
+    over a full half circle, which closes the seam."""
 
-    Neighbouring planes are staggered by half a satellite spacing, as in every Star of this program. Another
-    stagger can need fewer satellites (docs/baseline.md).
-    """
+    inclination_range_deg: Range
+    shift_range: Range
+    """As shares of the distance between two satellites of a plane."""
 
-    num_planes: int
-    sats_per_plane: int
-
-    open_angle = "plane_spacing_deg"
-    margin_tolerance_deg = 3e-2
-    """Coarser than for a Delta. The worst places of a polar Star lie along whole curves, so that its margin
-    takes a hundred times as many points."""
-
-    @property
-    def open_range_deg(self) -> tuple[float, float]:
-        """From planes that are almost on top of each other to a closed seam."""
-        return 0.01, 180 / max(self.num_planes - 1, 1)
-
-    @property
-    def largest_move(self) -> float:
-        """Seen from the middle of the planes, the outer ones move by half the number of spacings.
-
-        A turn of the whole constellation changes nothing for a band of latitudes.
-        """
-        return max((self.num_planes - 1) / 2, 1.0)
-
-    def at(self, orbit_height_m: float, angle_deg: float) -> PolarStar:
-        """Return the constellation with the open angle set."""
-        phasing = self.num_planes / 2
-        return PolarStar(
-            "star", orbit_height_m, 90.0, self.num_planes, self.sats_per_plane, phasing, angle_deg
+    def layout(self, num_planes: int, sats_per_plane: int) -> StarLayout:
+        """Return a Star of this family with its angles open."""
+        if num_planes == 1:
+            return StarLayout(1, sats_per_plane, (0.0, 0.0), (0.0, 0.0), self.inclination_range_deg)
+        first, last = (share * 360 / sats_per_plane for share in self.shift_range)
+        widest_deg = 180 / (num_planes - 1)
+        return StarLayout(
+            num_planes, sats_per_plane, (0.0, widest_deg), (first, last), self.inclination_range_deg
         )
 
 
-Layout = DeltaLayout | StarLayout
+STAR_FAMILIES = {
+    "half-stagger": StarFamily((90.0, 90.0), (0.5, 0.5)),
+    "polar": StarFamily((90.0, 90.0), (0.0, 0.5)),
+    "near-polar": StarFamily((80.0, 90.0), (0.0, 1.0)),
+}
+"""From one open angle to three; each family contains the one above it.
+
+The mirror image of a Star has the inclination 180 - i and the shift -s, which is the same as 1 - s. So
+inclinations from 80 to 90 degrees with every shift stand for 80 to 100, and for a polar Star shifts up to a
+half are enough. Why 80 degrees: docs/baseline.md, "What a Walker Star may choose".
+"""
 
 
-def layouts_of_size(kind: str, num_sats: int, within: SynthesisConfig | None = None) -> list[Layout]:
-    """Return every layout of a `delta` or a `star` with `num_sats` satellites.
+def layouts_of_size(
+    num_sats: int, family: StarFamily | None = None, within: SynthesisConfig | None = None
+) -> list[Layout]:
+    """Return every layout with `num_sats` satellites: of a family of Stars, or else of Walker Deltas.
 
-    `within` leaves out those outside the ranges of planes and satellites per plane of a configuration.
+    `within` leaves out those outside the ranges of planes and satellites per plane of a configuration, and
+    limits the inclination of a Delta to its range.
     """
     layouts: list[Layout] = []
+    inclinations_deg = (within.inclination_deg.first, within.inclination_deg.last) if within else (0.0, 90.0)
     for num_planes in range(1, num_sats + 1):
         sats_per_plane, left_over = divmod(num_sats, num_planes)
         if left_over or not (within is None or _is_in_ranges(within, num_planes, sats_per_plane)):
             continue
-        if kind == "star":
-            layouts.append(StarLayout(num_planes, sats_per_plane))
+        if family:
+            layouts.append(family.layout(num_planes, sats_per_plane))
         else:
-            layouts += [DeltaLayout(num_planes, sats_per_plane, phasing) for phasing in range(num_planes)]
+            layouts += [
+                delta_layout(num_planes, sats_per_plane, phasing, inclinations_deg)
+                for phasing in range(num_planes)
+            ]
     return layouts
 
 

@@ -24,6 +24,7 @@ from pathlib import Path
 
 import numpy as np
 
+from walkersim.angle_text import full_angle
 from walkersim.config.synthesis import SynthesisConfig
 from walkersim.exact_coverage.exact_check import (
     Design,
@@ -154,14 +155,18 @@ def design_of(kind: str, orbit_height_km: float, candidate: np.void) -> Design:
 
 
 def design_columns(design: Design) -> dict:
-    """Return the columns that name a design in every file of `data/certificate`."""
+    """Return the columns that name a design in every file of `data/certificate`.
+
+    Numbers have all the digits they need to be read back unchanged: a design at the edge of coverage may
+    cover, but not with six decimals.
+    """
     return {
         "orbit_height_km": f"{design.orbit_height_m / 1e3:g}",
         "num_sats": design.num_planes * design.sats_per_plane,
         "num_planes": design.num_planes,
         "sats_per_plane": design.sats_per_plane,
-        "phasing": f"{design.phasing:g}",
-        "inclination_deg": f"{design.inclination_deg:.6f}",
+        "phasing": full_angle(design.phasing),
+        "inclination_deg": full_angle(design.inclination_deg),
     }
 
 

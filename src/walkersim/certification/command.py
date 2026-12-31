@@ -7,8 +7,9 @@ import argparse
 import logging
 import sys
 from collections.abc import Callable, Sequence
-from dataclasses import replace
+from dataclasses import asdict, replace
 from pathlib import Path
+from typing import Any
 
 from walkersim.certification.brute_force import compare
 from walkersim.certification.corrected_counts import write_corrected_counts
@@ -20,6 +21,8 @@ from walkersim.certification.gap_experiments import (
     run_raised_limits,
     run_selected_with_gaps,
 )
+from walkersim.certification.layouts import STAR_FAMILIES
+from walkersim.certification.output_file import claim_output
 from walkersim.certification.rejected import reexamine_rejected
 from walkersim.certification.selected_designs import (
     TABLE_HEIGHTS_km,
@@ -32,17 +35,29 @@ from walkersim.config.presets import load_config_or_preset, load_preset
 from walkersim.config.synthesis import SynthesisConfig
 from walkersim.exact_coverage.exact_check import EARTH_AXIS_FRAME, PAPER_FRAME
 
+NOT_SETTINGS = ("run", "output", "threads")
+"""Options that do not change a result."""
+
 
 def main(argv: Sequence[str] | None = None) -> int:
     """Run `walkersim certify` with the arguments after that word."""
     options = _parser().parse_args(argv)
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(message)s")
     try:
+        claim_output(options.output, _settings(options))
         options.run(options)
     except (ArithmeticError, ValueError, OSError) as error:
         print(f"walkersim certify: {error}", file=sys.stderr)
         return 1
     return 0
+
+
+def _settings(options: argparse.Namespace) -> dict[str, Any]:
+    """Return everything that decides what a check writes; a configuration by its content, not its name."""
+    settings = {name: value for name, value in vars(options).items() if name not in NOT_SETTINGS}
+    if "config" in settings:
+        settings["config"] = asdict(load_config_or_preset(options.config, SynthesisConfig))
+    return settings
 
 
 def _delta_search() -> SynthesisConfig:
@@ -56,7 +71,7 @@ def _search(options: argparse.Namespace) -> None:
 
 def _every_layout(options: argparse.Namespace) -> None:
     config = load_config_or_preset(options.config, SynthesisConfig)
-    search_every_layout(config, options.output, options.threads, options.within_ranges)
+    search_every_layout(config, options.output, options.threads, options.within_ranges, options.star)
 
 
 def _designs(options: argparse.Namespace) -> None:
@@ -74,7 +89,15 @@ def _strict(options: argparse.Namespace) -> None:
 def _rejected(options: argparse.Namespace) -> None:
     rows = []
     for height_km in reversed(TABLE_HEIGHTS_km):
-        rows.append(reexamine_rejected(_delta_search(), height_km * 1e3, 300, 20, options.threads))
+        rows.append(
+            reexamine_rejected(
+                _delta_search(),
+                height_km * 1e3,
+                num_from_first_stage=300,
+                num_starts=20,
+                num_processes=options.threads,
+            )
+        )
         write_rows(options.output, rows)
         logging.info("%s", rows[-1])
 
@@ -106,7 +129,7 @@ CHECKS: dict[str, tuple[str, Callable[[argparse.Namespace], None]]] = {
     ),
     "brute-force": (
         "the worst-point search against dense grids of users",
-        lambda o: compare(300, 0, o.output),
+        lambda o: compare(num_cases=300, seed=0, path=o.output),
     ),
     "baseline": (
         "the Walker Star of each plane-spacing rule beside the smallest half-stagger Star (docs/baseline.md)",
@@ -122,7 +145,7 @@ def _parser() -> argparse.ArgumentParser:
     checks = {}
     for name, (summary, run) in CHECKS.items():
         checks[name] = subparsers.add_parser(name, help=summary, description=summary)
-        checks[name].set_defaults(run=run)
+        checks[name].set_defaults(run=run, check=name)
         checks[name].add_argument(
             "--output", type=Path, required=True, metavar="FILE", help="CSV file to write"
         )
@@ -142,6 +165,13 @@ def _parser() -> argparse.ArgumentParser:
         "--within-ranges",
         action="store_true",
         help="keep to the configuration's ranges of planes, satellites per plane and inclinations",
+    )
+    checks["every-layout"].add_argument(
+        "--star",
+        choices=list(STAR_FAMILIES),
+        default="half-stagger",
+        help="which angles of a Walker Star are open besides the plane spacing: none (default), the shift "
+        "between planes, or that and the inclination from 80 to 100 degrees",
     )
     for name in ("designs", "strict", "false-acceptance", "counts"):
         checks[name].add_argument(

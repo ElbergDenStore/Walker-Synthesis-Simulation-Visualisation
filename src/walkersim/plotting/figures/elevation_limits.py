@@ -1,7 +1,9 @@
 """The smallest Walker Delta against the smallest half-stagger Walker Star for three minimum elevations.
 
 Reviewer 3 of the paper asked whether the saving of the Delta holds for 10 and 30 degrees too. All counts are
-stored results in `data/reviewer_experiments/elevation_limits/`, whose README says how they were made. Both
+stored results in `data/reviewer_experiments/elevation_limits/`, whose README says how they were made. For 20
+degrees the smallest Star that may also choose its shift and inclination is known. It has fewer satellites
+at a few heights; the figures leave it out, so that all three limits show the same kind of Star. Both
 constellations are the smallest that cover, each decided exactly:
 
 - the half-stagger Star has polar orbits, co-rotating planes at equal distances, whatever those are, and
@@ -18,6 +20,7 @@ import numpy as np
 from matplotlib import pyplot as plt
 from matplotlib.figure import Figure
 
+from walkersim.angle_text import latitude_text
 from walkersim.config import load_preset
 from walkersim.geometry.plane_spacing import coverage_half_angle
 from walkersim.plotting.figures.designs import read_best_designs
@@ -31,7 +34,7 @@ MIN_ELEVATIONS_DEG = (10, 20, 30)
 TABLE_HEIGHTS_KM = (500, 700, 1000, 1200)
 REGION_DEG = load_preset("regional_delta").latitude_range_deg
 SOUTH_DEG, NORTH_DEG = REGION_DEG
-REGION_TEXT = f"{SOUTH_DEG:.1f}° to {NORTH_DEG:.1f}°"
+REGION_TEXT = f"{latitude_text(SOUTH_DEG)} to {latitude_text(NORTH_DEG)}"
 
 
 @dataclass(frozen=True)
