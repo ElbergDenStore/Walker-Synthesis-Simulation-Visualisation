@@ -195,7 +195,7 @@ lines at its top have the margin of each design as printed.
   random changes, half of them to the corners of a box: no violation.
 - The two new files of Stars: the angles of a design are rounded to few decimals and then proven, so a design covers as it
   is written. All 71 best near-polar Stars were looked at with the referee's code, 60 000 random places and times each and
-  a descent from the worst 100: no gap. A search with the same code for smaller Stars, at seven heights, found none.
+  a descent from the worst 100: no gap. A search with the same code for smaller Stars, at six heights, found none.
   `tests/certification/test_smallest_stars.py` repeats the first check with code of its own for 22 of them.
 - At 500, 700, 1000 and 1200 km, Stars with inclinations from 0 to 80° were searched as well: none with fewer satellites
   covers. That search is not stored.

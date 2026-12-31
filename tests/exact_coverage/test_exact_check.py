@@ -93,7 +93,7 @@ def test_the_exact_search_finds_the_smallest_design_of_a_small_grid(tmp_path):
     assert lines[1].startswith("1200.0,42,") and ",30,30," in lines[1]
     assert lines[2].startswith("1190.0,42,") and ",30,0," in lines[2]
     designs = (tmp_path / "small_designs.csv").read_text()
-    assert "1200,42,7,6,2,72.500000" in designs
+    assert "\n1200,42,7,6,2,72.5," in designs
 
 
 @pytest.mark.parametrize("min_elevation_deg", [0.0, 1e-9, 5.0])
