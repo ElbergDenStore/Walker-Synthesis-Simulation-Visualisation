@@ -49,11 +49,14 @@ it never falls back to the processor unnoticed.
 
 ## What runs on the GPU, and what does not
 
-Measured in the cloud container (4 cores, shared with other work, so the times are rough):
+Measured in the cloud container (4 cores, shared with other work, so the times are rough). **The 31 s are out of date:** since
+then the processor's coverage simulation became about 6 times faster, by leaving out satellites that a group of users cannot see
+(`docs/performance.md`, "After the first round"). The large case was not timed again. The GPU loop still tests every satellite, so it
+starts from further behind than this table suggests.
 
 | Work | Time | On the GPU? |
 |---|---|---|
-| Counting for 21 460 users, 21 460 time steps, 60 satellites | 31 s | **yes** |
+| Counting for 21 460 users, 21 460 time steps, 60 satellites | 31 s (before the speed-up) | **yes** |
 | of which positions, Kepler | 0.03 s | no: 0.1 % of the time |
 | of which positions, SGP4 | 0.4 s | no: 1 % of the time |
 | Search for the first gap, same size, limit 10 degrees, no gap found | 1.3 s | no: a user is done at the first satellite in view, and most designs fail within a few hundred time steps |
@@ -114,11 +117,11 @@ To test without a GPU: `sudo apt install pocl-opencl-icd ocl-icd-opencl-dev`, th
 ## What is not verified
 
 - **Speed on any GPU.** Everything above ran on PoCL, which runs the kernel on the processor. It took 42 s where the
-  C++ kernel took 31 s; that says nothing about a GPU.
+  C++ kernel then took 31 s; that says nothing about a GPU.
 - **Results on a real GPU.** Intel's compiler accepts the kernel for this chip (`ocloc compile -device adlp`), but it has
   not run there. The benchmark checks the counts.
-- **Whether it stays worth it.** `docs/performance.md` lists ways to make the processor's kernel several times faster
-  that nobody has tried yet. Leaving out satellites below everybody's horizon would help both. The benchmark compares
-  with the kernel as it is at that commit.
+- **Whether it is worth it.** The processor's kernel is now about 6 times faster than when the GPU part was written. A GPU has to
+  beat that. Giving its loop only the satellites that somebody in the region can see would help it too (`docs/performance.md`, "Ideas worth
+  trying"); that is not done. The benchmark compares with the kernel as it is at that commit.
 - **What the processor still does.** Positions, reading back and adding up take up to 3.5 s of the large case in the
   container (measured with one satellite, so that the device has little to do). A fast GPU will be limited by that; adding up on the device would be the next step then.

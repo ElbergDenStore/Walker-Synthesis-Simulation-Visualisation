@@ -33,7 +33,7 @@ What the loader does with MATLAB's types:
 | anything larger | array with the same axes |
 
 - **Axes keep MATLAB's order.** The loader never transposes. Positions are `[xyz, satellite, time]`, while
-  the port uses `[satellite, time, xyz]`: convert with `np.moveaxis(positions, 0, -1)`.
+  the package uses `[time, satellite, xyz]`: convert with `positions.transpose(2, 1, 0)`.
 - **Arrays are column-major in memory.** Code that needs C order must call `np.ascontiguousarray`.
 - **Numbers are doubles unless a table says otherwise**, counts included: `Num_planes` is `4.0`.
 - **Indices start at 1** (`SatID`, `serving_beam_idx`, `neighbor_idx`).
@@ -252,7 +252,7 @@ Each entry of `epochs`, with 52 satellites for `delta` and 154 for `star`:
 
 Caveats:
 
-- Fast and toolbox Earth-fixed positions are up to 43 to 47 km apart at every time step because they
+- Fast and toolbox Earth-fixed positions are 43 to 47 km apart, for the satellite that differs most, at every time step because they
   read the orbits in other axes: fast about the Earth's own axis, the toolbox about that of the year 2000 (D39 in
   `PLAN.md`), and the x axes are 0.33 degrees apart. Satellites near the rotation axis move less, down to 3 km.
 - SGP4 and Kepler start 15 km apart and end 375 km (`delta`) and 472 km (`star`) apart after a day.

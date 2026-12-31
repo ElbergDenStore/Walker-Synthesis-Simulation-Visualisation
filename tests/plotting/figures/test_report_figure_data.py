@@ -204,7 +204,7 @@ def test_delta_figures_take_a_new_sweep(tmp_path: Path) -> None:
 
 
 def test_a_1000_km_design_does_not_fly_at_1000_km_under_sgp4() -> None:
-    """The numbers of docs/findings.md, point 6b."""
+    """The numbers of docs/findings.md, finding 9."""
     kepler, sgp4 = propagator_altitude.fly(1000, 75)
     assert np.abs(kepler.height_error_km).max() < 1e-6
     assert sgp4.height_error_km.min() == pytest.approx(-7.4, abs=0.1)

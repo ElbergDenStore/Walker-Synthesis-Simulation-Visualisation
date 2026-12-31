@@ -184,7 +184,7 @@ the axes of the year 2000, use the counts for those axes and add:
 ## What cannot be claimed
 
 - **Other motion.** The proof holds for circular two-body orbits of equal height. Real orbits vary in height by several
-  km (`docs/findings.md`, 6b). A satellite 7 km lower loses 0.08 to 0.10° of footprint radius, more than the margin of
+  km (`docs/findings.md`, 9). A satellite 7 km lower loses 0.07 (at 1200 km) to 0.10° (at 500 km) of footprint radius, more than the margin of
   many of these designs. The counts are minima of the model, not of a flying system, which needs a reserve.
 - **Finer grids.** Between the grid's inclinations (0.09° apart), or outside its ranges, a smaller design may exist.
 - **Longitude boxes.** The minimum is for the full band.

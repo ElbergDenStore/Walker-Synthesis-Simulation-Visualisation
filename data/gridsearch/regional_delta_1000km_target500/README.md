@@ -23,8 +23,9 @@ for every place and all time. Two settings differ:
 The candidates that failed are not stored; `gridsearch_files.py` lists them again from `config.toml` and `tiers.csv`.
 
 Every design is proven to cover on circular two-body orbits; `margin_deg` says how far its footprints could shrink. An
-earlier version of this search sampled users and times and accepted 567 designs up to the same size, 54 of them with a gap.
-Inclinations count from the Earth's own equator (`earth_frame = "equator_of_date"`).
+earlier version of this search sampled users and times and accepted 567 designs up to the same size. 54 of them have a gap, at
+latitudes where none of its users stood. With 56 satellites 12 designs cover, at 76.18 to 77.18 degrees. Inclinations count
+from the Earth's own equator (`earth_frame = "equator_of_date"`).
 
 To repeat the search (21 s with 3 processes on a shared four-core Intel Xeon at 2.10 GHz), run this in the root of the repository:
 
