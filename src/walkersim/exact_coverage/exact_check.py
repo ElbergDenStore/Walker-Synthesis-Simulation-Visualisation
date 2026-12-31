@@ -31,8 +31,8 @@ from walkersim.constants import EARTH_GRAVITATIONAL_PARAMETER_m3_s2, EARTH_RADIU
 from walkersim.coverage import simulate_coverage
 from walkersim.exact_coverage.margin import MarginGeometry, margin_geometry
 from walkersim.exact_coverage.worst_point import Pattern, WorstPoint, find_worst_point
+from walkersim.geometry.plane_spacing import latitude_nearest_equator_deg
 from walkersim.propagation import earth_frame_at, kepler_propagator, walker_delta_orbits, walker_star_orbits
-from walkersim.synthesis.plane_spacing import latitude_nearest_equator_deg
 
 PAPER_FRAME = "iau_2006"
 """The axes of the published paper: orbits in the axes of the year 2000."""

@@ -1,7 +1,7 @@
 """Users spread evenly over the area of a latitude and longitude box.
 
 The users stand in rows of constant latitude. Rows are as far apart as users within a row, and a row gets
-users in proportion to its length, which shrinks with the cosine of the latitude (generate_equal_area_ues.m).
+users in proportion to its length, which shrinks with the cosine of the latitude.
 """
 
 import math

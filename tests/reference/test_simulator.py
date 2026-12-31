@@ -46,6 +46,7 @@ from walkersim.coverage import ServiceHistory
 from walkersim.link.kernels import throughput
 from walkersim.results import SimulationResult, load_run, save_run
 from walkersim.simulate import propagator_from_config, simulate
+from walkersim.users import DISTRIBUTIONS
 
 EXAMPLE_CONFIG = Path(__file__).parents[2] / "configs/walker_star_ku_example.toml"
 DEFAULT_RUNS = [(kind, band) for band in ("ku", "ka", "fr1") for kind in ("delta", "star")]
@@ -73,10 +74,8 @@ def earth_turned_as_in_matlab(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 def with_backend(config: SimulationConfig, backend: str) -> SimulationConfig:
-    """Return `config` with the Earth frame and the time grid of MATLAB's backend `fast` or `toolbox`."""
-    if backend == "fast":
-        return replace(config, earth_frame="equator_of_date")
-    return replace(config, earth_frame="iau_2006", include_stop_time=True)
+    """Return `config` with the Earth frame of MATLAB's backend `fast` or `toolbox`."""
+    return replace(config, earth_frame={"fast": "equator_of_date", "toolbox": "iau_2006"}[backend])
 
 
 def example_config(backend: str) -> SimulationConfig:
@@ -180,8 +179,10 @@ def assert_same_summary(summary: dict[str, float], stored: SimpleNamespace) -> N
 
 
 @pytest.mark.parametrize("backend", ["fast", "toolbox"])
-def test_example_run_with_link(matlab_reference, backend: str, tmp_path: Path) -> None:
+def test_example_run_with_link(matlab_reference, monkeypatch, backend: str, tmp_path: Path) -> None:
     """The run equals MATLAB's, and still does after it was written to disk and read back."""
+    if backend == "toolbox":  # 2 h 59 min 59 s, whose last second is a time step only there
+        monkeypatch.setattr("walkersim.simulate.time_grid", matlab_inputs.time_grid)
     stored = getattr(matlab_reference("simulator_link"), f"example_star_{backend}")
     config = example_config(backend)
     result = simulate_as_matlab(config, link_setup_of_matlab(config.link, *orbit_of(config)))
@@ -273,7 +274,8 @@ def test_default_run_with_the_correct_beams_has_about_111_dB_less(kind: str, ban
 @pytest.mark.parametrize("hours", [3, 24])
 @pytest.mark.parametrize("kind", ["delta", "star"])
 def test_coverage_run(matlab_reference, monkeypatch, kind: str, hours: int, backend: str) -> None:
-    monkeypatch.setattr("walkersim.simulate.equal_area_users", matlab_inputs.equal_area_users)
+    equal_area = replace(DISTRIBUTIONS["equal_area"], place=matlab_inputs.equal_area_users)
+    monkeypatch.setitem(DISTRIBUTIONS, "equal_area", equal_area)
     stored = getattr(matlab_reference("simulator_geometry"), f"{kind}_{hours}h_{backend}")
     default = load_preset("default_walker_delta")
     config = with_backend(

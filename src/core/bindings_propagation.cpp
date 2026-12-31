@@ -9,6 +9,7 @@
 #include "propagation/earth_frame.hpp"
 #include "propagation/kepler_cpu.hpp"
 #include "propagation/sgp4_cpu.hpp"
+#include "propagation/sgp4_mean_elements.hpp"
 #include "propagation/velocity.hpp"
 
 namespace py = pybind11;

@@ -49,9 +49,9 @@ not apply, `verification = "sampled"` simulates users in stages, as MATLAB did.
 | MATLAB | Package | Effect on results |
 |---|---|---|
 | Three stages accept a candidate whose worst user is covered at least 99, 99.9 and above 99.999 % of the time, from one random start time. A candidate that was seen to leave a user without a satellite can go on. | A candidate is accepted if the exact check proves that it covers, and rejected at the first gap met. In a sampled search it is rejected at its first uncovered sample, and accepted if it has none in three stages from three start times (D36). `configs/delta_sweep_coverage_threshold.toml` has the paper's rule. | With the paper's rule and another seed, the package finds the published size at 70 of 71 heights (18 minutes on two threads), and 120 instead of 110 satellites at 640 km. The published designs have gaps at 38 heights, and the corrected size differs at 17 ([certificate.md](certificate.md)). |
-| The last stage looks for gaps with 2146 users on 22 common parallels. | The exact check has no users: it covers every place. In a sampled search each user stands on a latitude of its own (D41). `user_layout = "rings"` is the old grid. | The main reason why the 38 gaps were not found: at 20 of the 38 heights no parallel lies in the band of the gap (`data/certificate/false_acceptance.csv`). |
+| The last stage looks for gaps with 2146 users on 22 common parallels. | The exact check has no users: it covers every place. In a sampled search each user stands on a latitude of its own (D41). `user_layout = "equal_area"` is the old grid. | The main reason why the 38 gaps were not found: at 20 of the 38 heights no parallel lies in the band of the gap (`data/certificate/false_acceptance.csv`). |
 | Stage 1 propagates with `fast_walker_ecef.m`, about the Earth's own axis; stages 2 and 3 with the toolbox, about the axis of the year 2000. | One frame for all stages. Stage settings are data, so MATLAB's can be repeated (`stages_of` in `stages.py`). | 2.4 to 4.6 % of the visibility samples of stage 1 differ ([reference_data.md](reference_data.md), `simulator_geometry.mat`). |
-| Stage 1 has 17 time steps (3 h at 660 s, no stop time). | All stages include the stop time, so stage 1 has 18. | Not measured on its own. A longer stage can only reject more. |
+| Stage 1 has 17 time steps (3 h at 660 s, no stop time). | The same 17. Stages 2 and 3 have only whole steps too, so stage 2 has 273 instead of 274. | Sampled searches only. |
 | The start time is random and not recorded. | Drawn from the recorded seed and the candidate's number (D11). | Runs can be repeated, on any number of threads. |
 | Costlier candidates are evaluated ahead of time and cancelled later. | One satellite count after the other (D10). | Stage counts and times differ from the paper's Table 3 ([findings.md](findings.md#a-what-must-change-in-the-paper), 10); the smallest size does not. |
 | Of the designs of the smallest size, the sweep stores the one that a worker finished first. | It stores all of them, each with its proven margin, and shows the one with the largest (D42). A sampled search shows the fewest planes in a tolerant band of inclinations (D33). | Same size, but other planes, phasing or inclination in tables and figures. |
@@ -111,12 +111,12 @@ Which reuse factor is better now depends on the noise. In the first run, with an
 
 | MATLAB | Package | Effect on results |
 |---|---|---|
-| Two time grids: when the duration is not a whole number of samples, the toolbox backend adds the stop time as a last, shorter step and the fast one does not. | The steps are 0, dt, 2 dt, ..., and the stop time is one only if it falls on that grid. `include_stop_time` adds the shorter step. | The example run (2 h 59 min 59 s) has 180 steps instead of the toolbox's 181. |
+| Two time grids: when the duration is not a whole number of samples, the toolbox backend adds the stop time as a last, shorter step and the fast one does not. | The steps are 0, dt, 2 dt, ..., and the stop time is one only if it falls on that grid. | The example run (2 h 59 min 59 s) has 180 steps instead of the toolbox's 181. |
 | Positions of satellites and users in single precision. | Double (D8). | Satellites within about 0.001° of the elevation limit can fall on the other side: at most 1e-5 of the visibility cells. Levels differ by up to 6e-4 dB and throughput by up to 8e-5, except in one cell of each of two Ka runs (1.12e-3 dB, 1.06e-4; D28). |
 | When two satellites are equally far from a user, rounding decides which one serves. | The same, with other rounding. | One cell of 4140 in the exported Walker Star runs of `default_config.m`. |
 | Without a link the simulator returns the matrix of visible satellites. | Only counts per user, unless `store_service` is set (D9). | None on the summary. |
 | Only the coverage probability is reported. | Also the number of gaps and the longest one, per user and in the summary (`max_num_gaps`, `longest_gap_s`). | None on existing numbers. |
-| `default_config.m` takes the stored design nearest in height without saying so, and only 1030 km is stored. | `stored_design(kind, orbit_height_km)` returns the design of the package's own sweep for that height, and an error if there is none. The link presets fly designs for 1000 km. | The default Delta at 1000 km had 75.64° inclination, which leaves gaps there: 4 x 14 covers from 76.18° to 77.18°. The preset has 76.64°. |
+| `default_config.m` takes the stored design nearest in height without saying so, and only 1030 km is stored. | `stored_design(kind, orbit_height_km)` returns the design of the package's own sweep for that height, and an error if there is none. The link presets fly designs for 1000 km. | The default Delta at 1000 km had 75.64° inclination, which leaves gaps there: 4 x 14 covers from 76.18° to 77.18°. The preset has 76.91°. |
 
 ## How the link effects were measured
 
@@ -153,7 +153,8 @@ print(as_matlab(example, 0.0)["mean_throughput_bit_s"])  # 77.52e6
 print(simulate(example).summary["mean_throughput_bit_s"])  # 24.51e6
 
 report = star_config()  # 18 332 users; needs 1.6 GB
-toolbox = replace(report, earth_frame="iau_2006", include_stop_time=True)
-print(as_matlab(toolbox, 0.0, equal_EIRP=True)["mean_throughput_bit_s"])  # 59.30e6, as printed in the report
+toolbox = replace(report, earth_frame="iau_2006")
+with patch("walkersim.simulate.time_grid", matlab_inputs.time_grid):  # which ends with the stop time
+    print(as_matlab(toolbox, 0.0, equal_EIRP=True)["mean_throughput_bit_s"])  # 59.30e6, as in the report
 print(simulate(report).summary["mean_throughput_bit_s"])  # 8.82e6
 ```

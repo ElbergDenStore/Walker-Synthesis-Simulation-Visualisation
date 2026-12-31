@@ -6,7 +6,7 @@ import numpy as np
 import pytest
 
 from walkersim.config import BeamConfig, load_preset
-from walkersim.link.geometry import nadir_angle_deg, slant_range_m
+from walkersim.geometry.satellite_view import nadir_angle_deg, slant_range_m
 from walkersim.link.pfd import EIRP_density_for_PFD_dBm_Hz, max_tx_power_dBm
 from walkersim.link.setup import link_setup
 from walkersim.link.tx_gain import steering_loss_dB

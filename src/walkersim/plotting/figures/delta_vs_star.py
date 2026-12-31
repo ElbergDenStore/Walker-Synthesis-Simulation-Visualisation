@@ -13,6 +13,7 @@ from matplotlib import pyplot as plt
 from matplotlib.figure import Figure
 
 from walkersim.config import load_preset
+from walkersim.geometry.plane_spacing import PlaneSpacingRule
 from walkersim.plotting.figures.designs import WalkerDesign, design_at
 from walkersim.plotting.figures.output import figure_command, write_table
 from walkersim.plotting.figures.stored_sweeps import (
@@ -25,7 +26,6 @@ from walkersim.plotting.figures.stored_sweeps import (
 from walkersim.plotting.save import save_figure
 from walkersim.plotting.style import BLUE, ORANGE, apply_style, axis_label, figure_title
 from walkersim.synthesis.analytical import WalkerStarDesign, design_walker_star
-from walkersim.synthesis.plane_spacing import PlaneSpacingRule
 
 __all__ = ["Comparison", "add_arguments", "compare", "draw", "make_figure", "make_table", "table_row"]
 

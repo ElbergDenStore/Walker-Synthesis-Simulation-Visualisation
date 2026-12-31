@@ -1,5 +1,4 @@
 # Walker Delta for 30 to 60 degrees north, at 1200 and 8000 km (IRIS2).
-# MATLAB: synthesis_preset("iris2").
 task = "synthesize"
 kind = "delta"
 verification = "exact"  # every place and all time, with a proof

@@ -1,6 +1,7 @@
-"""When the exact check applies, and what stands in its way when it does not.
+"""When a search can decide coverage exactly, and what stands in the way when it cannot.
 
-The proof turns all time into one angle and all longitudes into one (`worst_point.py`). That takes:
+The proof turns all time into one angle and all longitudes into one
+(`walkersim/exact_coverage/worst_point.py`). That takes:
 
 - circular two-body orbits of one height: the propagator `kepler`;
 - orbits given about the Earth's own axis: `earth_frame = "equator_of_date"`;

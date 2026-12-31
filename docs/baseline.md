@@ -33,6 +33,37 @@ The gaps of `spherical` are tiny, 0.0002 to 0.020 degrees in radius (at most 2.2
 is sufficient at every height and never above another rule that is. At 1200 km its 4 x 12 = 48 has a margin of 0.017
 degrees.
 
+**How far apart two planes may be that move the same way** (`_co_rotating_spacing` in
+`src/walkersim/geometry/plane_spacing.py`, used by every rule but `linearised`). Seen from above, north up, both planes
+northbound:
+
+```
+   plane A                                   plane B
+      |                                         |
+      o  satellite of A                         |
+      | \                                       |
+      |   \ gamma                               |
+      |     \                                   |
+      F ----- P - - - - - - gamma - - - - - - - o  satellite of B
+      |     /                                   |
+      |   / gamma                               |
+      | /                                       |
+      o  satellite of A                         |
+      |                                         |
+      |<- a ->|<-------------- b -------------->|   differences in longitude
+```
+
+- P is the weakest point of plane A's street: the edges of two successive footprints (radius gamma) meet there, so A alone
+  covers nothing further east. P is placed on the lowest latitude to cover, where planes are furthest apart.
+- F is the point of A's track nearest to P, at the distance gamma_street and half-way between the two satellites.
+- Plane B is shifted along its orbit by half a satellite spacing. When P is at its weakest, B has a satellite at the same
+  latitude as F.
+- B may be so far away that this satellite is just gamma from P. The spacing is a + b: the longitude from F to P, and from P
+  to B's satellite. The code finds a from the positions of F and P, and b by the spherical law of cosines.
+
+P can also lie on the western edge of plane B, waiting for a satellite of A. For inclined orbits that gives another number,
+and the smaller one counts (`side` in the code).
+
 **What each step of the published formula does**, at 54.58 degrees:
 
 - *The parallel is treated as a straight line* when widths become differences in ascending node: 0.6 % (500 km) to
@@ -111,5 +142,5 @@ should go. Whoever quotes 48 at 1200 km should know that it leaves 2 km to spare
   all inclinations.
 - Circular two-body orbits. Real planes drift apart and need a margin on top, Star and Delta alike.
 
-To make the numbers again (about 2 minutes): `uv run python -m walkersim.synthesis.star_baseline
+To make the numbers again (about 2 minutes): `walkersim certify baseline --output
 data/baseline/walker_star.csv`. The formulas alone: `walkersim synthesize analytical --plane-spacing linearised`.

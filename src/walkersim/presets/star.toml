@@ -1,5 +1,4 @@
 # The paper's Walker Star sweep: the smallest polar Star for the Arctic region at each height.
-# MATLAB: synthesis_preset("star").
 task = "synthesize"
 kind = "star"
 verification = "exact"  # every place and all time, with a proof

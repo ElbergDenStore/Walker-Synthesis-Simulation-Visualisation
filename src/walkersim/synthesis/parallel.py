@@ -14,6 +14,8 @@ from functools import partial
 from multiprocessing.connection import wait
 from typing import Any
 
+from walkersim.processors import threads_or_all_processors
+
 ITEMS_PER_BATCH = 32
 """How many items a process takes at a time, about. Affects only the speed."""
 
@@ -26,7 +28,7 @@ def parallel_map(num_processes: int | None) -> Iterator[MapInOrder]:
 
     `num_processes` None means one per processor. With 1, everything happens in this process.
     """
-    num_processes = num_processes or os.cpu_count() or 1
+    num_processes = threads_or_all_processors(num_processes)
     if num_processes == 1:
         yield lambda function, items: [function(item) for item in items]
         return

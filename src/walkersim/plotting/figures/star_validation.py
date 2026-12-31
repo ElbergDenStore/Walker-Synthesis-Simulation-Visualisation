@@ -14,6 +14,7 @@ from matplotlib import pyplot as plt
 from matplotlib.figure import Figure
 
 from walkersim.config import SynthesisConfig, load_config
+from walkersim.geometry.plane_spacing import latitude_nearest_equator_deg
 from walkersim.plotting.figures.designs import WalkerDesign, read_designs
 from walkersim.plotting.figures.output import figure_command
 from walkersim.plotting.figures.stored_sweeps import (
@@ -25,7 +26,6 @@ from walkersim.plotting.figures.stored_sweeps import (
 from walkersim.plotting.save import save_figure
 from walkersim.plotting.style import BLUE, ORANGE, apply_style, axis_label, figure_title
 from walkersim.synthesis.analytical import WalkerStarDesign, design_walker_star
-from walkersim.synthesis.plane_spacing import latitude_nearest_equator_deg
 
 
 def add_arguments(parser: argparse.ArgumentParser) -> None:

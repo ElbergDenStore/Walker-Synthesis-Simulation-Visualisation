@@ -28,6 +28,8 @@ from walkersim.constants import (
     EARTH_RADIUS_EQUATOR_m,
 )
 from walkersim.coverage import ServiceHistory
+from walkersim.geometry.frequency_reuse import reuse_channels
+from walkersim.geometry.satellite_view import nadir_angle_deg, slant_range_in_direction_m
 from walkersim.link import kernels
 from walkersim.link.beams import (
     NO_BEAM,
@@ -37,8 +39,6 @@ from walkersim.link.beams import (
     lattice_to_uv,
     num_elements_per_side_for,
 )
-from walkersim.link.frequency_reuse import reuse_channels
-from walkersim.link.geometry import nadir_angle_deg, slant_range_in_direction_m
 from walkersim.link.pfd import EIRP_density_for_PFD_dBm_Hz, max_tx_power_dBm
 from walkersim.link.result_types import BeamSignals, LinkBudget
 from walkersim.link.setup import LinkSetup

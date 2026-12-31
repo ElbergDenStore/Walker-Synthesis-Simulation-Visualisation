@@ -8,7 +8,7 @@ From the command line, with a preset or a configuration file:
 
     walkersim view default_walker_star --pole --output runs/star.png
 
-Port of show_constellation.m. viewer_scene.py holds what is drawn, `ViewOptions` and `Camera`.
+viewer_scene.py holds what is drawn, `ViewOptions` and `Camera`.
 """
 
 import argparse
@@ -105,14 +105,14 @@ def render_constellation(
     }
     if users is not None:
         settings["users"] = dataclasses.asdict(users)
-    shows_drawn_users = options.users != "none" and users is None and config.users.kind != "equal_area"
+    shows_configured_users = options.users != "none" and users is None
     renderer = f"rendered with PyVista {pv.__version__}, VTK {pv.vtk_version_info}"
     save_figure(
         figure,
         path,
         command=command,
         config=settings,
-        seed=config.users.seed if shows_drawn_users else None,
+        seed=config.users.seed_used if shows_configured_users else None,
         notes=f"{notes} {renderer}" if notes else renderer,
     )
     plt.close(figure)

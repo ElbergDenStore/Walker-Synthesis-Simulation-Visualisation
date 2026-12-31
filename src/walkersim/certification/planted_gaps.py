@@ -129,7 +129,7 @@ def detection_in_stages(
     detections = []
     for stage in stages:
         latitude_deg, longitude_deg = _grid(zone.latitude_range_deg, stage.num_ues)
-        times_s = time_grid(stage.duration_s, sample_time_s, stage.include_stop_time)
+        times_s = time_grid(stage.duration_s, sample_time_s)
         num_detected = 0
         for offset_s in start_offsets_s:
             propagator = kepler_propagator(

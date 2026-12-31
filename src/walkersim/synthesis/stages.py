@@ -15,11 +15,11 @@ import numpy as np
 from walkersim import _core
 from walkersim.backhaul import create_backhaul
 from walkersim.config.simulation import EarthFrameName
-from walkersim.config.synthesis import SynthesisConfig, UserLayout
+from walkersim.config.synthesis import SynthesisConfig
 from walkersim.coverage import CoverageGap, find_first_gap, simulate_coverage, time_grid
+from walkersim.geometry.plane_spacing import latitude_nearest_equator_deg
 from walkersim.propagation import create_propagator, walker_delta_orbits, walker_star_orbits
-from walkersim.synthesis.plane_spacing import latitude_nearest_equator_deg
-from walkersim.users import Users, equal_area_users, spiral_users
+from walkersim.users import DISTRIBUTIONS, Users
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -33,8 +33,6 @@ class Stage:
     """Share of the time that the worst-covered user must have a satellite, in percent. 100 means no gap."""
     earth_frame: EarthFrameName
     """The axes in which the inclinations are given, a name in `propagation.EARTH_FRAMES`."""
-    include_stop_time: bool
-    """Whether the end of the stage is a time step even if it is not a whole number of samples away."""
 
     @property
     def allows_no_gap(self) -> bool:
@@ -59,12 +57,11 @@ def stages_of(config: SynthesisConfig) -> tuple[Stage, Stage, Stage]:
     """Return the three stages of a configuration, all in the Earth frame `config.earth_frame`.
 
     To search with other stages, change these and pass them to `gridsearch`. The published paper, for
-    example, read the orbits in the axes of the year 2000, but not in its first stage, which also had no
-    time step at its end:
+    example, read the orbits in the axes of the year 2000, but not in its first stage:
 
         config = load_config("configs/delta_sweep_coverage_threshold.toml")
         first, second, third = stages_of(config)
-        first = dataclasses.replace(first, earth_frame="equator_of_date", include_stop_time=False)
+        first = dataclasses.replace(first, earth_frame="equator_of_date")
         gridsearch(config, orbit_height_m, stages=(first, second, third))
     """
     ultrafast, fast, detailed = (
@@ -74,7 +71,6 @@ def stages_of(config: SynthesisConfig) -> tuple[Stage, Stage, Stage]:
             duration_s=stage.duration_s,
             min_coverage_pct=stage.min_coverage_pct,
             earth_frame=config.earth_frame,
-            include_stop_time=True,
         )
         for name, stage in zip(("ultrafast", "fast", "detailed"), config.stages(), strict=True)
     )
@@ -134,7 +130,6 @@ def stage_samples(config: SynthesisConfig, stage: Stage) -> tuple[Users, np.ndar
         stage.num_ues,
         stage.duration_s,
         config.sample_time_s,
-        stage.include_stop_time,
         config.user_layout,
     )
 
@@ -146,13 +141,11 @@ def _samples(
     num_ues: int,
     duration_s: float,
     sample_time_s: float,
-    include_stop_time: bool,
-    user_layout: UserLayout,
+    user_layout: str,
 ) -> tuple[Users, np.ndarray]:
     """Return users and time steps. They are kept, because all candidates of a search share them."""
-    place_users = {"spiral": spiral_users, "rings": equal_area_users}[user_layout]
-    users = place_users(latitude_range_deg, longitude_range_deg, num_ues)
-    return users, time_grid(duration_s, sample_time_s, include_stop_time)
+    users = DISTRIBUTIONS[user_layout].place(latitude_range_deg, longitude_range_deg, num_ues=num_ues)
+    return users, time_grid(duration_s, sample_time_s)
 
 
 def candidate_orbits(

@@ -1,5 +1,4 @@
 # The paper's Walker Delta sweep: the smallest Delta for the Arctic region at each height.
-# MATLAB: synthesis_preset("regional_delta") and numerical_walker_synthesis.m, which repeats the same values.
 task = "synthesize"
 kind = "delta"
 verification = "exact"  # every place and all time, with a proof

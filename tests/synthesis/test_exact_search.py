@@ -51,7 +51,7 @@ SMALL_SEARCH = replace(
 def test_only_sampled_users_in_rows_accept_a_design_with_a_gap_between_two_rows() -> None:
     """The design that the sampled sweep once stored for 520 km. Its gap is 0.2 degrees of latitude high."""
     candidate = find_candidate(PRESET, 17, 9, 77.18, 9)
-    in_rows = replace(PRESET, verification="sampled", user_layout="rings")
+    in_rows = replace(PRESET, verification="sampled", user_layout="equal_area")
     on_a_spiral = replace(PRESET, verification="sampled")
     outcomes = [
         evaluate_by_sampling(config, 520e3, stages_of(config), candidate, num_threads=2)

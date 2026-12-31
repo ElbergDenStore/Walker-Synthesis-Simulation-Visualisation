@@ -67,7 +67,7 @@ uv run walkersim synthesize explain runs/single_altitude_search --planes 4 --sat
 ```
 
 The proof holds for circular two-body orbits, a region that is a band of latitudes, and a satellite in view as the only
-requirement (`src/walkersim/exact_coverage/applicability.py`). For anything else, such as SGP4 or ground stations, write
+requirement (`src/walkersim/config/exact_search.py`). For anything else, such as SGP4 or ground stations, write
 `verification = "sampled"` in the configuration. The search then simulates users at chosen places and times: a gap that it
 finds is real; that it finds none is evidence, not proof. `docs/certificate.md` explains the proof.
 
@@ -112,7 +112,7 @@ print(result.summary["worst_coverage_pct"])
 
 | | |
 |---|---|
-| `uv run walkersim COMMAND --help` | the options of `simulate`, `synthesize ...`, `figure` and `view` |
+| `uv run walkersim COMMAND --help` | the options of `simulate`, `synthesize ...`, `atmosphere`, `certify`, `figure` and `view` |
 | `uv run walkersim figure --list` | every figure and table of the paper and the report, one command each |
 | [docs/api.md](docs/api.md) | the Python functions on one page |
 | [docs/certificate.md](docs/certificate.md) | the exact coverage check: what is proven, and which published designs have gaps |

@@ -65,7 +65,7 @@ def test_a_planted_gap_has_the_wanted_size_and_goes_through_the_stages():
         COVERING, raised, stages_of(CONFIG)[:1], CONFIG.sample_time_s, gaps.area_time_share, 5, seed=0
     )
     assert first.num_trials == 5 and 0 <= first.num_detected <= 5
-    assert first.predicted_probability == pytest.approx(200 * 18 * 1e-5, rel=0.05)
+    assert first.predicted_probability == pytest.approx(200 * 17 * 1e-5, rel=0.05)
 
 
 def test_the_table_of_counts_does_not_pass_off_exact_sweeps_as_sampled(tmp_path):

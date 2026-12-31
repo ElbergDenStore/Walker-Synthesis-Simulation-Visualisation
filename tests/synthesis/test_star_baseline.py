@@ -7,9 +7,9 @@ import numpy as np
 import pytest
 
 from walkersim.exact_coverage.exact_check import ZoneRequirement
+from walkersim.geometry.plane_spacing import designed_seam_ratio
 from walkersim.synthesis import star_baseline
 from walkersim.synthesis.analytical import design_walker_star
-from walkersim.synthesis.plane_spacing import designed_seam_ratio
 
 TABLE = Path(__file__).parents[2] / "data/baseline/walker_star.csv"
 REGION = ZoneRequirement((54 + 35 / 60, 83 + 40 / 60), 20.0, "equator_of_date")

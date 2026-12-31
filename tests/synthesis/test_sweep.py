@@ -139,7 +139,7 @@ def test_a_sweep_finds_what_a_search_of_the_whole_grid_finds_without_what_failed
     tmp_path: Path,
 ) -> None:
     # Users in rows, because they miss a gap here.
-    config = replace(SMALL_SWEEP, user_layout="rings")
+    config = replace(SMALL_SWEEP, user_layout="equal_area")
     result = sweep(config, tmp_path)
     assert [altitude.orbit_height_km for altitude in result.altitudes] == [1200, 1175, 1150, 1125, 1100]
     grid = candidate_grid(config)

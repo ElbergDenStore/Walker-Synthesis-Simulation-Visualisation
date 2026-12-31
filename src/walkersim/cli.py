@@ -37,6 +37,14 @@ COMMANDS = {
         "say why one design of a search does or does not cover the region",
         "walkersim.synthesis.explain:main",
     ),
+    "atmosphere": Command(
+        "make the table of rain and gas losses that a link with use_P618 needs",
+        "walkersim.link.p618_generation:main",
+    ),
+    "certify": Command(
+        "repeat the checks behind docs/certificate.md and docs/baseline.md",
+        "walkersim.certification.command:main",
+    ),
     "figure": Command(
         "draw the figures of a simulation, or a figure or table of the paper",
         "walkersim.plotting.figures.command:main",

@@ -159,7 +159,7 @@ def read_sweep(folder: Path | str) -> SweepResult:
 def filter_performance(folder: Path | str) -> FilterPerformance:
     """Add up what the filter stages did at all finished orbit heights of a sweep.
 
-    The mean time of a stage is taken over all its simulations, as in plot_sweep_delta.m.
+    The mean time of a stage is taken over all candidates that reached it.
     """
     altitudes = read_sweep(folder).altitudes
     stages = tuple(

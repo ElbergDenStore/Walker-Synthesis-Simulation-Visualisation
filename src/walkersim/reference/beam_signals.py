@@ -1,4 +1,4 @@
-"""The wanted signal of each user and its interference: the readable twin of physics/beam_signals.cpp.
+"""The wanted signal of each user and its interference: the readable twin of src/core/beam_signals.cpp.
 
 Written as loops over users, times, satellites and beams, the way the model is thought of. It is slow.
 """

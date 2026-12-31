@@ -12,12 +12,12 @@ from matplotlib import pyplot as plt
 from matplotlib.figure import Figure
 
 from walkersim.constants import ARRAY_ELEMENT_GAIN_dBi, EARTH_RADIUS_EQUATOR_m
-from walkersim.link.beams import num_hexagonal_beams
-from walkersim.link.geometry import (
+from walkersim.geometry.satellite_view import (
     earth_central_angle_deg,
     slant_range_to_ground_distance_m,
     spreading_loss_dB_m2,
 )
+from walkersim.link.beams import num_hexagonal_beams
 from walkersim.link.tx_gain import steering_loss_dB
 from walkersim.plotting.figures.output import figure_command
 from walkersim.plotting.save import save_figure

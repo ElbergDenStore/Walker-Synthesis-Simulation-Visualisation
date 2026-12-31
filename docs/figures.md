@@ -295,8 +295,8 @@ the code that repeats it. The report calls these two images
 **Note 9.** The script reads `metrics.SimData`, a field the current simulator no longer returns (it is now
 `metrics.UEs(i).SimData`), so it fails as it stands. It also builds its own beam grid for 40 dBi at 20 GHz, not with
 `calculate_hexagonal_beams.m`, while the report's text says 38.5 dB. The port runs the preset `default_walker_delta` for
-one hour including the stop time, 12:59:59, which is the report's busiest moment. With a made-up population the same
-satellites are active in the same minutes as in the image, and satellite 23 is the busiest at 12:59:59 too. The beams are the
+one hour. The report's busiest moment is its last time step, 12:59:59; here the last one is 13:00:00, a second later, in which 0.3 % of evenly spread users
+change to another satellite. The figure has not been drawn with the WorldPop raster since this change. The beams are the
 simulator's, for 38.5 dBi unless `--tx-gain-dbi` says otherwise.
 
 **Note 10.** Both images show a satellite due north of Aalborg, 20 minutes after the start (t = 12 054 and 11 582, in steps

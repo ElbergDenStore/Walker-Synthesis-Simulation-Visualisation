@@ -15,7 +15,7 @@ result.link.budget.SINR_dB  # [ue, time]
 ```
 
 The same from the command line (`uv run walkersim ...` in a clone): `walkersim simulate | synthesize analytical | synthesize numerical |
-synthesize table | synthesize explain | figure | view`, each with `--help`. The three commands that take orbit heights
+synthesize table | synthesize explain | atmosphere | certify | figure | view`, each with `--help`. The three commands that take orbit heights
 spell them `--orbit-height-km 1000`, `500 800 1200` or `500:10:1200`.
 
 ## Configuration
@@ -27,10 +27,10 @@ same names.
 |---|---|
 | `SimulationConfig` | one simulation: time, region, constellation, users, optional link, `propagator` (`kepler`, `sgp4`) and `earth_frame` (`equator_of_date`, `iau_2006`) |
 | `ConstellationConfig` | kind (`delta`, `star`), `orbit_height_m`, inclination, `num_planes`, `sats_per_plane`, phasing (a delta only); `num_sats` follows. A star closes at the region's latitude nearest the equator, unless `seam_latitude_deg` or `seam_ratio` say otherwise |
-| `UserConfig` | how users are placed: `equal_area`, `random` or `population`, and `excluded_boxes` without users |
+| `UserConfig` | how users are placed: `equal_area`, `spiral`, `random` or `population`, and `excluded_boxes` without users |
 | `ExcludedBox` | a latitude and a longitude range |
 | `LinkConfig` | the downlink: frequency and bandwidth of the system (Hz), PFD target (dBW/m²/MHz), receiver gain and noise, `rx_antenna` (`flat_array` facing the zenith, or a `dish` that turns), losses, `interference` (`all_satellites`, `serving_satellite`, `none`), `BeamConfig` |
-| `SynthesisConfig` | a search: `verification` (`exact`, `sampled`), orbit heights (km; an `EvenlySpaced` or a list), region, ranges of planes, satellites and inclination, `min_num_sats`; for a sampled search also `user_layout` (`spiral`, `rings`), stages, number of start times, seed |
+| `SynthesisConfig` | a search: `verification` (`exact`, `sampled`), orbit heights (km; an `EvenlySpaced` or a list), region, ranges of planes, satellites and inclination, `min_num_sats`; for a sampled search also `user_layout` (`spiral`, `equal_area`), stages, number of start times, seed |
 | `BackhaulConfig` | how a satellite must reach the ground network to serve, for a simulation or a search: `ground_stations` and, optionally, `inter_satellite_links`. Without one, every satellite serves |
 | `GroundStationConfig` | name, place and minimum elevation (default 10 degrees) of a ground station |
 | `InterSatelliteLinkConfig` | `topology` (`grid`, `grid_and_seam`, `all_in_view`), minimum altitude of the line of sight (default 80 km), optional longest link (m) and number of hops |
@@ -77,13 +77,15 @@ From `walkersim.geodesy`.
 
 ## Users
 
-From `walkersim.users`. Each returns `Users`, with `latitude_deg` and `longitude_deg` `[ue]`.
+From `walkersim.users`. A distribution returns `Users`, with `latitude_deg` and `longitude_deg` `[ue]`. `DISTRIBUTIONS`
+lists them by the name that `UserConfig` uses; how to add one is in `docs/conventions.md`.
 
 | Name | What it does |
 |---|---|
 | `equal_area_users(latitude_range_deg, longitude_range_deg, num_ues)` | a regular grid with the same area per user |
 | `spiral_users(latitude_range_deg, longitude_range_deg, num_ues)` | the same area per user, and a latitude of its own for each: what sampled searches use |
 | `random_users(latitude_range_deg, longitude_range_deg, num_ues, seed)` | uniformly random over the area |
+| `place_users(config, latitude_range_deg, longitude_range_deg)` | the users that a `UserConfig` describes |
 
 From `walkersim.users.population`, with the extra `population`.
 
@@ -97,7 +99,7 @@ From `walkersim.coverage`.
 
 | Name | What it does |
 |---|---|
-| `time_grid(duration_s, sample_time_s, include_stop_time)` | the time steps, in s |
+| `time_grid(duration_s, sample_time_s)` | the time steps, in s |
 | `simulate_coverage(propagator, latitude_deg, longitude_deg, seconds_since_epoch, min_elevation_deg, num_threads, backhaul, device)` | `Coverage`: only counts, so any size fits in memory. `device="gpu"` counts on a GPU, with the same result (`docs/gpu.md`) |
 | `find_first_gap(propagator, latitude_deg, longitude_deg, seconds_since_epoch, min_elevation_deg, num_threads, backhaul)` | the first `CoverageGap`, or None if every user is always covered; stops as soon as it has one |
 | `simulate_service(propagator, latitude_deg, longitude_deg, seconds_since_epoch, min_elevation_deg, num_threads, backhaul)` | `ServiceHistory`: the serving satellite at every time |
@@ -174,10 +176,10 @@ From `walkersim.link.p618`.
 
 | Name | What it does |
 |---|---|
-| `load_table(path)` | read an ITU-R P.618 table as `AtmosphereTable`; `walkersim.link.p618_generation` makes new ones |
+| `load_table(path)` | read an ITU-R P.618 table as `AtmosphereTable`; `walkersim atmosphere` makes new ones |
 | `atmospheric_loss(table, ue_latitude_deg, ue_longitude_deg, elevation_deg)` | attenuation (dB) and sky temperature (K), `[ue, time]` |
 
-Closed formulas are in `walkersim.link.geometry` (slant range, nadir angle, footprint, `ground_position_deg`),
+Closed formulas are in `walkersim.geometry.satellite_view` (slant range, nadir angle, footprint, `ground_position_deg`),
 `walkersim.link.pfd` (power for a PFD) and `walkersim.link.tx_gain` (gain, beamwidth, steering loss).
 
 ## Synthesis
@@ -199,7 +201,7 @@ From `walkersim.exact_coverage.exact_check`: does one design cover a band of lat
 | `check_exactly(design, zone, tolerance_deg)` | an `ExactVerdict`: `is_covered`, `has_gap`, the lowest margin (degrees), where and when |
 | `find_gap(design, zone, tolerance_deg)` | the same, but it stops at the first gap: much faster for a design that has one |
 
-`src/walkersim/exact_coverage/applicability.py` says when this applies.
+`src/walkersim/config/exact_search.py` says when this applies.
 
 From `walkersim.synthesis.gridsearch`.
 

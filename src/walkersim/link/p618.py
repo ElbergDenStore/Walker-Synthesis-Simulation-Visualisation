@@ -1,7 +1,7 @@
 """Atmospheric loss and sky temperature from tables of ITU-R P.618 results.
 
 A table holds one frequency and one exceedance (the percentage of an average year in which the loss is
-higher). Tables are HDF5 files, described in docs/reference_data.md; `p618_generation` makes new ones.
+higher). Tables are HDF5 files, described in docs/reference_data.md; `walkersim atmosphere` makes new ones.
 
 A table that is missing or does not fit is an error. There is no fallback to a fixed loss: whoever wants a
 fixed loss configures one.
@@ -38,7 +38,7 @@ class AtmosphereTable:
     exceedance_pct: float
     station_height_m: float
     source: str
-    """Where the numbers come from: a MATLAB file, or ITU-Rpy with its version and assumptions."""
+    """Where the numbers come from: a file it was converted from, or ITU-Rpy, its version and assumptions."""
 
     def __post_init__(self) -> None:
         axes = (self.latitude_deg, self.longitude_deg, self.elevation_deg)
@@ -91,7 +91,8 @@ def load_table_for_frequency(folder: Path | str, frequency_Hz: float) -> Atmosph
     problem = "several P.618 tables" if matches else "no P.618 table"
     raise LookupError(
         f"{problem} for {frequency_Hz / 1e9:g} GHz in {folder}; it holds: {available or 'no tables'}. "
-        "Name the table file to use, or generate one with walkersim.link.p618_generation."
+        "Name the table file to use in P618_table_file, or make one with: walkersim atmosphere CONFIG "
+        "--output FILE"
     )
 
 
@@ -125,9 +126,9 @@ def check_users_in_region(
     """Warn about users just outside the table's region; raise if any is further out than one grid step.
 
     Up to one step of the table's grid, a user gets the value at the nearest edge. That is about as accurate
-    as the table itself, and it is needed: the MATLAB tables stop up to one step short of the region they were
-    made for (at 32.83 instead of 33.5 degrees east). Further out the edge says nothing about the user, and
-    the table is the wrong one.
+    as the table itself, and it is needed: the tables in `data/p618/` stop up to one step short of the region
+    they were made for (at 32.83 instead of 33.5 degrees east). Further out the edge says nothing about the
+    user, and the table is the wrong one.
     """
     outside_deg = np.maximum(
         _distance_outside(table.latitude_deg, ue_latitude_deg),

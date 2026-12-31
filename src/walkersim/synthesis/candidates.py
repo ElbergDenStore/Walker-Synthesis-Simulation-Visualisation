@@ -25,7 +25,7 @@ def candidate_grid(config: SynthesisConfig) -> np.ndarray:
     These are all combinations of planes, satellites per plane, phasing and inclination. The phasing factor
     F of a delta runs from 0 to P - 1. A star has only F = P / 2, half a satellite spacing between planes.
 
-    Candidates with equally many satellites are in the order of gridsearch.m: by number of planes, then
+    Candidates with equally many satellites are ordered by number of planes, then
     phasing, then inclination. `config.min_num_sats` is not applied here.
     """
     first_planes, last_planes = config.num_planes_range

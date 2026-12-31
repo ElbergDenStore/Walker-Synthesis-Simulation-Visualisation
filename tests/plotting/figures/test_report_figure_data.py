@@ -8,7 +8,7 @@ import pytest
 
 from tests.plotting.figures.population_raster import write_population_raster
 from walkersim.cli import main
-from walkersim.link.geometry import earth_central_angle_deg, ground_position_deg
+from walkersim.geometry.satellite_view import earth_central_angle_deg, ground_position_deg
 from walkersim.plotting.figures import (
     array_pattern,
     beams_on_earth,

@@ -171,11 +171,6 @@ def test_time_grid_ends_at_or_before_the_duration(
     np.testing.assert_allclose(time_grid(duration_s, sample_time_s), expected)
 
 
-def test_time_grid_can_add_the_stop_time_like_the_toolbox() -> None:
-    np.testing.assert_array_equal(time_grid(179, 60, include_stop_time=True), [0, 60, 120, 179])
-    np.testing.assert_array_equal(time_grid(180, 60, include_stop_time=True), [0, 60, 120, 180])
-
-
 def test_wrong_input_is_refused(propagator: KeplerCpu) -> None:
     with pytest.raises(ValueError, match="at least one user"):
         simulate_coverage(propagator, np.array([]), np.array([]), TIMES_s, MIN_ELEVATION_deg)

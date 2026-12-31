@@ -1,13 +1,12 @@
 """How many users each satellite serves over time, and how they share the beams of the busiest one (report).
 
-plot_beam_utilization.m reads its results from a field that the MATLAB simulator no longer returns, so it does
-not run any more. This is what it was made to show, read from the script, the report's images and its text:
+The settings are those of the report, read from its text and images:
 
-- the 56 satellites of a Walker Delta at 1000 km and users by population, for one hour with its stop time
+- the 56 satellites of a Walker Delta at 1000 km and users by population, for one hour
 - `satellite-utilisation`: the users connected to each satellite in each minute
 - `beam-load`, `beam-load-zoom`: the users in each beam of the satellite and at the time with the most users
 
-The script built its own beams for 40 dBi. Here they are the simulator's, by default for the 38.5 dBi that the
+The report built its own beams for 40 dBi. Here they are the simulator's, by default for the 38.5 dBi that the
 report's text names.
 """
 
@@ -24,8 +23,8 @@ from matplotlib.figure import Figure
 
 from walkersim.config import SimulationConfig, load_preset
 from walkersim.coverage import NO_SATELLITE
+from walkersim.geometry.satellite_view import nadir_angle_deg
 from walkersim.link.beams import BeamGrid, half_power_radius
-from walkersim.link.geometry import nadir_angle_deg
 from walkersim.plotting.figures.output import figure_command
 from walkersim.plotting.figures.report_runs import (
     FigureRun,
@@ -46,7 +45,8 @@ ZOOM_IN_BEAM_RADII = 4.0
 
 UTILISATION_NOTES = (
     "Satellites are numbered from 1, plane by plane, as in the report; the simulator counts from 0. The "
-    "report's users are another random draw from the same raster, so the counts differ a little."
+    "report's users are another random draw from the same raster, so the counts differ a little. Its last "
+    "time step was 12:59:59, here it is 13:00:00."
 )
 BEAM_NOTES = (
     "The report's beams came from a grid of its own for 40 dBi with 0.9 degrees radius. These are the "
@@ -222,8 +222,7 @@ def _population_run(name: str, folder: Path | None, tx_gain_dBi: float | None) -
     preset = load_preset("default_walker_delta")
     config = replace(
         preset,
-        duration_s=3599,
-        include_stop_time=True,  # the report's busiest moment is the stop time itself, 12:59:59
+        duration_s=3600,
         users=population_users_config(name, folder),
         link=replace(preset.link, tx_gain_dBi=tx_gain_dBi),
     )

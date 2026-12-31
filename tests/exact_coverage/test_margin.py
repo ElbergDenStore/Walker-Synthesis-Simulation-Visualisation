@@ -60,3 +60,72 @@ def test_no_random_motion_changes_the_margin_faster_than_the_bound(latitude_rang
     bound = geometry.rate_per_ground_angle * ground_angle + geometry.rate_per_orbit_angle * moved[:, 2]
     assert np.all(change <= bound + 1e-12)
     assert np.max(change / bound) > 0.95  # the bound is not loose either
+
+
+def ground(latitude, longitude):
+    """Return points on WGS84 in metres and their verticals, `[point, xyz]`, from the textbook formulas."""
+    e2 = 0.0066943799901413165
+    normal_radius_m = 6378137.0 / np.sqrt(1 - e2 * np.sin(latitude) ** 2)
+    up = np.stack(
+        [np.cos(latitude) * np.cos(longitude), np.cos(latitude) * np.sin(longitude), np.sin(latitude)], axis=1
+    )
+    return normal_radius_m[:, None] * up * [1, 1, 1 - e2], up
+
+
+def elevation_of(latitude, longitude, satellite_m):
+    """Return the elevation of one satellite per point, in radians."""
+    point_m, up = ground(latitude, longitude)
+    sight_m = satellite_m - point_m
+    return np.arcsin(np.clip(np.sum(sight_m * up, axis=1) / np.linalg.norm(sight_m, axis=1), -1, 1))
+
+
+def random_directions(random, count):
+    vectors = random.normal(size=(count, 3))
+    return vectors / np.linalg.norm(vectors, axis=1)[:, None]
+
+
+@pytest.mark.parametrize("orbit_height_m", [5e3, 150e3, 500e3, 1200e3, 8000e3, 35786e3])
+@pytest.mark.parametrize(
+    "latitude_range_deg", [ZONE_deg, (-10.0, 10.0), (45.0, 45.5), (30.0, 60.0), (83.0, 90.0), (-90.0, 90.0)]
+)
+def test_no_satellite_in_any_direction_breaks_the_bound(orbit_height_m, latitude_range_deg):
+    """The point and the satellite move separately and together, at elevations from -90 to 90 degrees."""
+    count, step = 30_000, 1e-4
+    orbit_radius_m = 6378137.0 + orbit_height_m
+    geometry = MarginGeometry(orbit_radius_m, 20.0, latitude_range_deg)
+    random = np.random.default_rng(1)
+    south, north = np.radians(latitude_range_deg)
+    latitude, longitude = random.uniform(south, north - step, count), random.uniform(0, 2 * np.pi, count)
+    satellite = random_directions(random, count)
+    # Half of the satellites near the zenith or the opposite point, where random ones hardly ever are.
+    point_m, up = ground(latitude, longitude)
+    overhead_m = point_m + orbit_height_m * up
+    spread_m = random.choice([1, 1e3, 1e5], (count, 1)) * random_directions(random, count)
+    near = (overhead_m + spread_m) * random.choice([-1, 1], (count, 1))
+    satellite[::2] = (near / np.linalg.norm(near, axis=1)[:, None])[::2]
+
+    sideways = np.cross(satellite, random_directions(random, count))
+    sideways /= np.linalg.norm(sideways, axis=1)[:, None]
+    moved_satellite = np.cos(step) * satellite + np.sin(step) * sideways
+    heading = random.uniform(0, np.pi, count)  # northwards or level, so that the point stays in the zone
+    moved_latitude = latitude + step * np.sin(heading)
+    # An upper limit of the way along the parallel is taken where the parallel is longest.
+    widest = np.cos(
+        np.where(latitude * moved_latitude < 0, 0, np.minimum(abs(latitude), abs(moved_latitude)))
+    )
+    moved_longitude = longitude + step * np.cos(heading) / np.maximum(widest, 1e-9)
+
+    def margin(latitude, longitude, satellite):
+        elevation = elevation_of(latitude, longitude, orbit_radius_m * satellite)
+        return elevation, geometry.margin(np.sin(elevation))
+
+    elevation, before = margin(latitude, longitude, satellite)
+    assert np.degrees(elevation.min()) < -89 and np.degrees(elevation.max()) > 89
+    by_point, by_satellite = geometry.rate_per_ground_angle * step, geometry.rate_per_orbit_angle * step
+    for after, bound in (
+        (margin(moved_latitude, moved_longitude, satellite)[1], by_point),
+        (margin(latitude, longitude, moved_satellite)[1], by_satellite),
+        (margin(moved_latitude, moved_longitude, moved_satellite)[1], by_point + by_satellite),
+    ):
+        # Near the zenith the sine loses half of the digits of the elevation: 1e-8 of the 1e-4 moved here.
+        assert np.abs(after - before).max() <= bound * (1 + 1e-6)

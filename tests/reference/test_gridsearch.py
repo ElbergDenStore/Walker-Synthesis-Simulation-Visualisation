@@ -14,7 +14,8 @@ from walkersim.config.toml_files import load_config
 from walkersim.coverage import time_grid
 from walkersim.synthesis.candidates import candidate_grid
 from walkersim.synthesis.gridsearch import gridsearch
-from walkersim.synthesis.stages import Stage, stages_of
+from walkersim.synthesis.stages import Stage, _samples, stages_of
+from walkersim.users import DISTRIBUTIONS
 
 LADDER_CONFIGS = {
     "delta": replace(
@@ -32,7 +33,7 @@ def ladder_config(kind: str, start_time_posix: float) -> SynthesisConfig:
     return replace(
         LADDER_CONFIGS[kind],
         verification="sampled",
-        user_layout="rings",
+        user_layout="equal_area",
         earth_frame="iau_2006",
         start_time_utc=datetime.fromtimestamp(start_time_posix, UTC),
         start_time_window_s=0,
@@ -42,15 +43,14 @@ def ladder_config(kind: str, start_time_posix: float) -> SynthesisConfig:
 
 
 def ladder_stages(config: SynthesisConfig) -> tuple[Stage, Stage, Stage]:
-    """Return MATLAB's stages: a coverage threshold for each, and the first turns the Earth differently and
-    has no time step at the stop time.
+    """Return MATLAB's stages: a coverage threshold for each, and the first turns the Earth differently.
 
     MATLAB asks for more than 99.999 % in the last stage, not for at least that. With its 2147 time steps no
     coverage lies between the two.
     """
     first, second, third = stages_of(config)
     return (
-        replace(first, min_coverage_pct=99, earth_frame="equator_of_date", include_stop_time=False),
+        replace(first, min_coverage_pct=99, earth_frame="equator_of_date"),
         replace(second, min_coverage_pct=99.9),
         replace(third, min_coverage_pct=99.999),
     )
@@ -67,9 +67,27 @@ def test_candidates_are_in_matlabs_order(matlab_reference, kind: str) -> None:
     )
 
 
+def matlabs_time_grid(duration_s: float, sample_time_s: float) -> np.ndarray:
+    """Return MATLAB's time steps of a stage. The last two end with the stop time, the first does not."""
+    first_duration_s = load_preset("regional_delta").ultrafast.duration_s
+    grid = time_grid if duration_s == first_duration_s else matlab_inputs.time_grid
+    return grid(duration_s, sample_time_s)
+
+
+@pytest.fixture
+def matlabs_samples(monkeypatch):
+    """Give the stages MATLAB's users and time steps. The search keeps both, so what it kept is dropped."""
+    equal_area = replace(DISTRIBUTIONS["equal_area"], place=matlab_inputs.equal_area_users)
+    monkeypatch.setitem(DISTRIBUTIONS, "equal_area", equal_area)
+    monkeypatch.setattr("walkersim.synthesis.stages.time_grid", matlabs_time_grid)
+    _samples.cache_clear()
+    yield
+    _samples.cache_clear()
+
+
+@pytest.mark.usefixtures("matlabs_samples")
 @pytest.mark.parametrize("kind", ["delta", "star"])
 def test_every_stage_gives_matlabs_coverage(matlab_reference, monkeypatch, kind: str) -> None:
-    monkeypatch.setattr("walkersim.synthesis.stages.equal_area_users", matlab_inputs.equal_area_users)
     monkeypatch.setattr("walkersim.synthesis.stages.walker_star_orbits", matlab_inputs.walker_star_orbits)
     monkeypatch.setattr("walkersim.synthesis.stages.create_propagator", matlab_inputs.create_propagator)
     ladder = matlab_reference("gridsearch_ladder")
@@ -85,7 +103,7 @@ def test_every_stage_gives_matlabs_coverage(matlab_reference, monkeypatch, kind:
     )
     np.testing.assert_array_equal(np.isnan(result.coverage_pct), np.isnan(expected_pct))
     for column, stage in enumerate(stages):
-        num_time_steps = len(time_grid(stage.duration_s, config.sample_time_s, stage.include_stop_time))
+        num_time_steps = len(matlabs_time_grid(stage.duration_s, config.sample_time_s))
         one_sample_pct = 100 / num_time_steps  # 5.9, 0.36 and 0.047 percent
         difference_pct = np.abs(result.coverage_pct[:, column] - expected_pct[:, column])
         assert np.nanmax(difference_pct) <= one_sample_pct * (1 + 1e-9)
@@ -97,7 +115,7 @@ def test_every_stage_gives_matlabs_coverage(matlab_reference, monkeypatch, kind:
 def test_the_example_file_has_the_thresholds_of_matlab() -> None:
     config = load_config(Path(__file__).parents[2] / "configs/delta_sweep_coverage_threshold.toml")
     assert [stage.min_coverage_pct for stage in config.stages()] == [99, 99.9, 99.999]
-    assert (config.verification, config.user_layout) == ("sampled", "rings")
+    assert (config.verification, config.user_layout) == ("sampled", "equal_area")
     assert config.num_start_times == 1
     assert config.earth_frame == "iau_2006"
     preset = load_preset("regional_delta")

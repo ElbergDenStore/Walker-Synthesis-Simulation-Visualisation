@@ -6,7 +6,7 @@
 task = "synthesize"
 kind = "delta"
 verification = "sampled"
-user_layout = "rings"
+user_layout = "equal_area"
 orbit_heights_km = { first = 500, last = 1200, count = 71 }  # every 10 km
 latitude_range_deg = [54.583333333333336, 83.66666666666667]  # 54°35' N to 83°40' N
 min_elevation_deg = 20

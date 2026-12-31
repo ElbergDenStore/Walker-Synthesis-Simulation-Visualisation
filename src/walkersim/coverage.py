@@ -15,12 +15,12 @@ The others count as not visible.
 """
 
 import math
-import os
 from dataclasses import dataclass
 
 import numpy as np
 
 from walkersim import _core, gpu
+from walkersim.processors import threads_or_all_processors
 
 NO_SATELLITE = -1
 """The serving satellite of a user who sees none. The same in C++."""
@@ -121,7 +121,7 @@ def simulate_coverage(
         longitude_deg,
         seconds_since_epoch,
         min_elevation_deg,
-        _num_processors() if num_threads is None else num_threads,
+        threads_or_all_processors(num_threads),
         backhaul=backhaul,
     )
     return _coverage_from_counts(**counts, num_time_steps=len(seconds_since_epoch))
@@ -150,7 +150,7 @@ def find_first_gap(
         longitude_deg,
         seconds_since_epoch,
         min_elevation_deg,
-        _num_processors() if num_threads is None else num_threads,
+        threads_or_all_processors(num_threads),
         backhaul=backhaul,
     )
     return None if gap is None else CoverageGap(*gap)
@@ -176,26 +176,21 @@ def simulate_service(
         longitude_deg,
         seconds_since_epoch,
         min_elevation_deg,
-        _num_processors() if num_threads is None else num_threads,
+        threads_or_all_processors(num_threads),
         backhaul=backhaul,
     )
     return ServiceHistory(**history)
 
 
-def time_grid(duration_s: float, sample_time_s: float, include_stop_time: bool = False) -> np.ndarray:
+def time_grid(duration_s: float, sample_time_s: float) -> np.ndarray:
     """Return the time steps 0, sample_time_s, 2 sample_time_s, ... up to and including `duration_s`.
 
-    If the duration is not a whole number of samples, the last step comes before the end. MATLAB's toolbox
-    then adds the stop time as one more, shorter step; its fast-math code does not. `include_stop_time` does
-    what the toolbox does.
+    If the duration is not a whole number of samples, the last step comes before the end, so that every step
+    stands for the same time.
     """
     # The rounding keeps a last step that division errors put just beyond the end (0.3 / 0.1 = 2.9999...).
-    duration_in_samples = round(duration_s / sample_time_s, 9)
-    num_whole_samples = math.floor(duration_in_samples)
-    times_s = np.arange(num_whole_samples + 1) * float(sample_time_s)
-    if include_stop_time and num_whole_samples != duration_in_samples:
-        times_s = np.append(times_s, duration_s)
-    return times_s
+    num_whole_samples = math.floor(round(duration_s / sample_time_s, 9))
+    return np.arange(num_whole_samples + 1) * float(sample_time_s)
 
 
 def _coverage_from_counts(
@@ -231,7 +226,3 @@ def _count_gaps(is_uncovered: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
 def _check_not_empty(latitude_deg: np.ndarray, seconds_since_epoch: np.ndarray) -> None:
     if len(latitude_deg) == 0 or len(seconds_since_epoch) == 0:
         raise ValueError("coverage needs at least one user and one time step")
-
-
-def _num_processors() -> int:
-    return os.cpu_count() or 1

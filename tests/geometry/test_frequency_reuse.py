@@ -3,8 +3,8 @@
 import numpy as np
 import pytest
 
+from walkersim.geometry.frequency_reuse import cluster_steps, reuse_channels
 from walkersim.link.beams import hexagonal_beams, lattice_to_uv
-from walkersim.link.frequency_reuse import cluster_steps, reuse_channels
 
 CLUSTER_SIZES = [1, 3, 4, 7, 9, 12, 13, 16, 19, 21, 25, 27, 28, 31, 36, 37, 39, 43, 48, 49]
 

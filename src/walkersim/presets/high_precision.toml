@@ -1,6 +1,5 @@
 # regional_delta at one height by simulation, with 100 times as many samples in the last stage. It can miss a gap
 # all the same; regional_delta itself proves its answer and is faster.
-# MATLAB: synthesis_preset("high_precision").
 task = "synthesize"
 kind = "delta"
 verification = "sampled"

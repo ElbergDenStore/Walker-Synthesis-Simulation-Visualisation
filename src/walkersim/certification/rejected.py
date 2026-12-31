@@ -45,15 +45,9 @@ def reexamine_rejected(
         early = np.array(list(processes.map(count, search.candidates[from_first_stage], chunksize=8)))
         late = np.array(list(processes.map(count, search.candidates[late_failures])), dtype=int)
 
-    zone = ZoneRequirement(
-        config.latitude_range_deg, config.min_elevation_deg, config.earth_frame, config.start_time_utc
-    )
     accepted = [
         *search.candidates[from_first_stage[early > 0]],
         *search.candidates[late_failures[late > 0]],
-    ]
-    verdicts = [
-        find_gap(design_of(config.kind, orbit_height_m / 1e3, candidate), zone) for candidate in accepted
     ]
     return {
         "orbit_height_km": f"{orbit_height_m / 1e3:g}",
@@ -69,8 +63,16 @@ def reexamine_rejected(
         "num_resampled_later_stages": len(late_failures),
         "num_of_those_accepted_later": int(np.count_nonzero(late)),
         "largest_share_of_starts_accepted": round(max([0, *early, *late]) / num_starts, 3),
-        "num_accepted_that_cover": sum(verdict.is_covered for verdict in verdicts),
+        "num_accepted_that_cover": sum(_covers(config, orbit_height_m, candidate) for candidate in accepted),
     }
+
+
+def _covers(config: SynthesisConfig, orbit_height_m: float, candidate: np.void) -> bool:
+    """Return whether the exact check proves that a candidate covers."""
+    zone = ZoneRequirement(
+        config.latitude_range_deg, config.min_elevation_deg, config.earth_frame, config.start_time_utc
+    )
+    return find_gap(design_of(config.kind, orbit_height_m / 1e3, candidate), zone).is_covered
 
 
 def _num_passing_starts(

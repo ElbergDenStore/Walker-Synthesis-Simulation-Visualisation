@@ -21,7 +21,7 @@ UNIFORM_NOTES = (
 )
 POPULATION_NOTES = (
     "The report's users are another random draw from the same raster, so single points differ. People "
-    "west of 55 W (75 W north of 75 N) are left out, as in MATLAB (docs/findings.md, finding 24)."
+    "west of 55 W (75 W north of 75 N) are left out, as in the report (docs/findings.md, finding 24)."
 )
 
 

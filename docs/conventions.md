@@ -98,27 +98,93 @@ fast: it states the formula the way the paper or its source does. It is tested a
 kernel is tested against the twin. Where MATLAB was wrong, the test computes MATLAB's inputs itself
 (`tests/reference/matlab_link.py`) and hands them to the same functions (D35).
 
+## Layers
+
+The Python package is a stack. A module imports only from lines above its own, so a lower one can be read and changed
+without the higher ones. `tests/test_layers.py` reads this table and fails if an import goes the other way, or if a
+new module is missing here.
+
+| Layer | What it is about |
+|---|---|
+| `constants`, `numerics`, `processors`, `provenance`, `gpu`, `geodesy` | numbers and the machine; `_core` and `_gpu`, the C++ modules, are below everything |
+| `geometry`, `users` | closed formulas; places on the ground |
+| `config` | what a person chooses |
+| `coverage`, `propagation`, `backhaul` | which satellites are where, and who sees them |
+| `link` | the downlink |
+| `reference` | the readable twins of the C++ kernels |
+| `results` | what a simulation returns, and its folder |
+| `simulate` | one simulation, put together from the layers above |
+| `exact_coverage` | the proof that a constellation covers a band of latitudes at all times |
+| `synthesis` | the search for the smallest constellation |
+| `certification` | experiments with its designs and with the ways to test them |
+| `plotting` | figures and the 3D view |
+| `simulate_command`, `cli` | the command line |
+
+In C++, `physics/` and `propagation/` hold what a kernel computes, `machinery/` how it is made fast, and the files
+directly in `src/core/` (`simulate`, `first_gap`, `beam_signals`, `simulate_link`) put the two together. `physics/` never
+includes `machinery/`.
+
 ## Adding a propagator backend
 
 A propagator turns orbits and times into Earth-fixed positions. The simulator, the search and the viewer all
-get theirs from `walkersim.propagation.create_propagator`, by name. A new backend touches these places and no
-others. It gives positions only: the axes of a satellite, to which its beams are fixed, need the direction of
-flight, and `velocities_ecef` (`src/core/propagation/velocity.hpp`) derives that from positions half a second apart.
+get theirs from `walkersim.propagation.create_propagator`, by name. It gives positions only: the axes of a satellite, to
+which its beams are fixed, need the direction of flight, and `velocities_ecef` (`src/core/propagation/velocity.hpp`)
+derives that from positions half a second apart.
 
-| Place | What to add |
-|---|---|
-| `src/core/propagation/<name>.hpp` and `.cpp` | The class, derived from `Propagator` (`propagator.hpp` says what it must promise). The build finds the files by itself. |
-| `src/core/bindings_propagation.cpp` | The `#include`, and one `py::class_<NewClass, Propagator>` block with its constructor. `positions_ecef` and `num_sats` are inherited. |
-| `src/walkersim/propagation.py` | The class in the import from `walkersim._core`, a function `(orbits, epoch, earth_frame) -> Propagator` that creates it, and its line in `PROPAGATORS`. |
-| `src/walkersim/config/simulation.py` | The name in `PropagatorName`, which is what a configuration file may say. |
+1. `src/core/propagation/<name>.hpp` and `.cpp`: the class, derived from `Propagator` (`propagator.hpp` says what it must
+   promise). The build finds the files by itself. A library goes into `CMakeLists.txt`.
+2. `src/core/bindings_propagation.cpp`: the `#include`, and one `py::class_<NewClass, Propagator>` block with its
+   constructor. `positions_ecef` and `num_sats` are inherited.
+3. `src/walkersim/propagation.py`: the class in the import from `walkersim._core`, a function
+   `(orbits, epoch, earth_frame) -> Propagator` that creates it, and its line in `PROPAGATORS`.
+4. `src/walkersim/config/simulation.py`: the name in `PropagatorName`, which is what a configuration file may say.
+5. `src/walkersim/reference/<name>.py`: the NumPy twin, if the formulas are ours. For a library, such as SGP4, compare
+   with published positions instead.
+6. `tests/test_<name>.py`: its accuracy, against the twin or those positions (`tests/test_propagation.py` for Kepler,
+   `tests/test_sgp4.py`). The promises of the interface, and that the registry and the configuration know the same names,
+   are checked for every name in `PROPAGATORS` without a new test.
+7. `docs/api.md`: the name in the row of `SimulationConfig`.
 
 `earth_frame` is a name in `EARTH_FRAMES`. `earth_frame_at(epoch, earth_frame)` returns what the C++ class takes, an
 `EarthFrame` (`earth_frame.hpp`): either an angle at the epoch and a rate, which is all a backend needs for
 `equator_of_date`, or `Iau2006`. A backend that cannot use one of them raises a ValueError.
 
-`tests/test_propagation.py` checks every name in `PROPAGATORS` against the promises of the interface, and that
-the registry and the configuration know the same names. Accuracy needs a test of its own. A backend that needs
-a library also adds it to `CMakeLists.txt`.
+## Adding a user distribution
+
+A distribution places users in a region. `DISTRIBUTIONS` (`src/walkersim/users/distributions.py`) says everything the rest
+of the package needs to know about it: the function, the settings it takes, and its name in the title of a figure.
+
+1. `src/walkersim/users/<name>.py`: a function `(latitude_range_deg, longitude_range_deg, ...) -> Users`. Its other
+   arguments are named like the fields of `UserConfig` they come from.
+2. `src/walkersim/users/distributions.py`: the import and one line in `DISTRIBUTIONS`. If `seed` is among the settings, the
+   seed is written into run folders and figures.
+3. `tests/users/test_<name>.py`: what makes this distribution what it is. That every distribution can be named in a
+   configuration, stays in the region and leaves excluded boxes empty is tested for all in
+   `tests/users/test_distributions.py`.
+4. `docs/api.md`: a row under "Users", and the name in the row of `UserConfig`.
+
+A distribution with a setting that no other has needs one more step: a field in `UserConfig`
+(`src/walkersim/config/simulation.py`), None unless given.
+
+## Simulating another frequency band
+
+A band is not a preset of its own: a configuration file says everything about a run, so that a run folder explains itself.
+
+1. Copy the example nearest to the band: `src/walkersim/presets/default_walker_star.toml` (12 GHz),
+   `configs/walker_star_ka_12h.toml` (20 GHz) or `configs/walker_delta_fr1.toml` (2.2 GHz).
+2. In `[link]`, change `frequency_Hz`, `bandwidth_Hz`, `target_PFD_dBW_m2_MHz`, `rx_gain_dBi` and `noise_figure_dB`. The
+   gain of the satellite follows from the frequency, unless `tx_gain_dBi` is given.
+3. The atmosphere: with `use_P618 = false`, set `fixed_atmospheric_loss_dB` for the band. `use_P618 = true` needs a table for
+   the frequency. The repository has 13.5 and 20 GHz (`data/p618/`), not the 12 GHz of the presets; for any other frequency the
+   simulation stops before it starts and lists the tables there are. `walkersim atmosphere CONFIG --output FILE`
+   makes one for a configuration (after `uv sync --extra p618`); name its file in `P618_table_file`, or put it in
+   `data/p618/`.
+
+To give the file to others:
+
+4. As an example, put it in `configs/`; as a preset, which a user can name on the command line, in
+   `src/walkersim/presets/`.
+5. `tests/config/test_presets.py`: the name of a preset in `test_the_named_presets_exist`, or the number of examples there.
 
 ## Tests
 

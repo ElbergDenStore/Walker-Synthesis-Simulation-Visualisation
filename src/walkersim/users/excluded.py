@@ -1,16 +1,21 @@
 """Parts of a region without users: the `excluded_boxes` of a `UserConfig`."""
 
 from collections.abc import Sequence
+from typing import Protocol
 
 import numpy as np
 
-from walkersim.config import ExcludedBox
 from walkersim.users.types import Users
 
 
-def is_excluded(
-    boxes: Sequence[ExcludedBox], latitude_deg: np.ndarray, longitude_deg: np.ndarray
-) -> np.ndarray:
+class Box(Protocol):
+    """A latitude and a longitude range, for example an `ExcludedBox` of the configuration."""
+
+    latitude_range_deg: tuple[float, float]
+    longitude_range_deg: tuple[float, float]
+
+
+def is_excluded(boxes: Sequence[Box], latitude_deg: np.ndarray, longitude_deg: np.ndarray) -> np.ndarray:
     """Return for each point whether it lies in one of the boxes. The two arrays may be broadcast.
 
     A point on the southern or western edge of a box is inside, one on the northern or eastern edge is not,
@@ -29,7 +34,7 @@ def is_excluded(
     return excluded
 
 
-def users_outside(boxes: Sequence[ExcludedBox], users: Users) -> Users:
+def users_outside(boxes: Sequence[Box], users: Users) -> Users:
     """Return the users that stand in none of the boxes."""
     is_kept = ~is_excluded(boxes, users.latitude_deg, users.longitude_deg)
     return Users(users.latitude_deg[is_kept], users.longitude_deg[is_kept])

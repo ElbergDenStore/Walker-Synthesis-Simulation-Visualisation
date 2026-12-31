@@ -1,6 +1,6 @@
 """How many candidates an altitude sweep decided, how, and how long it took (paper Table 3).
 
-The definitions are those of plot_sweep_delta.m, summed over all orbit heights:
+Summed over all orbit heights:
 
 - *Constellations* of a stage are the candidates tested in it, whether they passed or not;
 - *% of Prev.* is relative to the row above;

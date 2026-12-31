@@ -8,7 +8,7 @@ Made on 2026-12-30 and 31 with 3 threads of a shared four-core Intel Xeon at 2.1
 repository, after
 
     export OPENBLAS_NUM_THREADS=1      # each process then uses one processor
-    alias certify="uv run python -m walkersim.certification.command"
+    alias certify="uv run walkersim certify"
 
 | File | Command | Seed | Wall time |
 |---|---|---|---|
@@ -32,6 +32,9 @@ Earth's axis can take away (`docs/certificate.md`, "Independent check"). No verd
 the same, but for 0.0001° in some margins, and were left as they are. In `designs.csv` the rows `regional_delta` and `star` are
 the designs of the present, exact sweeps. The verdicts on the designs of the sampled sweeps are in the version of commit
 a1999882.
+
+`masks.csv`, `planted_gaps.csv` and `rejected.csv` were made when the first two stages of a sampled search had one time step
+more, at their end: 18 and 274 instead of 17 and 273. The last stage, on which the conclusions rest, is the same.
 
 The columns `*_sampled_sweep` of `corrected_counts.csv` describe the sampled sweeps, which `data/sweeps/` no longer holds. The
 command refuses the exact ones. It needs the older folder:

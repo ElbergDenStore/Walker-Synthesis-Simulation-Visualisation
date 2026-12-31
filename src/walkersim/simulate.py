@@ -5,14 +5,19 @@
     result.summary["worst_coverage_pct"]
     result.link.budget.SINR_dB      # [ue, time]
 
-This is Constellation_simulator.m. On the command line it is `walkersim simulate`, which also writes the run
-folder described in `walkersim.results`.
+On the command line this is `walkersim simulate`, which also writes the run folder described in
+`walkersim.results`.
+
+Memory: without a link only the visible satellites are counted, so any number of users and time steps fits.
+Keeping the serving satellites takes 32 bytes per user and time step. A run with a link keeps them and every
+term of the link budget: 160 bytes, or 144 with a fixed atmospheric loss. So 2146 users over a day of minutes
+take 0.5 GB. The positions of the satellites are never kept.
 """
 
-import os
 import time
 from collections.abc import Iterator
 from contextlib import contextmanager
+from dataclasses import dataclass
 from pathlib import Path
 
 import numpy as np
@@ -23,11 +28,12 @@ from walkersim.backhaul import create_backhaul
 from walkersim.config import LinkConfig, SimulationConfig
 from walkersim.constants import FIXED_LOSS_SKY_TEMPERATURE_K
 from walkersim.coverage import ServiceHistory, simulate_coverage, simulate_service, time_grid
+from walkersim.geometry.plane_spacing import latitude_nearest_equator_deg
 from walkersim.link.kernels import beam_signals, link_budget, throughput
 from walkersim.link.p618 import AtmosphereTable, atmospheric_loss, load_table, load_table_for_frequency
-from walkersim.link.result_types import BeamSignals
 from walkersim.link.setup import LinkSetup
 from walkersim.link.setup import link_setup as link_setup_from_config
+from walkersim.processors import threads_or_all_processors
 from walkersim.propagation import (
     create_propagator,
     walker_delta_orbits,
@@ -35,8 +41,7 @@ from walkersim.propagation import (
     walker_star_orbits_with_seam,
 )
 from walkersim.results import LinkResult, SimulationResult
-from walkersim.synthesis.plane_spacing import latitude_nearest_equator_deg
-from walkersim.users import Users, equal_area_users, random_users, users_outside
+from walkersim.users import Users, place_users
 
 P618_TABLE_FOLDER = Path(__file__).parents[2] / "data/p618"
 """The tables that come with the repository. An installed package has none."""
@@ -57,57 +62,36 @@ def simulate(
     change the result. Nor does `device`: "gpu" counts the visible satellites on a GPU (`walkersim.gpu`). It
     can do nothing else, so it is refused for a run with a link or with `store_service`.
 
-    Without a link only the visible satellites are counted, so any number of users and time steps fits in
-    memory. `store_service` keeps the serving satellite, its distance and direction as well, which takes 32
-    bytes per user and time step. A run with a link always keeps them, together with every term of the link
-    budget: 160 bytes per user and time step, or 144 with a fixed atmospheric loss. So 2146 users over a day
-    of minutes take 0.5 GB. The positions of the satellites are not kept.
+    `store_service` keeps the serving satellite of every user at every time, its distance and direction, also
+    without a link; the memory that takes is at the top of this file.
     """
     if link_setup is not None and config.link is None:
         raise ValueError("a link_setup needs a configuration with a link")
     if device != gpu.CPU and (config.link is not None or store_service):
         raise ValueError("a GPU only counts visible satellites: leave out the link and store_service")
-    num_threads = (os.cpu_count() or 1) if num_threads is None else num_threads
+    num_threads = threads_or_all_processors(num_threads)
     wall_time_s: dict[str, float] = {}
 
     with _timed(wall_time_s, "setup"):
         propagator = propagator_from_config(config)
         backhaul = backhaul_from_config(config)
         users = users_from_config(config)
-        times_s = time_grid(config.duration_s, config.sample_time_s, config.include_stop_time)
-        setup_is_from_config = link_setup is None
-        atmosphere = None
-        if config.link is not None:
-            atmosphere = _atmosphere_table(config.link)
-            link_setup = link_setup or link_setup_from_config(
-                config.link, config.constellation.orbit_height_m, config.min_elevation_deg
-            )
+        times_s = time_grid(config.duration_s, config.sample_time_s)
+        link_inputs = _link_inputs(config, link_setup)
 
     with _timed(wall_time_s, "visibility"):
         problem = (propagator, users.latitude_deg, users.longitude_deg, times_s, config.min_elevation_deg)
-        if config.link is None and not store_service:
-            service = None
-            coverage = simulate_coverage(*problem, num_threads, backhaul, device)
-        else:
+        if store_service or config.link is not None:
             service = simulate_service(*problem, num_threads, backhaul)
             coverage = service.coverage()
+        else:
+            service = None
+            coverage = simulate_coverage(*problem, num_threads, backhaul, device)
 
     link = None
-    if config.link is not None:
+    if link_inputs is not None:
         with _timed(wall_time_s, "link"):
-            signals = beam_signals(
-                propagator,
-                link_setup.beam_grid,
-                config.link,
-                users.latitude_deg,
-                users.longitude_deg,
-                times_s,
-                service.serving_satellite,
-                num_threads,
-            )
-            link = _link_result(
-                config.link, link_setup, setup_is_from_config, atmosphere, users, service, signals
-            )
+            link = _simulate_link(config.link, link_inputs, propagator, users, times_s, service, num_threads)
 
     return SimulationResult(users, times_s, coverage, service, link, wall_time_s, num_threads, device)
 
@@ -151,52 +135,74 @@ def backhaul_from_config(config: SimulationConfig) -> Backhaul | None:
 
 def users_from_config(config: SimulationConfig) -> Users:
     """Place the users in the region."""
-    users = config.users
-    region = (config.latitude_range_deg, users.longitude_range_deg)
-    if users.kind == "equal_area":
-        return users_outside(users.excluded_boxes, equal_area_users(*region, users.num_ues))
-    if users.kind == "random":
-        return users_outside(users.excluded_boxes, random_users(*region, users.num_ues, users.seed))
-
-    # needs rasterio, which is only installed with the extra `population`
-    from walkersim.users.population import population_users
-
-    return population_users(
-        users.population_file, *region, users.people_per_ue, users.seed, users.excluded_boxes
-    ).users
+    return place_users(config.users, config.latitude_range_deg, config.users.longitude_range_deg)
 
 
-def _link_result(
+@dataclass(frozen=True)
+class _LinkInputs:
+    """What the link budget needs besides the positions of satellites and users."""
+
+    setup: LinkSetup
+    setup_is_from_config: bool
+    atmosphere: AtmosphereTable | None
+    """None for the fixed atmospheric loss."""
+
+
+def _link_inputs(config: SimulationConfig, own_setup: LinkSetup | None) -> _LinkInputs | None:
+    """Return the inputs of the link, or None if the configuration has none."""
+    if config.link is None:
+        return None
+    atmosphere = _atmosphere_table(config.link)
+    setup = own_setup or link_setup_from_config(
+        config.link, config.constellation.orbit_height_m, config.min_elevation_deg
+    )
+    return _LinkInputs(setup, own_setup is None, atmosphere)
+
+
+def _simulate_link(
     link: LinkConfig,
-    setup: LinkSetup,
-    setup_is_from_config: bool,
-    atmosphere: AtmosphereTable | None,
+    inputs: _LinkInputs,
+    propagator: Propagator,
     users: Users,
+    times_s: np.ndarray,
     service: ServiceHistory,
-    signals: BeamSignals,
+    num_threads: int,
 ) -> LinkResult:
-    """Return the link budget of every user from the signals of the beams."""
-    if atmosphere is None:
-        shape = service.elevation_deg.shape
-        # One number that looks like an array `[ue, time]`, without taking its memory.
-        loss_dB = np.broadcast_to(link.fixed_atmospheric_loss_dB, shape)
-        sky_temperature_K = np.broadcast_to(FIXED_LOSS_SKY_TEMPERATURE_K, shape)
-    else:
-        loss_dB, sky_temperature_K = atmospheric_loss(
-            atmosphere, users.latitude_deg, users.longitude_deg, service.elevation_deg
-        )
+    """Return the downlink of every user from the satellite that serves it: beams, losses, throughput."""
+    signals = beam_signals(
+        propagator,
+        inputs.setup.beam_grid,
+        link,
+        users.latitude_deg,
+        users.longitude_deg,
+        times_s,
+        service.serving_satellite,
+        num_threads,
+    )
+    loss_dB, sky_temperature_K = _atmosphere(link, inputs.atmosphere, users, service.elevation_deg)
     budget = link_budget(
         link, signals, service.slant_range_m, service.elevation_deg, loss_dB, sky_temperature_K
     )
     return LinkResult(
-        setup=setup,
-        setup_is_from_config=setup_is_from_config,
+        setup=inputs.setup,
+        setup_is_from_config=inputs.setup_is_from_config,
         atmospheric_loss_dB=loss_dB,
         sky_temperature_K=sky_temperature_K,
         signals=signals,
         budget=budget,
         throughput=throughput(link, budget.SINR_dB, service.serving_satellite, signals.serving_beam),
     )
+
+
+def _atmosphere(
+    link: LinkConfig, table: AtmosphereTable | None, users: Users, elevation_deg: np.ndarray
+) -> tuple[np.ndarray, np.ndarray]:
+    """Return attenuation (dB) and sky temperature (K), `[ue, time]`, from the table or the fixed loss."""
+    if table is not None:
+        return atmospheric_loss(table, users.latitude_deg, users.longitude_deg, elevation_deg)
+    # Each is one number that looks like an array, without taking its memory.
+    loss_dB = np.broadcast_to(link.fixed_atmospheric_loss_dB, elevation_deg.shape)
+    return loss_dB, np.broadcast_to(FIXED_LOSS_SKY_TEMPERATURE_K, elevation_deg.shape)
 
 
 def _atmosphere_table(link: LinkConfig) -> AtmosphereTable | None:

@@ -13,8 +13,6 @@ Arrays are `[ue, time]`, and NaN means that the user has no satellite at that ti
 out in `walkersim.reference.beam_signals`, `link_budget` and `throughput`.
 """
 
-import os
-
 import numpy as np
 from numpy.typing import ArrayLike
 
@@ -26,6 +24,7 @@ from walkersim.constants import (
 )
 from walkersim.link.beams import BeamGrid
 from walkersim.link.result_types import BeamSignals, LinkBudget, Throughput
+from walkersim.processors import threads_or_all_processors
 
 
 def beam_signals(
@@ -55,7 +54,7 @@ def beam_signals(
         resource_utilisation=link.resource_utilisation,
         rx_antenna=_core.RxAntenna[link.rx_antenna],
         rx_gain_dBi=link.rx_gain_dBi,
-        num_threads=(os.cpu_count() or 1) if num_threads is None else num_threads,
+        num_threads=threads_or_all_processors(num_threads),
     )
     return BeamSignals(**signals)
 

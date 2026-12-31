@@ -16,22 +16,58 @@ All this holds below the horizon as well: there psi goes on to 180 degrees, for 
 the other side of the Earth.
 
 **The bound.** On a sphere the margin changes by at most the angle by which the point moves plus the angle by
-which the satellites move. On the ellipsoid it is slightly more. With d the slant range, u the vertical at the
-point x, s the satellite, and p the unit vector across the line of sight towards the zenith, the elevation
-sin e = u . (s - x) / d changes as follows.
+which the satellites move. On the ellipsoid it is slightly more. The derivation holds for every elevation e
+from -90 to 90 degrees. Let u be the vertical at the point x, s the satellite, d = |s - x| the slant range and
+l = (s - x) / d the line of sight, so that sin e = u . l.
 
-- The point moves and its vertical turns by w. Along a meridian it moves M w, along a parallel N w, with the
-  radii of curvature M <= N. Moving towards the satellite changes the elevation by
-  |de| <= |1 + K sin e / d| w,   with K between M and N.
-- The satellite moves r t along its circle, at a right angle to s. Only the part along p counts:
-  |de| <= (r / d) sqrt(1 - (p . s / r)^2) t,   and   p . s = p . x >= |x| cos(|e| + v),
-  where v is the largest angle between the vertical and the direction from the Earth's centre (0.19 degrees).
+*The point moves.* Its vertical turns by a small vector du of length w. The point itself moves by dx, which
+has the components K du along the two principal directions of the ellipsoid: K = M along the meridian, K = N
+along the parallel, with the radii of curvature M <= N. Both du and dx lie in the horizontal plane. The line
+of sight turns by dl = -(dx - (dx . l) l) / d, and because u . dx = 0,
 
-Multiplied by |d psi / d e| = 1 - (R / r) sin e / sqrt(1 - (R / r)^2 cos^2 e), and with the worst d, |x| and K
-of the zone, these give the two rates below as the maximum over all elevations from -90 to 90 degrees. They
-are
-1.01 to 1.02 instead of 1. The bound holds for each satellite, so it also holds for the highest one, and for
-the lowest margin within any set of points.
+    d(sin e) = du . l + u . dl = du . l + (dx . l) sin e / d = sum over both directions of l_i du_i (1 + K_i
+    sin e / d).
+
+The horizontal part of l has the length cos e, and d(sin e) = cos e de, so
+
+    |de| <= max over K of |1 + K sin e / d| w.
+
+Below the horizon the second term is negative. The expression is linear in K / d, so its largest absolute
+value is at an end: at the largest K over the smallest d, or at the smallest K over the largest d.
+
+*The satellite moves* by ds, of length r t and at a right angle to s. Then dl = (ds - (ds . l) l) / d, and
+
+    d(sin e) = u . dl = cos e (p . ds) / d,        p = (u - sin e l) / cos e,
+
+where p is the unit vector across the line of sight in the plane of u and l. Only the part of p at a right
+angle to s counts:
+
+    |de| <= (r / d) sqrt(1 - (p . s / r)^2) t.
+
+Because p is at a right angle to l, p . s = p . x. The angle between p and u is |e|, for p . u = cos e. The
+angle between u and x, the direction from the Earth's centre, is at most v, the largest deflection of the
+vertical in the zone (0.19 degrees at most). So p . x >= |x| cos(|e| + v) as long as |e| + v is below 90
+degrees, and 0 is used beyond.
+
+*The slant range.* Let a be the elevation counted from x instead of u, so |a - e| <= v. From s = x + d l
+follows
+
+    d = sqrt(r^2 - |x|^2 cos^2 a) - |x| sin a.
+
+This falls with a. As a function of |x| it is concave, so its smallest value is at the smallest or the largest
+|x| of the zone, with a = e + v. An upper limit takes the smallest |x| in the root, and in the last term the
+|x| that makes the whole largest, with a = e - v.
+
+*From elevation to margin.* The margin changes by |d psi / d e| = 1 - (R / r) sin e / sqrt(1 - (R / r)^2 cos^2
+e) per radian of elevation. This is above 1 below the horizon, and positive everywhere, as R < r. The two
+rates below are the products with the two bounds, at the worst d, |x| and K of the zone for each elevation,
+and then the maximum over all elevations. On a sphere both products are 1 or less at every elevation; on the
+ellipsoid the rates are 1.01 to
+1.02 for the zone and the heights of the paper.
+
+At e = +-90 degrees cos e is 0 and the division above fails, but the margin is continuous there, so the bound
+on its change along a path holds across such a point. The bound holds for each satellite, so it also holds for
+the highest one, and for the lowest margin within any set of points.
 """
 
 from functools import lru_cache
@@ -91,9 +127,7 @@ class MarginGeometry:
         orbit_m = self.orbit_radius_m
         elevation = np.radians(np.linspace(-90, 90, 18001))
 
-        # Let a be the elevation counted from the direction of the Earth's centre instead of the vertical. It
-        # differs from e by up to v. The slant range is sqrt(r^2 - (|x| cos a)^2) - |x| sin a. It falls with
-        # a, and it is a concave function of |x|, so it is smallest at one end of the range of |x|.
+        # The smallest and the largest slant range, see "The slant range" above.
         smallest_m, largest_m = smallest_earth_radius_m, largest_earth_radius_m
         highest, lowest = (
             np.minimum(elevation + deflection, np.pi / 2),

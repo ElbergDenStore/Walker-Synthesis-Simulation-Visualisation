@@ -1,7 +1,6 @@
 """Maps of a simulation run: one point per user, coloured by what that user got.
 
-Port of the maps in plot_simulation.m. MATLAB interpolated between the users and painted a surface. Here each
-user is a point, so that the map shows only what was simulated.
+Nothing is interpolated between the users, so that the map shows only what was simulated.
 """
 
 import math
@@ -33,7 +32,7 @@ from walkersim.plotting.figures.run_titles import (
 )
 from walkersim.plotting.style import COLORMAP, FONT_SIZE_PT, ORANGE, add_colorbar, apply_style, figure_title
 from walkersim.results import SavedRun
-from walkersim.users import Users
+from walkersim.users import DISTRIBUTIONS, Users
 
 PLATE = ccrs.PlateCarree()
 
@@ -51,7 +50,7 @@ COVERAGE_LABELS = ("0–50", "50–90", "90–95", "95–99", "99–99.5", "99.5
 
 
 def draw_mean_satellites(run: SavedRun) -> Figure:
-    """Draw how many satellites each user sees on average. The colours start at 0, as in MATLAB."""
+    """Draw how many satellites each user sees on average. The colours start at 0."""
     mean_visible = run.result.coverage.mean_visible_satellites
     title = _title(f"mean {satellites_in_view(run.config)}", run)
     return _draw_values(run, mean_visible, title, "mean satellites", None, "{:.1f}")
@@ -78,7 +77,7 @@ def draw_coverage(run: SavedRun) -> Figure:
     """Draw the share of time in which each user sees at least one satellite.
 
     The colours are classes that get narrower towards 100 %: a useful constellation covers nearly every user
-    more than 99 % of the time, so on MATLAB's even scale from 0 to 100 % all users have the same colour.
+    more than 99 % of the time, so on an even scale from 0 to 100 % all users have the same colour.
     100 % has a class of its own, for users that were never without a satellite. The classes are the same
     for every run, so maps can be compared.
     """
@@ -110,7 +109,7 @@ def draw_mean_throughput(run: SavedRun) -> Figure:
 def draw_users(run: SavedRun) -> Figure:
     """Draw where the users are."""
     parameters = {"users": users_text(run)}
-    if run.config.users.kind == "population":
+    if "people_per_ue" in DISTRIBUTIONS[run.config.users.kind].settings:
         parameters["people per user"] = f"{run.config.users.people_per_ue:g}"
     figure, axes = _draw_map(run, figure_title("user distribution", parameters))
     _scatter(axes, run.result.users, color=ORANGE)
@@ -261,7 +260,7 @@ def _marker_area_pt2(num_users: int) -> float:
 
 
 def _write_numbers(axes: GeoAxes, users: Users, values: np.ndarray, number_format: str) -> None:
-    """Write the value on each point if there are few users, as MATLAB did."""
+    """Write the value on each point if there are few users."""
     if len(users) >= MAX_USERS_WITH_NUMBERS:
         return
     white_edge = [patheffects.withStroke(linewidth=2, foreground="white")]

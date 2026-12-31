@@ -2,5 +2,5 @@
 samples.
 
 `exact_check.py` answers it for one design, `worst_point.py` holds the proof, `margin.py` the geometry, and
-`applicability.py` says when all this applies.
+`walkersim/config/exact_search.py` says when a search can use them.
 """

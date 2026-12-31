@@ -5,7 +5,8 @@ walkersim certify search regional_delta --output data/certificate/exact_delta_ea
 
 import argparse
 import logging
-from collections.abc import Sequence
+import sys
+from collections.abc import Callable, Sequence
 from dataclasses import replace
 from pathlib import Path
 
@@ -28,73 +29,24 @@ from walkersim.certification.selected_designs import (
 from walkersim.config.presets import load_preset
 from walkersim.config.synthesis import SynthesisConfig
 from walkersim.exact_coverage.exact_check import EARTH_AXIS_FRAME, PAPER_FRAME
+from walkersim.synthesis.star_baseline import write_baseline
 
 
 def main(argv: Sequence[str] | None = None) -> int:
     """Run `walkersim certify` with the arguments after that word."""
     options = _parser().parse_args(argv)
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(message)s")
-    options.run(options)
+    try:
+        options.run(options)
+    except (ValueError, OSError) as error:
+        print(f"walkersim certify: {error}", file=sys.stderr)
+        return 1
     return 0
-
-
-def _parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(prog="walkersim certify", description=__doc__.splitlines()[0])
-    checks = parser.add_subparsers(required=True, metavar="CHECK")
-
-    search = checks.add_parser("search", help="smallest covering design per orbit height, decided exactly")
-    search.add_argument("preset", help="regional_delta or star")
-    search.add_argument(
-        "--frame",
-        choices=[PAPER_FRAME, EARTH_AXIS_FRAME],
-        default=EARTH_AXIS_FRAME,
-        help="see exact_check.py",
-    )
-    search.set_defaults(run=_search)
-
-    designs = checks.add_parser("designs", help="exact verdict for the paper's designs and the stored sweeps")
-    designs.set_defaults(run=_designs)
-
-    strict = checks.add_parser("strict", help="sampled check with f_A = f_T = 1e-4; continues if stopped")
-    strict.set_defaults(run=_strict)
-
-    masks = checks.add_parser("masks", help="planted caps against the user grids of the stages")
-    masks.set_defaults(run=lambda options: run_masks(_delta_search(), options.output))
-
-    raised = checks.add_parser("planted-gaps", help="gaps of known size in covering designs")
-    raised.set_defaults(
-        run=lambda options: run_raised_limits(_delta_search(), options.output, options.threads)
-    )
-
-    accepted = checks.add_parser(
-        "false-acceptance", help="selected designs with gaps, from other start times"
-    )
-    accepted.set_defaults(
-        run=lambda options: run_selected_with_gaps(
-            _delta_search(), options.data, options.output, options.threads
-        )
-    )
-
-    rejected = checks.add_parser("rejected", help="rejected smaller designs from other start times")
-    rejected.set_defaults(run=_rejected)
-
-    counts = checks.add_parser("counts", help="table of all satellite counts, from the files of the checks")
-    counts.set_defaults(run=lambda options: write_corrected_counts(options.data, options.output))
-
-    brute = checks.add_parser("brute-force", help="the worst-point search against dense grids of users")
-    brute.set_defaults(run=lambda options: compare(300, 0, options.output))
-
-    for check in (designs, strict, accepted, counts):
-        check.add_argument("--data", type=Path, default=Path("data"), help="folder with the stored results")
-    for check in checks.choices.values():
-        check.add_argument("--output", type=Path, required=True, metavar="FILE", help="CSV file to write")
-        check.add_argument("--threads", type=int, default=3, metavar="N", help="default: %(default)s")
-    return parser
 
 
 def _delta_search() -> SynthesisConfig:
     """Return the sampled search whose claims are examined, with the published paper's rows of users."""
-    return replace(load_preset("regional_delta"), verification="sampled", user_layout="rings")
+    return replace(load_preset("regional_delta"), verification="sampled", user_layout="equal_area")
 
 
 def _search(options: argparse.Namespace) -> None:
@@ -121,5 +73,60 @@ def _rejected(options: argparse.Namespace) -> None:
         logging.info("%s", rows[-1])
 
 
-if __name__ == "__main__":
-    raise SystemExit(main())
+CHECKS: dict[str, tuple[str, Callable[[argparse.Namespace], None]]] = {
+    "search": ("smallest covering design per orbit height, decided exactly", _search),
+    "designs": ("exact verdict for the paper's designs and the stored sweeps", _designs),
+    "strict": ("sampled check with f_A = f_T = 1e-4; continues if stopped", _strict),
+    "masks": (
+        "planted caps against the user grids of the stages",
+        lambda o: run_masks(_delta_search(), o.output),
+    ),
+    "planted-gaps": (
+        "gaps of known size in covering designs",
+        lambda o: run_raised_limits(_delta_search(), o.output, o.threads),
+    ),
+    "false-acceptance": (
+        "selected designs with gaps, from other start times",
+        lambda o: run_selected_with_gaps(_delta_search(), o.data, o.output, o.threads),
+    ),
+    "rejected": ("rejected smaller designs from other start times", _rejected),
+    "counts": (
+        "table of all satellite counts, from the files of the checks",
+        lambda o: write_corrected_counts(o.data, o.output),
+    ),
+    "brute-force": (
+        "the worst-point search against dense grids of users",
+        lambda o: compare(300, 0, o.output),
+    ),
+    "baseline": (
+        "the Walker Star of each plane-spacing rule and the smallest that covers (docs/baseline.md)",
+        lambda o: write_baseline(o.output, o.threads),
+    ),
+}
+"""What each check does, in a line and in code."""
+
+
+def _parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(prog="walkersim certify", description=__doc__.splitlines()[0])
+    subparsers = parser.add_subparsers(required=True, metavar="CHECK")
+    checks = {}
+    for name, (summary, run) in CHECKS.items():
+        checks[name] = subparsers.add_parser(name, help=summary, description=summary)
+        checks[name].set_defaults(run=run)
+        checks[name].add_argument(
+            "--output", type=Path, required=True, metavar="FILE", help="CSV file to write"
+        )
+        checks[name].add_argument("--threads", type=int, default=3, metavar="N", help="default: %(default)s")
+
+    checks["search"].add_argument("preset", help="regional_delta or star")
+    checks["search"].add_argument(
+        "--frame",
+        choices=[PAPER_FRAME, EARTH_AXIS_FRAME],
+        default=EARTH_AXIS_FRAME,
+        help="axes in which the orbits are given: those of the year 2000, or the Earth's own (default)",
+    )
+    for name in ("designs", "strict", "false-acceptance", "counts"):
+        checks[name].add_argument(
+            "--data", type=Path, default=Path("data"), metavar="DIR", help="folder with the stored results"
+        )
+    return parser

@@ -1,13 +1,10 @@
 #include "propagation/sgp4_cpu.hpp"
 
-#include <erfa.h>
-
-#include <algorithm>
-#include <clocale>
-#include <cmath>
 #include <stdexcept>
+#include <string>
 
 #include "propagation/position_array.hpp"
+#include "propagation/teme.hpp"
 
 namespace walkersim {
 
@@ -15,119 +12,7 @@ namespace {
 
 constexpr double SECONDS_PER_MINUTE = 60;
 constexpr double MINUTES_PER_DAY = 1440;
-constexpr double SECONDS_PER_DAY = 86400;
 constexpr double METRES_PER_KILOMETRE = 1000;
-
-/// Vallado's "improved" mode. The other mode, 'a', copies old US Air Force software and differs only for
-/// orbits longer than 225 minutes.
-constexpr char OPERATION_MODE = 'i';
-
-/// From TEME to Earth-fixed axes: one turn about z by Greenwich mean sidereal time.
-///
-/// TEME ("true equator, mean equinox") has z along the Earth's axis of the day, like `equator_of_date`, so
-/// precession and nutation are already in SGP4's positions. Its x axis lies elsewhere on the equator, near
-/// the equinox of the day, from which Greenwich mean sidereal time is counted; the Earth rotation angle
-/// counts from a point 0.33 degrees away in 2025.
-///
-/// The sidereal time is the full IAU 1982 formula, the one SGP4 is defined with (Vallado et al., AIAA
-/// 2006-6753, appendix C). As in the toolbox, UT1 is taken equal to UTC and polar motion, about 10 m, is left
-/// out.
-Matrix3 teme_to_ecef(const UtcEpoch& epoch, double seconds_since_epoch) {
-  return turn_axes_about_z(
-      eraGmst82(epoch.julian_day, epoch.day_fraction + seconds_since_epoch / SECONDS_PER_DAY));
-}
-
-/// From the inertial axes of an Earth frame to TEME, both at the epoch, by way of the Earth-fixed axes that
-/// they share. The transpose of a rotation turns the other way.
-Matrix3 inertial_to_teme(const EarthFrame& earth_frame, const UtcEpoch& epoch) {
-  const Matrix3 ecef_to_teme = transpose(teme_to_ecef(epoch, 0));
-  return multiply(ecef_to_teme, inertial_to_ecef(earth_frame, 0));
-}
-
-/// One orbit of `sgp4_mean_elements`: turned by `rotation`, then written as mean elements.
-Sgp4MeanElements turned_mean_elements(const CircularOrbit& orbit, const Matrix3& rotation) {
-  // Two unit vectors describe the orbit and the satellite's place on it: from the Earth's centre to the
-  // satellite, and the normal of the orbital plane. Turn both.
-  const double cos_node = std::cos(orbit.ascending_node_rad);
-  const double sin_node = std::sin(orbit.ascending_node_rad);
-  const double cos_inclination = std::cos(orbit.inclination_rad);
-  const double sin_inclination = std::sin(orbit.inclination_rad);
-  const double cos_along_orbit = std::cos(orbit.argument_of_latitude_rad);
-  const double sin_along_orbit = std::sin(orbit.argument_of_latitude_rad);
-  const Vector3 to_satellite = {
-      cos_node * cos_along_orbit - sin_node * cos_inclination * sin_along_orbit,
-      sin_node * cos_along_orbit + cos_node * cos_inclination * sin_along_orbit,
-      sin_inclination * sin_along_orbit,
-  };
-  const Vector3 orbit_normal = {sin_node * sin_inclination, -cos_node * sin_inclination, cos_inclination};
-  const Vector3 satellite = multiply(rotation, to_satellite);
-  const Vector3 normal = multiply(rotation, orbit_normal);
-
-  // Read the angles off the turned vectors.
-  const double inclination = std::atan2(std::hypot(normal[0], normal[1]), normal[2]);
-  const double node = std::atan2(normal[0], -normal[1]);
-  const Vector3 to_node = {std::cos(node), std::sin(node), 0};
-  const Vector3 to_quarter_orbit = {
-      -std::cos(inclination) * std::sin(node),
-      std::cos(inclination) * std::cos(node),
-      std::sin(inclination),
-  };
-  const double argument_of_latitude = std::atan2(dot(satellite, to_quarter_orbit), dot(satellite, to_node));
-
-  return {
-      .mean_motion_rad_s = mean_motion_rad_s(orbit),
-      .eccentricity = 0,
-      .inclination_rad = inclination,
-      .ascending_node_rad = node,
-      .argument_of_perigee_rad = argument_of_latitude,
-      .mean_anomaly_rad = 0,
-  };
-}
-
-/// Lets Vallado's code read a two-line element, with two precautions it needs from its caller.
-elsetrec read_two_line_element(const TwoLineElement& element) {
-  constexpr std::size_t LENGTH = 69;
-  std::string line1 = element.line1;
-  std::string line2 = element.line2;
-  if (line1.size() != LENGTH || line2.size() != LENGTH || !line1.starts_with("1 ") ||
-      !line2.starts_with("2 ")) {
-    throw std::invalid_argument(
-        "not a two-line element (two lines of 69 characters, starting with 1 and 2):\n" + line1 + "\n" +
-        line2);
-  }
-
-  // The last character is a checksum, which the code would read as one more digit of the number before it.
-  // A catalogue number with leading spaces would shift the fields after it. The code writes into the lines
-  // and expects 130 characters of room.
-  for (std::string* line : {&line1, &line2}) {
-    line->pop_back();
-    std::replace(line->begin() + 2, line->begin() + 7, ' ', '0');
-    line->resize(130);
-  }
-
-  // The code reads numbers with sscanf, which expects a decimal comma if a plotting window has switched the
-  // program to, say, a Danish locale.
-  const std::string locale = std::setlocale(LC_NUMERIC, nullptr);
-  std::setlocale(LC_NUMERIC, "C");
-  elsetrec record{};
-  double unused = 0;
-  constexpr char NO_TIME_RANGE = 'c';
-  SGP4Funcs::twoline2rv(line1.data(), line2.data(), NO_TIME_RANGE, ' ', OPERATION_MODE, wgs72, unused, unused,
-                        unused, record);
-  std::setlocale(LC_NUMERIC, locale.c_str());
-  return record;
-}
-
-elsetrec start_from_mean_elements(const Sgp4MeanElements& elements, const UtcEpoch& epoch) {
-  constexpr double JULIAN_DATE_1950 = 2433281.5;  // SGP4 counts days from here
-  constexpr double NO_DRAG = 0;
-  const double days_since_1950 = (epoch.julian_day - JULIAN_DATE_1950) + epoch.day_fraction;
-  elsetrec record{};
-  SGP4Funcs::sgp4init(wgs72, OPERATION_MODE, "00000", days_since_1950, NO_DRAG, 0, 0, elements.eccentricity,
-                      elements.argument_of_perigee_rad, elements.inclination_rad, elements.mean_anomaly_rad,
-                      elements.mean_motion_rad_s * SECONDS_PER_MINUTE, elements.ascending_node_rad, record);
-  return record;
-}
 
 /// Vallado's code reports trouble as a number: 1 to 4 for elements that are not an orbit (any more), 6 for a
 /// satellite below the ground.
@@ -140,14 +25,6 @@ void throw_on_error(const elsetrec& record, std::size_t satellite) {
 }
 
 }  // namespace
-
-std::vector<Sgp4MeanElements> sgp4_mean_elements(const std::vector<CircularOrbit>& orbits,
-                                                 const UtcEpoch& epoch, const EarthFrame& earth_frame) {
-  const Matrix3 rotation = inertial_to_teme(earth_frame, epoch);
-  std::vector<Sgp4MeanElements> elements;
-  for (const CircularOrbit& orbit : orbits) elements.push_back(turned_mean_elements(orbit, rotation));
-  return elements;
-}
 
 Sgp4Cpu::Sgp4Cpu(const std::vector<Sgp4MeanElements>& elements, const UtcEpoch& epoch) : epoch_(epoch) {
   for (const Sgp4MeanElements& satellite : elements) {

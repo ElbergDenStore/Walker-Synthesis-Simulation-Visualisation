@@ -1,5 +1,4 @@
 # Walker Delta for the band from the equator to 30 degrees north.
-# MATLAB: synthesis_preset("global_delta").
 task = "synthesize"
 kind = "delta"
 verification = "exact"  # every place and all time, with a proof

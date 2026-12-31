@@ -1,7 +1,7 @@
 """Two-body motion on circular orbits: the readable twin of propagation/kepler_cpu.cpp.
 
 The Earth is a point mass, so each satellite moves along its circle at a constant angular speed, given by
-Kepler's third law. This is what MATLAB's `fast_walker_ecef` does.
+Kepler's third law.
 """
 
 from collections.abc import Sequence

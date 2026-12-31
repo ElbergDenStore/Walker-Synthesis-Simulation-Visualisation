@@ -144,10 +144,9 @@ def test_own_link_setup_replaces_the_one_from_the_configuration() -> None:
         simulate(without_link(DELTA), link_setup=setup)
 
 
-def test_stop_time_is_a_step_only_on_the_grid_or_when_asked_for() -> None:
+def test_stop_time_is_a_step_only_on_the_grid() -> None:
     config = without_link(replace(DELTA, duration_s=179.0))
     assert simulate(config).times_s.tolist() == [0, 60, 120]
-    assert simulate(replace(config, include_stop_time=True)).times_s.tolist() == [0, 60, 120, 179]
     assert simulate(replace(config, duration_s=180.0)).times_s.tolist() == [0, 60, 120, 180]
 
 

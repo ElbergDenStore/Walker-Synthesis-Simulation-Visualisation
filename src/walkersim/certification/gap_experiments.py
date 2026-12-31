@@ -43,7 +43,7 @@ def run_masks(config: SynthesisConfig, path: Path) -> None:
     """Plant masks of several shapes against the grid of every stage."""
     rows = []
     for stage in stages_of(config):
-        num_steps = len(time_grid(stage.duration_s, config.sample_time_s, stage.include_stop_time))
+        num_steps = len(time_grid(stage.duration_s, config.sample_time_s))
         for area_share, time_share in MASK_SHARES:
             for is_moving in (False, True):
                 detection = detection_of_mask(

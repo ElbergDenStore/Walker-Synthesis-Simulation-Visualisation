@@ -9,6 +9,7 @@ from types import SimpleNamespace
 import numpy as np
 import pytest
 
+from tests.reference import matlab_inputs
 from tests.reference.matlab_inputs import create_propagator, walker_star_orbits
 from walkersim import _core
 from walkersim.coverage import Coverage, ServiceHistory, simulate_coverage, simulate_service, time_grid
@@ -49,7 +50,8 @@ def problem_of(matlab_config: SimpleNamespace, backend: str) -> tuple:
     """Return the arguments that `simulate_coverage` and `simulate_service` share."""
     users = matlab_config.Flat_UE_array
     duration_s = matlab_config.StopTime - matlab_config.StartTime
-    times_s = time_grid(duration_s, matlab_config.SampleTime, include_stop_time=backend == "toolbox")
+    grid = matlab_inputs.time_grid if backend == "toolbox" else time_grid
+    times_s = grid(duration_s, matlab_config.SampleTime)
     propagator = propagator_of(matlab_config, backend)
     return propagator, users.Lats, users.Lons, times_s, matlab_config.Min_elevation_UE
 

@@ -1,6 +1,6 @@
 """Which Walker Star is the right yardstick for a Walker Delta? The numbers behind docs/baseline.md.
 
-    uv run python -m walkersim.synthesis.star_baseline data/baseline/walker_star.csv
+    walkersim certify baseline --output data/baseline/walker_star.csv
 
 For the paper's region at every orbit height of its sweep, two questions are answered by the exact check of
 `walkersim.exact_coverage`, which looks at every place and every time:
@@ -11,7 +11,6 @@ For the paper's region at every orbit height of its sweep, two questions are ans
 Margins are central angles in degrees. A negative one is the radius of the largest hole in the coverage.
 """
 
-import argparse
 import csv
 import math
 from collections.abc import Sequence
@@ -27,14 +26,14 @@ from walkersim.config import load_preset
 from walkersim.exact_coverage.exact_check import ZoneRequirement
 from walkersim.exact_coverage.margin import MarginGeometry
 from walkersim.exact_coverage.worst_point import Pattern, WorstPoint, find_worst_point
-from walkersim.propagation import walker_star_orbits_with_seam
-from walkersim.synthesis.analytical import MAX_SATS_PER_PLANE, design_walker_star
-from walkersim.synthesis.plane_spacing import (
+from walkersim.geometry.plane_spacing import (
     PLANE_SPACING_RULES,
     footprint_circle,
     spherical_spacing,
     street_half_width,
 )
+from walkersim.propagation import walker_star_orbits_with_seam
+from walkersim.synthesis.analytical import MAX_SATS_PER_PLANE, design_walker_star
 
 EXACT_DELTAS = Path("data/certificate/exact_delta_earth_axis.csv")
 """The smallest covering Deltas, from `walkersim certify search`; the path is within the repository."""
@@ -166,26 +165,20 @@ def row_of_height(zone: ZoneRequirement, orbit_height_km: float) -> dict[str, ob
     return row
 
 
-def main(arguments: Sequence[str] | None = None) -> int:
-    """Write the table of all orbit heights as CSV."""
-    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("output", type=Path, help="CSV file to write")
-    parser.add_argument("--processes", type=int, default=2, help="default: %(default)s")
-    options = parser.parse_args(arguments)
-
+def write_baseline(path: Path, num_processes: int) -> None:
+    """Write the table of all orbit heights as CSV, and print what the Deltas save."""
     search = load_preset("regional_delta")
     zone = ZoneRequirement(search.latitude_range_deg, search.min_elevation_deg, "equator_of_date")
-    with ProcessPoolExecutor(options.processes) as processes:
+    with ProcessPoolExecutor(num_processes) as processes:
         heights_km = search.orbit_height_values_km()
         rows = list(processes.map(partial(row_of_height, zone), heights_km))
-    options.output.parent.mkdir(parents=True, exist_ok=True)
-    with options.output.open("w", newline="", encoding="utf-8") as file:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("w", newline="", encoding="utf-8") as file:
         writer = csv.DictWriter(file, fieldnames=list(rows[0]), lineterminator="\n")
         writer.writeheader()
         writer.writerows(rows)
-    print(f"Wrote {options.output}")
+    print(f"Wrote {path}")
     print_savings(rows)
-    return 0
 
 
 def print_savings(rows: Sequence[dict[str, object]], delta_file: Path = EXACT_DELTAS) -> None:
@@ -205,7 +198,3 @@ def print_savings(rows: Sequence[dict[str, object]], delta_file: Path = EXACT_DE
             f"  {star:20}  {min(saved_pct):5.1f} to {max(saved_pct):4.1f}, mean {np.mean(saved_pct):3.1f}, "
             f"none at {num_without_saving} of {len(rows)} heights"
         )
-
-
-if __name__ == "__main__":
-    raise SystemExit(main())

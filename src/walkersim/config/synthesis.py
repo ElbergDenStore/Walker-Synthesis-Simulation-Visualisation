@@ -4,7 +4,7 @@ At each orbit height the search takes candidates from the smallest number of sat
 each whether it leaves any user without a satellite at any time. `verification` says how that is decided:
 
 - `exact`: for every place and all time, with a proof. A design that covers comes with its margin. It applies
-  to circular orbits and a band of latitudes; `walkersim/exact_coverage/applicability.py` has the full list.
+  to circular orbits and a band of latitudes; `walkersim/config/exact_search.py` has the full list.
 - `sampled`: by simulating users at chosen places and times, in three stages from a quick look to a long one.
   A gap that is found is certain; that none is found is evidence, not proof. This works for every propagator,
   region and ground network.
@@ -33,17 +33,14 @@ from walkersim.config.checks import (
     check_region,
     check_utc,
 )
+from walkersim.config.exact_search import obstacles_to_proof
 from walkersim.config.plausible import ORBIT_HEIGHT, Between, check_ranges
 from walkersim.config.simulation import ConstellationKind, EarthFrameName, PropagatorName
-from walkersim.exact_coverage.applicability import obstacles_to_proof
 from walkersim.numerics import linspace
+from walkersim.users import DISTRIBUTIONS
 
 Verification = Literal["exact", "sampled"]
 """How a search decides that a constellation covers the region."""
-
-UserLayout = Literal["spiral", "rings"]
-"""Where sampled users stand: each on a latitude of its own (`spiral_users`), or in rows on common latitudes
-(`equal_area_users`), between which gaps go unseen. The published paper used rows."""
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -60,7 +57,7 @@ class EvenlySpaced:
             check(self, "last", self.last == self.first, "the same value as first, because count is 1")
 
     def values(self) -> np.ndarray:
-        """Return the values as an array of length `count`, equal to MATLAB's `linspace`."""
+        """Return the values as an array of length `count`."""
         return linspace(self.first, self.last, self.count)
 
 
@@ -85,7 +82,7 @@ class DetailedStageConfig:
     If a fraction `uncovered_area_fraction` of the region were uncovered for a fraction
     `uncovered_time_fraction` of the time, one random sample would miss it with probability 1 - f_A f_T. To
     hit it at least once with probability `certainty` takes N = ln(1 - certainty) / ln(1 - f_A f_T) samples
-    (equation (10) of the paper, synthesis_preset.m). They are split evenly: sqrt(N) users by sqrt(N) time
+    (equation (10) of the paper). They are split evenly: sqrt(N) users by sqrt(N) time
     steps, rounded up.
     """
 
@@ -143,7 +140,10 @@ class SynthesisConfig:
     """How a satellite must reach the ground network to serve users, as in `SimulationConfig`."""
 
     # Only `sampled` uses what follows. The values are those of the published paper, but for the first two.
-    user_layout: UserLayout = "spiral"
+    user_layout: str = "spiral"
+    """How the users of the stages are spread: a name in `walkersim.users.DISTRIBUTIONS` that needs only their
+    number. `spiral` gives each a latitude of its own. `equal_area` puts them in rows, as the published paper
+    did, and gaps between two rows go unseen."""
     num_start_times: int = 3
     """A candidate must pass every stage from each of this many random start times. A design at the edge of
     what covers the region has rare, short gaps, which one start time can miss."""
@@ -162,6 +162,8 @@ class SynthesisConfig:
         check_region(self)
         check_longitudes(self)
         check_utc(self, "start_time_utc")
+        layouts = [name for name, one in DISTRIBUTIONS.items() if one.settings == ("num_ues",)]
+        check(self, "user_layout", self.user_layout in layouts, f"one of {', '.join(map(repr, layouts))}")
         for field in ("num_planes_range", "sats_per_plane_range"):
             smallest, largest = getattr(self, field)
             check(self, field, 1 <= smallest <= largest, "[smallest, largest], at least 1")
@@ -204,7 +206,7 @@ class SynthesisConfig:
         """Return the three stages in order, the last with its computed users and duration.
 
         A duration of n samples has n + 1 time steps, because both ends count, so the last stage takes one
-        time step more than it needs. MATLAB does the same.
+        time step more than it needs.
         """
         num_samples = self.detailed.samples_per_axis()
         detailed = StageConfig(

@@ -102,7 +102,7 @@ def population_density() -> np.ndarray:
 
 
 def smooth(values: np.ndarray, window: int) -> np.ndarray:
-    """Return a moving average with Gaussian weights, like MATLAB's `smoothdata(..., "gaussian", window)`.
+    """Return a moving average with Gaussian weights.
 
     The standard deviation is a fifth of the window. At the ends only the values inside the array count.
     """

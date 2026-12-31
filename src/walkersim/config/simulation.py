@@ -1,13 +1,13 @@
 """Configuration of one simulation: a constellation, the users it serves and, optionally, the downlink.
 
-These classes hold what a person chooses. MATLAB's `Cfg` also stores values computed from the choices. They
-are not here, so that they cannot disagree with the choices:
+These classes hold what a person chooses. Values that follow from the choices are not here, so that they
+cannot disagree with them:
 
 - number of satellites: `ConstellationConfig.num_sats`
 - stop time: start time plus duration
 - user positions and their number: `walkersim.users`
 - transmit gain (unless given), maximum transmit power and EIRP, beam grid: `walkersim.link`
-- plane spacing of a Walker Star, unless given: `walkersim.synthesis.plane_spacing`, from `min_elevation_deg`
+- plane spacing of a Walker Star, unless given: `walkersim.geometry.plane_spacing`, from `min_elevation_deg`
   and the lowest latitude to cover
 """
 
@@ -28,7 +28,8 @@ from walkersim.config.checks import (
     check_utc,
 )
 from walkersim.config.plausible import ORBIT_HEIGHT, Between, check_ranges
-from walkersim.link.frequency_reuse import cluster_steps
+from walkersim.geometry.frequency_reuse import cluster_steps
+from walkersim.users import DISTRIBUTIONS
 
 ConstellationKind = Literal["delta", "star"]
 PropagatorName = Literal["kepler", "sgp4"]
@@ -102,12 +103,13 @@ class ExcludedBox:
 class UserConfig:
     """Where the users (UEs) are, within the simulation's latitude range and this longitude range."""
 
-    kind: Literal["equal_area", "random", "population"]
-    """`equal_area`: a regular grid with the same area per user. `random`: uniformly random points.
-    `population`: random points weighted by population."""
+    kind: str
+    """The name of a distribution in `walkersim.users.DISTRIBUTIONS`. `equal_area`: a regular grid with the
+    same area per user, in rows. `spiral`: the same area per user, each on a latitude of its own. `random`:
+    uniformly random points. `population`: random points weighted by population."""
     longitude_range_deg: tuple[float, float]
     num_ues: int | None = None
-    """Number of users, for `equal_area` and `random`."""
+    """Number of users, for `equal_area`, `spiral` and `random`."""
     people_per_ue: float | None = None
     """One user stands for this many people, for `population`."""
     population_file: str | None = None
@@ -119,12 +121,18 @@ class UserConfig:
     users who would stand there are left out, so there are fewer than `num_ues`."""
 
     def __post_init__(self) -> None:
-        check_choices(self)
+        known = ", ".join(map(repr, DISTRIBUTIONS))
+        check(self, "kind", self.kind in DISTRIBUTIONS, f"one of {known}")
         check_longitudes(self)
-        needed = ("people_per_ue", "population_file") if self.kind == "population" else ("num_ues",)
+        needed = DISTRIBUTIONS[self.kind].settings
         for field in needed:
             check(self, field, getattr(self, field) is not None, f"a value, because kind is {self.kind!r}")
-        check_positive(self, needed[0])
+        check_positive(self, *({"num_ues", "people_per_ue"} & set(needed)))
+
+    @property
+    def seed_used(self) -> int | None:
+        """The seed, or None if nothing is drawn at random."""
+        return self.seed if DISTRIBUTIONS[self.kind].is_random else None
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -137,7 +145,7 @@ class BeamConfig:
     frequency_reuse_factor: int
     """Number of equal channels into which the band is divided, one per beam. Beams that are close to each
     other get different ones; 1 means that every beam uses the whole band. A hexagonal grid allows 1, 3, 4, 7,
-    9, 12, 13 and so on (`walkersim.link.frequency_reuse`)."""
+    9, 12, 13 and so on (`walkersim.geometry.frequency_reuse`)."""
 
     def __post_init__(self) -> None:
         check_choices(self)
@@ -200,7 +208,7 @@ class SimulationConfig:
     start_time_utc: datetime
     duration_s: Annotated[float, Between("0 s", "3 660 days")]
     """The time steps are 0, sample_time_s, 2 sample_time_s, ... up to duration_s. The stop time is a step
-    only if it falls on this grid, so that every step stands for the same time; see `include_stop_time`."""
+    only if it falls on this grid, so that every step stands for the same time."""
     sample_time_s: Annotated[float, Between("1 ms", "1 days")]
     min_elevation_deg: float
     """A satellite serves a user only at or above this elevation."""
@@ -217,9 +225,6 @@ class SimulationConfig:
     """The axes in which the orbits are given: `equator_of_date`, the Earth's own equator and axis at the
     start time, or `iau_2006`, axes fixed to the stars, in which the Earth's axis has moved by 0.14 degrees
     since the year 2000 (`EARTH_FRAMES` in `walkersim.propagation`)."""
-    include_stop_time: bool = False
-    """True: a stop time that is not on the time grid is added as one last, shorter step, as MATLAB's toolbox
-    does it."""
 
     def __post_init__(self) -> None:
         check_choices(self)

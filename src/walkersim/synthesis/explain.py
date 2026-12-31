@@ -127,7 +127,6 @@ def simulation_of(
         ),
         propagator=config.propagator,
         earth_frame=stage.earth_frame,
-        include_stop_time=stage.include_stop_time,
         backhaul=config.backhaul,
     )
 

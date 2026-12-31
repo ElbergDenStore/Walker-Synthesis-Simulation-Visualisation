@@ -62,11 +62,8 @@ def gridsearch(
         for tier in tiers(grid):
             of_this_size = map_in_order(evaluate, grid[tier])
             evaluations += of_this_size
-            sizes.append(
-                summarise_size(
-                    grid[tier], rejection_table(of_this_size), stage_names, config.latitude_range_deg
-                )
-            )
+            rejections = rejection_table(of_this_size)
+            sizes.append(summarise_size(grid[tier], rejections, stage_names, config.latitude_range_deg))
             logger.debug(describe_size(sizes[-1], config.latitude_range_deg))
             if sum(size.num_passed for size in sizes) >= config.target_num_candidates:
                 break

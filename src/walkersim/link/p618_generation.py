@@ -1,6 +1,9 @@
 """Make tables of atmospheric loss with ITU-Rpy, an open implementation of ITU-R P.618.
 
-The counterpart of MATLAB's generate_p618_lookup_table.m, for example for the Arctic at 12 GHz:
+    walkersim atmosphere default_walker_star --output rain_12GHz.h5
+
+makes the table that a simulation needs: for its frequency, its latitudes and the longitudes of its users.
+From Python, for example for the Arctic at 12 GHz:
 
     table = generate_table((54.58, 83.67), (-73.17, 33.5), frequency_Hz=12e9)
     save_table(table, "data/p618/arctic_12.0GHz_iturpy.h5")
@@ -9,6 +12,8 @@ ITU-Rpy downloads the ITU's digital maps the first time it needs them. It is an 
 (`walkersim[p618]`), so it is imported where it is used.
 """
 
+import argparse
+import sys
 from collections.abc import Sequence
 from datetime import UTC, datetime
 from pathlib import Path
@@ -16,9 +21,10 @@ from pathlib import Path
 import h5py
 import numpy as np
 
+from walkersim.config import SimulationConfig, load_config_or_preset, preset_names
 from walkersim.link.p618 import AtmosphereTable
 
-# The receiving antenna that MATLAB's p618Config assumes. Its size and efficiency affect only scintillation,
+# The receiving antenna. Its size and efficiency affect only scintillation,
 # its polarisation only rain. Tilt 0 is horizontal polarisation; 45 would stand for circular.
 ANTENNA_DIAMETER_m = 1.0
 ANTENNA_EFFICIENCY = 0.5
@@ -38,9 +44,8 @@ def generate_table(
 ) -> AtmosphereTable:
     """Evaluate P.618 on a grid over the region, for stations at sea level.
 
-    The defaults are those of the MATLAB function. Unlike MATLAB's, the grid always reaches the upper ends of
-    the ranges: the last step is shorter if the region is not a whole number of steps wide. MATLAB's search
-    for a neighbouring point where its maps have holes is not needed: ITU-Rpy's have none.
+    The grid always reaches the upper ends of the ranges: the last step is shorter if the region is not a
+    whole number of steps wide.
     """
     from itur import __version__ as iturpy_version
     from itur.models import itu618
@@ -111,14 +116,13 @@ def sky_noise_temperature_K(attenuation_dB: np.ndarray) -> np.ndarray:
     """Return the noise temperature of a sky with this loss, scintillation left out (ITU-R P.618, section 3).
 
     The atmosphere radiates at 275 K what it absorbs, and lets the rest of the cosmic background through.
-    Both MATLAB releases use these numbers.
     """
     transmitted = 10 ** (-np.asarray(attenuation_dB) / 10)
     return MEAN_RADIATING_TEMPERATURE_K * (1 - transmitted) + COSMIC_BACKGROUND_K * transmitted
 
 
 def save_table(table: AtmosphereTable, path: Path | str) -> None:
-    """Write a table in the layout of the converted MATLAB tables. An existing file is not replaced."""
+    """Write a table in the layout that `load_table` reads. An existing file is not replaced."""
     with h5py.File(path, "x") as file:
         for name in ("latitude_deg", "longitude_deg", "elevation_deg", "attenuation_dB", "sky_temperature_K"):
             file[name] = getattr(table, name)
@@ -139,3 +143,59 @@ def _grid(range_deg: Sequence[float], step_deg: float) -> np.ndarray:
     if upper_deg - points_deg[-1] < 1e-9 * step_deg:
         points_deg = points_deg[:-1]
     return np.append(points_deg, upper_deg)
+
+
+def main(arguments: Sequence[str] | None = None) -> int:
+    """Run `walkersim atmosphere` with the arguments after that word."""
+    options = _parser().parse_args(arguments)
+    try:
+        config = load_config_or_preset(options.config, SimulationConfig)
+        if config.link is None:
+            raise ValueError(f"{options.config} has no [link], so it has no frequency")
+        if options.output.exists():
+            raise FileExistsError(f"{options.output} exists already, and tables are not replaced")
+        table = generate_table(
+            config.latitude_range_deg,
+            config.users.longitude_range_deg,
+            config.link.frequency_Hz,
+            options.exceedance_pct,
+            options.grid_step_deg,
+        )
+        save_table(table, options.output)
+    except ModuleNotFoundError as error:
+        print(
+            f"walkersim atmosphere: {error}. ITU-Rpy comes with the extra p618: uv sync --extra p618",
+            file=sys.stderr,
+        )
+        return 1
+    except (ValueError, OSError) as error:
+        print(f"walkersim atmosphere: {error}", file=sys.stderr)
+        return 1
+    print(
+        f"Wrote {options.output}, for {table.frequency_Hz / 1e9:g} GHz: a loss of "
+        f"{table.attenuation_dB.min():.2f} to {table.attenuation_dB.max():.2f} dB, exceeded "
+        f"{table.exceedance_pct:g} % of the time.\n"
+        "To use it, write in the [link] of the configuration:\n"
+        f'use_P618 = true\nP618_table_file = "{options.output}"'
+    )
+    return 0
+
+
+def _parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(
+        prog="walkersim atmosphere",
+        description="Make the table of rain, cloud and gas losses (ITU-R P.618) that a simulation "
+        "needs with use_P618 = true. Downloads the ITU's maps when first used.",
+    )
+    presets = ", ".join(preset_names(SimulationConfig))
+    parser.add_argument("config", help=f"a .toml file with a [link], or a preset: {presets}")
+    parser.add_argument("--output", type=Path, required=True, metavar="FILE", help="the .h5 file to write")
+    parser.add_argument(
+        "--exceedance-pct",
+        type=float,
+        default=1.0,
+        metavar="P",
+        help="share of the time in which the loss is larger (default: %(default)g)",
+    )
+    parser.add_argument("--grid-step-deg", type=float, default=1.0, metavar="D", help="default: %(default)g")
+    return parser

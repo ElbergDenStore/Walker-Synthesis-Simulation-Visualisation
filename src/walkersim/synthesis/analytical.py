@@ -13,10 +13,9 @@ from dataclasses import dataclass
 import numpy as np
 
 from walkersim._core import CircularOrbit
-from walkersim.propagation import walker_star_orbits_with_seam
-from walkersim.synthesis.height_option import add_orbit_height_option
-from walkersim.synthesis.plane_spacing import (
+from walkersim.geometry.plane_spacing import (
     PLANE_SPACING_RULES,
+    FootprintCircle,
     PlaneSpacing,
     PlaneSpacingRule,
     footprint_of,
@@ -24,6 +23,8 @@ from walkersim.synthesis.plane_spacing import (
     spherical_spacing,
     street_half_width,
 )
+from walkersim.propagation import walker_star_orbits_with_seam
+from walkersim.synthesis.height_option import add_orbit_height_option
 
 MAX_SATS_PER_PLANE = 60
 """Where the search ends. Optimal designs have 12 to 25 from 500 to 1200 km."""
@@ -116,17 +117,12 @@ def design_walker_star(
     circle = footprint_of(
         plane_spacing, orbit_height_m, math.radians(min_latitude_deg), math.radians(min_elevation_deg)
     )
-    spacing_on_circle = linearised_spacing if plane_spacing == "linearised" else spherical_spacing
 
     best = None
     for sats_per_plane in range(min_sats_per_plane, MAX_SATS_PER_PLANE + 1):
         gamma_street = street_half_width(circle.radius, sats_per_plane)
-        if gamma_street == 0:
-            continue
-        spacing = spacing_on_circle(
-            circle.radius, gamma_street, circle.latitude, math.radians(inclination_deg)
-        )
-        if spacing.max_counter_rotating <= 0:
+        spacing = _spacing(plane_spacing, circle, gamma_street, math.radians(inclination_deg))
+        if spacing is None:
             continue
 
         num_planes = planes_needed(spacing)
@@ -147,6 +143,18 @@ def design_walker_star(
             seam_ratio=spacing.seam_ratio,
         )
     return best
+
+
+def _spacing(
+    rule: PlaneSpacingRule, circle: FootprintCircle, gamma_street: float, inclination: float
+) -> PlaneSpacing | None:
+    """Return how far apart the planes may be, or None if the street of a plane is too narrow to close a
+    seam."""
+    if gamma_street == 0:
+        return None
+    spacing_on_circle = linearised_spacing if rule == "linearised" else spherical_spacing
+    spacing = spacing_on_circle(circle.radius, gamma_street, circle.latitude, inclination)
+    return spacing if spacing.max_counter_rotating > 0 else None
 
 
 def _check_design_arguments(min_latitude_deg: float, plane_spacing: PlaneSpacingRule) -> None:

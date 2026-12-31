@@ -10,7 +10,6 @@ sweep_files.py.
 
 import argparse
 import logging
-import os
 import sys
 from collections.abc import Sequence
 from dataclasses import fields, replace
@@ -23,6 +22,7 @@ from walkersim.config.backhaul import describe_backhaul, service_requirement
 from walkersim.config.presets import load_config_or_preset, preset_names
 from walkersim.config.synthesis import SynthesisConfig
 from walkersim.config.toml_files import load_config, save_config
+from walkersim.processors import threads_or_all_processors
 from walkersim.provenance import git_state, package_versions
 from walkersim.synthesis.candidates import candidate_grid
 from walkersim.synthesis.gridsearch import gridsearch
@@ -67,7 +67,7 @@ def sweep(
     """
     folder = Path(folder)
     _prepare_folder(config, folder, resume)
-    num_threads = num_threads or os.cpu_count()
+    num_threads = threads_or_all_processors(num_threads)
     made_with = {"git": git_state(), "versions": package_versions(), "num_threads": num_threads}
     grid = candidate_grid(config)
     grid = grid[grid["num_sats"] >= config.min_num_sats]
@@ -189,30 +189,7 @@ def _altitude_result(search: GridsearchResult, made_with: dict[str, Any]) -> Alt
 
 def main(arguments: Sequence[str] | None = None) -> int:
     """Run `walkersim synthesize numerical` with the arguments after those words."""
-    parser = argparse.ArgumentParser(
-        prog="walkersim synthesize numerical",
-        description="Search for the smallest constellation that covers a region, at each orbit height. "
-        "A sweep that was stopped continues when the same command is given again.",
-    )
-    presets = ", ".join(preset_names(SynthesisConfig))
-    parser.add_argument("config", help=f"a .toml file, or a preset: {presets}")
-    parser.add_argument("--output", type=Path, metavar="DIR", help="folder (default: runs/<name of config>)")
-    parser.add_argument("--threads", type=int, metavar="N", help="processors to use (default: all)")
-    add_orbit_height_option(parser, "other orbit heights than the configuration's")
-    parser.add_argument(
-        "--no-resume", action="store_true", help="delete the finished orbit heights in the folder"
-    )
-    parser.add_argument(
-        "--no-candidates",
-        action="store_true",
-        help="do not write the table that says why each candidate was rejected",
-    )
-    parser.add_argument(
-        "--verbose",
-        action="store_true",
-        help="also say, for each number of satellites, how the candidates failed and which came closest",
-    )
-    options = parser.parse_args(arguments)
+    options = _parser().parse_args(arguments)
 
     logging.basicConfig(format="%(message)s")
     logging.getLogger("walkersim").setLevel(logging.DEBUG if options.verbose else logging.INFO)
@@ -244,3 +221,30 @@ def main(arguments: Sequence[str] | None = None) -> int:
         print(f"  {describe_backhaul(config.backhaul)}")
     print(f"Wrote {folder / 'optimal_constellations.csv'}")
     return 0
+
+
+def _parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(
+        prog="walkersim synthesize numerical",
+        description="Search for the smallest constellation that covers a region, at each orbit height. "
+        "A sweep that was stopped continues when the same command is given again.",
+    )
+    presets = ", ".join(preset_names(SynthesisConfig))
+    parser.add_argument("config", help=f"a .toml file, or a preset: {presets}")
+    parser.add_argument("--output", type=Path, metavar="DIR", help="folder (default: runs/<name of config>)")
+    parser.add_argument("--threads", type=int, metavar="N", help="processors to use (default: all)")
+    add_orbit_height_option(parser, "other orbit heights than the configuration's")
+    parser.add_argument(
+        "--no-resume", action="store_true", help="delete the finished orbit heights in the folder"
+    )
+    parser.add_argument(
+        "--no-candidates",
+        action="store_true",
+        help="do not write the table that says why each candidate was rejected",
+    )
+    parser.add_argument(
+        "--verbose",
+        action="store_true",
+        help="also say, for each number of satellites, how the candidates failed and which came closest",
+    )
+    return parser

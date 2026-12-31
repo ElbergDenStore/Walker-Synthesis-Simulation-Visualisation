@@ -1,5 +1,4 @@
 # Three hours of a Walker Star with one plane more than it needs, and a wide Ku-band downlink.
-# MATLAB: run_constellation_simulation_example.m.
 task = "simulate"
 start_time_utc = 2025-06-01T12:00:00Z
 duration_s = 10799  # 3 hours less a second: 180 time steps
