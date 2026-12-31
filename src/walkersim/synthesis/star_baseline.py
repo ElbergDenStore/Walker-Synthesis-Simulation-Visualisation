@@ -35,7 +35,9 @@ from walkersim.synthesis.plane_spacing import (
     spherical_spacing,
     street_half_width,
 )
-from walkersim.synthesis.stored_designs import stored_design
+
+EXACT_DELTAS = Path("data/certificate/exact_delta_earth_axis.csv")
+"""The smallest covering Deltas, from `walkersim certify search`; the path is within the repository."""
 
 SPACING_STEP_deg = 0.01
 """How far below the largest co-rotating spacing a candidate is placed, so that it has a margin there."""
@@ -182,14 +184,18 @@ def main(arguments: Sequence[str] | None = None) -> int:
     return 0
 
 
-def print_savings(rows: Sequence[dict[str, object]]) -> None:
-    """Print how many satellites the Walker Deltas of the stored sweep save against each kind of Star."""
-    print("Satellites saved by the stored Walker Deltas, percent of the Star's:")
+def print_savings(rows: Sequence[dict[str, object]], delta_file: Path = EXACT_DELTAS) -> None:
+    """Print how many satellites the smallest covering Walker Deltas save against each kind of Star."""
+    with delta_file.open(newline="", encoding="utf-8") as file:
+        num_sats = {
+            float(row["orbit_height_km"]): int(row["smallest_num_sats"]) for row in csv.DictReader(file)
+        }
+    print("Satellites saved by the smallest Walker Delta that covers, percent of the Star's:")
     for star in (*PLANE_SPACING_RULES, "smallest"):
         saved_pct = []
         for row in rows:
-            delta = stored_design("delta", float(row["orbit_height_km"]))
-            saved_pct.append(100 * (1 - delta.num_sats / row[f"{star}_num_sats"]))
+            delta = num_sats[float(row["orbit_height_km"])]
+            saved_pct.append(100 * (1 - delta / row[f"{star}_num_sats"]))
         num_without_saving = sum(saved <= 0 for saved in saved_pct)
         print(
             f"  {star:20}  {min(saved_pct):5.1f} to {max(saved_pct):4.1f}, mean {np.mean(saved_pct):3.1f}, "
