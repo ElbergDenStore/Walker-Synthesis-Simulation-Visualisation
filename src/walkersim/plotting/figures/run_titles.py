@@ -3,6 +3,7 @@
 from walkersim.config import LinkConfig, SimulationConfig
 from walkersim.config.backhaul import describe_backhaul
 from walkersim.results import SavedRun
+from walkersim.users import DISTRIBUTIONS
 
 
 def constellation_name(config: SimulationConfig) -> str:
@@ -63,8 +64,7 @@ def rx_antenna_text(link: LinkConfig) -> str:
 
 def users_text(run: SavedRun) -> str:
     """Return the number of users and how they are spread, for example "2000 Equal-Area"."""
-    spread = {"equal_area": "Equal-Area", "random": "Random", "population": "by Population"}
-    return f"{len(run.result.users)} {spread[run.config.users.kind]}"
+    return f"{len(run.result.users)} {DISTRIBUTIONS[run.config.users.kind].label}"
 
 
 def bandwidth_text(bandwidth_Hz: float) -> str:

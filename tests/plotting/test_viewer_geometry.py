@@ -9,7 +9,7 @@ from walkersim.config import SimulationConfig, load_preset
 from walkersim.constants import EARTH_RADIUS_EQUATOR_m
 from walkersim.coverage import simulate_service
 from walkersim.geodesy import ecef_to_geodetic
-from walkersim.link.geometry import earth_central_angle_deg
+from walkersim.geometry.satellite_view import earth_central_angle_deg
 from walkersim.plotting.viewer_geometry import ConstellationMotion, footprint_outlines, latitude_circle
 from walkersim.propagation import EARTH_FRAMES, kepler_propagator, walker_delta_orbits
 from walkersim.simulate import propagator_from_config

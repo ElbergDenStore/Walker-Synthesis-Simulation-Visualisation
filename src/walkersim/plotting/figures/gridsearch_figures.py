@@ -1,4 +1,4 @@
-"""Which constellations cover the region at one orbit height (paper Fig. 8, from plot_gridsearch.m).
+"""Which constellations cover the region at one orbit height (paper Fig. 8).
 
 Three views of one grid search: planes against satellites per plane, inclination against satellite count,
 and phasing against planes. Each shows every combination that was simulated as a grey cross and every design
@@ -92,7 +92,7 @@ def _points(
 def spread(points: CandidatePoints, seed: int) -> np.ndarray:
     """Return random shifts, `[design, 2]`, that make points at the same place visible side by side.
 
-    As in plot_gridsearch.m, n points at one place are shifted by up to 0.02 sqrt(n - 1), at most
+    Points at one place, n of them, are shifted by up to 0.02 sqrt(n - 1), at most
     `MAX_SPREAD`. The shifts are meant for axes with whole numbers; the caller drops the others.
     """
     _, place, num_at_place = np.unique(

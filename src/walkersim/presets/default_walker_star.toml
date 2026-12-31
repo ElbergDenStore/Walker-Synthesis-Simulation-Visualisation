@@ -31,7 +31,7 @@ rx_antenna = "flat_array"
 resource_utilisation = 1
 share_bandwidth = true
 use_modified_shannon = true
-use_P618 = false
+use_P618 = false  # true needs a table for this frequency (docs/conventions.md, "Simulating another frequency band")
 fixed_atmospheric_loss_dB = 1
 
 [link.beams]

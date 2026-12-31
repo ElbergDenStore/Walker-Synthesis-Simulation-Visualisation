@@ -12,13 +12,13 @@ from datetime import datetime
 import numpy as np
 from walkersim._core import CircularOrbit, KeplerCpu, Propagator, UniformRotation
 
-from walkersim import propagation
+from walkersim import coverage, propagation
 from walkersim.config import ExcludedBox, SimulationConfig, load_preset
 from walkersim.constants import J2000_JULIAN_DATE
+from walkersim.geometry.plane_spacing import coverage_half_angle, street_half_width
 from walkersim.numerics import linspace
 from walkersim.propagation import walker_star_orbits_with_seam
 from walkersim.synthesis.analytical import WalkerStarDesign, design_walker_star
-from walkersim.synthesis.plane_spacing import coverage_half_angle, street_half_width
 from walkersim.users import Users
 from walkersim.users.equal_area import equal_area_rows
 
@@ -139,6 +139,16 @@ def equal_area_users(
         if count > 0
     ]
     return Users(np.repeat(row_latitudes_deg, ues_per_row), np.concatenate(rows))
+
+
+def time_grid(duration_s: float, sample_time_s: float, include_stop_time: bool = False) -> np.ndarray:
+    """Return the time steps of the toolbox backend, which always ends with the stop time.
+
+    If the duration is not a whole number of samples, its last step is shorter than the others. It stands in
+    for `walkersim.coverage.time_grid`, whose last argument asks for the same and is not needed here.
+    """
+    times_s = coverage.time_grid(duration_s, sample_time_s)
+    return times_s if times_s[-1] == duration_s else np.append(times_s, duration_s)
 
 
 def default_config(kind: str, band: str) -> SimulationConfig:

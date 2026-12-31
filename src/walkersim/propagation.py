@@ -20,7 +20,7 @@ import numpy as np
 from walkersim import _core
 from walkersim._core import CircularOrbit, Iau2006, KeplerCpu, Propagator, Sgp4Cpu, UniformRotation, UtcEpoch
 from walkersim.constants import J2000_JULIAN_DATE
-from walkersim.synthesis.plane_spacing import designed_seam_ratio
+from walkersim.geometry.plane_spacing import designed_seam_ratio
 
 
 def walker_delta_orbits(
@@ -48,7 +48,7 @@ def walker_star_orbits(
 
     The first and the last plane move in opposite directions and must be closer than the others. How much
     closer follows from the lowest latitude to cover and the lowest elevation that serves, by the same rule
-    as in the design of a Walker Star (`designed_seam_ratio` in synthesis/plane_spacing.py).
+    as in the design of a Walker Star (`designed_seam_ratio` in geometry/plane_spacing.py).
     """
     seam_ratio = designed_seam_ratio(
         orbit_height_m, inclination_deg, sats_per_plane, min_latitude_deg, min_elevation_deg

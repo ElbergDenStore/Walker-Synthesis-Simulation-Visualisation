@@ -8,6 +8,7 @@ import pytest
 
 from tests.synthesis.test_sweep import SMALL_SWEEP
 from walkersim.config import EvenlySpaced, load_preset
+from walkersim.geometry.plane_spacing import PlaneSpacingRule
 from walkersim.plotting.figures import (
     delta_vs_star,
     filter_performance_table,
@@ -16,7 +17,6 @@ from walkersim.plotting.figures import (
 )
 from walkersim.plotting.figures.designs import design_at
 from walkersim.plotting.figures.stored_sweeps import DELTA_SWEEP, PAPER_SWEEP, read_deltas
-from walkersim.synthesis.plane_spacing import PlaneSpacingRule
 from walkersim.synthesis.sweep import sweep
 from walkersim.synthesis.sweep_files import FilterPerformance, StageCount
 

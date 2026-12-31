@@ -61,7 +61,7 @@ class FigureRun:
 
 
 def star_config() -> SimulationConfig:
-    """Return the Walker Star, users and downlink of compare_ue_distribution.m: three hours at 1000 km."""
+    """Return the Walker Star, users and downlink of the report's comparison: three hours at 1000 km."""
     preset = load_preset("default_walker_star")
     return replace(
         preset,
@@ -123,8 +123,7 @@ def run_for_figure(report_config: SimulationConfig, folder: Path | None) -> Figu
 def simulated_run(config: SimulationConfig) -> SavedRun:
     """Simulate and return the result as if it had been read from a run folder."""
     result = simulate(config, store_service=True)
-    seed = None if config.users.kind == "equal_area" else config.users.seed
-    return SavedRun(config, result, {"seed": seed})
+    return SavedRun(config, result, {"seed": config.users.seed_used})
 
 
 def save_run_figure(

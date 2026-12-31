@@ -9,8 +9,8 @@ from matplotlib import pyplot as plt
 from matplotlib.collections import LineCollection
 from matplotlib.figure import Figure
 
+from walkersim.geometry.satellite_view import earth_central_angle_deg, ground_position_deg, nadir_angle_deg
 from walkersim.link.beams import BeamGrid, half_power_radius, hexagonal_beams
-from walkersim.link.geometry import earth_central_angle_deg, ground_position_deg, nadir_angle_deg
 from walkersim.plotting.figures.output import figure_command
 from walkersim.plotting.figures.regional_axes import (
     JUTLAND_LATITUDE_DEG,

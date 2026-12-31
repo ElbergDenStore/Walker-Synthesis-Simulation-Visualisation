@@ -4,6 +4,7 @@ import numpy as np
 import pytest
 
 from walkersim.constants import EARTH_RADIUS_EQUATOR_m
+from walkersim.geometry.satellite_view import nadir_angle_deg, slant_range_in_direction_m, slant_range_m
 from walkersim.link.beams import (
     footprint_radius_uv,
     half_power_radius,
@@ -11,7 +12,6 @@ from walkersim.link.beams import (
     num_hexagonal_beams,
     oneweb_beams,
 )
-from walkersim.link.geometry import nadir_angle_deg, slant_range_in_direction_m, slant_range_m
 from walkersim.link.pfd import EIRP_density_for_PFD_dBm_Hz
 
 HEIGHT_m = 1000e3

@@ -6,7 +6,7 @@ import numpy as np
 from matplotlib import pyplot as plt
 from matplotlib.figure import Figure
 
-from walkersim.link.geometry import coverage_area_m2
+from walkersim.geometry.satellite_view import coverage_area_m2
 from walkersim.plotting.figures.output import figure_command
 from walkersim.plotting.save import save_figure
 from walkersim.plotting.style import (

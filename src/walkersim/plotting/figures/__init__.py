@@ -9,7 +9,7 @@ own, the module also holds `add_arguments(parser)`, which adds them to the comma
 imported only when their figure is made, so that listing the figures is quick.
 
 Figures of the report are named by their label in its LaTeX source; their numbers change with the text.
-`docs/figures.md` says where each figure comes from in MATLAB.
+`docs/figures.md` says what each figure shows and where its settings come from.
 """
 
 from collections.abc import Callable

@@ -1,6 +1,6 @@
 """How many candidates each filter stage of an altitude sweep simulated, and how long it took (paper Table 3).
 
-The definitions are those of plot_sweep_delta.m, summed over all orbit heights:
+Summed over all orbit heights:
 
 - *Constellations* of a stage are the candidates simulated in it, whether they passed or not;
 - *% of Prev.* is relative to the row above;

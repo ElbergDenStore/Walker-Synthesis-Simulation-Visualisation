@@ -1,5 +1,4 @@
 # The paper's Walker Star sweep: the smallest polar Star for the Arctic region at each height.
-# MATLAB: synthesis_preset("star").
 task = "synthesize"
 kind = "star"
 orbit_heights_km = { first = 500, last = 1200, count = 71 }  # every 10 km

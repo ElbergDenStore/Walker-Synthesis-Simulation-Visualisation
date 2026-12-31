@@ -110,13 +110,13 @@ class SavedRun:
 
 
 def summarise(coverage: Coverage, times_s: np.ndarray, link: LinkResult | None) -> dict[str, float]:
-    """Return the summary numbers of Constellation_simulator.m and of the statistics in plot_simulation.m.
+    """Return the summary numbers: worst and mean values over all users and, with a link, over all times.
 
     `longest_gap_s` is the longest time that any user waits for the next satellite. It is the number of
     uncovered time steps in a row times the sample time, so it is accurate to plus or minus one sample time.
     The throughput statistics are over all users and times, and a user without a satellite counts with 0. The
-    10th percentile is MATLAB's `prctile`, which NumPy calls the method "hazen". The SNR, SIR and SINR
-    statistics are over the values in dB, and leave out users without a satellite; NaN if nothing is left.
+    10th percentile is interpolated by the method that NumPy calls "hazen". The SNR, SIR and SINR statistics
+    are over the values in dB, and leave out users without a satellite; NaN if nothing is left.
     """
     summary = {
         "worst_coverage_pct": coverage.worst_coverage_pct,
@@ -160,8 +160,7 @@ def save_run(
         "result_version": RESULT_VERSION,
         "service_requirement": service_requirement(config.backhaul),
         "summary": {name: _finite_or_none(value) for name, value in result.summary.items()},
-        # equal_area_users draws nothing at random
-        "seed": None if config.users.kind == "equal_area" else config.users.seed,
+        "seed": config.users.seed_used,
         "num_ues": len(result.users),
         "num_time_steps": len(result.times_s),
         "link_setup_is_from_config": None if result.link is None else result.link.setup_is_from_config,

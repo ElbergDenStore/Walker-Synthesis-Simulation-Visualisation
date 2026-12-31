@@ -1,7 +1,4 @@
-"""Distributions over all users and times of a simulation run, and the panel that sums the run up.
-
-Port of the histograms and of `generate_global_stats` in plot_simulation.m.
-"""
+"""Distributions over all users and times of a simulation run, and the panel that sums the run up."""
 
 from collections.abc import Sequence
 
@@ -11,7 +8,7 @@ from matplotlib.axes import Axes
 from matplotlib.figure import Figure
 
 from walkersim.constants import EARTH_RADIUS_EQUATOR_m
-from walkersim.link.geometry import nadir_angle_deg
+from walkersim.geometry.satellite_view import nadir_angle_deg
 from walkersim.plotting.figures.run_maps import throughput_unit
 from walkersim.plotting.figures.run_titles import (
     bandwidth_text,
@@ -48,7 +45,7 @@ def serving_elevation_deg(run: SavedRun) -> np.ndarray:
 def steering_angle_deg(run: SavedRun) -> np.ndarray:
     """Return the angle at the satellite between straight down and the user, for every link, `[link]`.
 
-    It is the angle by which an array that faces the Earth's centre must steer its beam. As in MATLAB, the
+    It is the angle by which an array that faces the Earth's centre must steer its beam. The
     Earth is a sphere with the equatorial radius, from which the orbit height is counted.
     """
     return nadir_angle_deg(

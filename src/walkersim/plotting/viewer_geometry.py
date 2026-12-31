@@ -81,7 +81,7 @@ def footprint_outlines(
     the rule that the coverage simulation uses. So a user is inside the line exactly when it is covered. The
     line follows from the Earth central angle between satellite and ground point, which is found by
     bisection for each direction. On a sphere (`flattening=0`) that angle is
-    `walkersim.link.geometry.earth_central_angle_deg`.
+    `walkersim.geometry.satellite_view.earth_central_angle_deg`.
     """
     orbit_radii_m = np.linalg.norm(satellite_positions_m, axis=-1, keepdims=True)
     down_track, cross_track = _perpendicular_axes(satellite_positions_m / orbit_radii_m)

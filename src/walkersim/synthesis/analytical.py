@@ -13,9 +13,7 @@ from dataclasses import dataclass
 import numpy as np
 
 from walkersim._core import CircularOrbit
-from walkersim.propagation import walker_star_orbits_with_seam
-from walkersim.synthesis.height_option import add_orbit_height_option
-from walkersim.synthesis.plane_spacing import (
+from walkersim.geometry.plane_spacing import (
     PLANE_SPACING_RULES,
     PlaneSpacing,
     PlaneSpacingRule,
@@ -24,6 +22,8 @@ from walkersim.synthesis.plane_spacing import (
     spherical_spacing,
     street_half_width,
 )
+from walkersim.propagation import walker_star_orbits_with_seam
+from walkersim.synthesis.height_option import add_orbit_height_option
 
 MAX_SATS_PER_PLANE = 60
 """Where the search ends. Optimal designs have 12 to 25 from 500 to 1200 km."""

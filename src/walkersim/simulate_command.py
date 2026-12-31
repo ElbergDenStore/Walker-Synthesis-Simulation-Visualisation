@@ -7,10 +7,10 @@ from pathlib import Path
 from walkersim.config import SimulationConfig, load_config_or_preset, preset_names
 from walkersim.config.backhaul import describe_backhaul, service_requirement
 from walkersim.coverage import Coverage
-from walkersim.link.geometry import highest_served_latitude_deg
+from walkersim.geometry.plane_spacing import latitude_nearest_equator_deg
+from walkersim.geometry.satellite_view import highest_served_latitude_deg
 from walkersim.results import check_holds_no_run, save_run
 from walkersim.simulate import simulate
-from walkersim.synthesis.plane_spacing import latitude_nearest_equator_deg
 
 
 def build_parser() -> argparse.ArgumentParser:

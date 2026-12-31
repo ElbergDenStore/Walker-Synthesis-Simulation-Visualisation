@@ -4,8 +4,8 @@ import numpy as np
 import pytest
 
 from walkersim import propagation
+from walkersim.geometry.plane_spacing import designed_seam_ratio
 from walkersim.reference import walker_elements
-from walkersim.synthesis.plane_spacing import designed_seam_ratio
 
 SEEDS = range(20)
 

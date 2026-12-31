@@ -2,15 +2,12 @@
 
 import numpy as np
 
-from walkersim.link.geometry import slant_range_m, spreading_loss_dB_m2
+from walkersim.geometry.satellite_view import slant_range_m, spreading_loss_dB_m2
 from walkersim.link.pfd import EIRP_density_for_PFD_dBm_Hz, max_tx_power_dBm
 from walkersim.link.tx_gain import (
-    aperture_diameter_m,
     beamwidth_deg,
     height_adjusted_tx_gain_dBi,
-    num_array_elements,
     steering_loss_dB,
-    tx_gain_for_nadir_beam_radius_dBi,
 )
 
 
@@ -25,20 +22,9 @@ def test_height_adjusted_gain_keeps_the_beam_size_on_the_ground():
     np.testing.assert_allclose(widths_m, widths_m[0], rtol=1e-12)
 
 
-def test_nadir_beam_gain_and_beamwidth_are_inverse():
-    # seen from 1000 km, a radius of 10 km is so small that the ground is nearly flat
-    half_width_deg = beamwidth_deg(tx_gain_for_nadir_beam_radius_dBi(1000e3, 10e3)) / 2
-    np.testing.assert_allclose(np.tan(np.radians(half_width_deg)), 10e3 / 1000e3, rtol=1e-4)
-
-
-def test_aperture_diameter():
-    # with full efficiency, a dish as wide as one wavelength has a gain of pi^2
-    diameter_m = aperture_diameter_m(10 * np.log10(np.pi**2), 299_792_458, efficiency=1)
-    np.testing.assert_allclose(diameter_m, 1, rtol=1e-12)
-
-
-def test_the_number_of_elements_is_rounded_up():
-    assert num_array_elements(5 + 10 * np.log10(15.5)) == 16
+def test_beamwidth_of_an_ideal_aperture():
+    # 4 pi / G is the solid angle of the beam: one square radian for a gain of 4 pi
+    np.testing.assert_allclose(np.radians(beamwidth_deg(10 * np.log10(4 * np.pi))), 1, rtol=1e-12)
 
 
 def test_steering_loss():

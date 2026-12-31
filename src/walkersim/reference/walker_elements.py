@@ -24,7 +24,7 @@ class CircularOrbit:
 def walker_delta_orbits(
     orbit_height_m: float, inclination_deg: float, num_planes: int, sats_per_plane: int, phasing: int
 ) -> list[CircularOrbit]:
-    """Return the orbits of Walker Delta i:T/P/F, as MATLAB's `walkerDelta` and `fast_walker_ecef` do.
+    """Return the orbits of Walker Delta i:T/P/F.
 
     The ascending nodes are 360/P degrees apart. From one plane to the next, satellites are F * 360/T
     degrees further along their orbit.
