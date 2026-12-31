@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" width="800" height="600" font-family="'Times New Roman', 'Tinos', 'Liberation Serif', 'Nimbus Roman', 'TeX Gyre Termes', 'STIXGeneral', serif" font-size="14" text-anchor="middle" fill="none">
+<title>A geostationary satellite, seen from the side</title>
+<rect width="400" height="300" fill="#10161d"/>
+<text x="200" y="26" fill="#f0f0eb">How high a geostationary satellite stands</text>
+<path d="M54 226H384.5" stroke="#a2aab3" stroke-dasharray="4 4"/>
+<circle cx="54" cy="226" r="50" fill="#24384a"/>
+<text x="54" y="231" fill="#f0f0eb">Earth</text>
+<text x="225" y="248" fill="#a2aab3">35 786 km above the equator</text>
+<path d="M64.2 177.1L384.5 226" stroke="#ff9650"/>
+<circle cx="64.2" cy="177.1" r="4" fill="#ff9650"/>
+<text x="130" y="60" fill="#ff9650" text-anchor="start">Svalbard: 3° above the horizon</text>
+<path d="M71.4 179.1L384.5 226" stroke="#ffd27a"/>
+<circle cx="71.4" cy="179.1" r="4" fill="#ffd27a"/>
+<text x="130" y="84" fill="#ffd27a" text-anchor="start">Tromsø: 12° above the horizon</text>
+<path d="M82.0 184.5L384.5 226" stroke="#5db4ea"/>
+<circle cx="82.0" cy="184.5" r="4" fill="#5db4ea"/>
+<text x="130" y="108" fill="#5db4ea" text-anchor="start">Denmark: 26° above the horizon</text>
+<circle cx="384.5" cy="226" r="6" fill="#f0f0eb"/>
+</svg>

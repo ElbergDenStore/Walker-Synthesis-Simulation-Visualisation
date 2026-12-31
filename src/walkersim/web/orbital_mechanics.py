@@ -10,6 +10,7 @@ fails if a word has no entry, and calculates the numbers in the texts.
 from dataclasses import dataclass
 
 from walkersim.plotting.plain_words import TERMS as T
+from walkersim.web.moving_pictures import APOGEE_STAYS, EARTH_TURNS, GEOSTATIONARY, PLANES_DRIFT, Picture
 
 TITLE = "Orbital mechanics 101"
 ANCHOR = "orbital-mechanics-101"
@@ -28,9 +29,9 @@ class Entry:
     """Paragraphs."""
     drawing: str = ""
     """The name of a macro in templates/drawings.html."""
-    picture_id: str = ""
-    """If its drawing is a large one, above the text: the id of its place on the page, where a moving picture
-    can stand instead."""
+    moving_picture: Picture | None = None
+    """A large picture above the text."""
+    picture_below: Picture | None = None
 
 
 ENTRIES = (
@@ -140,8 +141,8 @@ ENTRIES = (
             f"elliptical ones (the last entry), and Flower Constellations, whose {T.ground_track}s "
             "repeat, are names to look up. This site does not search them.",
         ),
-        "earth_turns",
-        "earth-turns",
+        moving_picture=EARTH_TURNS,
+        picture_below=GEOSTATIONARY,
     ),
     Entry(
         "mirror-band",
@@ -228,8 +229,7 @@ ENTRIES = (
             f"are hundreds of times smaller. And a Walker {T.constellation} that turns as a whole covers "
             "as well as before: the answer holds however it is turned.",
         ),
-        "planes_drift",
-        "planes-drift",
+        moving_picture=PLANES_DRIFT,
     ),
     Entry(
         "proven",
@@ -257,7 +257,6 @@ ENTRIES = (
             "the satellite must also keep step with the Earth and take half a day for one turn, as in a "
             f"Molniya {T.orbit}, or a day, as in a Tundra {T.orbit}. This site searches circles only.",
         ),
-        "apogee_stays",
-        "apogee-stays",
+        moving_picture=APOGEE_STAYS,
     ),
 )

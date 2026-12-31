@@ -114,6 +114,7 @@ AVAILABLE_TABLES = [
     "table-elevation-limits",
     "table-propagators",
 ]
+MOVING_PICTURES = ["earth-turns", "geostationary", "planes-drift", "apogee-stays"]  # see test_loops.py
 
 
 def skip_without_map_data(scale: str) -> None:
@@ -139,7 +140,7 @@ def test_the_list_has_every_figure_of_the_report(capsys: pytest.CaptureFixture[s
 
 def test_every_figure_has_a_smoke_test() -> None:
     # `run` and `search` draw from a result folder; see test_run_figures.py and test_search_figures.py.
-    assert FIGURES.keys() - {"run", "search"} == {*AVAILABLE_FIGURES, *AVAILABLE_TABLES}
+    assert FIGURES.keys() - {"run", "search"} == {*AVAILABLE_FIGURES, *AVAILABLE_TABLES, *MOVING_PICTURES}
 
 
 def test_every_entry_names_a_function() -> None:

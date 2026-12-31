@@ -24,6 +24,11 @@ target_num_candidates = 1
 `;
 const INSTALLED = "/opt/pw-browsers/chromium";
 
+/** Whether the pictures of a result are there. Those of the closed "Orbital mechanics 101" wait until it is opened. */
+function areResultsLoaded() {
+  return [...document.images].every((image) => image.closest(".mechanics") || image.naturalWidth > 0);
+}
+
 async function main() {
   const browser = await chromium.launch(existsSync(INSTALLED) ? { executablePath: INSTALLED } : {});
   const seen = { errors: [], otherHosts: [] };
@@ -204,9 +209,15 @@ async function main() {
   seen.result = await first.innerText("h1");
   seen.words = await first.innerText(".lead");
   await first.waitForFunction(() => !document.querySelector("[data-live]"), null, { timeout: 120000 });
-  await first.waitForFunction(() => [...document.images].every((image) => image.naturalWidth > 0));
+  await first.waitForFunction(areResultsLoaded);
   seen.numPictures = await first.locator("figure img:visible").count();
   await picture(first, "result");
+  // Every page carries the loops of the 101, and nobody loads them before opening it.
+  const loops = [];
+  first.on("request", (request) => { if (request.url().includes("/static/loops/")) loops.push(request.url()); });
+  await first.reload();
+  await first.waitForLoadState("networkidle");
+  seen.loopsWhileClosed = loops.length;
   await first.click(".engineers > summary");
   await picture(first, "result-engineers");
   await first.setViewportSize(PHONE);
@@ -221,13 +232,18 @@ async function main() {
     seen.entryTop = await first.locator("#inclination").evaluate((entry) => Math.round(entry.getBoundingClientRect().top));
     await first.click(".mechanics > summary");
   }
+  await first.click(".mechanics > summary");
+  await first.locator("#earth-turns").scrollIntoViewIfNeeded();
+  await first.waitForFunction(() => document.querySelector("#earth-turns img").naturalWidth > 0);
+  seen.loopsOnceOpen = loops.map((url) => url.split("/").pop());
+  await first.click(".mechanics > summary");
 
   // They ask why fewer satellites are not enough.
   await first.getByText("comes closest").last().click();
   await first.waitForURL((url) => String(url) !== resultAddress);
   await first.waitForSelector("figure img", { timeout: 120000 });
   seen.miss = await first.innerText("h1");
-  await first.waitForFunction(() => [...document.images].every((image) => image.naturalWidth > 0));
+  await first.waitForFunction(areResultsLoaded);
   await picture(first, "nearest-miss");
 
   // Without scripts, a link still leads to the section, and places are chosen from a plain list.
