@@ -57,6 +57,25 @@ def random_problem(seed: int) -> tuple:
     return propagator, users.latitude_deg, users.longitude_deg, times_s, random.uniform(-5, 60)
 
 
+def regional_problem(seed: int) -> tuple:
+    """Return a problem with all users in one region and a satellite exactly at the limit of one of them.
+
+    The device gets only the satellites that somebody in the region has a chance of seeing. One that is left
+    out by mistake would be missing in the counts. Half of the regions are a single place, the others are up
+    to 20 degrees wide.
+    """
+    random = np.random.default_rng(seed)
+    orbits = walker_delta_orbits(np.exp(random.uniform(np.log(300e3), np.log(3000e3))), 80.0, 10, 20, 3)
+    propagator = kepler_propagator(orbits, EPOCH)
+    south_deg, west_deg = random.uniform(-90, 70), random.uniform(-180, 160)
+    width_deg = [0, 20][seed % 2] * random.uniform()
+    users = random_users((south_deg, south_deg + width_deg), (west_deg, west_deg + width_deg), 50, seed)
+    times_s = np.sort(random.uniform(0, 86400, 2000))
+    place = (propagator, users.latitude_deg, users.longitude_deg, times_s)
+    elevation_deg = simulate_service(*place, 0.0).elevation_deg
+    return *place, float(random.choice(elevation_deg[np.isfinite(elevation_deg)]))
+
+
 def satellite_over_the_pole(height_m: float, user_latitude_deg: float) -> tuple:
     """Return a problem in which each user is exactly at the limit, up to rounding.
 
@@ -80,6 +99,12 @@ def satellite_over_the_pole(height_m: float, user_latitude_deg: float) -> tuple:
 @pytest.mark.parametrize("seed", range(12))
 def test_counts_equal_those_of_the_processor(device: str, seed: int) -> None:
     assert_same_counts(device, random_problem(seed))
+
+
+@on_every_device
+@pytest.mark.parametrize("seed", range(12))
+def test_counts_are_equal_for_the_users_of_a_region(device: str, seed: int) -> None:
+    assert_same_counts(device, regional_problem(seed))
 
 
 @on_every_device
