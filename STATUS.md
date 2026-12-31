@@ -24,14 +24,14 @@ Last updated: 2026-12-30. Branch: `claude/inspiring-bell-p4sltp`, pull request 1
 - **The main result of the review work:** the sampled coverage test cannot see gaps between its rows of users.
   An exact check finds gaps in 38 of the paper's 71 Walker Deltas, and the saving of Delta over Star shrinks.
   See "Needs the user", the first two points, and `docs/certificate.md`.
-- In progress: the exact check as the search's acceptance test (task 34, D40), an independent check of its
-  proof, and the first round of speed-ups, on the simulation kernels (task 30).
-- Next: speed-ups of the search, the structure pass (task 36), and the cut-over last (D31).
+- In progress: the exact check as the search's acceptance test (task 34, D40), a rewrite of the findings and
+  deviations documents with every number traced, and the structure pass (task 36).
+- Next: the second round of speed-ups (the exact search, the GPU loop), the structure pass (task 36), and the cut-over last (D31).
 
 ## What works
 
 Commands: `walkersim simulate`, `walkersim synthesize analytical | numerical | table | explain`,
-`walkersim figure`, `walkersim view`. `make check` runs lint, the build and 1412 tests in three minutes (24 skip:
+`walkersim figure`, `walkersim view`. `make check` runs lint, the build and 1439 tests in three minutes (24 skip:
 19 need the GPU build, 5 lack inputs; 6 are expected failures that document decisions D27 and D28). CI runs the
 same on every push, and the GPU build as a second job.
 
@@ -60,6 +60,10 @@ reproduce it.
   and optional optical links between satellites (line of sight at least 80 km above the ellipsoid) decides
   which satellites can serve. `configs/arctic_ground_stations.toml` is an example; the viewer draws stations
   and links, the search honours them and says which requirement a rejected design failed.
+- **Speed, first round (task 30):** the coverage simulation is about 6 times faster with identical counts
+  (each group of 32 neighbouring users is tested only against the satellites that can be above their common
+  horizon). The link simulation is not faster: 97 % of it is interference. Twelve attempts with their numbers
+  are in `docs/performance.md`, the ones that did not pay included.
 - **Benchmark:** `make benchmark` times twelve fixed cases and checks each result before it counts
   (`docs/performance.md`, with a profile and the list of attempts). The stored baseline was taken on a busy
   machine and is provisional.
@@ -109,8 +113,17 @@ Nothing here blocks the work. The first three change what the paper can say.
   recommends as the fair baseline, it needs from 8 % more to 13 % fewer, 2.9 % fewer on average, and saves
   nothing at 32 of 71 heights. Reviewer 1's 48 satellites at 1200 km are a real design about the Earth's own
   axis (margin 0.03 degrees). **Yours to decide:** which baseline the paper compares with, and how the
-  conclusion is worded. An independent check of the proof is under way; treat the numbers as the workers'
-  until `STATUS.md` says it passed.
+  conclusion is worded.
+- **The proof was attacked by an independent referee and held for everything the paper uses.** With its own
+  code it reproduced all 71 verdicts on the paper's designs (38 gaps, 33 covering, margins to 0.0006 degrees),
+  found no gap in the tightest exact design at any height (284 designs), no covering design among 64 828
+  smaller ones, and could not refute any of 268 deliberately awkward random cases. It derived the bound again
+  from scratch. It found four faults outside the paper's range, which are being fixed with task 34 (a minimum
+  elevation of exactly 0 was declared covered; a non-integer phasing was truncated; the allowance for the
+  motion of the Earth's axis used the smaller of two rates; the search has no limit for degenerate cases), and
+  wording in `docs/certificate.md` that claimed slightly more than shown (being corrected). Not checked by the
+  referee: that the Star counts are minimal, and the sampled, planted-gap and strict-run numbers. The sentence
+  the paper may rely on is at the end of the "Independent check" section of `docs/certificate.md`.
 - **Orbits are now given about the Earth's own axis (D39).** MATLAB's toolbox reads a constellation's
   inclination against the celestial equator of the year 2000, which is tilted 0.14 degrees against today's. A
   "polar" orbit then misses the pole and results depend on the calendar year. Some minimal designs cover in
