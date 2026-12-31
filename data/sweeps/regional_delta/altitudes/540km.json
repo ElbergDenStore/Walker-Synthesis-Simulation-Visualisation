@@ -8,13 +8,13 @@
       "num_entered": 9,
       "num_passed": 4,
       "num_samples": 68218,
-      "evaluation_time_s": 0.19602177900014794
+      "evaluation_time_s": 0.16847110399612575
     }
   ],
   "sizes": [
-    {"num_sats": 147, "num_passed": 4, "num_rejected": [5], "median_samples_to_rejection": 3500.0, "gaps_per_latitude_band": [2, 3, 0, 0, 0, 0], "closest": {"num_planes": 21, "sats_per_plane": 7, "inclination_deg": 76.9090909090909, "phasing": 14.0, "stage": "exact", "start_time": 0, "num_samples": 4228, "time_utc": "2025-06-01T00:01:08.883Z", "latitude_deg": 60.536328125000004, "longitude_deg": 11.67648485715327, "best_elevation_deg": 19.982979004800978, "num_in_view": 0}, "num_without_backhaul": 0}
+    {"num_sats": 147, "num_passed": 4, "num_rejected": [5], "median_samples_to_rejection": 3500.0, "gaps_per_latitude_band": [2, 3, 0, 0, 0, 0], "closest": {"num_planes": 21, "sats_per_plane": 7, "inclination_deg": 76.9090909090909, "phasing": 14.0, "stage": "exact", "start_time": 0, "num_samples": 4228, "time_utc": "2025-06-01T00:01:08.883Z", "latitude_deg": 60.536328125000004, "longitude_deg": 11.67648485715327, "best_elevation_deg": 19.982979004800978, "num_in_view": 0}, "num_without_backhaul": 0, "num_undecided": 0}
   ],
-  "wall_time_s": 0.3013132750020304,
+  "wall_time_s": 0.26659805699819117,
   "passing": [
     {
       "index": 313763,
@@ -23,7 +23,7 @@
       "num_sats": 147,
       "inclination_deg": 77.0,
       "phasing": 14.0,
-      "margin_deg": 0.00023724243971182937
+      "margin_deg": 0.00023724243971182931
     },
     {
       "index": 313764,
@@ -50,13 +50,13 @@
       "num_sats": 147,
       "inclination_deg": 77.27272727272727,
       "phasing": 14.0,
-      "margin_deg": 0.002616780013744001
+      "margin_deg": 0.0026167800137440007
     }
   ],
   "num_passed_in_total": 4,
   "made_with": {
     "git": {
-      "commit": "a1999882f906618d8d45c3c7e2ca11478c420d4b",
+      "commit": "4f76afbc23cb8b75752686965a719f39ddd3144d",
       "dirty": false
     },
     "versions": {
@@ -67,5 +67,6 @@
       "matplotlib": "3.11.2"
     },
     "num_threads": 3
-  }
+  },
+  "undecided_indices": []
 }

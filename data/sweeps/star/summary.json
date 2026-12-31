@@ -13,16 +13,17 @@
         "num_entered": 9213,
         "num_passed": 78,
         "num_samples": 8475026,
-        "evaluation_time_s": 24.054403030742833
+        "evaluation_time_s": 27.630401519967563
       }
     ],
-    "wall_time_s": 29.59930287199677,
-    "num_valid_designs": 78
+    "wall_time_s": 35.175363584981824,
+    "num_valid_designs": 78,
+    "num_undecided": 0
   },
   "made_with": [
     {
       "git": {
-        "commit": "a1999882f906618d8d45c3c7e2ca11478c420d4b",
+        "commit": "4f76afbc23cb8b75752686965a719f39ddd3144d",
         "dirty": false
       },
       "versions": {

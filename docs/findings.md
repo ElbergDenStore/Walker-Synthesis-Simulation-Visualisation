@@ -149,7 +149,7 @@ the start times, in the axes of stage 1, and in that the package does no work ah
 - *Evidence:* `walkersim synthesize numerical configs/delta_sweep_coverage_threshold.toml --output runs/threshold`, then
   `walkersim figure table-filter-performance --sweep runs/threshold`; [figures.md](figures.md), note 3, for the grid sizes.
 - *Do:* make the table from the final search (`walkersim figure table-filter-performance`). The search now decides every
-  design exactly, and the sweep of all 71 heights takes 2 minutes on three processors (`data/sweeps/README.md`).
+  design exactly, and the sweep of all 71 heights takes 1.5 minutes on three processors (`data/sweeps/README.md`).
 
 **11. "MATLAB toolkit" and the block diagram.** Once MATLAB leaves this repository, the text describes a program that is no longer
 there. [figures.md](figures.md), "Text that names MATLAB", lists every line. The link in `refs.bib` points to the MATLAB release `v1.0.0`.

@@ -27,7 +27,7 @@ earlier version of this search sampled users and times and accepted 567 designs 
 latitudes where none of its users stood. With 56 satellites 12 designs cover, at 76.18 to 77.18 degrees. Inclinations count
 from the Earth's own equator (`earth_frame = "equator_of_date"`).
 
-To repeat the search (21 s with 3 processes on a shared four-core Intel Xeon at 2.10 GHz), run this in the root of the repository:
+To repeat the search (10 s with 3 processes on a shared four-core Intel Xeon at 2.10 GHz), run this in the root of the repository:
 
 ```python
 from dataclasses import replace

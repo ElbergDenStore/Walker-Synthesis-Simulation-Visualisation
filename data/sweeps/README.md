@@ -6,8 +6,8 @@ behind the paper is `data/paper_delta_sweep.csv`.
 
 | Folder | What was searched | Wall time |
 |---|---|---|
-| `star` | polar Walker Stars, preset `star` | 30 s |
-| `regional_delta` | Walker Deltas, preset `regional_delta` | 2 min |
+| `star` | polar Walker Stars, preset `star` | 35 s |
+| `regional_delta` | Walker Deltas, preset `regional_delta` | 1.5 min |
 
 Every design is decided exactly, for every place in the region and all time (`verification = "exact"`). It is rejected at
 the first gap met, and accepted with a proof and a margin. Inclinations count from the Earth's own equator (`earth_frame =

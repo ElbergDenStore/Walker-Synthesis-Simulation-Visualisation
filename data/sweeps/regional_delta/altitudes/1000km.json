@@ -8,13 +8,13 @@
       "num_entered": 17,
       "num_passed": 12,
       "num_samples": 126884,
-      "evaluation_time_s": 0.1942521060045692
+      "evaluation_time_s": 0.20441221699365997
     }
   ],
   "sizes": [
-    {"num_sats": 56, "num_passed": 12, "num_rejected": [5], "median_samples_to_rejection": 4668.0, "gaps_per_latitude_band": [2, 3, 0, 0, 0, 0], "closest": {"num_planes": 4, "sats_per_plane": 14, "inclination_deg": 76.0909090909091, "phasing": 2.0, "stage": "exact", "start_time": 0, "num_samples": 5104, "time_utc": "2025-06-01T00:02:47.376Z", "latitude_deg": 61.354296874999996, "longitude_deg": 25.644438842254658, "best_elevation_deg": 19.983685972072777, "num_in_view": 0}, "num_without_backhaul": 0}
+    {"num_sats": 56, "num_passed": 12, "num_rejected": [5], "median_samples_to_rejection": 4668.0, "gaps_per_latitude_band": [2, 3, 0, 0, 0, 0], "closest": {"num_planes": 4, "sats_per_plane": 14, "inclination_deg": 76.0909090909091, "phasing": 2.0, "stage": "exact", "start_time": 0, "num_samples": 5104, "time_utc": "2025-06-01T00:02:47.376Z", "latitude_deg": 61.354296874999996, "longitude_deg": 25.644438842254658, "best_elevation_deg": 19.983685972072777, "num_in_view": 0}, "num_without_backhaul": 0, "num_undecided": 0}
   ],
-  "wall_time_s": 0.28649033500187215,
+  "wall_time_s": 0.3101096639984462,
   "passing": [
     {
       "index": 94085,
@@ -128,7 +128,7 @@
   "num_passed_in_total": 12,
   "made_with": {
     "git": {
-      "commit": "a1999882f906618d8d45c3c7e2ca11478c420d4b",
+      "commit": "4f76afbc23cb8b75752686965a719f39ddd3144d",
       "dirty": false
     },
     "versions": {
@@ -139,5 +139,6 @@
       "matplotlib": "3.11.2"
     },
     "num_threads": 3
-  }
+  },
+  "undecided_indices": []
 }
