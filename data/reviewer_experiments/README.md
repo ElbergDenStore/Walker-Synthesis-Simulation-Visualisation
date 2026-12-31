@@ -14,7 +14,7 @@ time. The paper's region is 54°35' to 83°40' N.
 
 ## Two kinds of search
 
-**`walkersim synthesize numerical`** goes through a grid, as in `data/sweeps/`. It wrote the sub-folders. Their files
+**`walkersim synthesize grid`** goes through a grid, as in `data/sweeps/`. It wrote the sub-folders. Their files
 are described in `data/sweeps/README.md`.
 
 **`walkersim certify every-layout`** leaves nothing between the steps. It wrote the `.csv` files. For each number of
@@ -22,7 +22,7 @@ planes, satellites per plane and phasing it proves for *every* inclination that 
 with the largest margin. A gap of 1° of depth at one inclination rules out the inclinations within about 1° of it, so some
 ten checks settle a layout, and the search is faster than the grid. A Star has up to three open angles: the distance
 between its planes, the shift from one plane to the next, and the inclination. A gap then rules out a box of angles, and
-some hundred to ten thousand boxes settle a layout. The argument is in `src/walkersim/certification/lasting_gaps.py` and
+some hundred to ten thousand boxes settle a layout. The argument is in `src/walkersim/synthesis/smallest/lasting_gaps.py` and
 `best_angles.py`. `--star` says which angles are open: `half-stagger`, `polar` or `near-polar`.
 
 - With `--within-ranges` it keeps to the ranges of planes, satellites per plane and inclinations in the configuration.
@@ -149,8 +149,8 @@ constellations. From the root of the repository:
     every() { walkersim certify every-layout "$@" --threads 3; }
 
     for limit in 10 30; do
-        walkersim synthesize numerical $E/elevation_limits/star_${limit}deg/config.toml --threads 3 --output runs/star_${limit}deg
-        walkersim synthesize numerical $E/elevation_limits/delta_${limit}deg/config.toml --threads 3 --output runs/delta_${limit}deg
+        walkersim synthesize grid $E/elevation_limits/star_${limit}deg/config.toml --threads 3 --output runs/star_${limit}deg
+        walkersim synthesize grid $E/elevation_limits/delta_${limit}deg/config.toml --threads 3 --output runs/delta_${limit}deg
         every $E/elevation_limits/star_${limit}deg/config.toml --output runs/smallest_star_${limit}deg.csv
         every $E/elevation_limits/delta_${limit}deg/config.toml --output runs/every_delta_${limit}deg.csv
         every $E/elevation_limits/delta_${limit}deg/config.toml --within-ranges --output runs/delta_in_ranges_${limit}deg.csv
@@ -171,7 +171,7 @@ constellations. From the root of the repository:
         every $E/global/${band}_latitude.toml --output runs/every_${band}_latitude.csv
     done
 
-    walkersim synthesize numerical $E/grid/fine_inclination/config.toml --threads 3 --output runs/fine_inclination
+    walkersim synthesize grid $E/grid/fine_inclination/config.toml --threads 3 --output runs/fine_inclination
     every regional_delta --within-ranges --output runs/every_inclination.csv
 
 A search that was stopped continues when the same command is given again. It refuses a file that was made with other

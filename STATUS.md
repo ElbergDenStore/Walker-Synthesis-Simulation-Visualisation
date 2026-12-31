@@ -90,18 +90,28 @@ Last updated: 2026-12-31. Branch: `claude/inspiring-bell-p4sltp`, pull request 1
   designs is fixed (task 49), and a gap on record is now a gap at the time on record. A GPU adds nothing noticeable to such a request; its
   kernel exists and awaits a real GPU.
 - **At least k satellites at once** is built (D58, task 54) and refereed: the exact check and the grid search
-  (`synthesize numerical`) held against a sixth referee; `certify every-layout`, `nearest-miss` and the
-  website's sentences still think of one satellite and are being corrected (#53, #59). Results: the paper's region at
+  (`synthesize grid`) held against a sixth referee; `certify every-layout`, `nearest-miss` and the
+  website's sentences, which still thought of one satellite, are corrected (tasks 52 and 58). Results: the paper's region at
   1000 km and 20 degrees needs 56, 100, 150 and 189 satellites on the paper's grid for k = 1 to 4 (56, 98, 143
   and 185 with any number of planes). k = 1 is bit-identical to before for 2444 stored designs.
-- In progress: the main search without a grid (#53), which also ends the website's limit of planes; three
-  moving pictures for the 101 (#58); k satellites on the website (#59). After them: the best elevation for a given number of satellites (#56).
+- **The main search has no grid** (D60, task 52): `walkersim synthesize numerical greenland` answers after about a
+  second with the smallest constellation and then with the table of planes against satellites (45 in 9 planes
+  down to 68 in 2), each row proven as printed. The paper's grid search is `walkersim synthesize grid`. The
+  website still asks the grid search; it moves over when a seventh referee has reported (#53 stays open for
+  that).
+- The website asks how many satellites must always be in view, and every sentence and picture of the answer
+  carries the number (task 58). "Orbital mechanics 101" has three moving pictures (task 57).
+- A seventh referee compared the main search with its own on 190 requests: no wrong smallest size, and all 1 635
+  designs cover as printed. With both kinds searched, a row of the table of planes against satellites can be
+  unproven (one was wrong), and an undecided layout can go unmentioned; being fixed (#61).
+- In progress: those fixes (#61); the website on the new search (#60); the best elevation for a given number of
+  satellites, on the command line (#56).
 - Then: the cut-over (D31; prepared and rehearsed, `port/CUTOVER.md`), and a last read of everything by fresh eyes.
 
 ## What works
 
 Commands: `walkersim simulate`, `walkersim synthesize analytical | numerical | table | explain`,
-`walkersim figure`, `walkersim view`, `walkersim atmosphere`, `walkersim certify`. `make check` runs lint, the build and 2386 tests in ten to fifteen minutes, depending on what else runs (51 skip:
+`walkersim figure`, `walkersim view`, `walkersim atmosphere`, `walkersim certify`. `make check` runs lint, the build and about 2530 tests in ten to fifteen minutes, depending on what else runs (51 skip:
 47 need the GPU build, 4 lack inputs; 6 are expected failures that document decisions D27 and D28). CI runs the
 same on every push, and the GPU build as a second job.
 
@@ -161,9 +171,9 @@ M7, extensions asked for on 30 December (D29)
 
 M8, the website (D56), asked for on 31 December
 - #55 At least k satellites at once, proven (task 54)
-- #58 Three moving pictures for "Orbital mechanics 101" (task 57)
-- #59 At least k satellites on the website and in everything that states a result (task 58)
-- #56 The best a given number of satellites can do (task 55; waits for #53 and #55)
+- #56 The best a given number of satellites can do (task 55)
+- #60 The website asks the search without a grid, and shows the choice (task 59)
+- #61 What the seventh referee found in the main search (task 60)
 - #53 The main search without a grid: smallest size first, and the trade of planes against satellites (task 52)
 
 M6, cut-over, last (D31)
@@ -216,7 +226,7 @@ Nothing here blocks the work. The first three change what the paper can say.
   step of inclination costs 2 satellites at 890 and 1040 km and nothing at the paper's four heights; the range
   70 to 80 degrees costs satellites at 660, 840 and 850 km. **Yours to decide:** which limits the paper states
   and why (one satellite per plane may mean one launch per plane).
-- **The proof was attacked by six independent referees and held for everything the paper uses** (D50). The
+- **The proof was attacked by seven independent referees and held for everything the paper uses** (D50). The
   first reproduced, with its own code, all 71 verdicts on the paper's designs (38 gaps, 33 covering), found no
   gap in the tightest exact design at any height (284 designs) and no covering design among 64 828 smaller ones.
   It found four faults outside the paper's range; all are fixed. The second attacked what was added after the

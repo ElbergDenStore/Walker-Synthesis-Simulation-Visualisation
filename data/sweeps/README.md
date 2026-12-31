@@ -82,8 +82,8 @@ The table follows from the files in `altitudes/`. To write it again without a se
 
 On 2026-12-31 with 3 processes on a shared four-core Intel Xeon at 2.10 GHz, from the commit in `summary.json`:
 
-    walkersim synthesize numerical star --threads 3 --output runs/star
-    walkersim synthesize numerical regional_delta --threads 3 --output runs/regional_delta
+    walkersim synthesize grid star --threads 3 --output runs/star
+    walkersim synthesize grid regional_delta --threads 3 --output runs/regional_delta
 
 A sweep that was stopped continues when the same command is given again. Other programs used the same processors, so the
 times are upper limits. The paper's table of candidates and times, for a sweep folder, comes from
@@ -113,7 +113,7 @@ The paper accepted a design by coverage thresholds (99, 99.9 and 99.999 % of the
 users in rows on at most 22 latitudes and from one start time. That search, and the paper's filtering table in its original
 layout:
 
-    walkersim synthesize numerical configs/delta_sweep_coverage_threshold.toml --output runs/threshold
+    walkersim synthesize grid configs/delta_sweep_coverage_threshold.toml --output runs/threshold
     walkersim figure table-filter-performance --sweep runs/threshold
 
 That file also gives the orbits in the axes of the year 2000, as the paper did. The paper's first stage did not; that can
