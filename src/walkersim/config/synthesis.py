@@ -113,7 +113,8 @@ class SynthesisConfig:
 
     kind: ConstellationKind
     verification: Verification
-    """See the top of this file. Asking for `exact` where it does not apply is an error."""
+    """`exact` proves for every place and all time that a design covers. `sampled` simulates users at chosen
+    places and times. Asking for `exact` where it does not apply is an error; see the top of this file."""
     orbit_heights_km: Annotated[EvenlySpaced | tuple[float, ...], ORBIT_HEIGHT]
     """In a TOML file `{ first = 500, last = 1200, count = 8 }`, or a list such as `[550, 1200]`."""
     latitude_range_deg: tuple[float, float]

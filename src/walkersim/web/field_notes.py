@@ -8,6 +8,7 @@ program.
 import ast
 import dataclasses
 import inspect
+import re
 import textwrap
 from dataclasses import dataclass
 from functools import lru_cache
@@ -53,7 +54,7 @@ def _notes(config_class: type, table: str) -> list[ClassNote]:
         FieldNote(field.name, _expects(types[field.name]), _default(field), texts.get(field.name, ""))
         for field in dataclasses.fields(config_class)
     )
-    notes = [ClassNote(table, inspect.getdoc(config_class) or "", fields)]
+    notes = [ClassNote(table, _without_line_ends(config_class.__doc__), fields)]
     for field in dataclasses.fields(config_class):
         for inner in _config_classes_in(types[field.name]):
             notes += _notes(inner, f"{table}.{field.name}".lstrip("."))
@@ -67,8 +68,13 @@ def _texts_below_fields(config_class: type) -> dict[str, str]:
     for statement, following in zip(definition.body, definition.body[1:], strict=False):
         is_text = isinstance(following, ast.Expr) and isinstance(following.value, ast.Constant)
         if isinstance(statement, ast.AnnAssign) and is_text:
-            texts[statement.target.id] = inspect.cleandoc(following.value.value)
+            texts[statement.target.id] = _without_line_ends(following.value.value)
     return texts
+
+
+def _without_line_ends(text: str) -> str:
+    """Return a docstring with each paragraph on one line, so that the page breaks the lines itself."""
+    return re.sub(r"(?<!\n)\n(?!\n)", " ", inspect.cleandoc(text))
 
 
 def _expects(field_type: Any) -> str:

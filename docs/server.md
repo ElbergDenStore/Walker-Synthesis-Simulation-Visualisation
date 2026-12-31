@@ -39,6 +39,8 @@ had finished. This also holds if the server is killed.
    the files. "Advanced" on the first page is the search as text. The questions and the text follow each other; the text can
    say more, for example ground stations or the simulation of one constellation.
 
+![The result: the number of satellites, how they fly, and a picture of them around the Earth](images/website_result.png)
+
 "My searches" lists what was asked for from the same browser. Everybody who has the address of a result can open it; the
 addresses cannot be guessed. A script uses the same jobs as JSON: the page `/scripts` has an example.
 
@@ -57,7 +59,7 @@ A TOML file with any of these. The defaults suit a laptop.
 | `threads_per_job` | 0 | Processors that one job uses. 0 shares all but one of the machine's between the workers |
 | `niceness` | 10 | How much a job stands back for other programs: 0 not at all, 19 the most |
 | `max_minutes` | 30.0 | A job that takes longer is stopped |
-| `max_memory_GB` | 4.0 | A job that needs more fails (on Linux) |
+| `max_memory_GB` | 4.0 | A job of which one process needs more fails (on Linux). A search has a process per processor |
 | `max_file_GB` | 1.0 | The largest single file that a job may write (on Linux) |
 | `min_free_disk_GB` | 2.0 | With less free space, no new job is taken |
 | `max_waiting_per_visitor` | 20 | Jobs that one visitor may have in the queue |
@@ -115,7 +117,7 @@ The list of places and the latitudes between which they lie is `data/places.csv`
 `places.py` says how, and how to make it again.
 
 The tests are in `tests/web/`. `test_in_browser.py` lets two people use the website in a real browser and is skipped where there
-is none. It also makes the pictures of this page:
+is none. It also makes the pictures of this page, which are then cut and made smaller. `website_start_phone.png` is the first page on a phone:
 
 ```bash
 WALKERSIM_PICTURES=/tmp uv run pytest tests/web/test_in_browser.py

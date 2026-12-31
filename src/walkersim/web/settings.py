@@ -24,7 +24,7 @@ class ServerSettings:
     max_minutes: float = 30.0
     """A job that takes longer is stopped."""
     max_memory_GB: float = 4.0
-    """A job that needs more fails (on Linux)."""
+    """A job of which one process needs more fails (on Linux). A search has a process per processor."""
     max_file_GB: float = 1.0
     """The largest single file that a job may write (on Linux)."""
     min_free_disk_GB: float = 2.0

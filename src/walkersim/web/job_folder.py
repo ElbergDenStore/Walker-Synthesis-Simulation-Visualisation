@@ -44,7 +44,7 @@ PICTURES = {
     "Smallest_Constellations": (
         "Satellites needed at each height",
         "A satellite that flies higher sees more of the Earth, so fewer are needed. The open circles are "
-        "the best that rings over the poles can do, by a formula.",
+        "what rings over the poles need, by a simple formula.",
         True,
     ),
     "Map_Mean_Sats": (
