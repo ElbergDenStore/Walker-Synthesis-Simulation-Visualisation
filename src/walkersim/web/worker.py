@@ -19,6 +19,7 @@ from pathlib import Path
 
 from walkersim.web.job_commands import Command, commands_of, files_to_write
 from walkersim.web.job_folder import ERRORS
+from walkersim.web.job_log import log_if_over
 from walkersim.web.job_types import Job
 from walkersim.web.jobs import JobStore
 from walkersim.web.processes import (
@@ -68,6 +69,8 @@ class Workers:
         self.store, self.storage, self.settings, self.program = store, storage, settings, program
         self.doing: dict[str, str] = {}
         """What each running job is busy with, in words."""
+        self.last_look_at = time.monotonic()
+        """When a worker without a job last saw that none waits, or took one."""
         self._is_stopping = threading.Event()
         self._threads: list[threading.Thread] = []
 
@@ -87,10 +90,16 @@ class Workers:
         for thread in self._threads:
             thread.join()
 
+    @property
+    def num_working(self) -> int:
+        """How many workers there are. All of them, unless something went wrong that nobody thought of."""
+        return sum(thread.is_alive() for thread in self._threads)
+
     def _work(self) -> None:
         while not self._is_stopping.is_set():
             try:
                 job = self.store.take_next()
+                self.last_look_at = time.monotonic()
                 if job is None:
                     self._is_stopping.wait(SECONDS_BETWEEN_LOOKS)
                     continue
@@ -112,6 +121,7 @@ class Workers:
             raise
         finally:
             self.doing.pop(job.id, None)
+            log_if_over(self.store.get(job.id))
             self.storage.tidy_after(job.id)
 
     def _run_commands(self, job: Job) -> Outcome:
@@ -130,13 +140,11 @@ class Workers:
         return Outcome(is_good=True)
 
     def _run_command(self, job: Job, command: Command, folder: Path, number: int, ends_at: float) -> Outcome:
-        arguments = [*self.program, *command.arguments]
-        if command.takes_threads:
-            arguments += ["--threads", str(self.settings.num_threads)]
+        arguments = command.arguments_on(self.settings.num_threads, self.settings.device)
         with open(folder / f"printed-{number}.txt", "wb") as printed, open(folder / ERRORS, "ab") as errors:
             size_before = errors.tell()
             process = subprocess.Popen(
-                arguments,
+                [*self.program, *arguments],
                 cwd=folder,
                 env=environment(self.settings.num_threads),
                 stdin=subprocess.DEVNULL,

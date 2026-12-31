@@ -79,6 +79,8 @@ says how to run it, and what strangers can and cannot do.
 uv run walkersim serve     # then open http://127.0.0.1:8000
 ```
 
+[On your own machine under your own domain](docs/server.md#on-your-own-machine-under-your-own-domain) puts it on the internet.
+
 ![The first page of the website, with the strip around the Earth in which Greenland lies](docs/images/website_start.png)
 
 ## Where the results are

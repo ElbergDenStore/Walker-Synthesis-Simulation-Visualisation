@@ -17,6 +17,7 @@ What a visitor asks for passes through these files, in this order:
     queue_state.py    the same for the whole queue at once, as the pages show it
     job_commands.py   the commands of a job
     worker.py         runs them, one job after the other
+    job_log.py        a line in the server's log for each of them
     processes.py      one command as a process: its limits, and how it is stopped
     storage.py        the folders of the jobs, and which are deleted to make room
     job_folder.py     what is in the folder of a job: designs, pictures, files to download
@@ -31,6 +32,7 @@ Only these files know the web framework:
     start_page.py     the first page
     job_pages.py      the pages of a job and of the queue
     api.py            the same as JSON, for scripts
+    health.py         whether the website works, for a program that watches it
     page_setup.py     what all pages share: templates, the cookie, the size of a request, security headers
     command.py        `walkersim serve`
 

@@ -26,6 +26,10 @@ class ServerSettings:
     """Processors that one job uses. 0 shares all but one of the machine's between the workers."""
     niceness: int = 10
     """How much a job stands back for other programs on the machine: 0 not at all, 19 the most."""
+    device: str = ""
+    """The GPU that counts the visible satellites of a simulation: "gpu" for the first one, or a name
+    (`walkersim.gpu`). It can only count, so two diagrams for engineers are then missing (job_commands.py).
+    Empty: the processor does it."""
     proxy_address: str = ""
     """The address from which a proxy in front of this server connects, such as "127.0.0.1". Only from there
     is `X-Forwarded-For` believed. Empty: there is no proxy, and a visitor is where the connection comes
@@ -98,8 +102,12 @@ def _read(path: Path) -> dict[str, int | float | str]:
     for name, value in table.items():
         if name not in types:
             raise ValueError(f"{path}: unknown setting '{name}', known are: {', '.join(types)}")
-        if types[name] is str:
+        if name == "proxy_address":
             _check_address(value, f"{path}: {name}")
+            continue
+        if types[name] is str:
+            if not isinstance(value, str):
+                raise ValueError(f"{path}: {name} is {value!r}, expected a text")
             continue
         is_number = type(value) is types[name] or (types[name] is float and type(value) is int)
         if not is_number or not value >= 0:  # NaN is not

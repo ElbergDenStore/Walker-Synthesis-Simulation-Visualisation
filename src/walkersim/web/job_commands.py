@@ -26,6 +26,8 @@ SEARCHES_ASKED_ABOUT = ("search", "second-search")
 """The same for a job that asks about searches. They hold the configurations only."""
 SMALLEST_DESIGN = "smallest_design.toml"
 PICTURES = "pictures"
+KEEP_SERVICE = "--store-service"
+"""Keeps which satellite serves each user. A GPU cannot say that, it only counts."""
 
 
 @dataclass(frozen=True)
@@ -41,10 +43,23 @@ class Command:
     """Whether the job has failed if this fails. A picture that cannot be drawn is only missing."""
     takes_threads: bool = False
     """Whether the server says how many processors it may use (`--threads`)."""
+    takes_device: bool = False
+    """Whether the server may have it done by a GPU."""
 
     def as_typed(self) -> str:
         """Return the command as a person types it."""
         return shlex.join(["walkersim", *self.arguments])
+
+    def arguments_on(self, num_threads: int, device: str) -> list[str]:
+        """Return the arguments with those that depend on the server. `device` is empty for the
+        processor."""
+        arguments = list(self.arguments)
+        if self.takes_threads:
+            arguments += ["--threads", str(num_threads)]
+        if self.takes_device and device:
+            arguments.remove(KEEP_SERVICE)
+            arguments += ["--device", device]
+        return arguments
 
 
 def files_to_write(request: JobRequest) -> dict[str, str]:
@@ -88,18 +103,31 @@ def _search(request: JobRequest) -> list[Command]:
         figure = ("figure", "search", folders[0], "--plain", "--output", PICTURES)
         compare = ("--compare", folders[1]) if len(folders) > 1 else ()
         commands.append(Command((*figure, *compare), "Drawing satellites against height", SMALLEST_DESIGN))
-    simulate = ("simulate", SMALLEST_DESIGN, "--output", "simulation", "--store-service", "--overwrite")
+    simulate = ("simulate", SMALLEST_DESIGN, "--output", "simulation", KEEP_SERVICE, "--overwrite")
     return [
         *commands,
-        Command(simulate, "Following the satellites for a day", SMALLEST_DESIGN, takes_threads=True),
+        Command(
+            simulate,
+            "Following the satellites for a day",
+            SMALLEST_DESIGN,
+            takes_threads=True,
+            takes_device=True,
+        ),
         *_maps("simulation"),
     ]
 
 
 def _simulation(request: JobRequest) -> list[Command]:
-    simulate = ("simulate", CONFIGURATION, "--output", "result", "--store-service", "--overwrite")
+    simulate = ("simulate", CONFIGURATION, "--output", "result", KEEP_SERVICE, "--overwrite")
+    has_link = configuration_of(request.configuration).link is not None  # which a GPU cannot simulate
     return [
-        Command(simulate, "Following the satellites", is_essential=True, takes_threads=True),
+        Command(
+            simulate,
+            "Following the satellites",
+            is_essential=True,
+            takes_threads=True,
+            takes_device=not has_link,
+        ),
         _globe(CONFIGURATION, request),
         *_maps("result"),
     ]
