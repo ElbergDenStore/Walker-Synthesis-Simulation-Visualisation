@@ -8,9 +8,9 @@ test". That has two halves: (i) no smaller design covers the region, and (ii) th
 ## Result
 
 1. **There is now a proven minimum at all 71 orbit heights**, with nothing sampled. Every smaller design of the grid
-   (341 325 at 500 km) has a gap, which the simulation confirms at its place and time; the reported design has none.
+   (341 325 at 500 km) has a gap, confirmed by simulation at this or a greater height; the reported design has none.
 2. **The published table is not that minimum everywhere.** 38 of the paper's 71 Walker Deltas have gaps in the paper's own
-   axes. The satellite count changes at 17 heights, by up to 10. At the table's heights only 700 km changes: 100, not 96.
+   axes on 1 June 2025, its reference date. The satellite count changes at 17 heights, by up to 10. At the table's heights only 700 km changes: 100, not 96.
 3. **More time steps would not have found this.** More than half of the gaps lie between the rows of the user grid, where no time
    step can see them. The 99 % confidence does not apply to them.
 4. **The comparison weakens.** Against the published Star baseline the Delta needs from 5 % more to 19 % fewer
@@ -31,7 +31,8 @@ time step". The second option can be done exactly, for all time.
   same answer in the long run, because the Earth's turn brings every gap of the band over it, unless the ground
   track repeats.)
 - **The margin.** For a point and a phase: the footprint radius minus the angle to the nearest satellite. A negative
-  margin is the radius of the uncovered cap. On the WGS84 ellipsoid, the elevation rule of the simulation is used.
+  margin is about the radius of the uncovered cap (exactly so on a sphere). Its sign is exact on the WGS84 ellipsoid too:
+  it is the elevation rule of the simulation.
 - **The proof.** The margin changes by at most 1.02° per degree that the point or the satellites move. So a margin
   at the middle of a box of latitude, longitude and phase bounds the whole box. Boxes that could still hold a gap are
   halved until none is left, or a gap is found. Nothing is sampled. The derivation is in
@@ -39,9 +40,11 @@ time step". The second option can be done exactly, for all time.
 - **Tested** against dense grids of users with separate code on 300 random constellations, zones and times: the grid
   never found a lower elevation than the check, beyond the 0.0002° at which the check stops.
 
-One design takes 0.02 to 1 s, so the whole search was repeated with the exact check: 695 160 Walker Deltas were decided
-in 11 minutes on three threads. A Delta with a gap at one height has one at every lower height (now provable: seen from
-the ground, a lower satellite on the same line from the Earth's centre stands lower), so it is checked once.
+One design takes 0.02 to 1 s, so the whole search was repeated with the exact check: 696 303 Walker Deltas were decided
+in 11 minutes on three threads: 695 160 with a gap, 1 143 that cover. A Delta with a gap at one height has one at every
+lower height, so it is checked once: seen from the ground, a lower satellite on the same line from the Earth's centre
+stands lower. (On the ellipsoid this can fail within 0.2° of the zenith, which does not matter for a limit of 20°.) At 500
+and 1000 km, for example, all smaller designs had already failed at a greater height.
 
 ## Counts
 
@@ -56,7 +59,8 @@ which the Earth's axis is tilted by 0.14° today. The heights of the paper's com
 | 1000 | 56 | 56 | covers, margin 0.155° | 4 x 14, F 2, 76.91° | 0.193° | 65 | 64 |
 | 1200 | 42 | 42 | covers, margin 0.020° | 7 x 6, F 2, 72.55° | 0.302° | 52 | 48 |
 
-"Proven" is about the Earth's own axis; the Deltas are the same in the axes of 2000, the 1200 km Star is then 52. The best
+"Proven" is about the Earth's own axis. In the axes of 2000 the Deltas are the same, 161 at 500 km for the start date only
+(see below), and the 1200 km Star is 52. The best
 design is the one with the largest margin among those of the smallest size. The Star has its planes spaced by the exact
 formula; with free spacing it can be smaller still.
 
@@ -69,9 +73,20 @@ All heights where the paper's Delta count changes (paper → Earth's own axis; i
 | 850: 75 → 76 | 890: 68 → 72 (75) | 920: 68 → 64 (68) | 980: 56 → 60 (64) | 1060: 50 → 54 |
 | 1150: 42 → 48 | 1160: 42 → 46 (48) | 590: 132 (133) | 840: 76 (80) | 1170: 42 (46) |
 
-**Verdict on the paper as published** (axes of 2000): 33 of its 71 designs cover, 38 have a gap. At 19 heights no design of
-its size covers. At 19 more the size is right but the listed inclination or layout is not. About the Earth's own axis, 36
-of the 71 cover. The port's sampled search has too few satellites at 22 heights, and a gap in the design it shows at 29.
+**Verdict on the paper as published** (axes of 2000, on 1 June 2025): 33 of its 71 designs cover, 38 have a gap. At 19
+heights no design of its size covers. At 19 more the size is right but the listed inclination or layout is not. About the
+Earth's own axis, 36 of the 71 cover. The port's sampled search has too few satellites at 22 heights, and a gap in the
+design it shows at 29.
+
+**Numbers in the axes of 2000 belong to that date**, because the Earth's axis moves in them, by up to 0.006° in the year
+after it.
+
+- A design with a margin above 0.0062° covers for the whole year. 43 of the 1 181 smallest covering designs have less. At
+  500 (161), 600 (130), 610 (120) and 720 km (92) this holds for every design of that size, so these four counts are proven
+  for the start date only. So are two of the paper's 33 covering designs (600 and 960 km).
+- Likewise, a gap shallower than 0.0062° could close within the year. Four of the 38 are: 540, 620, 1050 and 1170 km (0.0004,
+  0.0012, 0.0052 and 0.0038°). Checked again every 30 days for a year, all four stay gaps. Two years earlier the 1050 km
+  design covers, by 0.0004°.
 
 All 71 heights are in `corrected_counts.csv`, all verdicts on the designs of the paper and the stored sweeps in
 `designs.csv`.
@@ -117,16 +132,52 @@ search at the four table heights rejected 341 325, 190 365, 93 795 and 53 613
 smaller candidates (500, 700, 1000, 1200 km), all but 4, 99, 4 and 10 of them in stage 1 and none in stage 3. 300 of
 the stage 1 rejections per height, and all later ones, were run again from 20 other start times. None passed once.
 
+## Independent check
+
+A second agent tried to refute the check with code of its own: orbits, ellipsoid, elevation, precession and nutation. Only
+the plane spacing of the Star was taken from this program.
+
+- **The bound:** derived again on paper. No violation in 48 combinations of band and height with 400 000 random geometries
+  each, nor in 120 000 random boxes with 400 points each.
+- **Hostile designs:** 268 random ones (bands at the poles and the equator, 150 to 35 800 km, single planes, inclinations
+  from 0 to 150°), most tuned to within 0.05° of just covering, each against at least 200 000 points and a local search; and
+  100 more at limits of 49 to 80°. No verdict was wrong.
+- **The paper's 71 designs:** the same 38 gaps and 33 covering designs, margins equal to 0.0006°.
+- **The proven designs:** no gap in the tightest one at each height, for Delta and Star in both axes (284 designs).
+- **Smaller designs:** 64 828 drawn from the grid, about the Earth's own axis. None covers.
+
+It found four faults in the program. None changes a number here, and all are being corrected:
+
+- With a minimum elevation of exactly 0° every design is declared covered. The check must not be used there until this is
+  fixed; the paper uses 20°.
+- A phasing that is not a whole number is cut off instead of refused. The grid has whole numbers only.
+- The allowance for the motion of the Earth's axis used the rate of the ground, not that of the orbits: 0.00621° instead of
+  0.00623° at 500 km.
+- The search has no limit on its effort. For a margin of almost exactly 0 it may not finish; it then gives no answer, not a
+  wrong one.
+
+Not checked again: the sampled runs, the planted gaps, and the smallest Star of `docs/baseline.md`.
+
+**The sentence to rely on:** for circular two-body orbits of equal height about the Earth's own axis, the full latitude band
+from 54.58° to 83.67° N and a minimum elevation of 20°, the reported counts are the global minimum of the stated discrete
+grid, decided by branch and bound with a proven error bound, up to the rounding of double precision and without statistical
+qualification. In the axes of the year 2000, 38 of the 71 published designs have coverage gaps on 1 June 2025.
+
 ## What to write
 
 > The region is a latitude band and the orbits are circular, so coverage for all time depends on one angle, the phase
 > of the constellation. We therefore decide coverage exactly: a branch-and-bound search over latitude, longitude and
-> phase gives the smallest margin of each design with a proven error bound. Every smaller design of the search space
-> has a coverage gap, confirmed by simulation, and every reported design covers the band at all times under
-> two-body motion. The reported counts are thus the global minimum of the discretised search space, without a
-> statistical qualification.
+> phase bounds the smallest margin of each design with a proven error. For circular two-body orbits of equal height
+> about the Earth's own axis, the latitude band 54.58° to 83.67° N and a minimum elevation of 20°, every reported design
+> covers the band at all times, and every smaller design of the search space has a coverage gap, confirmed by simulation
+> at the same or a greater altitude. The reported counts are thus the global minimum of the discretised search space, up
+> to the rounding of double precision and without a statistical qualification.
 
-This is true for the proven counts, not for the paper's present table.
+This is true for the proven counts about the Earth's own axis, not for the paper's present table. If the new version keeps
+the axes of the year 2000, use the counts for those axes and add:
+
+> The orbital elements refer to the celestial frame of the year 2000. As the Earth's axis moves slowly in that frame, the
+> counts hold for the epoch of 1 June 2025.
 
 ## What cannot be claimed
 
@@ -138,8 +189,7 @@ This is true for the proven counts, not for the paper's present table.
 - **A connection to the ground.** The check asks for a satellite in view of every user. With ground stations or
   inter-satellite links as a requirement (`[backhaul]`) it does not apply, and coverage can only be sampled (D45).
 - **Time.** "All time" is time in the model. The real Earth's axis moves by 0.006° a year against the orbits. About its own
-  axis, all best designs but one have a larger margin (920 km: 0.003°). In the axes of 2000 "covers" includes one year from
-  1 June 2025; two of the paper's designs (600 and 960 km) are proven for the start date only.
-- **Rounding.** The check uses double precision, not interval arithmetic: rounding is about 1e-12°, the smallest margin
-  0.003°.
+  axis, all best designs but one have a larger margin (920 km: 0.003°). Everything in the axes of 2000 is tied to 1 June 2025.
+- **Rounding.** The check uses double precision, not interval arithmetic: rounding is about 1e-12°. The smallest margin is
+  0.003° among the best designs per height, and 0.0001° among all designs called covering.
 - "4.6 million pseudo-independent samples give 99 % confidence" should be deleted, not repaired.
