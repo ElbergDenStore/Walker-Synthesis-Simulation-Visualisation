@@ -8,6 +8,7 @@ turns, so that whatever cannot be avoided hits both.
 
 import math
 import statistics
+import sys
 from collections.abc import Sequence
 from dataclasses import dataclass, field
 from typing import Any
@@ -85,7 +86,11 @@ class Patience:
 
     def wait_until_quiet(self) -> None:
         """Wait for a quiet machine, or not at all if the patience is used up."""
-        self.left_s -= wait_until_quiet(max(self.left_s, 0))
+        if self.left_s <= 0:
+            return
+        self.left_s -= wait_until_quiet(self.left_s)
+        if self.left_s <= 0:
+            print("the machine does not become quiet; measuring anyway", file=sys.stderr, flush=True)
 
 
 def measure(
