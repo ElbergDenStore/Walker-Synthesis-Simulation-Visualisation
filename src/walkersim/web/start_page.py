@@ -138,15 +138,22 @@ def two_views(form: Form, service: TheService) -> JSONResponse:
 
 
 def _about_limit(checked: CheckedConfiguration, service: Service) -> str:
-    """Return, as HTML, that this website will limit the orbital planes of a search, before it is asked for.
-    Empty if it will not."""
-    if not checked.has_plane_limit_of_site:
-        return ""
-    return with_links(
-        f"This is a large search. With every number of {TERMS.orbital_plane}s, it would not finish in the "
-        f"{service.settings.max_minutes:g} minutes that a search may take here. So this website will look at "
-        f"up to {checked.config.max_num_planes} {TERMS.orbital_plane}s."
-    )
+    """Return, as HTML, what this website will not do of a search for lack of time, before it is asked for.
+    Empty if it will do all."""
+    minutes, said = f"{service.settings.max_minutes:g} minutes", []
+    if checked.has_plane_limit_of_site:
+        said.append(
+            f"This is a large search. With every number of {TERMS.orbital_plane}s, it would not finish in "
+            f"the {minutes} that a search may take here. So this website will look at up to "
+            f"{checked.config.max_num_planes} {TERMS.orbital_plane}s."
+        )
+    if checked.is_too_long_to_finish:
+        said.append(
+            f"It is so large that it will probably not come to its end in {minutes}. You will then see what "
+            f"is {TERMS.proven} until then: mostly a number of satellites that is enough, but not whether "
+            f"fewer are, or not every choice with fewer {TERMS.plane}s."
+        )
+    return with_links(" ".join(said))
 
 
 def _limit_of(answers: Answers, service: Service) -> str:

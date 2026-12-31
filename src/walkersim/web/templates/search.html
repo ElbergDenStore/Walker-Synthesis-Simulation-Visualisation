@@ -26,7 +26,7 @@ Fewer satellites are enough, and the search is quicker, if they fly higher, with
 <h1>No answer in {{ "%g" | format(search_minutes) }} minutes</h1>
 <p class="lead">Longer than that, a search cannot run here. But this much is {{ t.proven }}:</p>
 <ul>
-  {% for height in search.heights %}{% for said in found.what_is_open(height) %}
+  {% for height in search.heights %}{% for said in found.what_is_open(height, is_over=True) %}
   <li>{{ "%g" | format(height.orbit_height_km) }} km: {{ said }}</li>
   {% endfor %}{% endfor %}
 </ul>
@@ -59,7 +59,7 @@ Fewer satellites are enough, and the search is quicker, if they fly higher, with
     {% if height.may_improve %}it is still open whether fewer are enough.{% else %}not everything was settled.{% endif %}
   </p>
   <ul>
-    {% for said in found.what_is_open(height) %}<li>{{ said }}</li>{% endfor %}
+    {% for said in found.what_is_open(height, is_over=True) %}<li>{{ said }}</li>{% endfor %}
     {% if found.num_heights_open(search) %}<li>{{ found.heights_open(search) }}</li>{% endif %}
   </ul>
   <p>{{ what_helps() }}</p>

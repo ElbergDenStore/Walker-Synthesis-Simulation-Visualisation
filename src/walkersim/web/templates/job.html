@@ -27,7 +27,7 @@
   {% elif not is_over %}
   <p>It goes through every {{ t.constellation }}, those with the fewest satellites first{{ at_height(height) }}:</p>
   {% endif %}
-  <ul>{% for said in found.what_is_open(height) %}<li>{{ said }}</li>{% endfor %}</ul>
+  <ul>{% for said in found.what_is_open(height, is_over) %}<li>{{ said }}</li>{% endfor %}</ul>
 </div>
 {% endfor %}
 {% if search.heights | length > 1 or config.orbit_height_values_km() | length > 1 %}

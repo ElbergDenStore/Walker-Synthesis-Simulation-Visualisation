@@ -50,7 +50,7 @@ def test_a_search_without_a_grid_gets_a_limit_of_planes_only_if_it_would_take_to
     text = preset_path("greenland").read_text(encoding="utf-8")
     checked = check_configuration(text, SETTINGS)
     assert checked.config == load_preset("greenland") and not checked.has_plane_limit_of_site
-    hurried = dataclasses.replace(SETTINGS, max_expected_minutes=0.2)
+    hurried = dataclasses.replace(SETTINGS, max_minutes=0.5, max_expected_minutes=1)
     large = text.replace("[59.8, 83.6]", "[0, 90]")
     checked = check_configuration(large, hurried)
     assert checked.has_plane_limit_of_site and checked.config.max_num_planes == 25

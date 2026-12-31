@@ -1,15 +1,18 @@
 """What a search writes while it runs, and how it ends when its time is over.
 
-    progress = Progress(folder, made_with, max_minutes=10)
+    progress = Progress(folder, made_with, max_minutes=10, side=None)
     search = FamilySearch(zone, family, progress.watched(map_in_order))
     progress.begin(1000, [not_searched_yet("delta")])       # heights/1000km.json is there from now on
-    progress.follow(lambda searched_to: KindResult(...))    # how to say what is known at any moment
+    deltas = KindAtHeight(search, "delta", 1000, progress)
+    while deltas.find_next():                               # writes each design, and the sizes in between
+        ...
 
 A search hands out its layouts in the order of their size. When it hands out one with N satellites, every
 smaller one is settled. `watched` listens to that: it notes the size, and raises `TimeIsUpError` once the time
 is over. The file then says what is proven until then.
 """
 
+import logging
 import math
 import time
 from collections.abc import Callable, Sequence
@@ -18,7 +21,9 @@ from typing import Any
 
 from walkersim.synthesis.parallel import MapInOrder
 from walkersim.synthesis.sides import Side
+from walkersim.synthesis.smallest.found_design import FoundDesign
 from walkersim.synthesis.smallest.layouts import Layout
+from walkersim.synthesis.smallest.report import first_answer
 from walkersim.synthesis.smallest.result_files import (
     HeightResult,
     KindResult,
@@ -26,6 +31,9 @@ from walkersim.synthesis.smallest.result_files import (
     write_designs,
     write_height,
 )
+from walkersim.synthesis.smallest.search import FamilySearch
+
+logger = logging.getLogger(__name__)
 
 SECONDS_BETWEEN_WRITING = 1.0
 
@@ -89,3 +97,49 @@ class Progress:
         kinds = tuple(self._kinds.values())
         write_height(self._folder, HeightResult(self._height_km, kinds, False, self._made_with))
         self._written_at = time.monotonic()
+
+
+class KindAtHeight:
+    """The search of one kind at one orbit height, a design at a time."""
+
+    def __init__(self, search: FamilySearch, kind: str, height_km: float, progress: Progress) -> None:
+        self._search, self._kind, self._height_km, self._progress = search, kind, height_km, progress
+        self._to_come = search.designs_at(height_km * 1e3)
+        self._found: list[FoundDesign] = []
+        self._seconds, self._begin_s = 0.0, 0.0
+        self._is_over = False
+
+    def find_next(self) -> bool:
+        """Look for the next design, the smallest one first and then those with fewer planes. Write what is
+        known after it, and return whether there may be another one."""
+        if self._is_over:
+            return False
+        self._progress.follow(self._known)
+        self._begin_s = time.perf_counter()
+        design = next(self._to_come, None)
+        if design is None:
+            self._is_over = True
+        else:
+            self._found.append(design)
+        result = self._known(self._search.searched_to)
+        self._seconds = result.search_time_s
+        self._progress.has_found(result)
+        if len(self._found) == (0 if self._is_over else 1):
+            logger.info(first_answer(self._height_km, result))
+        return not self._is_over
+
+    def _known(self, searched_to: int) -> KindResult:
+        """Return what is known, given the size up to which all is settled."""
+        search = self._search
+        return KindResult(
+            kind=self._kind,
+            designs=tuple(self._found),
+            lower_bound=None if math.isinf(search.lower_bound) else int(search.lower_bound),
+            searched_to=searched_to,
+            planes_that_never_cover=tuple(sorted(search.planes_that_never_cover)),
+            num_undecided=len(search.undecided),
+            undecided_planes=tuple(sorted(search.undecided_planes)),
+            num_layouts=search.num_layouts,
+            search_time_s=self._seconds + time.perf_counter() - self._begin_s,
+            is_finished=self._is_over,
+        )

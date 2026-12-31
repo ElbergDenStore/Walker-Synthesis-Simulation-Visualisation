@@ -102,7 +102,7 @@ DELTA = FoundDesign(1000.0, "delta", 45, 9, 5, 5, 75.4, None, 0.2)
 RUNNING = {
     "nothing yet": (
         [kind_result("delta", 0), kind_result("star", 43)],
-        ["Walker Stars: none with up to 43 satellites is enough.", "Walker Deltas come next."],
+        ["Walker Stars: none with up to 43 satellites is enough.", "Walker Deltas: not begun yet."],
         ["are enough", "may"],
     ),
     "a number that can improve": (
@@ -177,7 +177,7 @@ def test_a_search_that_was_stopped_shows_what_is_proven_and_what_to_change(
 
 
 def test_a_large_search_gets_a_limit_of_planes_and_says_so_before_and_after(tmp_path: Path) -> None:
-    settings = dataclasses.replace(SETTINGS, max_expected_minutes=0.5)
+    settings = dataclasses.replace(SETTINGS, max_minutes=1)
     visitor = TestClient(create_app(tmp_path, settings))
     large = {"use": "answers", "places": "The whole Earth", "view": "blocked", "height": "higher"}
     before = visitor.post("/two-views", data=large).json()

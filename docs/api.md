@@ -220,7 +220,6 @@ From `walkersim.exact_coverage.exact_check`: does one design cover a band of lat
 
 `src/walkersim/config/exact_search.py` says when this applies.
 
-<<<<<<< HEAD
 The main search: the fewest satellites, and what fewer planes cost. It goes through every layout and every value of the
 open angles; there is no grid.
 
@@ -228,14 +227,14 @@ From `walkersim.synthesis.smallest.command`. On the command line: `walkersim syn
 
 | Name | What it does |
 |---|---|
-| `find_smallest(config, folder, num_threads, resume)` | search every height of a `SmallestSearchConfig`; returns a `SmallestSearchResult` with `smallest` and, per height, `designs`: those that no other beats in both satellites and planes |
+| `find_smallest(config, folder, num_threads, resume, max_minutes, side)` | search every height of a `SmallestSearchConfig`; returns a `SmallestSearchResult` with `smallest` and, per height, `designs`: those that no other beats in both satellites and planes. After `max_minutes` it returns what is proven until then; the same call continues later. `side` ("south" or "both") says where the users of the simulations stand |
 | `family_of(config, kind)` | the constellations that a configuration allows: what the minimum is the minimum of |
 
 From `walkersim.synthesis.smallest.result_files`.
 
 | Name | What it does |
 |---|---|
-| `read_search(folder)` | read such a search again, finished or not |
+| `read_search(folder)` | read such a search again, also while it runs. `is_finished` of the result, of a height and of a kind says whether it is over; `searched_to` of a kind, up to how many satellites nothing covers; `may_improve` of a height, whether its smallest design could still be beaten |
 | `simulation_of(config, design)` | a day with one of its designs, as a `SimulationConfig` |
 | `zone_of(config)` | its region as a `ZoneRequirement` |
 
@@ -254,6 +253,12 @@ From `walkersim.synthesis.smallest.best_angles`. One layout: planes, satellites 
 | `first_design(zone, orbit_height_m, layout)` | any choice of angles that covers, or the proof that there is none (`best` is None) |
 | `best_design(zone, orbit_height_m, layout)` | the choice with the largest margin, to within the tolerance of the layout |
 
+From `walkersim.synthesis.smallest.closest`. On the command line: `walkersim synthesize nearest-miss DIR`.
+
+| Name | What it does |
+|---|---|
+| `closest_design(zone, orbit_height_m, families, fewer_than)` | of all designs with fewer satellites, the one with the highest guaranteed elevation: how high the deciding satellite stands at its worst place and moment. None if nothing comes near |
+
 From `walkersim.synthesis.smallest.size_bound`.
 
 | Name | What it does |
@@ -261,15 +266,12 @@ From `walkersim.synthesis.smallest.size_bound`.
 | `fewest_satellites(zone, orbit_height_m, inclination_range_deg)` | a number of satellites below which nothing covers |
 | `planes_never_cover(zone, orbit_height_m, family, num_planes)` | whether so many planes leave a gap however many satellites they hold |
 
-From `walkersim.synthesis.gridsearch`: the grid search.
-=======
 A simulation has no `min_satellites_in_view`. Its coverage stays the share of the time with at least one satellite, because
 one satellite serves the user. How many a user has at the worst moment is in `Coverage.min_visible_satellites`, so whether
 sampled users always have k is `coverage.min_visible_satellites.min() >= k`. The pictures of a simulation are told k with
 `--min-satellites-in-view K` (`walkersim figure run`, `walkersim view`; in Python, `ViewOptions.min_satellites_in_view`).
 
-From `walkersim.synthesis.gridsearch`.
->>>>>>> claude/inspiring-bell-p4sltp
+From `walkersim.synthesis.gridsearch`: the grid search.
 
 | Name | What it does |
 |---|---|
@@ -287,7 +289,8 @@ From `walkersim.synthesis.explanation`.
 
 | Name | What it does |
 |---|---|
-| `explain_design(config, orbit_height_m, candidate)` | where and when it leaves a user without a satellite, in words, and as a `Rejection`; or its proven margin; or, sampled, that no gap was found |
+| `explain_exactly(design, zone)` | where and when a `Design` leaves a user of a `ZoneRequirement` without a satellite, in words, and as a `Rejection`; or its proven margin |
+| `explain_design(config, orbit_height_m, candidate)` | the same for a design of a grid search; or, sampled, that no gap was found |
 | `count_start_times_passed(config, orbit_height_m, candidate, num_start_times)` | sampled: from how many start times no gap is found |
 
 From `walkersim.synthesis.sweep`. On the command line: `walkersim synthesize grid`.
@@ -312,7 +315,8 @@ smallest design of several searches.
 | `read_stated_designs(folder)` | read them again. A `StatedDesign` also says how many satellites it keeps in view, `min_satellites_in_view` |
 | `smallest_of(designs)` | the one with the fewest satellites |
 
-From `walkersim.plotting.nearest_miss_search`. On the command line: `walkersim synthesize nearest-miss DIR`.
+From `walkersim.plotting.nearest_miss_search`: the nearest miss of a grid search. On the command line: `walkersim synthesize
+nearest-miss DIR`.
 
 | Name | What it does |
 |---|---|

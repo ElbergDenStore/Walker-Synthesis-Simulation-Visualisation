@@ -4,10 +4,10 @@
     result.smallest                 # the fewest satellites
     result.heights[0].designs       # what fewer planes cost
 
-The numbers come first: at every orbit height, from the greatest to the lowest, the designs with the fewest
-satellites and with fewer planes, each with the first angles that cover. Only then does the search look for
-better angles, so that nobody waits for a margin to learn a number. Everything that is proven is on disk at
-once, and a search that was stopped continues where it was. `search.py` has the search itself,
+The numbers come first: at every orbit height, from the greatest to the lowest, the smallest design of each
+kind and then those with fewer planes, each with the first angles that cover. Only then does the search look
+for better angles, so that nobody waits for a margin to learn a number. Everything that is proven is on disk
+at once, and a search that was stopped continues where it was. `search.py` has the search itself,
 `result_files.py` the files. `progress.py` writes what is known while the search runs, and ends it if it was
 given a time.
 """
@@ -16,7 +16,6 @@ import argparse
 import logging
 import math
 import sys
-import time
 from collections.abc import Sequence
 from dataclasses import fields, replace
 from functools import partial
@@ -32,10 +31,9 @@ from walkersim.provenance import git_state, package_versions
 from walkersim.synthesis.height_option import add_orbit_height_option, as_config_value
 from walkersim.synthesis.parallel import MapInOrder, parallel_map
 from walkersim.synthesis.sides import Side
-from walkersim.synthesis.smallest.found_design import FoundDesign
 from walkersim.synthesis.smallest.layouts import STAR_FAMILIES, DeltaFamily, Family
-from walkersim.synthesis.smallest.progress import Progress, TimeIsUpError
-from walkersim.synthesis.smallest.report import first_answer, meaning, question, tables
+from walkersim.synthesis.smallest.progress import KindAtHeight, Progress, TimeIsUpError
+from walkersim.synthesis.smallest.report import meaning, question, tables
 from walkersim.synthesis.smallest.result_files import (
     KindResult,
     SmallestSearchResult,
@@ -123,54 +121,18 @@ def _search_heights(
             progress.begin(height_km, [not_searched_yet(kind) for kind in config.kinds])
         elif not all(kind.is_finished for kind in stored.values()):
             progress.begin(height_km, list(stored.values()))
+        searched = []
         for kind in sorted(config.kinds, key=QUICKEST_FIRST.index):
             if kind in stored:
                 _continue_after(searches[kind], stored[kind])
             if kind not in stored or not stored[kind].is_finished:
-                _search_kind(searches[kind], kind, height_km, progress)
-
-
-def _search_kind(search: FamilySearch, kind: str, height_km: float, progress: Progress) -> None:
-    """Find the designs of one kind at one orbit height."""
-    begin_s = time.perf_counter()
-    designs: list[FoundDesign] = []
-
-    def known(searched_to: int, is_finished: bool = False) -> KindResult:
-        return _kind_result(search, kind, designs, begin_s, searched_to, is_finished)
-
-    progress.follow(known)
-    for design in search.designs_at(height_km * 1e3):
-        designs.append(design)
-        result = known(search.searched_to)
-        progress.has_found(result)
-        if len(designs) == 1:  # the answer, before what fewer planes cost
-            logger.info(first_answer(height_km, result))
-    result = known(search.searched_to, is_finished=True)
-    progress.has_found(result)
-    if not designs:
-        logger.info(first_answer(height_km, result))
-
-
-def _kind_result(
-    search: FamilySearch,
-    kind: str,
-    designs: Sequence[FoundDesign],
-    begin_s: float,
-    searched_to: int,
-    is_finished: bool,
-) -> KindResult:
-    return KindResult(
-        kind=kind,
-        designs=tuple(designs),
-        lower_bound=None if math.isinf(search.lower_bound) else int(search.lower_bound),
-        searched_to=searched_to,
-        planes_that_never_cover=tuple(sorted(search.planes_that_never_cover)),
-        num_undecided=len(search.undecided),
-        undecided_planes=tuple(sorted(search.undecided_planes)),
-        num_layouts=search.num_layouts,
-        search_time_s=time.perf_counter() - begin_s,
-        is_finished=is_finished,
-    )
+                searched.append(KindAtHeight(searches[kind], kind, height_km, progress))
+        # The smallest of every kind first: then the answer is known. What fewer planes cost can take longer.
+        for one in searched:
+            one.find_next()
+        for one in searched:
+            while one.find_next():
+                pass
 
 
 def _continue_after(search: FamilySearch, known: KindResult) -> None:

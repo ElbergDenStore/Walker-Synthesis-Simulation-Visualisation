@@ -108,6 +108,14 @@ def test_a_job_without_end_is_stopped(store: JobStore, start: Callable) -> None:
     assert "Stopped after 0.01 minutes" in store.get(job.id).message
 
 
+def test_a_search_that_must_be_stopped_keeps_what_it_has_written(store: JobStore, start: Callable) -> None:
+    """It mostly ends by itself, but a proof can take longer than what is left."""
+    job = store.ask(JobRequest("search", preset_path("greenland").read_text(encoding="utf-8")), "anna")
+    start(f'pathlib.Path("result/heights").mkdir(parents=True)\n{FOREVER}', max_minutes=0.02)
+    wait_until(lambda: is_over(store, job))
+    assert store.get(job.id).state == "done"
+
+
 def test_cancelling_stops_the_process(store: JobStore, start: Callable, tmp_path: Path) -> None:
     job = store.ask(request_for("one"), "anna")
     workers = start(FOREVER)

@@ -81,9 +81,9 @@ def planes(num_planes: int) -> str:
     return f"{num_planes} {TERMS.orbital_plane}{'' if num_planes == 1 else 's'}"
 
 
-def what_is_open(height: HeightResult) -> list[str]:
-    """Return what is not settled at an orbit height, while it is searched or because the search was stopped:
-    a sentence for each kind of constellation."""
+def what_is_open(height: HeightResult, is_over: bool) -> list[str]:
+    """Return what is not settled at an orbit height, a sentence for each kind of constellation: while it is
+    searched, or with `is_over` because the search was stopped."""
     said = []
     for kind in height.kinds:
         if kind.is_finished:
@@ -93,10 +93,10 @@ def what_is_open(height: HeightResult) -> list[str]:
             last = kind.designs[-1]
             said.append(
                 f"{name}s in fewer than {planes(last.num_planes)}: none with up to {kind.searched_to} "
-                "satellites is enough so far."
+                f"satellites is enough{'' if is_over else ' so far'}."
             )
         elif kind.searched_to == 0:
-            said.append(f"{name}s come next.")
+            said.append(f"{name}s: {'not searched' if is_over else 'not begun yet'}.")
         else:
             said.append(f"{name}s: none with up to {kind.searched_to} satellites is enough.")
     return said

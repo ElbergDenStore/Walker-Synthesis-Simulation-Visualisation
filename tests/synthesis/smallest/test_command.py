@@ -110,7 +110,7 @@ def test_a_stopped_search_continues(norway: Path, tmp_path: Path) -> None:
 def test_a_search_that_is_out_of_time_keeps_what_is_proven_and_continues_later(
     norway: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    """The time is over when the Stars of the first height are done and the Deltas are at 30 satellites."""
+    """The time is over when the smallest Star of the first height is known and the Deltas are at 30."""
     clock = SimpleNamespace(now=0.0)
     decide = search._decide
 
@@ -119,7 +119,9 @@ def test_a_search_that_is_out_of_time_keeps_what_is_proven_and_continues_later(
             clock.now = 1000.0
         return decide(zone, orbit_height_m, layout)
 
-    monkeypatch.setattr(progress, "time", SimpleNamespace(monotonic=lambda: clock.now))
+    monkeypatch.setattr(
+        progress, "time", SimpleNamespace(monotonic=lambda: clock.now, perf_counter=lambda: clock.now)
+    )
     monkeypatch.setattr(search, "_decide", decided)
     save_config(NORWAY, tmp_path / "norway.toml")
     arguments = ["synthesize", "numerical", str(tmp_path / "norway.toml"), "--output", str(tmp_path / "part")]
@@ -133,6 +135,7 @@ def test_a_search_that_is_out_of_time_keeps_what_is_proven_and_continues_later(
     assert not stopped.is_finished and stopped.num_heights_finished == 0
     (height,) = stopped.heights
     assert height.may_improve and height.smallest.kind == "star"
+    assert len(next(kind for kind in height.kinds if kind.kind == "star").designs) == 1
     assert (tmp_path / "part/smallest_design.toml").is_file()
 
     monkeypatch.undo()

@@ -23,7 +23,7 @@ from walkersim.config import BackhaulConfig, SimulationConfig, SmallestSearchCon
 from walkersim.config.toml_files import config_from_table
 from walkersim.plotting.plain_words import TERMS
 from walkersim.web.configuration_text import AnyConfig, as_text
-from walkersim.web.plane_limit import with_affordable_planes
+from walkersim.web.plane_limit import will_finish, with_limit_if_needed
 from walkersim.web.search_cost import expected_seconds
 from walkersim.web.settings import ServerSettings
 
@@ -86,6 +86,8 @@ class CheckedConfiguration:
     (search_cost.py), comparisons of a satellite with something else (`_simulation_work`) for a simulation."""
     has_plane_limit_of_site: bool = False
     """Whether this website had to set a limit of orbital planes, which is then in the configuration."""
+    is_too_long_to_finish: bool = False
+    """Whether the search will probably be stopped when its time is over, and show what is proven by then."""
 
 
 def checked_number(
@@ -149,13 +151,13 @@ def check_configuration(
 def _check_smallest_search(
     config: SmallestSearchConfig, settings: ServerSettings, advice: str
 ) -> CheckedConfiguration:
-    """Return a search, with a limit of orbital planes if it would take too long without."""
+    """Return a search, with a limit of orbital planes if it would not finish without."""
     _check_num_heights(config, settings)
-    affordable = with_affordable_planes(config, settings)
-    if affordable is None:
-        _check_time(config, settings, advice)
-    seconds, is_limited = expected_seconds(affordable), affordable != config
-    return CheckedConfiguration(affordable, as_text(affordable), seconds, is_limited)
+    searched = with_limit_if_needed(config, settings)
+    seconds = _check_time(searched, settings.max_expected_minutes, advice)
+    return CheckedConfiguration(
+        searched, as_text(searched), seconds, searched != config, not will_finish(searched, settings)
+    )
 
 
 def _check_num_heights(config: SynthesisConfig | SmallestSearchConfig, settings: ServerSettings) -> None:
@@ -163,15 +165,13 @@ def _check_num_heights(config: SynthesisConfig | SmallestSearchConfig, settings:
     _check_limit(num_heights, settings.max_orbit_heights, f"{TERMS.orbit_height}s", "Search fewer")
 
 
-def _check_time(
-    config: SynthesisConfig | SmallestSearchConfig, settings: ServerSettings, advice: str
-) -> float:
+def _check_time(config: SynthesisConfig | SmallestSearchConfig, max_minutes: float, advice: str) -> float:
     """Return how many seconds a search will probably take, or refuse it."""
     seconds = expected_seconds(config)
-    if seconds > 60 * settings.max_expected_minutes:
+    if seconds > 60 * max_minutes:
         raise Refusal(
             f"This search would probably take {_minutes_in_words(seconds)}. This website takes searches of "
-            f"up to {settings.max_expected_minutes:g} minutes. {advice}."
+            f"up to {max_minutes:g} minutes. {advice}."
         )
     return seconds
 
@@ -273,7 +273,8 @@ def _check_grid_search(config: SynthesisConfig, settings: ServerSettings, advice
         "designs at each orbit height",
         "Narrow num_planes_range or sats_per_plane_range, or lower the count of inclination_deg",
     )
-    seconds = _check_time(config, settings, advice)
+    # It says nothing when it is stopped, so it is taken only if it will finish.
+    seconds = _check_time(config, settings.minutes_to_finish, advice)
     if config.verification == "sampled":
         num_planes, sats_per_plane = config.num_planes_range[1], config.sats_per_plane_range[1]
         partners = _num_backhaul_partners(config.backhaul, config.kind, num_planes, sats_per_plane)

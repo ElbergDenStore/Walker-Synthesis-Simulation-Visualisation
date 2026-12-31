@@ -16,6 +16,8 @@ PUBLIC_SETTINGS = Path(__file__).parent / "data/public.toml"
 GIGABYTE = 1024**3
 SHARE_FOR_SEARCH = 0.85
 """Of the time of a job. The pictures take about 15 seconds of one processor."""
+SHARE_THAT_IS_SURE = 0.6
+"""Of the time that a job may search. The expectation can be too low by more than half."""
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -68,9 +70,9 @@ class ServerSettings:
     max_designs_per_height: int = 5_000_000
     """Of a grid search: combinations of planes, satellites per plane, phasing and inclination. All are in
     memory at once."""
-    max_expected_minutes: float = 20.0
-    """How long a search will probably take on one processor (search_cost.py). A larger one is refused, or
-    gets a limit of orbital planes that makes it small enough (plane_limit.py)."""
+    max_expected_minutes: float = 120.0
+    """A search that will probably take longer than this on one processor (search_cost.py) is refused. One
+    that takes longer than its job may last is stopped before, and shows what it has proven until then."""
     max_satellites: int = 5_000
     """In the largest constellation that is searched or simulated."""
     max_users_times_steps: int = 5_000_000
@@ -89,6 +91,11 @@ class ServerSettings:
     def search_minutes(self) -> float:
         """How long a job may search. The rest of its time is for the pictures of what it has found."""
         return SHARE_FOR_SEARCH * self.max_minutes
+
+    @property
+    def minutes_to_finish(self) -> float:
+        """A search that is expected to take no longer than this will finish, also on a busy machine."""
+        return SHARE_THAT_IS_SURE * self.search_minutes
 
 
 def load_settings(path: Path | None = None, *, is_public: bool = False) -> ServerSettings:
