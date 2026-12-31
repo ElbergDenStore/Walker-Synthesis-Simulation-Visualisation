@@ -46,8 +46,12 @@ Last updated: 2026-12-31. Branch: `claude/inspiring-bell-p4sltp`, pull request 1
   engineers, numbers. A security review found no way to read files, run commands, inject script or touch
   another visitor's job; what it found against availability is fixed and tested, each attack as a test, and
   `walkersim serve --public` behind nginx was run here (`docs/server.md`). **Before it faces the internet it
-  still needs** HTTPS with the real domain, a service file with its own user and a memory ceiling, and a load
-  test on the tower (#51 prepares these). What its first visitor found is fixed (task 48): tilted rings and
+  still needs** the steps on the real machine: `docs/server.md`, "On your own machine under your own domain",
+  is the page to follow (ten steps; the service file was run under a real systemd on a fresh Ubuntu built here,
+  nginx and HTTPS with a self-made certificate too; the router, a real certificate and a tunnel were not), and
+  the load test repeated there. Measured here behind nginx with 3 jobs at once on a busy 4-processor machine:
+  60 visitors within a minute all got a result, the median wait for the number 63 s; the queue fills between
+  60 and 150 visitors a minute; the pictures, not the searches, are what limits it. What its first visitor found is fixed (task 48): tilted rings and
   rings over the poles are both searched and the smaller is shown, the page opens as soon as the number is known
   (Greenland after 1.7 s, the pictures within 12 s), pictures and sentences use plain words, and "Why not
   fewer?" shows the nearest miss. A second reader tried it as a teacher, a journalist and an engineer: the
@@ -60,15 +64,15 @@ Last updated: 2026-12-31. Branch: `claude/inspiring-bell-p4sltp`, pull request 1
   gap in 25 800 recomputed rejections and nine brute-force comparisons; one error in the count of undecided
   designs is fixed (task 49), and a gap on record is now a gap at the time on record. A GPU adds nothing noticeable to such a request; its
   kernel exists and awaits a real GPU.
-- In progress: the smallest Walker Star when it gets the Delta's freedoms (#42); the preparation for the tower
-  (#51); what the website's second visitors found (#52).
+- In progress: the smallest Walker Star when it gets the Delta's freedoms (#42); what the website's second
+  visitors found (#52).
 - Then: the cut-over (D31; prepared and rehearsed, `port/CUTOVER.md`), and a last read of everything by fresh eyes.
 
 ## What works
 
 Commands: `walkersim simulate`, `walkersim synthesize analytical | numerical | table | explain`,
-`walkersim figure`, `walkersim view`, `walkersim atmosphere`, `walkersim certify`. `make check` runs lint, the build and 2110 tests in about seven minutes (50 skip:
-46 need the GPU build, 4 lack inputs; 6 are expected failures that document decisions D27 and D28). CI runs the
+`walkersim figure`, `walkersim view`, `walkersim atmosphere`, `walkersim certify`. `make check` runs lint, the build and 2126 tests in about eight minutes (51 skip:
+47 need the GPU build, 4 lack inputs; 6 are expected failures that document decisions D27 and D28). CI runs the
 same on every push, and the GPU build as a second job.
 
 | Part | Against MATLAB |
@@ -127,7 +131,6 @@ M7, extensions asked for on 30 December (D29)
 - #42 The smallest Walker Star with the Delta's freedoms (task 41)
 
 M8, the website (D56), asked for on 31 December
-- #51 Ready for the tower: a load test, a service, one page to put it online (task 50)
 - #52 The website as its second visitors met it (task 51)
 - then: the main search without a grid, smallest size first (task 52; waits for #42)
 
