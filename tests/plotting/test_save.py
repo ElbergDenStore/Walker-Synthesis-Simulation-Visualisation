@@ -55,3 +55,16 @@ def test_only_png_is_allowed(tmp_path: Path) -> None:
     with pytest.raises(ValueError, match="png only"):
         save.save_figure(make_style_sample(), tmp_path / "a.pdf", command="", config={})
     assert not list(tmp_path.iterdir())
+
+
+def test_a_sidecar_replaces_only_a_sidecar(tmp_path: Path) -> None:
+    for command in ("first", "second"):
+        save.save_figure(make_style_sample(), tmp_path / "a.png", command=command, config={})
+    assert json.loads((tmp_path / "a.json").read_text(encoding="utf-8"))["command"] == "second"
+
+    summary = tmp_path / "summary.json"
+    summary.write_text('{"seed": 1}', encoding="utf-8")  # as in the folder of a simulation
+    with pytest.raises(FileExistsError, match="summary.json is not of a figure"):
+        save.save_figure(make_style_sample(), tmp_path / "summary.png", command="", config={})
+    assert summary.read_text(encoding="utf-8") == '{"seed": 1}'
+    assert not (tmp_path / "summary.png").exists()

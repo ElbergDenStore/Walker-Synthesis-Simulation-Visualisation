@@ -28,6 +28,7 @@ from pathlib import Path
 from typing import Any
 
 from walkersim.config.backhaul import service_requirement
+from walkersim.config.result_folder import SEARCH, check_folder
 from walkersim.config.synthesis import SynthesisConfig
 from walkersim.config.toml_files import load_config
 from walkersim.synthesis.analytical import sweep_walker_star
@@ -286,6 +287,11 @@ def main(arguments: Sequence[str] | None = None) -> int:
     if not any((folder / "altitudes").glob("*.json")):
         print(f"walkersim synthesize table: {folder} holds no finished orbit height", file=sys.stderr)
         return 1
-    write_overview(folder)
+    try:
+        check_folder(folder, SEARCH)
+        write_overview(folder)
+    except (ValueError, OSError) as error:
+        print(f"walkersim synthesize table: {error}", file=sys.stderr)
+        return 1
     print(f"Wrote {folder / 'optimal_constellations.csv'} and {folder / 'summary.json'}")
     return 0

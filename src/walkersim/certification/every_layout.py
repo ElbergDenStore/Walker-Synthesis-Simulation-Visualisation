@@ -32,7 +32,7 @@ from walkersim.certification.exact_search import design_columns, read_rows, writ
 from walkersim.certification.layouts import STAR_FAMILIES, Layout, StarLayout, layouts_of_size
 from walkersim.config.synthesis import SynthesisConfig
 from walkersim.exact_coverage.exact_check import EARTH_AXIS_FRAME, ZoneRequirement
-from walkersim.synthesis.exact_evaluation import zone_of
+from walkersim.synthesis.candidates import zone_of
 
 logger = logging.getLogger(__name__)
 

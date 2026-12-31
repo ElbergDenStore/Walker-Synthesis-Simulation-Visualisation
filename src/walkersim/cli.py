@@ -5,6 +5,7 @@ This file only passes the arguments on. To add a command, add one line to `COMMA
 
 import sys
 from dataclasses import dataclass
+from difflib import get_close_matches
 from importlib import import_module
 
 
@@ -13,9 +14,9 @@ class Command:
     """One command: what it does, and the function that does it."""
 
     summary: str
-    function: str | None = None
+    function: str
     """ "module:function". It takes the arguments after the command's name and returns the exit code. It is
-    imported only when the command runs. None means that the command does not exist yet."""
+    imported only when the command runs."""
 
 
 COMMANDS = {
@@ -59,35 +60,53 @@ def main(arguments: list[str] | None = None) -> int:
     for name, command in COMMANDS.items():
         num_words = len(name.split())
         if arguments[:num_words] == name.split():
-            return run(name, command, arguments[num_words:])
+            return run(command, arguments[num_words:])
 
-    if arguments and arguments[0] in ("-h", "--help"):
-        print(usage())
+    # "synthesize" alone is no command, but the first word of several.
+    first_word = arguments[0] if arguments else ""
+    group = first_word if commands_in(first_word) else ""
+    rest = arguments[1:] if group else arguments
+    if rest and rest[0] in ("-h", "--help"):
+        print(usage(group))
         return 0
-    print(usage(), file=sys.stderr)
+    problem = there_is_no_command(arguments, group) if rest else "Which COMMAND?"
+    print(f"{usage(group)}\n\n{problem}", file=sys.stderr)
     return 2
 
 
-def run(name: str, command: Command, arguments: list[str]) -> int:
+def run(command: Command, arguments: list[str]) -> int:
     """Run one command with the arguments after its name."""
-    if command.function is None:
-        print(f"walkersim {name}: not implemented yet", file=sys.stderr)
-        return 1
     module_name, function_name = command.function.split(":")
     return getattr(import_module(module_name), function_name)(arguments)
 
 
-def usage() -> str:
-    """Return the list of commands."""
-    lines = [f"  {name:24} {command.summary}" for name, command in COMMANDS.items()]
+def commands_in(group: str) -> list[str]:
+    """Return the commands of two words that begin with `group`, for example "synthesize"."""
+    return [name for name in COMMANDS if name.startswith(f"{group} ")]
+
+
+def there_is_no_command(arguments: list[str], group: str) -> str:
+    """Return a message that names the unknown command at the start of `arguments`, and the nearest one."""
+    two_words = " ".join(arguments[:2])
+    typed = two_words if group else arguments[0]
+    # Both are compared, because the misspelt word may be the first of two: "sythesize numerical".
+    nearest = [name for words in (two_words, typed) for name in get_close_matches(words, COMMANDS, n=1)]
+    hint = f" Did you mean {nearest[0]!r}?" if nearest else ""
+    return f"walkersim: there is no command {typed!r}.{hint}"
+
+
+def usage(group: str = "") -> str:
+    """Return the list of all commands, or of those in a group."""
+    program = f"walkersim {group}".rstrip()
+    names = commands_in(group) if group else COMMANDS
     return "\n".join(
         [
-            "usage: walkersim COMMAND [options]",
+            f"usage: {program} COMMAND [options]",
             "",
             "Walker satellite constellations",
             "",
-            *lines,
+            *(f"  {name:24} {COMMANDS[name].summary}" for name in names),
             "",
-            "walkersim COMMAND --help shows the options of a command.",
+            f"{program} COMMAND --help shows the options of a command.",
         ]
     )

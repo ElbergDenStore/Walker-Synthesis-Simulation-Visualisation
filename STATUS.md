@@ -1,6 +1,6 @@
 # Status
 
-Last updated: 2026-12-30. Branch: `claude/inspiring-bell-p4sltp`, pull request 1 into `dev`.
+Last updated: 2026-12-31. Branch: `claude/inspiring-bell-p4sltp`, pull request 1 into `dev`.
 
 ## Standing instructions from the user
 
@@ -24,18 +24,22 @@ Last updated: 2026-12-30. Branch: `claude/inspiring-bell-p4sltp`, pull request 1
 - **The search now proves its result.** Coverage of a latitude band by circular orbits is decided exactly
   (D40, D47); both stored sweeps and the 1000 km search were made again and no stored design has a gap. An
   independent referee attacked the proof and could not break it for anything the paper uses (D50).
-- **What that means for the paper** is under "Needs the user", the first three points: 38 of the 71 published
-  Walker Deltas have gaps, the saving of Delta over Star shrinks, and all global Deltas of Table 5 have gaps.
-  `docs/findings.md` is written for the resubmission; `docs/certificate.md` for the answer to the reviewers.
-- In progress: the experiments reviewer 3 asked for (elevation limits of 10 and 30 degrees) and a fresh search
-  for Table 5; a referee for the part of the proof that was extended after the first referee; the second round
-  of speed-ups, on the exact check.
+- **What that means for the paper** is under "Needs the user", the first five points: 38 of the 71 published
+  Walker Deltas have gaps, the saving of Delta over Star shrinks and depends on the minimum elevation, Table 5
+  has corrected counts, and "smallest" needs its limits named. `docs/findings.md` is written for the
+  resubmission; `docs/certificate.md` and `docs/baseline.md` for the answer to the reviewers.
+- **The experiments the reviewers asked for are done** (task 37, `data/reviewer_experiments/`): minimum
+  elevations of 10 and 30 degrees, a corrected Table 5, and a search that leaves nothing between the steps of
+  the grid (`walkersim certify every-layout`).
+- In progress: the smallest Walker Star when it gets the Delta's freedoms (#42); a third referee, on the search
+  without steps and the new numbers; what two readers with fresh eyes found in the C++ core (#40) and in the
+  Python package (#41).
 - Then: the cut-over (D31; prepared and rehearsed, `port/CUTOVER.md`), and a last read of everything by fresh eyes.
 
 ## What works
 
 Commands: `walkersim simulate`, `walkersim synthesize analytical | numerical | table | explain`,
-`walkersim figure`, `walkersim view`, `walkersim atmosphere`, `walkersim certify`. `make check` runs lint, the build and 1560 tests in three and a half minutes (36 skip:
+`walkersim figure`, `walkersim view`, `walkersim atmosphere`, `walkersim certify`. `make check` runs lint, the build and 1684 tests in about four minutes (36 skip:
 31 need the GPU build, 5 lack inputs; 6 are expected failures that document decisions D27 and D28). CI runs the
 same on every push, and the GPU build as a second job.
 
@@ -90,7 +94,11 @@ reproduce it.
 `python3 tools/tasks.py` shows which are free and what each one waits for. Delete a line when its issue is closed.
 
 M7, extensions asked for on 30 December (D29)
-- #31 Benchmark, then a swarm of speed-up attempts (task 30)
+- #31 Benchmark, then a swarm of speed-up attempts (task 30): first round merged; a quiet-machine baseline and
+  the stale parts of `docs/performance.md` are left
+- #40 What the cold read of the C++ core found (task 39)
+- #41 What the cold read of the Python package found (task 40)
+- #42 The smallest Walker Star with the Delta's freedoms (task 41)
 
 M6, cut-over, last (D31)
 - #25 README, deviations, remove MATLAB, final report (task 24)
@@ -115,23 +123,38 @@ Nothing here blocks the work. The first three change what the paper can say.
   **Yours to decide:** whether the paper takes the exact counts and the paragraph offered in the document
   (recommended; the package's search will produce them by default, D40, task 34), and deletes the sentence on
   4.6 million samples and 99 % confidence.
-- **The paper's comparison of Delta with Star weakens.** Against the published Star formula the Walker Delta
-  needs from 5 % more to 19 % fewer satellites, 6 % fewer on average (the paper says 3 % more to 19 % fewer).
-  Against the smallest Walker Star that really covers, which reviewer 1 points to and `docs/baseline.md`
-  recommends as the fair baseline, it needs from 8 % more to 13 % fewer, 2.9 % fewer on average, and saves
-  nothing at 32 of 71 heights. Reviewer 1's 48 satellites at 1200 km are a real design about the Earth's own
-  axis (margin 0.03 degrees). **Yours to decide:** which baseline the paper compares with, and how the
-  conclusion is worded.
-- **The proof was attacked by an independent referee and held for everything the paper uses.** With its own
-  code it reproduced all 71 verdicts on the paper's designs (38 gaps, 33 covering, margins to 0.0006 degrees),
-  found no gap in the tightest exact design at any height (284 designs), no covering design among 64 828
-  smaller ones, and could not refute any of 268 deliberately awkward random cases. It derived the bound again
-  from scratch. It found four faults outside the paper's range, which are being fixed with task 34 (a minimum
-  elevation of exactly 0 was declared covered; a non-integer phasing was truncated; the allowance for the
-  motion of the Earth's axis used the smaller of two rates; the search has no limit for degenerate cases), and
-  wording in `docs/certificate.md` that claimed slightly more than shown (being corrected). Not checked by the
-  referee: that the Star counts are minimal, and the sampled, planted-gap and strict-run numbers. The sentence
-  the paper may rely on is at the end of the "Independent check" section of `docs/certificate.md`.
+- **The paper's comparison of Delta with Star weakens, and depends on the minimum elevation** (`docs/baseline.md`,
+  `data/reviewer_experiments/`). Every number needs the two families named. Mean over the 71 heights, at 20
+  degrees:
+
+  | Star | Delta of the paper's grid (up to 25 planes, 70 to 80 degrees) | Delta of any planes and inclination |
+  |---|---|---|
+  | published formula | 5 % more to 19 % fewer, mean 6.1 % fewer (paper: "3 % more to 19 % fewer") | mean 9.6 % fewer |
+  | smallest half-stagger Star (polar, any plane spacing; proven) | 8.3 % more to 12.5 % fewer, mean 2.8 % fewer, nothing saved at 32 heights | 0 to 16.1 % fewer, mean 6.5 %, nothing at 7 |
+
+  At other limits (reviewer 3), any Delta against the half-stagger Star: 15.5 % fewer at 10 degrees, 6.5 % at
+  20, 0.4 % at 30 (nothing at 39 heights). With up to 25 planes: 12.8, 3.0 and -6.3 %. What decides is the size
+  of the footprint, so "the advantage grows above 900 km" is a statement about 20 degrees only. Reviewer 1's 48
+  satellites at 1200 km are a real design. The half-stagger Star is still not the Star's best: with a free shift
+  between planes two smaller Stars are known (56 instead of 60 at 1050 and 1060 km), so these savings are upper
+  limits until #42 is done. **Yours to decide:** which baseline the paper compares with, and how the conclusion
+  is worded.
+- **"Smallest Walker Delta" needs its limits named.** The grid's limit of 25 planes costs up to 11 satellites
+  at 53 of 71 heights; the smaller designs mostly have one satellite per plane (700 km: 99 instead of 100). The
+  step of inclination costs 2 satellites at 890 and 1040 km and nothing at the paper's four heights; the range
+  70 to 80 degrees costs satellites at 660, 840 and 850 km. **Yours to decide:** which limits the paper states
+  and why (one satellite per plane may mean one launch per plane).
+- **The proof was attacked by two independent referees and held for everything the paper uses** (D50). The
+  first reproduced, with its own code, all 71 verdicts on the paper's designs (38 gaps, 33 covering), found no
+  gap in the tightest exact design at any height (284 designs) and no covering design among 64 828 smaller ones.
+  It found four faults outside the paper's range; all are fixed. The second attacked what was added after the
+  first (the bound below the horizon: 18.2 million moves and 60 000 boxes without a violation; 928 designs end
+  to end, no "covered" refuted), the stored sweeps at ten heights and Table 5 (all eight verdicts confirmed).
+  It found that the "smallest Star" was not the smallest at 570 and 720 km (corrected: 133 and 95), the free-shift
+  Stars above, and that input that is not a number was certified as covered (fixed). Not checked by anyone
+  else yet: the search without steps and the numbers of task 37 (a third referee is at work), and the sampled,
+  planted-gap and strict-run numbers. The sentence the paper may rely on is at the end of the "Independent
+  check" section of `docs/certificate.md`.
 - **Orbits are now given about the Earth's own axis (D39).** MATLAB's toolbox reads a constellation's
   inclination against the celestial equator of the year 2000, which is tilted 0.14 degrees against today's. A
   "polar" orbit then misses the pole and results depend on the calendar year. Some minimal designs cover in
@@ -144,10 +167,23 @@ Nothing here blocks the work. The first three change what the paper can say.
   SIR 8.25 to 0.87 dB. The report's uniform-user figure is reproduced number for number with MATLAB's set-up and
   falls from a mean of 59.3 to 8.8 Mbit/s. `docs/deviations.md` has each change with its effect and the code
   to repeat the comparison. The paper has no link results, so it is not affected.
-- **All four global Walker Deltas of the paper's Table 5 have gaps, and three of the four composites**
-  (`docs/findings.md`, finding 5). One analysis with the exact check, each gap confirmed by the simulation, not
-  repeated by anyone yet, and no corrected counts exist: the settings of the global search are not recorded.
-  **Yours to decide:** search those columns again (say with which settings) or take the table out.
+- **Table 5 has corrected counts** (`docs/findings.md`, finding 5; `walkersim figure table-global-constellations`).
+  All four global Walker Deltas of the paper have gaps, and three of the four composites; the second referee
+  confirmed all eight verdicts with its own code. Searched again, each count proven minimal within its limits:
+
+  | km | Star | Delta, up to 25 planes | Delta, any planes | Composite, up to 25 planes | Composite, any planes |
+  |---|---|---|---|---|---|
+  | 500 | 299 | 525 (paper 500) | 365 | 476 (507) | 464 |
+  | 700 | 180 | 304 (285) | 216 | 268 (268) | 261 |
+  | 1000 | 112 | 176 (169) | 131 | 158 (160) | 157 |
+  | 1200 | 84 | 132 (132, other phasing) | 99 | 132 (128) | 125 |
+
+  The Star's lead for global coverage stands. Whether the composite beats the single Delta depends on the limit
+  of planes. From 500 km an orbit below 80.3 degrees never sees the pole, so the paper's 79 degrees there cannot
+  be global. The paper's 700 km composite covers, but in the paper's axes its margin (0.0009 degrees) is below
+  the yearly motion of the Earth's axis (0.0062), so it is proven for the start date only; about the Earth's
+  own axis the date does not matter. Only the division at 54.6 degrees was searched. **Yours to decide:** which
+  columns the table shows.
 - **Which P.618 editions should the paper use?** Nothing is broken: the repository's tables follow the
   previous ITU editions, MATLAB R2026b the current ones, and ITU-Rpy reproduces both. The current editions
   give about 30 % less loss over the Arctic region (Aalborg, 12 GHz, 20 degrees: 0.825 against 1.160 dB).

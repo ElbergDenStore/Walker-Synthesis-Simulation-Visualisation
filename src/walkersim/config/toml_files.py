@@ -37,6 +37,16 @@ def load_config(path: Path | str) -> SimulationConfig | SynthesisConfig:
         raise ValueError(f"{path}: {error}") from error
 
 
+def read_task(path: Path | str) -> str | None:
+    """Return the `task` that a TOML file names, also if the rest is no valid configuration, for example
+    because an older program wrote it. None if it names none."""
+    try:
+        with open(path, "rb") as file:
+            return tomllib.load(file).get("task")
+    except ValueError:  # no TOML
+        return None
+
+
 def save_config(config: SimulationConfig | SynthesisConfig, path: Path | str) -> None:
     """Write a configuration so that `load_config` returns an equal one. Fields that are None are left out."""
     task = next(name for name, config_class in CONFIG_CLASSES.items() if isinstance(config, config_class))

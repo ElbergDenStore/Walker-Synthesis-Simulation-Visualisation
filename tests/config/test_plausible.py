@@ -4,7 +4,13 @@ from dataclasses import replace
 
 import pytest
 
-from walkersim.config import BackhaulConfig, GroundStationConfig, InterSatelliteLinkConfig, load_preset
+from walkersim.config import (
+    BackhaulConfig,
+    EvenlySpaced,
+    GroundStationConfig,
+    InterSatelliteLinkConfig,
+    load_preset,
+)
 
 STAR = load_preset("default_walker_star")
 
@@ -66,6 +72,28 @@ def test_an_inclination_in_radians_is_refused_only_where_it_makes_no_sense() -> 
     search = load_preset("regional_delta")
     with pytest.raises(ValueError, match="Did you mean 1.4 radians"):
         replace(search, inclination_deg=replace(search.inclination_deg, first=1.2, last=1.4))
+
+
+@pytest.mark.parametrize(
+    ("first", "last", "hint"),
+    [
+        (80, 2, None),
+        (2, 80, None),
+        (80, 70, None),
+        (1.2, 1.4, "Did you mean 1.4 radians, which is 80.21"),
+        (1.4, 1.2, "Did you mean 1.4 radians, which is 80.21"),
+        (0, 1.5, "Did you mean 1.5 radians, which is 85.94"),
+        (1.5, 0, "Did you mean 1.5 radians, which is 85.94"),
+    ],
+)
+def test_a_range_of_inclinations_is_in_radians_only_if_all_of_it_makes_no_sense(first, last, hint) -> None:
+    search = load_preset("regional_delta")
+    inclinations = EvenlySpaced(first=first, last=last, count=5)
+    if hint is None:
+        assert replace(search, inclination_deg=inclinations).inclination_deg == inclinations
+        return
+    with pytest.raises(ValueError, match=hint):
+        replace(search, inclination_deg=inclinations)
 
 
 def test_backhaul_settings() -> None:

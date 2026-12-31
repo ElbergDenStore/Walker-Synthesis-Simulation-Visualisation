@@ -23,10 +23,11 @@ class Distribution:
     """One way to spread users."""
 
     place: Callable[..., Users]
-    """Takes the latitude and the longitude range, and then the `settings` by name."""
+    """Takes the latitude and the longitude range, and then the `settings` by name. Its docstring says where
+    it puts the users."""
     settings: tuple[str, ...]
-    """The fields of `UserConfig` that it needs. If `excluded_boxes` is not among them, whoever stands in one
-    of the boxes is left out afterwards."""
+    """The fields of `UserConfig` that it needs; optional ones that it does not need are refused. If
+    `excluded_boxes` is not among them, whoever stands in one of the boxes is left out afterwards."""
     label: str
     """What the title of a figure calls the users, after their number: "500 Equal-Area"."""
 
@@ -45,7 +46,7 @@ def _population_users(
     seed: int,
     excluded_boxes: Sequence[Box],
 ) -> Users:
-    # needs rasterio, which is only installed with the extra `population`
+    """Return users at random places where people live. Needs rasterio, from the extra `population`."""
     from walkersim.users.population import population_users
 
     return population_users(

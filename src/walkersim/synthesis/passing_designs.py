@@ -41,14 +41,13 @@ def design_in_tolerant_band(passing: Sequence[PassingDesign]) -> PassingDesign:
     By the criterion of a sampled search all of `passing` are equally good. Fewer planes mean fewer launches,
     but no satellite flies at exactly the designed inclination, and a design at the edge of what covers the
     region may have a gap that the search missed. A design that passes at one inclination and fails at the
-    next is therefore no design to show. The rule:
+    next is therefore no design to show.
 
-    1. A band is a run of neighbouring inclinations that all pass, for the same planes, satellites per plane
-       and phasing.
-    2. Take the bands of at least three designs. Their middle one still passes one step of the grid higher
-       and one step lower. If there is no such band, take all bands.
-    3. Of these, take the band with the fewest planes; of several, the widest; then the first in the grid.
-    4. Show the design in its middle; of two, the lower one.
+    So the design comes from the middle of a band: a run of neighbouring inclinations that all pass, for the
+    same planes, satellites per plane and phasing. In a band of three or more, the middle one still passes one
+    step of the grid higher and one step lower, and only if there is no such band do shorter ones count. Among
+    the bands that count, the one with the fewest planes is taken; of several, the widest; then the first in
+    the grid. If two designs share the middle of the band, the first one is shown.
     """
     bands = inclination_bands(passing)
     tolerant_bands = [band for band in bands if len(band) >= SMALLEST_TOLERANT_BAND]

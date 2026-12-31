@@ -30,7 +30,7 @@ from matplotlib.lines import Line2D
 
 from walkersim.config import SimulationConfig, load_config_or_preset
 from walkersim.config.backhaul import describe_backhaul
-from walkersim.plotting.save import save_figure
+from walkersim.plotting.save import check_sidecar, save_figure
 from walkersim.plotting.style import (
     FIGURE_SIZE_IN,
     FONT_SIZE_PT,
@@ -104,6 +104,8 @@ def render_constellation(
         "camera": dataclasses.asdict(camera),
     }
     if users is not None:
+        # The places drawn take the place of the configured users, which are not in the picture.
+        del settings["simulation"]["users"]
         settings["users"] = dataclasses.asdict(users)
     shows_configured_users = options.users != "none" and users is None
     renderer = f"rendered with PyVista {pv.__version__}, VTK {pv.vtk_version_info}"
@@ -182,6 +184,8 @@ def main(arguments: Sequence[str] | None = None) -> int:
             raise ValueError(
                 "there is no display to open a window on; add --output FILE.png to write an image"
             )
+        if parsed.output is not None:
+            check_sidecar(parsed.output)
     except (ValueError, OSError) as error:
         print(f"walkersim view: {error}", file=sys.stderr)
         return 1
@@ -204,7 +208,8 @@ def main(arguments: Sequence[str] | None = None) -> int:
         view_constellation(config, options=options, camera=camera)
     else:
         command = shlex.join(["walkersim", "view", *arguments])
-        print(render_constellation(config, parsed.output, command=command, options=options, camera=camera))
+        path = render_constellation(config, parsed.output, command=command, options=options, camera=camera)
+        print(f"Wrote {path}")
     return 0
 
 

@@ -25,11 +25,11 @@ from walkersim.plotting.figures.designs import read_designs
 from walkersim.propagation import create_propagator
 from walkersim.reference.visibility import look_angles
 from walkersim.synthesis import sweep as sweep_module
-from walkersim.synthesis.candidates import candidate_grid
+from walkersim.synthesis.candidates import candidate_grid, design_of, zone_of
 from walkersim.synthesis.gridsearch import gridsearch
 from walkersim.synthesis.passing_designs import PassingDesign
 from walkersim.synthesis.rejections import NOT_REJECTED
-from walkersim.synthesis.stages import candidate_orbits, stage_samples, stages_of
+from walkersim.synthesis.stages import stage_samples, stages_of
 from walkersim.synthesis.sweep import OtherSearchError, candidates_left, main, sweep
 from walkersim.synthesis.sweep_files import filter_performance, read_sweep
 
@@ -170,7 +170,7 @@ def test_a_gap_at_one_height_is_a_gap_at_every_lower_one() -> None:
         start = SMALL_SWEEP.start_time_utc
         best_elevation_deg = []
         for orbit_height_m in (1100e3, 1090e3, 900e3, 500e3):
-            orbits = candidate_orbits(SMALL_SWEEP, orbit_height_m, candidate)
+            orbits = design_of(SMALL_SWEEP, orbit_height_m, candidate).orbits(zone_of(SMALL_SWEEP))
             positions_m = create_propagator("kepler", orbits, start).positions_ecef(times_s[:1])
             elevation_deg, _, _ = look_angles(positions_m, users.latitude_deg, users.longitude_deg)
             best_elevation_deg.append(elevation_deg.max(axis=-1)[:, 0])
@@ -309,6 +309,44 @@ def test_a_used_folder_gives_the_way_out(tmp_path: Path, monkeypatch, capsys) ->
     message = capsys.readouterr().err
     assert "runs/small holds a search with another orbit_heights_km" in message
     assert "--output DIR" in message and "--no-resume" in message
+
+
+@pytest.mark.parametrize("options", [[], ["--no-resume"]])
+def test_a_folder_with_a_simulation_is_left_alone(tmp_path: Path, capsys, options: list[str]) -> None:
+    save_config(load_preset("default_walker_delta"), tmp_path / "config.toml")
+    before = (tmp_path / "config.toml").read_bytes()
+    assert main(["star", "--output", str(tmp_path), *options]) == 1
+    message = capsys.readouterr().err
+    assert f"{tmp_path} holds a simulation. Add --output DIR" in message
+    assert "--no-resume" not in message
+    assert [path.name for path in tmp_path.iterdir()] == ["config.toml"]
+    assert (tmp_path / "config.toml").read_bytes() == before
+
+
+def test_the_table_is_not_written_into_the_folder_of_a_simulation(tmp_path: Path, capsys) -> None:
+    sweep(replace(SMALL_SWEEP, orbit_heights_km=(1200.0,)), tmp_path)
+    save_config(load_preset("default_walker_delta"), tmp_path / "config.toml")
+    before = contents_of(tmp_path)
+    assert walkersim_main(["synthesize", "table", str(tmp_path)]) == 1
+    assert f"{tmp_path} holds a simulation" in capsys.readouterr().err
+    assert contents_of(tmp_path) == before
+
+
+def test_a_search_of_an_older_program_can_be_replaced(tmp_path: Path) -> None:
+    (tmp_path / "config.toml").write_text('task = "synthesize"\nold_setting = 1\n', encoding="utf-8")
+    config = replace(SMALL_SWEEP, orbit_heights_km=(1200.0,))
+    with pytest.raises(ValueError, match="unknown key 'old_setting'"):
+        sweep(config, tmp_path)
+    assert sweep(config, tmp_path, resume=False).config == config
+
+
+def test_an_impossible_number_of_threads_is_refused_before_anything_happens(tmp_path: Path, capsys) -> None:
+    assert main(["star", "--output", str(tmp_path / "star"), "--threads", "0"]) == 1
+    printed = capsys.readouterr()
+    assert printed.out == ""
+    expected = "walkersim synthesize numerical: the number of threads is 0, expected at least 1"
+    assert printed.err.splitlines() == [expected]
+    assert not (tmp_path / "star").exists()
 
 
 def test_any_list_of_heights_can_be_searched(tmp_path: Path) -> None:

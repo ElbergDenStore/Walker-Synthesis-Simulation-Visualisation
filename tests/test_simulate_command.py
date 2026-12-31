@@ -34,10 +34,27 @@ def test_preset_runs_into_the_folder_runs(tmp_path: Path, monkeypatch: pytest.Mo
     assert main(["default_walker_delta", "--overwrite"]) == 0
 
 
+@pytest.mark.parametrize("options", [[], ["--overwrite"]])
+@pytest.mark.parametrize("content", ["a search", "files that are no result of walkersim (notes.txt)"])
+def test_a_folder_with_something_else_is_left_alone(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str], content: str, options: list[str]
+) -> None:
+    if content == "a search":
+        save_config(load_preset("star"), tmp_path / "config.toml")
+    else:
+        (tmp_path / "notes.txt").write_text("mine", encoding="utf-8")
+    before = {path.name: path.read_bytes() for path in tmp_path.iterdir()}
+    assert main(["default_walker_delta", "--output", str(tmp_path), *options]) == 1
+    message = capsys.readouterr().err
+    assert f"{tmp_path} holds {content}. Add --output DIR to write to another folder" in message
+    assert "--overwrite" not in message
+    assert {path.name: path.read_bytes() for path in tmp_path.iterdir()} == before
+
+
 @pytest.mark.parametrize(
     ("name", "message"),
     [
-        ("no_such_preset", "'no_such_preset' is no preset (default_walker_delta, default_walker_star)"),
+        ("no_such_preset", "'no_such_preset' is no preset ("),
         ("no_such_file.toml", "there is no file no_such_file.toml"),
         ("regional_delta", "describes a search, not a simulation"),
     ],
@@ -45,6 +62,12 @@ def test_preset_runs_into_the_folder_runs(tmp_path: Path, monkeypatch: pytest.Mo
 def test_a_wrong_name_is_explained(name: str, message: str, capsys: pytest.CaptureFixture[str]) -> None:
     assert main([name]) == 1
     assert message in capsys.readouterr().err
+
+
+def test_an_impossible_number_of_threads_is_refused(tmp_path: Path, capsys) -> None:
+    assert main(["default_walker_delta", "--output", str(tmp_path / "run"), "--threads", "0"]) == 1
+    assert "the number of threads is 0, expected at least 1" in capsys.readouterr().err
+    assert not (tmp_path / "run").exists()
 
 
 def test_a_warning_says_why_nobody_is_covered(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:

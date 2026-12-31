@@ -20,6 +20,7 @@ import numpy as np
 
 from walkersim.config.backhaul import describe_backhaul, service_requirement
 from walkersim.config.presets import load_config_or_preset, preset_names
+from walkersim.config.result_folder import SEARCH, check_folder
 from walkersim.config.synthesis import SynthesisConfig
 from walkersim.config.toml_files import load_config, save_config
 from walkersim.processors import threads_or_all_processors
@@ -61,13 +62,14 @@ def sweep(
     """Search every orbit height of `config`, highest first, and write the results to `folder`.
 
     With `resume`, orbit heights that the folder already holds are not searched again; the folder must then
-    have been made with an equal configuration. Without it, the orbit heights in the folder are deleted.
+    have been made with an equal configuration. Without it, the orbit heights in the folder are deleted. A
+    folder that holds anything but a search is refused either way.
     `store_candidates` also writes the table that says of every candidate why it was rejected. `num_threads`
     is how many processors to use, by default all.
     """
     folder = Path(folder)
-    _prepare_folder(config, folder, resume)
     num_threads = threads_or_all_processors(num_threads)
+    _prepare_folder(config, folder, resume)
     made_with = {"git": git_state(), "versions": package_versions(), "num_threads": num_threads}
     grid = candidate_grid(config)
     grid = grid[grid["num_sats"] >= config.min_num_sats]
@@ -136,18 +138,21 @@ def candidates_left(
 
 def _prepare_folder(config: SynthesisConfig, folder: Path, resume: bool) -> None:
     """Create the folder with its configuration, or check that an existing one belongs to this sweep."""
-    config_path = folder / "config.toml"
-    (folder / "altitudes").mkdir(parents=True, exist_ok=True)
+    check_folder(folder, SEARCH)
+    config_path, altitudes = folder / "config.toml", folder / "altitudes"
     if resume and config_path.exists():
         stored = load_config(config_path)
         names = [field.name for field in fields(config)]
-        different = [name for name in names if getattr(stored, name, None) != getattr(config, name)]
+        different = [name for name in names if getattr(stored, name) != getattr(config, name)]
         if different:
             raise OtherSearchError(f"{folder} holds a search with another {', '.join(different)}")
-        return
-    for orbit_height_file in (folder / "altitudes").glob("*km.*"):
-        orbit_height_file.unlink()
-    write_atomically(config_path, lambda path: save_config(config, path))
+    else:
+        for orbit_height_file in altitudes.glob("*km.*"):
+            orbit_height_file.unlink()
+        folder.mkdir(parents=True, exist_ok=True)
+        write_atomically(config_path, lambda path: save_config(config, path))
+    # After the configuration, which says whose folder this is should the sweep stop here.
+    altitudes.mkdir(exist_ok=True)
 
 
 def _altitude_result(search: GridsearchResult, made_with: dict[str, Any]) -> AltitudeResult:

@@ -11,7 +11,7 @@ cannot disagree with them:
   and the lowest latitude to cover
 """
 
-from dataclasses import dataclass
+from dataclasses import dataclass, fields
 from datetime import datetime
 from typing import Annotated, Literal
 
@@ -104,18 +104,18 @@ class UserConfig:
     """Where the users (UEs) are, within the simulation's latitude range and this longitude range."""
 
     kind: str
-    """The name of a distribution in `walkersim.users.DISTRIBUTIONS`. `equal_area`: a regular grid with the
-    same area per user, in rows. `spiral`: the same area per user, each on a latitude of its own. `random`:
-    uniformly random points. `population`: random points weighted by population."""
+    """The name of a distribution in `walkersim.users.DISTRIBUTIONS`, such as `equal_area` or `random`. Its
+    function there says where it puts users, and its `settings` which of the following it needs. The others
+    must be left out."""
     longitude_range_deg: tuple[float, float]
     num_ues: int | None = None
-    """Number of users, for `equal_area`, `spiral` and `random`."""
+    """Number of users."""
     people_per_ue: float | None = None
-    """One user stands for this many people, for `population`."""
+    """One user stands for this many people."""
     population_file: str | None = None
-    """WorldPop GeoTIFF, for `population`."""
+    """WorldPop GeoTIFF."""
     seed: int = 0
-    """Seed of the random draw, for `random` and `population`."""
+    """Seed of the random draw. It changes nothing for a distribution that draws nothing."""
     excluded_boxes: tuple[ExcludedBox, ...] = ()
     """Parts of the region without users. For `population`, nobody lives there. For the other kinds, the
     users who would stand there are left out, so there are fewer than `num_ues`."""
@@ -127,6 +127,10 @@ class UserConfig:
         needed = DISTRIBUTIONS[self.kind].settings
         for field in needed:
             check(self, field, getattr(self, field) is not None, f"a value, because kind is {self.kind!r}")
+        optional = [field.name for field in fields(self) if field.default is None]
+        for field in optional:
+            is_valid = field in needed or getattr(self, field) is None
+            check(self, field, is_valid, f"none, because kind {self.kind!r} does not use it")
         check_positive(self, *({"num_ues", "people_per_ue"} & set(needed)))
 
     @property

@@ -143,7 +143,6 @@ derives that from positions half a second apart.
 6. `tests/test_<name>.py`: its accuracy, against the twin or those positions (`tests/test_propagation.py` for Kepler,
    `tests/test_sgp4.py`). The promises of the interface, and that the registry and the configuration know the same names,
    are checked for every name in `PROPAGATORS` without a new test.
-7. `docs/api.md`: the name in the row of `SimulationConfig`.
 
 `earth_frame` is a name in `EARTH_FRAMES`. `earth_frame_at(epoch, earth_frame)` returns what the C++ class takes, an
 `EarthFrame` (`earth_frame.hpp`): either an angle at the epoch and a rate, which is all a backend needs for
@@ -152,19 +151,21 @@ derives that from positions half a second apart.
 ## Adding a user distribution
 
 A distribution places users in a region. `DISTRIBUTIONS` (`src/walkersim/users/distributions.py`) says everything the rest
-of the package needs to know about it: the function, the settings it takes, and its name in the title of a figure.
+of the package and its documents need to know about it: the function, the settings it takes, and its name in the title of
+a figure.
 
 1. `src/walkersim/users/<name>.py`: a function `(latitude_range_deg, longitude_range_deg, ...) -> Users`. Its other
-   arguments are named like the fields of `UserConfig` they come from.
+   arguments are named like the fields of `UserConfig` they come from. Its docstring says where it puts users: the
+   configuration and `docs/api.md` refer to it.
 2. `src/walkersim/users/distributions.py`: the import and one line in `DISTRIBUTIONS`. If `seed` is among the settings, the
    seed is written into run folders and figures.
 3. `tests/users/test_<name>.py`: what makes this distribution what it is. That every distribution can be named in a
    configuration, stays in the region and leaves excluded boxes empty is tested for all in
    `tests/users/test_distributions.py`.
-4. `docs/api.md`: a row under "Users", and the name in the row of `UserConfig`.
 
-A distribution with a setting that no other has needs one more step: a field in `UserConfig`
-(`src/walkersim/config/simulation.py`), None unless given.
+A distribution with a setting that no other has needs two more steps: a field in `UserConfig`
+(`src/walkersim/config/simulation.py`), None unless given, which is then refused for the kinds that do not use it; and a
+value for the tests, in `SETTINGS` in `tests/users/test_distributions.py`.
 
 ## Simulating another frequency band
 
@@ -177,14 +178,13 @@ A band is not a preset of its own: a configuration file says everything about a 
 3. The atmosphere: with `use_P618 = false`, set `fixed_atmospheric_loss_dB` for the band. `use_P618 = true` needs a table for
    the frequency. The repository has 13.5 and 20 GHz (`data/p618/`), not the 12 GHz of the presets; for any other frequency the
    simulation stops before it starts and lists the tables there are. `walkersim atmosphere CONFIG --output FILE`
-   makes one for a configuration (after `uv sync --extra p618`); name its file in `P618_table_file`, or put it in
-   `data/p618/`.
+   makes one for a configuration; name its file in `P618_table_file`, or put it in `data/p618/`, where it
+   is found by its frequency.
 
 To give the file to others:
 
 4. As an example, put it in `configs/`; as a preset, which a user can name on the command line, in
-   `src/walkersim/presets/`.
-5. `tests/config/test_presets.py`: the name of a preset in `test_the_named_presets_exist`, or the number of examples there.
+   `src/walkersim/presets/`. The tests find it there and check that it loads.
 
 ## Tests
 

@@ -9,13 +9,12 @@ from walkersim.config.backhaul import describe_backhaul, service_requirement
 from walkersim.config.synthesis import SynthesisConfig
 from walkersim.constants import EARTH_RADIUS_EQUATOR_m
 from walkersim.exact_coverage.exact_check import ExactVerdict, check_exactly
+from walkersim.synthesis.candidates import design_of, zone_of
 from walkersim.synthesis.evaluation import UNDECIDED, Rejection, margin_text
 from walkersim.synthesis.exact_evaluation import (
     MARGIN_TOLERANCE_deg,
-    design_of,
     margin_range_text,
     rejection_of,
-    zone_of,
 )
 from walkersim.synthesis.sampled_evaluation import evaluate_by_sampling, evaluate_from
 from walkersim.synthesis.search_log import count_text
