@@ -53,16 +53,16 @@ Last updated: 2026-12-31. Branch: `claude/inspiring-bell-p4sltp`, pull request 1
   candidates of a layout are decided together) and a C++ kernel for the points of the proof; the proof itself is
   unchanged. A fourth referee attacked the new part and found no wrong "covering", no lost design and no wrong
   gap in 25 800 recomputed rejections and nine brute-force comparisons; one error in the count of undecided
-  designs is being fixed (#50). A GPU adds nothing noticeable to such a request; its
+  designs is fixed (task 49), and a gap on record is now a gap at the time on record. A GPU adds nothing noticeable to such a request; its
   kernel exists and awaits a real GPU.
 - In progress: the smallest Walker Star when it gets the Delta's freedoms (#42); what the website's first
-  visitor found (#49); the fourth referee's findings (#50).
+  visitor found (#49).
 - Then: the cut-over (D31; prepared and rehearsed, `port/CUTOVER.md`), and a last read of everything by fresh eyes.
 
 ## What works
 
 Commands: `walkersim simulate`, `walkersim synthesize analytical | numerical | table | explain`,
-`walkersim figure`, `walkersim view`, `walkersim atmosphere`, `walkersim certify`. `make check` runs lint, the build and 2075 tests in about six minutes (50 skip:
+`walkersim figure`, `walkersim view`, `walkersim atmosphere`, `walkersim certify`. `make check` runs lint, the build and 2086 tests in about six minutes (50 skip:
 46 need the GPU build, 4 lack inputs; 6 are expected failures that document decisions D27 and D28). CI runs the
 same on every push, and the GPU build as a second job.
 
@@ -123,7 +123,6 @@ M7, extensions asked for on 30 December (D29)
 
 M8, the website (D56), asked for on 31 December
 - #49 The website as a first visitor met it (task 48)
-- #50 What the fourth referee found in the faster search (task 49)
 
 M6, cut-over, last (D31)
 - #25 README, deviations, remove MATLAB, final report (task 24)
