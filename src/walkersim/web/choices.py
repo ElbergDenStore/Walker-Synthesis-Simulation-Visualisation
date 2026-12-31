@@ -1,4 +1,4 @@
-"""What the first page offers to choose from, in plain words, and what each choice stands for.
+"""What the first page offers to choose from, and what each choice stands for.
 
 The page is made from these lists (templates/start.html), and form.py turns the choices into a search. To add
 one, such as another height, add it here.
@@ -7,13 +7,13 @@ one, such as another height, add it here.
 import math
 from dataclasses import dataclass
 
-from walkersim.plotting.plain_words import ARRANGEMENTS, ARRANGEMENTS_EXPLAINED
+from walkersim.plotting.plain_words import ARRANGEMENTS, TERMS
 from walkersim.web.limits import LARGEST_COUNTS
 
 
 @dataclass(frozen=True)
 class ViewChoice:
-    """How high above the horizon a satellite must stand, as a person on the ground would say it."""
+    """A minimum elevation, as a person on the ground would say it."""
 
     key: str
     """What the form sends."""
@@ -37,7 +37,7 @@ VIEW_CHOICES = (
 
 @dataclass(frozen=True)
 class HeightChoice:
-    """A height at which the satellites can fly."""
+    """An orbit height, or several."""
 
     key: str
     """What the form sends."""
@@ -52,72 +52,78 @@ HEIGHT_CHOICES = (
     HeightChoice("middle", "800 km", "Close to where the Iridium satellites fly.", (800, 800, 1)),
     HeightChoice("high", "1000 km", "A good first try.", (1000, 1000, 1)),
     HeightChoice("higher", "1200 km", "High, like the OneWeb satellites.", (1200, 1200, 1)),
-    HeightChoice("compare", "Compare", "Eight heights from 500 to 1200 km. Takes longer.", (500, 1200, 8)),
+    HeightChoice(
+        "compare",
+        "Compare",
+        f"Eight {TERMS.orbit_height}s from 500 to 1200 km. Takes longer.",
+        (500, 1200, 8),
+    ),
 )
 
 
 @dataclass(frozen=True)
 class ArrangementChoice:
-    """A way to arrange the rings of satellites."""
+    """The kinds of constellation to search."""
 
     key: str
     """What the form sends."""
     name: str
     explanation: str
     kinds: tuple[str, ...]
-    """The kinds of constellation that are searched, as a configuration calls them."""
+    """As a configuration calls them."""
 
 
 ARRANGEMENT_CHOICES = (
-    ArrangementChoice("both", "Try both", "You get the one that needs fewer satellites.", ("delta", "star")),
     ArrangementChoice(
-        "delta",
-        ARRANGEMENTS["delta"],
-        f"{ARRANGEMENTS_EXPLAINED['delta']} Engineers call this a Walker Delta.",
-        ("delta",),
+        "both", "Compare both", "You get the one that needs fewer satellites.", ("delta", "star")
     ),
     ArrangementChoice(
-        "star",
-        ARRANGEMENTS["star"],
-        f"{ARRANGEMENTS_EXPLAINED['star']} Engineers call this a Walker Star.",
-        ("star",),
+        "delta", ARRANGEMENTS["delta"], f"Inclined {TERMS.plane}s, which cross each other.", ("delta",)
+    ),
+    ArrangementChoice(
+        "star", ARRANGEMENTS["star"], f"Polar {TERMS.plane}s, which meet over the poles.", ("star",)
     ),
 )
 
 EXAMPLES = {
-    "regional_delta": "the smallest groups of satellites for the north, from 54.6° to 83.7°, at 71 heights "
-    "(criss-cross rings).",
-    "star": "the same for side-by-side rings.",
-    "global_delta": "the smallest groups for the strip from the equator to 30° north, at eight heights.",
-    "iris2": "a search from 30° to 60° north at two very different heights, 1200 and 8000 km: those of "
-    "IRIS², Europe's plan for satellites of its own.",
-    "default_walker_delta": "no search: six hours with 56 satellites in criss-cross rings over the north, "
-    "and how fast people there get data.",
-    "default_walker_star": "the same with side-by-side rings.",
+    "regional_delta": f"the smallest {TERMS.walker_delta}s for the north, from 54.6° to 83.7°, at 71 "
+    f"{TERMS.orbit_height}s.",
+    "star": f"the same for {TERMS.walker_star}s.",
+    "global_delta": f"the smallest {TERMS.walker_delta}s for the {TERMS.latitude_band} from the equator to "
+    "30° north, at eight heights.",
+    "iris2": f"a search from 30° to 60° north at two very different {TERMS.orbit_height}s, 1200 and 8000 km: "
+    "those of IRIS², Europe's plan for satellites of its own.",
+    "default_walker_delta": f"no search: six hours with a {TERMS.walker_delta} of 56 satellites over the "
+    "north, and how fast people there get data.",
+    "default_walker_star": f"the same with a {TERMS.walker_star}.",
 }
 """The texts to start from under "Advanced", by the names of the package's presets, and what each does."""
 
 OWN = "own"
 """The key of the choice that has fields of its own to fill in."""
 CHOICES = {
-    "view": ("views of the sky", (*(choice.key for choice in VIEW_CHOICES), OWN)),
-    "height": ("heights", (*(choice.key for choice in HEIGHT_CHOICES), OWN)),
-    "arrangement": ("arrangements of the rings", tuple(choice.key for choice in ARRANGEMENT_CHOICES)),
+    "view": (f"{TERMS.minimum_elevation}s", (*(choice.key for choice in VIEW_CHOICES), OWN)),
+    "height": (f"{TERMS.orbit_height}s", (*(choice.key for choice in HEIGHT_CHOICES), OWN)),
+    "arrangement": (f"kinds of {TERMS.constellation}", tuple(choice.key for choice in ARRANGEMENT_CHOICES)),
 }
 """The questions with a list to choose from: what a message calls the list, and the keys in it."""
 
 NUMBERS = {
     "south_deg": ("The southern edge", -90, 90),
     "north_deg": ("The northern edge", -90, 90),
-    "min_elevation_deg": ("The angle above the horizon", 0, 80),
-    "lowest_km": ("The lowest height, in km,", 100, 50_000),
-    "highest_km": ("The greatest height, in km,", 100, 50_000),
-    "num_heights": ("The number of heights", 1, LARGEST_COUNTS["count"]),
-    "most_rings": ("The largest number of rings", 2, LARGEST_COUNTS["num_planes"]),
-    "most_per_ring": ("The largest number of satellites in a ring", 1, LARGEST_COUNTS["sats_per_plane"]),
-    "first_tilt_deg": ("The smallest tilt", 0, 180),
-    "last_tilt_deg": ("The largest tilt", 0, 180),
-    "num_tilts": ("The number of tilts", 1, LARGEST_COUNTS["count"]),
+    "min_elevation_deg": (f"The {TERMS.minimum_elevation}", 0, 80),
+    "lowest_km": (f"The lowest {TERMS.orbit_height}, in km,", 100, 50_000),
+    "highest_km": (f"The greatest {TERMS.orbit_height}, in km,", 100, 50_000),
+    "num_heights": (f"The number of {TERMS.orbit_height}s", 1, LARGEST_COUNTS["count"]),
+    "most_rings": (f"The largest number of {TERMS.orbital_plane}s", 2, LARGEST_COUNTS["num_planes"]),
+    "most_per_ring": (
+        f"The largest number of satellites in a {TERMS.plane}",
+        1,
+        LARGEST_COUNTS["sats_per_plane"],
+    ),
+    "first_tilt_deg": (f"The smallest {TERMS.inclination}", 0, 180),
+    "last_tilt_deg": (f"The largest {TERMS.inclination}", 0, 180),
+    "num_tilts": (f"The number of {TERMS.inclination}s", 1, LARGEST_COUNTS["count"]),
 }
 """What a message calls each number, and the smallest and largest that it can be. How much of it this server
 takes is a question for limits.py."""

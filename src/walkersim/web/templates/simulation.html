@@ -20,10 +20,10 @@
   {{ plain.constellation_in_words(config) }}, followed for {{ words.clock_in_words(config.duration_s) }}.
 </p>
 <p>
-  The worst place had a satellite at least {{ config.min_elevation_deg | angle }}° above the horizon for
+  The worst place had a satellite at the {{ t.minimum_elevation }} of {{ config.min_elevation_deg | angle }}° or higher for
   {{ "%.6g" | format(summary.worst_coverage_pct) }} % of the time.
-  {% if summary.longest_gap_s %}The longest wait was about {{ words.clock_in_words(summary.longest_gap_s) }}.{% endif %}
-  On average, {{ "%.1f" | format(summary.mean_visible_satellites) }} satellites were in view.
+  {% if summary.longest_gap_s %}The longest {{ t.coverage_gap }} was about {{ words.clock_in_words(summary.longest_gap_s) }}.{% endif %}
+  On average, {{ "%.1f" | format(summary.mean_visible_satellites) }} satellites stood that high.
 </p>
 {% for shown in pictures if shown.is_for_everyone %}{{ parts.picture(job, shown) }}{% endfor %}
 {{ parts.back_to_search(search) }}

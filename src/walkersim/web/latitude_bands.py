@@ -1,8 +1,8 @@
-"""The one strip that several places need, and the words for it.
+"""The one band that several places need, and the words for it.
 
-A constellation serves a whole strip around the Earth, and the same strip on the other side of the equator
+A constellation serves a whole band around the Earth, and the same band on the other side of the equator
 (geometry/northern_image.py). So places are put together by their distance from the equator: Denmark and New
-Zealand need the strip from 34 to 58 degrees. The search always gets the northern one of the two. The pages
+Zealand need the band from 34 to 58 degrees. The search always gets the northern one of the two. The pages
 and the pictures show the side or sides on which the places are.
 """
 
@@ -15,17 +15,17 @@ import numpy as np
 from walkersim.angle_text import full_angle
 from walkersim.geometry.northern_image import northern_image_deg
 from walkersim.web.places import Place, all_places
-from walkersim.web.wording import strip_in_words
+from walkersim.web.wording import band_in_words
 
 Side = Literal["north", "south", "both"]
-Strip = tuple[float, float]
+Band = tuple[float, float]
 """The southern and the northern edge, in degrees."""
 MOST_NAMES = 3
 """A title with more places than this names so many and counts the rest."""
 
 
-def strip_to_search(names: Sequence[str]) -> Strip | None:
-    """Return the northern strip that these places need, or None if one of them is not in the list, or if
+def band_to_search(names: Sequence[str]) -> Band | None:
+    """Return the northern band that these places need, or None if one of them is not in the list, or if
     there are none."""
     places = places_named(names)
     return northern_image_deg(*map(band_of, places)) if places else None
@@ -39,27 +39,27 @@ def side_of(names: Sequence[str]) -> Side:
     return "south" if all(place.north_deg <= 0 for place in places) else "both"
 
 
-def strip_to_show(names: Sequence[str]) -> Strip | None:
-    """Return the strip as the first page shows it: the one that is searched, in the south if all places are
+def band_to_show(names: Sequence[str]) -> Band | None:
+    """Return the band as the first page shows it: the one that is searched, in the south if all places are
     there. static/places.js works out the same while a visitor chooses."""
-    strip = strip_to_search(names)
-    return strip and _on_side(strip, "south" if side_of(names) == "south" else "north")
+    band = band_to_search(names)
+    return band and _on_side(band, "south" if side_of(names) == "south" else "north")
 
 
-def mirror_image(strip: Strip) -> Strip:
-    """Return the strip that is as far on the other side of the equator."""
-    return 0.0 - strip[1], 0.0 - strip[0]
+def mirror_image(band: Band) -> Band:
+    """Return the band that is as far on the other side of the equator."""
+    return 0.0 - band[1], 0.0 - band[0]
 
 
-def served_in_words(names: Sequence[str], searched_deg: Strip) -> str:
+def served_in_words(names: Sequence[str], searched_deg: Band) -> str:
     """Return where the places have satellites, for example "from 59.8° north to 83.6° north", or "between
     34.4° and 57.8° from the equator, north and south"."""
     side = side_of(names)
     nearest_deg, farthest_deg = northern_image_deg(searched_deg)
     if side != "both":
-        return strip_in_words(_on_side(searched_deg, side) if names else searched_deg)
+        return band_in_words(_on_side(searched_deg, side) if names else searched_deg)
     if nearest_deg == 0:
-        return strip_in_words((-farthest_deg, farthest_deg))
+        return band_in_words((-farthest_deg, farthest_deg))
     nearest, farthest = full_angle(nearest_deg), full_angle(farthest_deg)
     return f"between {nearest}° and {farthest}° from the equator, north and south"
 
@@ -96,12 +96,12 @@ def places_named(names: Sequence[str]) -> list[Place]:
     return [listed[name] for name in names] if all(name in listed for name in names) else []
 
 
-def band_of(place: Place) -> Strip:
+def band_of(place: Place) -> Band:
     """Return the latitudes between which a place lies, on its own side of the equator."""
     return place.south_deg, place.north_deg
 
 
-def _on_side(strip: Strip, side: Side) -> Strip:
-    """Return the strip north of the equator, or its image south of it."""
-    northern = northern_image_deg(strip)
+def _on_side(band: Band, side: Side) -> Band:
+    """Return the band north of the equator, or its image south of it."""
+    northern = northern_image_deg(band)
     return mirror_image(northern) if side == "south" else northern

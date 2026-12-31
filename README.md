@@ -71,9 +71,9 @@ requirement (`src/walkersim/config/exact_search.py`). For anything else, such as
 `verification = "sampled"` in the configuration. The search then simulates users at chosen places and times: a gap that it
 finds is real; that it finds none is evidence, not proof. `docs/certificate.md` explains the proof.
 
-**In a browser**, for people who do not work with satellites: choose a place, and get the smallest constellation that
-always keeps a satellite above it. Several people can ask at once and wait in a queue. [docs/server.md](docs/server.md)
-says how to run it, and what strangers can and cannot do.
+**In a browser**, for people who do not work with satellites: on the website "Optimal Walker Constellation Synthesis" one
+chooses a region and gets the smallest constellation that always keeps a satellite above it. Several people can ask at once
+and wait in a queue. [docs/server.md](docs/server.md) says how to run it, and what strangers can and cannot do.
 
 ```bash
 uv run walkersim serve     # then open http://127.0.0.1:8000
@@ -81,7 +81,7 @@ uv run walkersim serve     # then open http://127.0.0.1:8000
 
 [On your own machine under your own domain](docs/server.md#on-your-own-machine-under-your-own-domain) puts it on the internet.
 
-![The first page of the website, with the strip around the Earth in which Greenland lies](docs/images/website_start.png)
+![The first page of the website, with the latitude band in which Greenland lies](docs/images/website_start.png)
 
 ## Where the results are
 
