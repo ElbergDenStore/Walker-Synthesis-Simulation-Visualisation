@@ -17,6 +17,7 @@ from walkersim.plotting.figures import (
 )
 from walkersim.plotting.figures.designs import design_at
 from walkersim.plotting.figures.stored_sweeps import DELTA_SWEEP, PAPER_SWEEP, read_deltas
+from walkersim.plotting.stated_design import GAP_MARK
 from walkersim.synthesis.sweep import sweep
 from walkersim.synthesis.sweep_files import FilterPerformance, StageCount
 
@@ -76,7 +77,7 @@ def test_filter_stages() -> None:
 def walker_comparison_cells(sweep: Path, plane_spacing: PlaneSpacingRule) -> list[list[str]]:
     deltas = [design_at(read_deltas(sweep), height_km) for height_km in (500, 700, 1000, 1200)]
     rows = delta_vs_star.compare(deltas, plane_spacing)
-    return cells("\n".join(map(delta_vs_star.table_row, rows)))
+    return cells("\n".join(map(delta_vs_star.table_row, rows)).replace(GAP_MARK, ""))
 
 
 def test_walker_comparison_of_the_paper_s_sweep() -> None:
@@ -161,5 +162,15 @@ def test_filter_performance_needs_a_sweep_folder(tmp_path: Path) -> None:
 
 
 def test_the_published_global_constellations_equal_the_paper() -> None:
-    rows = [global_constellations.table_row(height, "paper") for height in global_constellations.HEIGHTS_KM]
-    assert cells("\n".join(rows)) == cells(PAPER_GLOBAL_CONSTELLATIONS)
+    """The table has the phasing and more decimals than the paper, and marks the designs with gaps."""
+
+    def as_the_paper_prints_it(cell: str) -> str:
+        design = re.match(r"(\d+/\d+)/[\d.]+?(\d\d(?:\.\d\d)?)\\textdegree", cell)
+        return rf"{design[1]}{float(design[2]):.0f}\textdegree{{}}" if design else cell
+
+    rows = [
+        global_constellations.table_row(global_constellations.global_constellations(height_km, "paper"))
+        for height_km in global_constellations.HEIGHTS_KM
+    ]
+    with_two_digits = [[as_the_paper_prints_it(cell) for cell in row] for row in cells("\n".join(rows))]
+    assert with_two_digits == cells(PAPER_GLOBAL_CONSTELLATIONS)

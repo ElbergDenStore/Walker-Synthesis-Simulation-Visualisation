@@ -2,6 +2,7 @@
 
 from walkersim.config import LinkConfig, SimulationConfig
 from walkersim.config.backhaul import describe_backhaul
+from walkersim.plotting.stated_design import full_angle, latitude_text
 from walkersim.results import SavedRun
 from walkersim.users import DISTRIBUTIONS
 
@@ -19,12 +20,12 @@ def geometry_parameters(config: SimulationConfig) -> dict[str, str]:
     """Return the settings that change where the satellites are and which of them a user sees."""
     parameters = {
         "orbit height": f"{config.constellation.orbit_height_m / 1e3:g} km",
-        "inclination": f"{config.constellation.inclination_deg:.4g}°",
+        "inclination": f"{full_angle(config.constellation.inclination_deg)}°",
         "min. elevation": f"{config.min_elevation_deg:g}°",
         "duration": duration_text(config.duration_s),
     }
     if config.constellation.kind == "star" and config.constellation.seam_latitude_deg is not None:
-        parameters["seam latitude"] = f"{config.constellation.seam_latitude_deg:.3g}°"
+        parameters["seam latitude"] = latitude_text(config.constellation.seam_latitude_deg)
     if config.backhaul is not None:
         parameters["backhaul"] = describe_backhaul(config.backhaul)
     return parameters
@@ -38,7 +39,7 @@ def satellites_in_view(config: SimulationConfig) -> str:
 def region_parameters(config: SimulationConfig) -> dict[str, str]:
     """Return the latitudes of the users, for a figure that is not a map."""
     south_deg, north_deg = config.latitude_range_deg
-    return {"latitude": f"{south_deg:.3g}° to {north_deg:.3g}°"}
+    return {"latitude": f"{latitude_text(south_deg)} to {latitude_text(north_deg)}"}
 
 
 def link_parameters(run: SavedRun) -> dict[str, str]:

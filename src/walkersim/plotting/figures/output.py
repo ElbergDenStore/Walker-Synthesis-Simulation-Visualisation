@@ -1,10 +1,12 @@
 """What every figure and table records about how it was made."""
 
 import shlex
+from collections.abc import Sequence
 from pathlib import Path
 from typing import Any
 
 from walkersim.plotting.save import git_state
+from walkersim.plotting.stated_design import PrintedDesign
 
 
 def figure_command(name: str, **options: Any) -> str:
@@ -22,14 +24,18 @@ def figure_command(name: str, **options: Any) -> str:
     return shlex.join(words)
 
 
-def write_table(path: Path, latex: str, *, command: str, notes: str) -> Path:
+def write_table(
+    path: Path, latex: str, *, command: str, notes: str, designs: Sequence[PrintedDesign] = ()
+) -> Path:
     """Write a LaTeX table to `path`, below comment lines that say how it was made, and return the path.
 
-    A PNG has its sidecar for this (`save_figure`); a table can carry it in itself.
+    A PNG has its sidecar for this (`save_figure`); a table can carry it in itself. `designs` are the
+    constellations that the table states; each gets a comment line with its margin.
     """
     git = git_state()
     changes = ", with uncommitted changes" if git["dirty"] else ""
     header = f"% Made by: {command}\n% Commit: {git['commit']}{changes}\n% {notes}\n"
+    header += "".join(f"% {design.record}\n" for design in designs)
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(header + latex.strip() + "\n", encoding="utf-8")
     return path
