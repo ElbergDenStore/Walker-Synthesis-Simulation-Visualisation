@@ -31,15 +31,17 @@ Last updated: 2026-12-31. Branch: `claude/inspiring-bell-p4sltp`, pull request 1
 - **The experiments the reviewers asked for are done** (task 37, `data/reviewer_experiments/`): minimum
   elevations of 10 and 30 degrees, a corrected Table 5, and a search that leaves nothing between the steps of
   the grid (`walkersim certify every-layout`).
-- In progress: the smallest Walker Star when it gets the Delta's freedoms (#42); what a reader with fresh eyes
-  found in the C++ core (#40); tables that print a design so that it covers, after the third referee (#44).
+- Two readers with fresh eyes went through the C++ core and the Python package on 31 December; what they found
+  is fixed (tasks 39, 40 and 42), and so is what the third referee found (task 43).
+- In progress: the smallest Walker Star when it gets the Delta's freedoms (#42); a cold read of the files
+  written on 31 December.
 - Then: the cut-over (D31; prepared and rehearsed, `port/CUTOVER.md`), and a last read of everything by fresh eyes.
 
 ## What works
 
 Commands: `walkersim simulate`, `walkersim synthesize analytical | numerical | table | explain`,
-`walkersim figure`, `walkersim view`, `walkersim atmosphere`, `walkersim certify`. `make check` runs lint, the build and 1730 tests in about four minutes (36 skip:
-31 need the GPU build, 5 lack inputs; 6 are expected failures that document decisions D27 and D28). CI runs the
+`walkersim figure`, `walkersim view`, `walkersim atmosphere`, `walkersim certify`. `make check` runs lint, the build and 1763 tests in about four minutes (38 skip:
+34 need the GPU build, 5 lack inputs; 6 are expected failures that document decisions D27 and D28). CI runs the
 same on every push, and the GPU build as a second job.
 
 | Part | Against MATLAB |
@@ -95,9 +97,7 @@ reproduce it.
 M7, extensions asked for on 30 December (D29)
 - #31 Benchmark, then a swarm of speed-up attempts (task 30): first round merged; a quiet-machine baseline and
   the stale parts of `docs/performance.md` are left
-- #40 What the cold read of the C++ core found (task 39)
 - #42 The smallest Walker Star with the Delta's freedoms (task 41)
-- #44 A table prints a design so that it covers; what the third referee found (task 43)
 
 M6, cut-over, last (D31)
 - #25 README, deviations, remove MATLAB, final report (task 24)
