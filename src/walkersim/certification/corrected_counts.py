@@ -19,7 +19,7 @@ def write_corrected_counts(data_folder: Path, path: Path) -> None:
         for axes in (PAPER_AXES, EARTH_AXIS)
     }
     paper_file = data_folder / "paper_delta_sweep.csv"
-    paper_star = _counts(paper_file, "num_sats", "walker_star")
+    paper_star = _counts(paper_file, "num_sats", "walker_star_analytical")
     paper_delta = _counts(paper_file, "num_sats", "walker_delta")
     sweeps = data_folder / "sweeps"
     delta = _counts(sweeps / "regional_delta" / "optimal_constellations.csv", "num_sats", "walker_delta")

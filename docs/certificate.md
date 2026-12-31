@@ -126,6 +126,8 @@ This is true for the proven counts, not for the paper's present table.
   many of these designs. The counts are minima of the model, not of a flying system, which needs a reserve.
 - **Finer grids.** Between the grid's inclinations (0.09° apart), or outside its ranges, a smaller design may exist.
 - **Longitude boxes.** The minimum is for the full band.
+- **A connection to the ground.** The check asks for a satellite in view of every user. With ground stations or
+  inter-satellite links as a requirement (`[backhaul]`) it does not apply, and coverage can only be sampled (D45).
 - **Time.** "All time" is time in the model. The real Earth's axis moves by 0.006° a year against the orbits. About its own
   axis, all best designs but one have a larger margin (920 km: 0.003°). In the axes of 2000 "covers" includes one year from
   1 June 2025; two of the paper's designs (600 and 960 km) are proven for the start date only.

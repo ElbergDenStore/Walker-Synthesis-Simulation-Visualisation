@@ -4,7 +4,9 @@
     verdict = check_exactly(design, ZoneRequirement((54.6, 83.7), 20.0))
     verdict.is_covered, verdict.lowest_margin_deg
 
-The proof is in `worst_point.py`. It holds for circular two-body orbits. The orbits are given about the
+The proof is in `worst_point.py`. It holds for circular two-body orbits and a band of latitudes, and it asks
+for a satellite in view, nothing more. It does not apply with SGP4, nor with a backhaul: ground stations
+stand at fixed longitudes, so the Earth's rotation then matters (decision D45). The orbits are given about the
 Earth's own axis (`equator_of_date`) or, as in the published paper, in the axes of the year 2000
 (`iau_2006`), against which the Earth's axis is tilted by 0.14 degrees in 2025. With the first, a verdict
 holds for all time, because that frame keeps the axis where it is at the start; with the second, for a year.

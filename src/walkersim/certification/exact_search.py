@@ -57,6 +57,8 @@ class HeightSummary:
 
 def search_exactly(config: SynthesisConfig, earth_frame: str, name: Path, num_processes: int) -> None:
     """Search all orbit heights of a configuration and write the two files."""
+    if config.backhaul is not None or config.propagator != "kepler":
+        raise ValueError("the exact check holds for two-body orbits and users only, without a backhaul")
     zone = ZoneRequirement(
         config.latitude_range_deg, config.min_elevation_deg, earth_frame, config.start_time_utc
     )
@@ -67,7 +69,7 @@ def search_exactly(config: SynthesisConfig, earth_frame: str, name: Path, num_pr
     summaries: list[HeightSummary] = []
     covering_rows: list[dict] = []
     with ProcessPoolExecutor(num_processes) as processes:
-        for height_km in sorted(config.orbit_heights_km.values().tolist(), reverse=True):
+        for height_km in sorted(config.orbit_height_values_km(), reverse=True):
             tier, summary, covering = _search_height(
                 config.kind, zone, height_km, grid, all_tiers, first_tier, processes
             )
