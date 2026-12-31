@@ -88,7 +88,7 @@ machine, Linux 6.18, GCC 13.3, `-O3`. The JSON file has the rest.
 ## Where the time goes
 
 Sampled with `perf` (a thousand times a second, one thread) on the baseline code. Shares of a busy machine; they
-repeat to a few percent.
+repeat to a few percent. The coverage and link simulations have changed since: see "After the first round".
 
 | Case | Elevation test | Positions | Placing the users | Python and the rest |
 |---|---|---|---|---|
@@ -129,14 +129,10 @@ the region.
 **Positions.** Two thirds of a Kepler position is one sine and cosine (17 ns per position in all). With
 `iau_2006`, 98 % is the precession and nutation series, 40 µs per time step. SGP4 takes 0.3 µs per position.
 
-**Link.** 56 % is the signal of all beams (`beam_signal`), 7 % the set-up of the beam pattern, 23 % Python and
-NumPy. The command `walkersim simulate default_walker_star` takes 0.30 s, of which 0.26 s is starting Python and
-importing packages, and 0.01 s the simulation.
-
 **The build.** `-O3`, without `-march`, so the compiler may only use SSE2: two doubles per instruction. This
 processor could do eight. `count_visible` is vectorised, two satellites at a time. `find_deepest_gap` and
-`find_serving_satellite` are not: a loop that ends at the first hit, or that remembers where the smallest value
-was, stays scalar. The link kernels are scalar as well.
+`find_serving_satellites` are not: a loop that ends at the first hit, or that remembers where the smallest value
+was, stays scalar. Of the link kernels, only the sum over the beams is vectorised.
 
 **The thread pool.** Every simulation starts and ends its own threads. The smallest possible one takes 5 µs with
 one thread and 30 to 40 µs with four. A search starts no threads inside a simulation, so this costs it nothing.
@@ -146,29 +142,76 @@ rounding decides which of them `find_first_gap` names. A build with `-march=nati
 the 9402 rejected candidates of the search; everything else is equal. The benchmark therefore does not compare
 the longitude of those gaps. The three cases of a single failing design have one deepest user, which is compared.
 
+### After the first round
+
+**Coverage.** Each group of 32 users gets a short list of the satellites that it can see at all
+(`physics/visible_region.hpp`, `machinery/nearby_satellites.hpp`). It has 3.8 of the 56 satellites on average in the
+benchmark. Of the 0.5 s that are left, 50 % is the elevation test, 18 % making the lists and 10 % adding up. How much
+this saves depends on the users (5000 users, 1000 time steps, 56 satellites, one thread; same counts before and
+after):
+
+| Users | before | after |
+|---|---|---|
+| equal-area, 54.6 to 83.7 degrees north | 307 ms | 72 ms |
+| equal-area, whole globe | 316 ms | 113 ms |
+| random, 54.6 to 83.7 degrees north | 295 ms | 122 ms |
+| random, whole globe | 305 ms | 322 ms: neighbours in the list are far apart on the ground, so nothing is left out |
+
+**Link** (`default_walker_star`: 500 users, 361 time steps, 1891 beams on three channels). 97 % is the interference. A
+user has 8.3 satellites above the horizon on average, and for each of them the power of about 630 beams is added up:
+0.75 µs per satellite.
+
+| Part | Share |
+|---|---|
+| Sum over the table of beams of one channel | 40 to 44 % |
+| Array factors, one for each of the 84 lines of beam centres | 17 % |
+| Sines, cosines and powers: direction, element gain, receiving antenna | 20 % |
+| Memory for the three lists that each sum needs | about 5 % |
+| Which satellites are visible, and which serves | 1.5 % |
+
+**Times of the link case shift by 5 to 20 % between builds whose sum over the beams compiles to the same
+instructions.** A build with less work can therefore look slower. The reason was not found; where the lists lie in
+memory is a guess.
+
 ## Attempts
 
-One line per idea that was tried, also if it did not help. Speed-ups are "best before / best after" from a run
-with `--against`; the JSON file goes to `data/benchmarks/<idea>.json`.
+One line per idea that was tried, also if it did not help. Times are the best of the repeats with one thread, before
+and after, each against the state before that attempt. **The machine was busy all the time** (load 5 to 10 on four
+processors), so `tools.benchmark` answered "cannot tell: machine busy" to every comparison. Rows marked H come from its
+`--against` run, the others from 4 to 8 repeats taken in turns. Believe large differences and distrust those below
+about 15 %. "Same" means that the check against the stored results passed; "-" that it was not run.
 
-| Idea | Commit | search-1040km, 1 thread | search-1040km, all threads | coverage, 1 thread | Other cases | Check | Merged? Why |
-|---|---|---|---|---|---|---|---|
+| Idea | Commit | Before and after | Check | Kept? Why |
+|---|---|---|---|---|
+| Compute the sine of the elevation limit once per group of users, not per user and time step | `400a2f2` | H coverage 2887 → 2400 ms (four threads 2109 → 1830); link 1154 → 1236, which is noise | same | yes. The kernels take a group of users, as `find_deepest_gap` did already |
+| One list of satellites for all users together: those that somebody in the region can see | - | coverage 2855 → 1081 ms | - | no: the next row is better and needs the same code |
+| A list for each group of neighbouring users | `20a70da` | H coverage 2902 → 529 ms (four threads 1839 → 514); link 1563 → 1679, of which visibility 34 → 22; stage 1 and 3 of the search unchanged | same | yes. The bound is one physics function, the lists are in `machinery/`, the visibility rule is untouched |
+| The same with a square root and the largest distance worked out for every group | - | coverage 2697 → 1223 ms | - | no: comparing with a plane does the same without either |
+| Groups of 8, 16, 32 or 64 users | in `20a70da` | coverage 806, 523, 436, 518 ms | - | 32 |
+| AVX2 for the whole module, before the lists existed (`-march=x86-64-v3`) | - | coverage 3116 → 1960 ms | - | no, see the next row |
+| AVX2 or AVX-512 for the whole module, with the lists | - | coverage 528 → 479 (AVX2), 504 ms (AVX-512); link, with the split tables below, 1255 → 1219, 1383 ms | - | no: lists of four satellites and rows of 15 beams are too short for wide instructions. Choosing them at run time would need `target_clones` in physics files or a second module |
+| Link: two tables without holes for the beams of a channel. A hexagonal grid is two rectangular grids, so half of the present table is empty | - | link 1415 → 1267, 1425 → 1255, 1391 → 1230, 1383 → 1260, 1432 → 1239, 1380 → 1334, 1188 → 1176, 1326 → 1137 ms | same | no: 1.0 to 1.2 times, for 35 more lines and one more concept in `beam_gain.cpp`. It is the only link idea that helped, and the first to take up again if the link must be faster |
+| Link: the numbers of the beam lines in one array each, so that the array factors are vectorised | - | link 1443 → 1712 ms; on top of the split tables 1230 → 1239, 1260 → 1243 | - | no: that function took 15 % less time, the whole did not |
+| Link: work out the receiving antenna's size and the direction it points in once | - | link 1366 → 1483, 1383 → 1453 ms | - | no measurable gain. It spares 2 % of the work |
+| Link: turn the table, so that the inner loop runs over the 53 lines of v, not the 31 of u | - | link 1432 → 1441, 1380 → 1558 ms | - | no |
+| Link: the dot product of each row with `std::transform_reduce`, without the list of partial sums | - | link 1188 → 1575, 1326 → 1577 ms | - | no: shorter to read, but slower |
 
 ## Ideas worth trying
 
-None was tried. The gains are estimates from the profile.
+The gains are estimates from the profile.
 
 | Idea | Why | Expected gain | Likely to pay? |
 |---|---|---|---|
+| Sort the users by place before they are cut into groups, and give the results back in the old order | users in random order gain little or nothing from the short lists of satellites | random users: up to 4 times in coverage; no effect on users that come in rows | only if such runs become long; it belongs in `machinery/` |
+| Give the GPU loop the satellites that the whole region can see | it still tests all usable satellites. One list for all users keeps its kernel as it is | GPU coverage of a region: 16 of 56 satellites remain, up to 3 times; nothing for the whole globe | yes: `NearbySatellites` with all users makes that list |
+| Leave out interfering satellites whose signal cannot matter | the link simulation spends 0.75 µs on each of 8 satellites per user and time step | unknown: nobody has looked at how many are negligible | first the user must decide what may be neglected: it changes results |
+| Link simulation on the GPU | the sum over the beams is long, regular and the same for every user | large, but needs double precision or a tolerance | see `docs/gpu.md` |
 | Smaller batches of candidates in the search | one thread gets nearly all expensive candidates | search with four threads: about 2 times | yes, and it is one number |
-| Leave out satellites that no user can see: from the region and the height follows the lowest latitude at which a satellite is of any use. One comparison per satellite and time step, before the users | at any moment 40 of 56 satellites are out of sight of the whole region | coverage: about 3 times. Search: less, perhaps 1.2 times, because it mostly tries the right satellite first | yes; exact if the limit is a little generous |
 | Test a whole parallel at once: a satellite covers one interval of longitudes on each parallel. If the intervals close the circle, no user on it has a gap. Only the others are tested user by user | stage 3 has 2146 users but only 22 parallels | stages 2 and 3 when a design passes: 3 to 10 times | yes, the largest gain, and the most work. Users near the end of an interval must be tested the old way, so that rounding changes nothing |
 | Run stage 1 for a batch of candidates in C++ | 62 % of a rejected candidate is Python, and Python threads wait for each other | stage 1: 2 to 3 times with one thread, up to 10 with four; the sweep: up to a third less time | yes, but it moves the start times or the order of evaluation into C++ |
 | Place the users of a stage once and keep them | half of the time of a candidate that fails in stage 2 or 3, a quarter in stage 1 | those cases: 1.3 to 2 times. Search: 2 % | small, but simple; it matters more once the rest is faster |
-| Compute the sine of the elevation limit once per simulation | 11 % of the coverage simulation | coverage: 1.1 times | yes, trivial |
-| Allow AVX2 or AVX-512 where the processor has it (one build that chooses at run time, `target_clones`) | SSE2 handles 2 doubles at a time | coverage: 1.5 to 3 times. Search: nothing, as its loop is scalar | for coverage. `-march=native` for everything would make a wheel that only runs on the same kind of processor |
 | Test several users, or several satellites, per instruction in `find_deepest_gap` | it is scalar | uncertain: it needs only 2.7 tests per user now, and a wide test does more of them | only together with leaving out satellites |
-| Single precision with a second look near the limit | twice as many numbers per instruction | at most 2 times in coverage, on top of AVX | doubtful: the second look complicates the one rule that must stay readable |
+| Single precision with a second look near the limit | twice as many numbers per instruction | little on the processor since the lists of satellites are short. The GPU does this | no: the second look complicates the one rule that must stay readable |
 | Advance the angle of a satellite by addition formulas instead of sine and cosine | two thirds of a Kepler position | positions: 2 times. Search: 3 % | no, unless positions become the largest part |
 | Interpolate precession and nutation | 98 % of a position with `iau_2006` | that frame: 10 times or more | only for runs that use `iau_2006`, which is no longer the default |
 | Use the symmetry of a Walker constellation | after a fraction of an orbit the pattern repeats, turned about the axis | none here | not in the sampled search: it would replace samples by others and so change which gap is found. It belongs in the exact check |

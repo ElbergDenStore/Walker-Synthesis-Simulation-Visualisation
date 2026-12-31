@@ -8,8 +8,8 @@
 ///
 /// Users who stand close together see the same few satellites. All satellites that any of them can see are
 /// above one plane, which cuts off the part of space over the group like the lid of a sphere. Whoever wants
-/// to know what each user sees need only ask about the satellites above the plane. Some of them are visible
-/// to nobody; none below it is visible to anybody.
+/// to know what each user sees need only ask about the satellites above the plane. Some of those are visible
+/// to no user of the group, but one below the plane never is visible to any.
 namespace walkersim {
 
 /// The points whose component along `up` is at least `height_m`, all in Earth-fixed coordinates.
