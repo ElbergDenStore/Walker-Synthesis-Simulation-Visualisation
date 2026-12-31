@@ -1,0 +1,64 @@
+# The website as a service of the system: it starts with the machine, and again if it ends. docs/server.md, "On your
+# own machine under your own domain", says where this file goes and what the machine needs before.
+
+[Unit]
+Description=Website that finds the smallest satellite constellation (walkersim serve)
+Documentation=https://github.com/ElbergDenStore/Walker-Synthesis-Simulation-Visualisation/blob/dev/docs/server.md
+After=network.target
+
+[Service]
+User=walkersim
+WorkingDirectory=/srv/walkersim/app
+ExecStart=/srv/walkersim/app/.venv/bin/walkersim serve --public --settings /srv/walkersim/settings.toml --data /srv/walkersim/data
+# The first pictures leave a list of the fonts here. Without a place for it, every picture would make it again.
+Environment=MPLCONFIGDIR=/srv/walkersim/data/matplotlib
+
+# Only the website is told to stop. It stops its jobs itself and puts them back into the queue; if they were told too,
+# they would count as failed.
+KillMode=mixed
+TimeoutStopSec=30
+Restart=always
+RestartSec=5
+
+# For the website and all jobs together: max_memory_GB x num_workers of the settings, and 2 GB more. If that is reached,
+# Linux ends a job, which goes first by its own wish, and the website goes on.
+MemoryMax=8G
+MemorySwapMax=0
+OOMPolicy=continue
+TasksMax=1000
+
+# It can write to its data and to a /tmp of its own, and cannot see the homes of people.
+ProtectSystem=strict
+ReadWritePaths=/srv/walkersim/data
+PrivateTmp=yes
+ProtectHome=yes
+UMask=0077
+
+# It talks to the proxy on this machine and to nobody else, neither on the internet nor in the network at home.
+IPAddressDeny=any
+IPAddressAllow=localhost
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+
+# It never gets more rights than its user has, and leaves the settings of the system alone.
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+RestrictSUIDSGID=yes
+RestrictNamespaces=yes
+RestrictRealtime=yes
+LockPersonality=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+ProtectProc=invisible
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallErrorNumber=EPERM
+# No devices. A server with `device = "gpu"` in its settings needs this line gone.
+PrivateDevices=yes
+# Left out on purpose: MemoryDenyWriteExecute, because the library that draws the globe compiles while it runs.
+
+[Install]
+WantedBy=multi-user.target
