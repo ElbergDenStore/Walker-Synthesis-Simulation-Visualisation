@@ -1,189 +1,284 @@
-# What the port found that matters for the paper and the report
+# Findings for the paper and the report
 
-Collected while porting. Each point says what was found, how sure it is, and what it touches. Nothing here
-has been changed in the paper or the report; these are for the author to decide on.
+For the author. What the new program found that touches the paper, the report, or the MATLAB code behind them. Nothing
+has been changed in either text. Line numbers are those of `main.tex` in the paper repository (commit `80fed99`) and of
+`sections/` in the report repository (`21d3118`), whose `Review.md` holds the reviews.
 
-## The analytical Walker Star baseline (paper section II-A, comparison table)
+| Part | Answers |
+|---|---|
+| [A](#a-what-must-change-in-the-paper) | What must change in the paper before it is submitted again? |
+| [B](#b-the-reviewers-points-one-by-one) | What can be answered to each reviewer? |
+| [C](#c-what-changes-in-the-report) | What changes in the report? |
+| [D](#d-what-was-wrong-in-the-matlab-code) | What was wrong in the MATLAB code, and which published numbers did it change? |
+| [E](#e-good-to-know) | What else is worth knowing? |
 
-1. **The search for the number of planes starts one too high.** `calculate_walker_star.m` begins at
-   `ceil(pi/lambda_max) + 1`. For the paper's case at 820 km it returns 85 satellites (5 x 17) where the same
-   equations allow 84 (6 x 14). 9 of the 497 feasible exported cases are affected. Established by exhaustive
-   search with the same equations. The port keeps MATLAB's behaviour by default so that numbers match.
-2. **The footnote to equation (6) understates the error.** It puts the error from using geodetic latitude
-   below 0.001 %. Computed: 0.22 % at 54.58 degrees and 0.33 % at 80 degrees, on the optimistic side. With the
-   correct circumference the paper's case needs 75 instead of 70 satellites at 910 km and 70 instead of 65 at
-   970 km. Established by calculation; not yet checked by simulation.
-3. **Reviewer 1's 48 satellites at 1200 km is reproduced, but it is marginal.** An exact spherical plane
-   spacing (now an option, `plane_spacing="exact_spherical"`) gives 4 x 12 = 48 against the paper's 4 x 13 = 52.
-   The margin is 2.985 against a limit of 3 when 54.583 degrees is taken as latitude on a sphere; with the
-   geocentric latitude (54.401 degrees) the same formula gives 52. A brute-force check on a sphere found
-   4 x 12 still covering, by about 0.0002 degrees. Do not quote 48 without a simulation on the ellipsoid.
-   The exact spacing needs fewer satellites at 21 of 71 altitudes and never more.
-4. **Inclined Walker Stars are simulated with a wider seam than they are designed for.** The design subtracts
-   the track drift from the seam; the code that places the planes does not. At 1000 km and 87 degrees: 25.5
-   degrees placed, 18.4 designed. Polar designs, which the paper uses, are not affected. The report's
-   inclined-star figure is.
+**How sure is it?** "Covers" and "has a gap" are results of the exact check in [certificate.md](certificate.md). Every gap was
+also found by the ordinary simulation, at the place and time that the check gives, so gaps are certain within the model of
+circular orbits. That a design *covers* rests on a proof that an independent referee is still checking. Where a finding rests
+on one analysis that nobody has repeated, it says so.
 
-## Frames and propagators (reviewer 1 asked which propagator was used)
+## A. What must change in the paper
 
-5. **Stage 1 and stages 2 to 3 of the gridsearch ran in different Earth frames.** The fast propagator rotates
-   by sidereal time only; the toolbox applies precession as well. Positions differ by 43 to 47 km, a fixed
-   rotation of about 0.35 degrees. Worst-user coverage barely moves (98.47 against 98.40 % in one case), but 2
-   to 5 % of individual visibility samples differ. The MATLAB validator's 1 km bound does not hold.
-6. **The toolbox's two-body propagator is plain Kepler motion**: the port reproduces its inertial positions to
-   2.5e-7 m over 24 hours.
-6a. **What the toolbox does is now identified**, and can be stated in the paper: "Satellite positions are
-   propagated as two-body Keplerian orbits in the Geocentric Celestial Reference Frame and transformed to the
-   Earth-fixed frame with the IAU 2006/2000A precession-nutation model and the Earth rotation angle (IERS
-   Conventions 2010), with UT1 set equal to UTC and polar motion neglected." The port reproduces MATLAB's
-   Earth-fixed positions with this to 9.8 mm. It holds for runs with the toolbox backend (stages 2 and 3);
-   stage 1 used the simple sidereal rotation. No Earth orientation data is used, so the frame is about 50 m
-   per 0.1 s of UT1-UTC away from the true Earth, which does not matter for coverage statistics.
+**1. 38 of the 71 published Walker Deltas have coverage gaps.** The gaps are small: the largest uncovered cap has a radius
+of 0.34° (38 km), half of them less than 0.10° (11 km). At 19 heights another inclination or layout of the same size
+covers. At the other 19 no design of the published size does, and up to 10 satellites more are needed.
 
-6b. **With SGP4, a "1000 km" design does not fly at 1000 km.** The toolbox takes the circular elements as SGP4
-   mean elements; a 1000 km, 75 degree design then flies 1.2 km higher on average and varies from -7.4 to
-   +7.0 km. Sentence for the paper: "Satellites are propagated with SGP4 (Vallado et al., AIAA 2006-6753; WGS72
-   constants, no drag), taking the circular Walker elements as mean elements in the GCRF at the start epoch,
-   rotated into TEME, with the Kozai mean motion from Kepler's third law; TEME positions are rotated to
-   Earth-fixed axes by the IAU 1982 Greenwich mean sidereal time, with UT1 = UTC and polar motion neglected."
+- *Evidence:* `data/certificate/corrected_counts.csv`, all heights; [certificate.md](certificate.md), "Counts".
+- *Do:* replace the Delta designs in Fig. 9 and Table 4. Of the four heights in the table, 500 km needs another
+  inclination and 700 km needs 100 satellites instead of 96:
 
-## Link budget (report; the paper's abstract mentions these modules)
+| Height (km) | Delta, paper | Delta that covers | Star, paper | Smallest Star that covers | Saving, paper | Saving of the last two |
+|---|---|---|---|---|---|---|
+| 500 | 161 (gap) | 161 | 168 | 168 | 4.2 % | 4.2 % |
+| 700 | 96 (gap) | 100 | 102 | 102 | 5.9 % | 2.0 % |
+| 1000 | 56 | 56 | 65 | 64 | 13.8 % | 12.5 % |
+| 1200 | 42 | 42 | 52 | 48 | 19.2 % | 12.5 % |
 
-7. **Link results made through `default_config` are wrong.** The beam set-up receives the EIRP density (about
-   -4 dBm/Hz) where it expects the PFD target (-115 dBW/m2/MHz). Beams come out about 111 dB too strong: SNR of
-   94 to 124 dB, so every SINR is pure interference ratio. `plot_interference.m`, `compare_ue_distribution.m`
-   and `plot_star_vs_delta_comparison.m` make the same call. Established from the code and from the exported
-   runs.
-   Effect on the six default runs at 1000 km (wrong beams to correct beams): mean SNR falls from about 120 dB
-   to 9 dB in Ku band, 7.5 dB in Ka band and -9 dB at 2 GHz; mean SINR from 8.7 dB to 5.6 dB (Ku), 4.9 dB (Ka)
-   and -9.5 dB (FR1); mean throughput by 31 % (Ku), 37 % (Ka) and 96 % (FR1). Mean SIR is unchanged at 8.2 to
-   8.7 dB. Every link figure in the report made through these paths is noise-free in MATLAB and is not in the
-   port.
-   **The report's throughput CDFs were not made with that bug, but with every beam at one fixed power.** The
-   bug exists only since commit `ea81309` (2026-06-14). Before it, `calculate_hexagonal_beams.m` treated a
-   target above -50 as an EIRP density and gave it to every beam, and the stored `Config.mat` files confirm
-   that every beam was at -11.966 dBm/Hz. That value counts the steering loss twice, so every beam exceeded the
-   PFD target: by 2.7 dB at the outermost ring and by 10.0 dB straight down. The report's uniform-user CDF is
-   reproduced to 0.01 in every printed number with that set-up (mean throughput 59.31 against 59.30 Mbit/s,
-   command `walkersim figure throughput-uniform --all-beams-at-max-EIRP --seam-latitude-deg 0`). With the PFD
-   target met by every beam, which is the default, the same run gives a mean of 27.60 Mbit/s and a 10th
-   percentile of 5.02 against 11.02 Mbit/s: about half. So the report's CDF figures overstate throughput for a
-   system that keeps the PFD limit. Lowest SIR at Aalborg also moves: -4.02 to -4.85 dB at reuse 1 and 6.23 to
-   5.33 dB at reuse 3.
-8. **The reported PFD is 120 dB too low** (`- 10 log10(1e6)` instead of `+`). Only the reported value; nothing
-   else uses it.
-9. **Full-region runs with P.618 used the flat 1 dB loss.** The tables end at 32.83 E, the region at 33.5 E,
-   and one user outside sends every user to the fallback, with only a warning. Read from the code, not run.
-10. **P.618 depends on the MATLAB release, because the ITU editions changed.** The repository's tables follow
-    P.618-13, P.676-12 and P.840-8; MATLAB R2026b follows P.618-14, P.676-13 and P.840-9. Aalborg, 12 GHz, 20
-    degrees, 1 %: 1.160 dB before, 0.825 dB now. The new cloud model takes 0.23 dB off and P.618-14 another
-    0.10 dB, because it takes gas and cloud loss at 5 % of the year instead of 1 %. Over the Arctic region the
-    older tables are about 40 % higher on average. Established: ITU-Rpy reproduces both data sets when set to
-    the matching editions (0.0014 dB and 2e-7 dB). Not read: the ITU texts themselves (`itu.int` is blocked in
-    the cloud). Detail and tables: `docs/p618_comparison.md`. **Which edition the paper uses is your choice.**
+**2. "4.6 million samples give 99 % confidence" is not true for these gaps.** The 2146 users of the last stage stand on 22
+parallels, 1.4° apart. The gaps of a Walker constellation return at fixed latitudes, in bands 0.1° to 1° high, so a gap
+between two parallels is never seen. For 17 of the 38 designs the formula predicts that at least 99 % of the runs reject
+them; on average 11 % did, and for 11 designs none.
 
-10a. **Beams are laid out in a frame that turns with each user.** `beam_gain_and_interference.m` computes the
-    beam coordinates from the azimuth at the user, not at the satellite, so the beam pattern is rotated by the
-    meridian convergence, differently for every user (median about 10 degrees, up to 142 in the example run).
-    Near a pole, users hundreds of kilometres apart land in the same beam: all 35 shared-beam cells of the
-    example Walker Star run are such artefacts (pairs 429 to 817 km apart at 83.67 N); with a frame fixed to
-    the satellite there are none. With 2146 uniform users, 5071 cells share a beam instead of 3699.
-    Established from the code and the exported runs. The port reproduces MATLAB; fixing it changes
-    shared-beam results.
-10b. **Throughput does not divide the band by the frequency reuse factor.** Every beam transmits the full
-    bandwidth `B` whatever the reuse factor. That is right only if `B` is the bandwidth of one channel. The
-    report says the "allocated bandwidth is split into three frequency bands"; read that way, throughput at
-    reuse 3 is three times too high and transmit power per beam 4.77 dB too high (SNR, SIR and SINR are not
-    affected). It can reverse the comparison of reuse factors: on the example geometry, reuse 3 gives 78 Mbit/s
-    against 46 Mbit/s for reuse 1 as coded, but 26 against 46 with the band split.
-10c. **Only the 15 nearest co-channel beams of the serving satellite count as interference**, and other
-    satellites' beams never do. Counting all beams of the serving satellite raises interference by 0.9 dB on
-    average (1.8 at most) at reuse 1 and by 1.7 dB (4.1 at most) at reuse 3, for a 1000 km grid.
+- *Evidence:* `data/certificate/false_acceptance.csv`; [certificate.md](certificate.md), "Why the sampled test accepted designs with
+  gaps".
+- *Do:* delete the claim (lines 134, 191, 338 to 339, 426, 580, 705) and use the paragraph offered in
+  [certificate.md](certificate.md), "What to write". It makes a stronger claim: a minimum without a confidence level. It is
+  true of the corrected counts only, and of circular orbits only (finding 9).
 
-## The numerical search (paper section III)
+**3. The advantage of the Delta is smaller than published.** The published saving of up to 19 % holds against the published
+Star. Against the smallest Star that covers, the mean saving is 2.9 %, and nothing is saved at 32 of 71 heights. What remains is
+an advantage at height: from 900 km up the mean saving is 7.5 %, below 900 km the Delta needs 0.6 % more.
 
-10d. **The port's search finds the paper's 1000 km design.** With the `regional_delta` preset and the real
-    stage settings, the cheapest passing size is 56 satellites, the paper's number: 14 designs, all 4 x 14 with
-    phasing 2 and inclination 76.00 to 77.18 degrees; the paper's 76.91 degrees is among them. 97 458 of
-    863 136 candidates were evaluated in about 90 s on four shared cores (6 to 11 s with a minimum-size hint).
-    The Walker Star search at 1000 km finds 4 x 16 = 64 where the analytical design has 65.
-10e. **The listed inclination is an accident of timing in MATLAB.** Among equal-size passing designs MATLAB
-    stores the one a worker happened to finish first. Any inclination in the passing band is equally valid;
-    the paper could report the band instead of one value.
+- *Evidence:* [baseline.md](baseline.md); `data/baseline/walker_star.csv` with `data/certificate/exact_delta_earth_axis.csv`.
+- *Your decision:* which Star the paper compares with. In all rows but the first, the Deltas are the corrected ones.
 
-## Report text that does not match the equations
+| Compare with | Delta saves | Mean | Saves nothing at | What it costs |
+|---|---|---|---|---|
+| as published, with the published Deltas | -2.9 to 19.2 % | 7.4 % | 14 heights | 38 of the Deltas have gaps |
+| the published formula | -5.0 to 19.2 % | 6.2 % | 20 | Fig. 7 stays, but reviewer 1 has already shown that the formula asks for too much at 1200 km |
+| the exact formula | -5.9 to 19.2 % | 5.1 % | 23 | New Star numbers at 14 heights; does what reviewer 1 asks. A formula is still compared with a search |
+| the smallest Star that covers | -7.8 to 12.5 % | 2.9 % | 32 | Like with like. The headline of 19 % is gone, and the conclusion has to say "from about 900 km" |
 
-10f. The report says 65 satellites at 1000 km work down to 85 degrees inclination. The design equations need
-    70 at 86.5 degrees and below; 65 holds from 86.75 degrees up. The report's own figure agrees with the
-    equations.
-10g. The report says +10 dB of PFD pushes the satellite "into a +10 kW power class". Its own power model gives
-    8.0 kW at 40 dBi.
-10h. The array-pattern caption says the result does not depend on the element count. The gains towards the
-    neighbouring beams barely do, but the angles scale with one over the number of elements.
-10i. MATLAB's beam map plots u to the east; the simulator uses u as north. The pattern on the ground is
-    therefore mirrored between the report's beam figure and the simulation.
-10j. The report's beams-on-Earth figure predates a change that extended the beam grid one beam radius past the
-    coverage edge: it shows 1417 beams, the current code gives 1507.
+[baseline.md](baseline.md) recommends the last. The sentences to change are at lines 580 and 705.
 
-10k. **The gridsearch figures (paper Fig. 8) are reproduced by a new search**: target 500 designs at 1000 km,
-    502 found among 39 627 simulated candidates in about 200 s. Up to 69 satellites the same plane and
-    satellite combinations, the same inclination bands (ends equal or one grid step away) and the same
-    phasing values pass as in the paper's images. What the paper's text claims from them:
-    - "between 4 and 23 planes, 3 to 17 satellites per plane": supported.
-    - "56 to 70 satellites": 56 is supported. 70 was only partly searched in MATLAB (its cut-off was 69; the
-      70-satellite points are most likely leftovers of parallel workers). Searched completely, 70 satellites
-      gives 184 designs, including phasings the paper does not show. "56 to 69" is what was searched fully.
-    - "most within 72 to 80 degrees": supported (500 of 502), but it is two separate ranges for most sizes,
-      about 72 to 74.5 and 75 to 80 degrees; 57 and 65 satellites pass only in the lower one.
-    - "minimum around 77 degrees with 56 satellites": supported; the band is 76.0 to 77.2 degrees.
-    - 180 degree phasing: holds for all 56-satellite designs, but only 4-plane designs pass at 180 degrees.
-10l. **Designs at the end of an inclination band pass or fail with the start time.** 22 candidates at or near
-    band ends were run with 20 seeds each: those at the ends passed between 1 and 19 times of 20; designs
-    inside a band passed 20 of 20. For 56 satellites, 77.18 degrees passes for 7 of 20 seeds; 76.09 to 77.09
-    degrees is the safe band. This bears on the reviewers' question about the claimed 99 % confidence: a single
-    pass of the detailed stage is not a 99 % statement for a design at the edge.
+**4. The street-of-coverage count is not a minimum.** At 14 of 71 heights the published formula asks for 1 to 6 satellites
+more than the exact formula, and at 46 heights for more than the smallest Star that covers. So the numerical Stars below the
+formula are not all false acceptances: 48 satellites at 1200 km cover, with 0.017° to spare.
 
-10m. **Report figures whose content changes, and text to check with them:**
-    - `fig:cdf_uniform`, `fig:cdf_population`: every number; the "10x" and "20x" ratios need a run with the
-      WorldPop raster.
-    - `fig:BeamWorstFRF1`, `fig:BeamWorstFRF3`: other gains, position and time. The report's images do not
-      come from the Delta in `plot_interference.m` (their satellite stands due north of Aalborg; no Delta or
-      Star tried matches). That the worst case is at the beam edge still holds.
-    - `fig:coverage_gap_1` to `_3`: an example gap replaces the unrecorded one; "three seconds" and "gap is
-      closed" no longer fit.
-    - `fig:elevation_hist`: now a probability density, which fits the caption. The caption of `fig:steering`
-      has (a) and (b) swapped.
-    - `tab:propagator`: no numerical-propagator row; two Kepler values change by 0.01 m.
-    - `fig:satellite_utilization`, `fig:full_fov`, `fig:zoom_fov`: to be redone with the raster.
+- *Evidence:* [baseline.md](baseline.md), "The formulas" and "Per height".
+- *Do:* delete "any constellation with fewer satellites will have coverage gaps" and rewrite section III-E (line 615), the end
+  of the abstract (134) and the conclusion (707). The search was not validated by this comparison; the exact check does that.
 
-10n. **The whole Walker Delta sweep is reproduced: 70 of 71 altitudes give the paper's satellite count.** The
-    port ran all 71 altitudes (500 to 1200 km) in 21 minutes on three shared cores. The one difference is
-    1060 km: 52 against the paper's 50. The paper's design there (10 x 5, F = 6, 73.36 degrees) passes from only
-    27 of 100 random start times; otherwise it misses one time step (99.953 %). At the four altitudes of the
-    paper's comparison table, total, planes, satellites per plane and phasing are identical, and "3 % more to
-    19 % fewer" is reproduced (-2.9 % to 19.2 %). The paper's exact design is among the port's passing designs
-    at 65 of 71 altitudes; the other six pass from 30 to 75 % of start times. Eleven altitudes rest on one or
-    two passing designs and could change with another seed (1150, 890, 850, 700, 680, 640, 610, 600, 580, 570,
-    560 km). Results: `data/sweeps/regional_delta/`.
-10o. **The numerical Walker Star search needs fewer satellites than the formula at 17 of 71 altitudes** (by 1
-    to 6) and never more, as the paper says. At 1200 km it finds 4 x 12 = 48, reviewer 1's number, now
-    supported by simulation at the search's confidence level (see point 3 for why it is marginal). Results:
-    `data/sweeps/star/`. Read off the paper's Fig. 10, MATLAB's search was lower at 16 altitudes. The two searches
-    differ at three: 720 km (paper 100, port 102), 990 km (65, 64) and 1070 km (60, 56).
-10p. **The paper's filtering table, port against paper:** full grid 61 282 656 in both; candidates entering
-    stage 1: 706 737 against 807 391; stage 2: 5 300 against 6 587; stage 3: 1 868 against 1 974; valid designs
-    1 111 against 1 135; wall time 0.35 h on 3 threads of a shared 2.1 GHz Xeon against 0.99 h on 16 workers of
-    an i9-13900K. The port evaluates fewer candidates because it does no speculative work (D10). Mean time per
-    candidate and stage: 0.0028, 0.046 and 0.71 s against 0.014, 0.80 and 12.0 s.
+**5. All global Walker Deltas in Table 5 have gaps, and so do three of the four composites.** For global coverage (0 to
+90° N) the Deltas of 500, 285, 169 and 132 satellites leave caps of 0.12° to 1.3° radius uncovered, and gaps remain if only
+0 to 80° N is asked for. Of the composites, only the 268 satellites at 700 km cover. At 1000 and 1200 km the low-latitude
+shell (104 and 80 satellites) has gaps of 0.26° and 0.36° near the equator; at 500 km the high-latitude shell has one of 0.44°
+at the pole. The four global Stars cover.
 
-## Data and reproducibility
+- *Evidence:* the exact check of the stored designs, run for this document. One analysis, not repeated by anyone; each gap was
+  confirmed by the simulation. For any row of `src/walkersim/plotting/figures/data/global_constellations.csv`:
 
-11. **The paper's Walker Delta sweep is recoverable from git history** (`5ac575c:optimal_constellations.mat`):
-    all 71 designs, matching the paper's comparison table and its "3 % more to 19 % fewer". Its run folders span
-    about 4.2 hours against the paper's 0.99 hours, so the paper's timings and stage counts come from a later
-    run that is not stored anywhere found.
-12. **The global-coverage Delta column cannot be regenerated from the presets.** `global_delta` covers 0 to 30
-    degrees north, and the stored global file carries the low-latitude configuration.
-13. **The workshop abstract's numbers differ from the paper's**: "98.4 %" and "2 % more" against 98.7 % and 3 %.
-14. **Population users:** a hard-coded mask removes everything west of 55 W (75 W above 75 N), which also
-    removes the rest of the Americas and part of Greenland's west coast, whatever the region.
+  ```python
+  from walkersim.certification.exact_check import Design, ZoneRequirement, check_exactly
+
+  design = Design("delta", 1000e3, 77, num_planes=13, sats_per_plane=13, phasing=5)
+  print(check_exactly(design, ZoneRequirement((0, 90), 20.0, "iau_2006")))  # lowest margin -0.13 degrees
+  ```
+
+- *Do:* search these three columns again before Table 5 is used, or take it out. No corrected counts exist yet. The settings of
+  the global Delta search are not recorded anywhere ([figures.md](figures.md), "Paper tables").
+
+**6. The footnote to equation (6) gives a wrong error.** It says that geodetic latitude changes the circumference by less than
+0.001 %. It is 0.22 % at 54.58° and 0.33 % at 80°. The conclusion survives, because another neglected effect cancels it to
+within 0.07 % at the paper's latitude.
+
+- *Evidence:* the exact factor is 1 / sqrt(1 - e² sin² λ), with e² = 0.00669; [baseline.md](baseline.md), "What each step of the
+  published formula does".
+- *Do:* correct the footnote (line 296), or drop it with the formula.
+
+**7. The paper must name the propagator and the axes of the orbits.** They matter: at 920 km, 64 satellites cover if the
+inclination counts from the Earth's own equator, and 68 are needed if it counts from the equator of the year 2000, as in
+MATLAB's toolbox. The two are 0.14° apart in June 2025.
+
+- *Evidence:* `corrected_counts.csv`, columns `delta_exact_earth_axis` and `delta_exact_year_2000_axes`. The port reproduces MATLAB's
+  Earth-fixed positions to 9.8 mm with the second sentence below (`tests/reference/test_propagation.py`).
+- *Your decision:* which axes. The Earth's own axis is what a designer means by "inclination", and the result does not depend on
+  the calendar year. The axes of the year 2000 repeat the published set-up, but a "polar" orbit
+  misses the pole, 19 heights of the Delta table change instead of 17, and the 48 satellites at 1200 km leave a gap.
+  - *Earth's own axis:* "Satellites move on circular two-body orbits. Inclination and ascending nodes refer to the Earth's true equator
+    at the start time, and the Earth rotates uniformly about its axis at the rate of the Earth rotation angle (IERS Conventions 2010)."
+  - *Year 2000, as published:* "Satellite positions are propagated as two-body Keplerian orbits in the Geocentric Celestial
+    Reference Frame and transformed to the Earth-fixed frame with the IAU 2006/2000A precession-nutation model and the Earth
+    rotation angle (IERS Conventions 2010), with UT1 set equal to UTC and polar motion neglected." This holds for stages 2 and
+    3. Stage 1 turned the orbits about the Earth's own axis (finding 18).
+
+**8. What the text says about Fig. 8 mostly holds.** The search was repeated for this figure. "4 to 23 planes, 3 to 17 satellites per
+plane", "most within 72° to 80°" and "56 satellites at around 77°" are confirmed. Two details:
+
+- "56 to 70 satellites" should be 56 to 69. MATLAB searched up to 69 completely; the points at 70 are leftovers of parallel workers
+  ([figures.md](figures.md), note 2).
+- The sampled search accepts designs with gaps here too: 513 of its 567 designs cover. With 56 satellites these are 4 x 14, phasing 2,
+  at 76.18° to 77.18°. The best is the paper's own 76.91°, with a margin of 0.19°.
+- *Evidence:* `data/gridsearch/regional_delta_1000km_target500/passing_designs.csv`; for 56 satellites
+  `data/certificate/exact_delta_earth_axis_designs.csv`. The number 513 comes from the exact check of the 567, run for this document.
+
+**9. The counts are minima of circular orbits, not of a constellation that flies.** With SGP4 a "1000 km" design at 75° flies 1.2 km
+higher on average and varies from -7.4 to +7.0 km. A satellite 7 km lower loses 0.07° to 0.10° of footprint radius. The
+best design of the proven size has a margin below 0.10° at 27 of 71 heights.
+
+- *Evidence:* `test_report_figure_data.py` in `tests/plotting/figures/`; column `best_design_margin_deg` of `corrected_counts.csv`;
+  [certificate.md](certificate.md), "What cannot be claimed".
+- *Do:* say so among the limitations, and list the margin beside each design.
+
+**10. Table 3 is plausible, but describes a search that you will probably not publish again.** The grid sizes in it are right. The
+stage counts and times cannot be checked, because the files that hold them are not in the repository. The package's own run by the
+paper's rule comes close:
+
+| | Paper | Package, paper's rule |
+|---|---|---|
+| Simulated in stages 1, 2, 3 | 807 391, 6 587, 1 974 | 715 284, 5 090, 1 901 |
+| Designs accepted | 1 135 | 1 138 |
+| Heights with the published size | | 70 of 71 (640 km: 120 instead of 110) |
+| Time | 0.99 h, 16 workers, i9-13900K | 0.30 h, 2 threads, shared Xeon at 2.1 GHz |
+
+So the published counts are what the published method gives. The method is what fails (findings 1 and 2). The two runs differ in
+the start times, in the axes of stage 1, and in that the package does no work ahead of time.
+
+- *Evidence:* `walkersim synthesize numerical configs/delta_sweep_coverage_threshold.toml --output runs/threshold`, then
+  `walkersim figure table-filter-performance --sweep runs/threshold`; [figures.md](figures.md), note 3, for the grid sizes.
+- *Do:* make the table from the final search (`walkersim figure table-filter-performance`). The exact check decided every design up to the
+  smallest size at all 71 heights in 11 minutes on three threads (`data/certificate/README.md`).
+
+**11. "MATLAB toolkit" and the block diagram.** Once MATLAB leaves this repository, the text describes a program that is no longer
+there. [figures.md](figures.md), "Text that names MATLAB", lists every line. The link in `refs.bib` points to the MATLAB release `v1.0.0`.
+
+The abstract for the 2027 satellite workshop (`wsw_abstract/abstract.tex`) repeats the claims of findings 1 to 4 and has
+numbers of an older sweep: "2 % more" and "98.4 %" where the paper has 3 % and 98.7 %.
+
+## B. The reviewers' points, one by one
+
+"Ready" means that the numbers or the text exist here. "Writing" means that the program has nothing to add.
+
+| Point | Where it stands | What is left |
+|---|---|---|
+| **1**: novelty claim; earlier open tools; Flower constellations by integer programming | Writing | Position the paper against the works the reviewer names, and drop "first openly released" (192, 696, 711) |
+| **1**: counts below the formula may be right; recompute the baseline exactly; verify with f_A = f_T = 1e-4 or the largest uncovered cap | Ready. The reviewer is right. All three were done, the cap for all time instead of per time step | Findings 3 and 4; reply text in [baseline.md](baseline.md). The strict sampled run still missed 6 of 38 gaps ([certificate.md](certificate.md), "Finer sampling") |
+| **1**: describe the sampling grid; are neighbouring samples correlated? | Ready. Users: an equal-area grid of 7, 14 and 22 parallels in the three stages, all round the Earth and not only in the box of the text; time steps of 660 s. Correlation is the lesser problem: parallels are the wrong sample for gaps that follow parallels | Finding 2. With the exact check the question falls away |
+| **1**: inclination ranges of Star and Delta are choices, not properties | Writing. The program takes any inclination for both. At 1000 km, 65 satellites work as a Star down to 86° (finding 14) | Reword line 208 and the caption of Table 1 |
+| **1**: shells with matched drift do exist | Writing | Rewrite line 629 |
+| **1**: the remark on STK is misleading | Writing | Delete it (line 186) |
+| **1**: link modules are announced, but no result uses them | The modules are now right by default (part D), but they rank nothing yet | Your decision: rank designs of equal size by a link result, or trim the abstract and section IV-B. A ranking is new work |
+| **1**: composite count is an upper bound; shells are not independent | Table 5 has a larger problem | Finding 5, then the reviewer's wording |
+| **1**: the problem is zonal, not regional | Ready. The reviewer is right. The searches always placed users all round the Earth, and the exact check uses the same argument | Say that only the latitudes matter |
+| **1**: name the propagator | Ready | Finding 7 |
+| **2**: name other commercial tools, such as FreeFlyer; cite work on traffic demand | Writing | |
+| **3**: validate the 99 % with known gaps | Ready. It fails: a planted gap with f_A f_T = 1.0e-6 was found in 0 of 100 runs in one design and in 97 of 100 in another, where the formula says 99 | Finding 2 |
+| **3**: is the complexity independent of the search space? | Partly ready. Each height must reject every smaller design: 53 613 at 1200 km, 341 325 at 500 km (`num_smaller` in `exact_delta_earth_axis.csv`). Allowing more planes or satellites than the optimum needs adds nothing; a finer inclination grid adds in proportion | Reword line 454: independent of the *upper* limits of the space, not of the smallest size |
+| **3**: validate the Deltas with more ground points and shorter steps | Ready. All 71 with 100 times the samples; the four table heights also with 10 s steps (`data/certificate/strict.csv`). 32 of the 38 designs with gaps were caught, and none of the other 33 | Finding 1 |
+| **3**: other elevation limits, 10° and 30° | **Not done** | A search per limit, with `min_elevation_deg` changed in a copy of the preset `regional_delta`. The ranges of planes, satellites and inclination were chosen for 20° and must be checked first |
+
+## C. What changes in the report
+
+**12. The conclusions about the synthesis change as in the paper.** Findings 1 to 4 apply to `conclusion.tex` 14 to 16 and
+`paper_extension.tex`:
+
+- `conclusion.tex` 14, "proving the global optima are always found": they were not, at 19 heights.
+- `conclusion.tex` 16, 700 km: 100 satellites in 20 planes instead of 96 in 12, so 2 % fewer than the Star and more than three times its
+  6 planes. At 1000 km the smallest Star has 64 satellites in 4 planes, as many planes as the Delta; the saving is 12.5 %.
+- `paper_extension.tex` 85, section "Residual coverage gaps": Stars below the formula are explained as false acceptances. At 14
+  heights they are real designs (finding 4). It is the Deltas that have the gaps.
+
+**13. The throughput figures are about 7 times too high.** For users spread evenly, `cdf_uniform` prints a mean of 59.30 Mbit/s; the
+same run gives 8.82 Mbit/s now. The 10th percentile falls from 11.02 to 1.95 Mbit/s. Two causes:
+
+- *Too much power.* Every beam had the EIRP of one strongest beam, in which the steering loss is counted twice. So every beam exceeded the
+  PFD target, by 2.7 dB at the edge and 10.0 dB straight down. With beams at the target the mean is 27.5 Mbit/s.
+- *Too much band and too little interference.* Every beam used the whole band although three channels were in use, and only 15 beams of
+  one satellite interfered (part D).
+- *Evidence:* MATLAB's set-up, rebuilt from the package, gives every number printed in the figure. The code is in
+  [deviations.md](deviations.md#how-the-link-effects-were-measured).
+- *Do:* replace the figure (`walkersim figure throughput-uniform`), or say that the beams exceed the PFD target and use the whole band.
+  `cdf_population` was made in the same way ([figures.md](figures.md), note 8). The ratios "10x" and "20x" between the two (`ntn_aspects.tex` 222) have not been checked;
+  that needs the WorldPop raster.
+
+**14. "Inclinations as low as 85°" for the Star at 1000 km should be 86°.** With the best possible seam, 65 satellites in 5 planes
+cover at 86° (margin 0.06°) and have a gap at 85.5°. The published design formula asks for 70 satellites from 86.5° down, as the report's own
+figure shows.
+
+- *Evidence:* `walkersim synthesize analytical --orbit-height-km 1000 --inclination-deg 86 --plane-spacing linearised` for the formula. The best seam was found by trying seams in steps of 1° with the exact
+  check, run for this document and not repeated.
+- *Do:* correct `paper_extension.tex` 117.
+
+**15. The interference snapshots stay right in what they show.** The worst place is still the corner between three beams. With all co-channel
+beams of the serving satellite, the lowest SIR at Aalborg is -5.2 dB at reuse 1 and 4.6 dB at reuse 3, against -4.1 and 6.3 dB with
+MATLAB's 15 beams of equal EIRP. The report's own satellite could not be identified ([figures.md](figures.md), note 10).
+
+- *Evidence:* `walkersim figure interference-reuse-1` and `interference-reuse-3`; the old model as in [deviations.md](deviations.md).
+- *Note:* the choice of the reuse factor changes with the band. In the Ku example, reuse 3 gave 78 Mbit/s against 46 for reuse 1. With the
+  band divided it gives 25 against 41.
+
+**16. The atmospheric loss figures follow an older edition of ITU-R P.618.** The current edition gives about 30 % less over the
+Arctic: at Aalborg, 12 GHz and 20° elevation, 0.825 dB instead of 1.160 dB. Neither is a mistake.
+
+- *Evidence and options:* [p618_comparison.md](p618_comparison.md). *Your decision:* the current edition (new figures, equal to today's MATLAB)
+  or the older one (figures stay, and the text names P.618-13).
+
+**17. Small corrections in the text.**
+
+| Where | What |
+|---|---|
+| `ntn_aspects.tex` 84 | The sign: `G_max - 10 n log10(cos θ)` grows with the angle. It must be `+`, as in line 122 |
+| `ntn_aspects.tex` 108 | The caption has (a) and (b) swapped |
+| `ntn_aspects.tex` 280 | "Allocated bandwidth is split into three frequency bands", but the simulation gave every beam all of it (finding 13) |
+| `ntn_aspects.tex` 313 | "Independent of the element count" holds for the gains towards neighbouring beams, not for the angles, which shrink as 1/N |
+| `discussion.tex` 135 | "+10 dB PFD ... into a +10 kW power class": the report's own model gives 8.1 kW at 40 dBi, 9.7 kW at 42 dBi (`payload_power` in `plotting/figures/payload_power.py`) |
+| `fig:fullbeams` | Shows 1417 beams. Since 26 May 2026 the grid reaches one beam radius further: 1507. The image is also mirrored against the simulation, with u to the east |
+
+Which report figures look different when drawn again, and how, is in [figures.md](figures.md), "What exists in the port".
+
+## D. What was wrong in the MATLAB code
+
+[deviations.md](deviations.md) is the complete list. These are the ones that reached a published number, or nearly did.
+
+**18. Errors behind the paper's numbers.**
+
+| MATLAB | Effect on the paper |
+|---|---|
+| Users of the coverage test stand on common parallels | Findings 1 and 2: 38 designs with gaps |
+| Stage 1 turned the orbits about the Earth's own axis, stages 2 and 3 read them in the axes of the year 2000 | A candidate was a slightly different constellation in stage 1: 2.4 to 4.6 % of the visibility samples differ. None of the corrected counts depends on it |
+| The search for the Star starts one satellite per plane too high | One published count: 85 instead of 84 satellites at 820 km (Figs. 7, 9 and 10). In the exported cases 8 of 497 |
+| One random start time, not recorded | Which design of the smallest size is listed is chance. At 1060 km the published 50 satellites have a gap, and the last stage rejects them from 56 of 100 start times |
+
+**19. Errors behind the report's link figures.** Effects are in [deviations.md](deviations.md#link).
+
+| MATLAB | Effect |
+|---|---|
+| Every beam at the EIRP of the strongest, which counts the steering loss twice (until 14 June 2026) | Finding 13 |
+| Every beam uses the whole band at any reuse factor | Three times the throughput at reuse 3 |
+| Interference from 15 beams of the serving satellite only | Mean SIR 1.7 dB too high in Ku and Ka band, 7 dB too high at 2.2 GHz |
+| The beam pattern turns with each user's meridian | Wrong users share beams |
+
+**20. Errors that came later, or stayed hidden.** They are in the MATLAB code as it is now, so any new figure from it would be wrong.
+
+- Since 14 June 2026, `default_config.m` hands an EIRP density to a function that expects a PFD. Beams are 111 dB too strong, and the
+  SNR is 94 to 124 dB. No figure of the report is known to be affected.
+- One user more than 0.1° outside the P.618 table silently gives all users a flat 1 dB loss. The tables end 0.67° short of the region. Read
+  from the code, not run.
+- The reported PFD is 120 dB too low. Nothing else uses it.
+
+## E. Good to know
+
+**21. The new program and MATLAB agree where they should.** Given MATLAB's inputs, it reproduces the toolbox's Kepler positions, visible
+satellites, link budget and search stages. The numbers are in `PLAN.md`, "How the port is checked".
+
+**22. With SGP4, name the convention.** If the paper mentions SGP4, this describes what the toolbox and the package do: "Satellites are
+propagated with SGP4 (Vallado et al., AIAA 2006-6753; WGS72 constants, no drag), taking the circular Walker elements as mean elements at
+the start epoch, with the Kozai mean motion from Kepler's third law; positions are rotated to Earth-fixed axes by the IAU 1982 Greenwich
+mean sidereal time, with UT1 = UTC and polar motion neglected."
+
+**23. The paper's sweep is still in the git history.** `5ac575c:optimal_constellations.mat` holds all 71 designs and matches the
+paper's Table 4. It is stored as `data/paper_delta_sweep.csv`.
+
+**24. The map of people leaves out more than Canada.** The MATLAB code removes everybody west of 55° W below 75° N, whatever the region. That
+includes a piece of Greenland's west coast. The effect on the report's population figures has not been measured, because it needs the
+WorldPop raster.
