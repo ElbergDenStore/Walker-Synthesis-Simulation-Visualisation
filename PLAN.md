@@ -318,6 +318,7 @@ run in parallel.
 | 44 | What the cold read of 31 December's files found (issue 45) | M7 | 39, 42, 43 | each point done or with a reason; results unchanged |
 | 45 | A website for orbital synthesis: configurations in, figures out, with a queue (D56; issue 46) | M8 | 40, 42 | a search queued from a browser shows its result; fair order; a restart loses nothing; refusals tested |
 | 46 | What a search costs and how to make it fast: a better algorithm, then C++, then a GPU, with identical verdicts (issue 47) | M8 | 34, 41 | each idea with its numbers; a processor kernel in and faster, a GPU kernel right under PoCL |
+| 47 | The website withstands what the security review did to it: no range built before its size is known, results not pushed out by jobs that never ran, the request size, the disk, public settings with a limit per address (issue 48) | M8 | 45 | each attack of the review is a test that fails before and passes after |
 | 24 | README, `docs/deviations.md`, remove MATLAB (reference data kept as fixtures, D30), final report | M6 | all, last (D31) | M6's pass line |
 
 ## Working unattended

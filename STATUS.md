@@ -40,14 +40,20 @@ Last updated: 2026-12-31. Branch: `claude/inspiring-bell-p4sltp`, pull request 1
   the grid (`walkersim certify every-layout`).
 - Two readers with fresh eyes went through the C++ core and the Python package on 31 December; what they found
   is fixed (tasks 39, 40 and 42), and so is what the third referee found (task 43).
-- In progress: the smallest Walker Star when it gets the Delta's freedoms (#42); the website (#46, D56); a
-  faster exact search, algorithm first, then C++ and GPU (#47).
+- **The website exists** (D56, `docs/server.md`): `uv run walkersim serve`, then a browser. A visitor says in
+  plain words where coverage is needed, how much of the sky is free and how high the satellites fly, waits in a
+  fair queue that survives a restart, and reads the smallest constellation in words, pictures and, for
+  engineers, numbers. **It is not ready for the public internet:** a security review found no way to read
+  files, run commands, inject script or touch another visitor's job, but one small request can occupy the
+  server, and a stranger can push out everybody's stored results (#48).
+- In progress: the smallest Walker Star when it gets the Delta's freedoms (#42); the website's hardening (#48)
+  and a first-use read of it; a faster exact search, algorithm first, then C++ and GPU (#47).
 - Then: the cut-over (D31; prepared and rehearsed, `port/CUTOVER.md`), and a last read of everything by fresh eyes.
 
 ## What works
 
 Commands: `walkersim simulate`, `walkersim synthesize analytical | numerical | table | explain`,
-`walkersim figure`, `walkersim view`, `walkersim atmosphere`, `walkersim certify`. `make check` runs lint, the build and 1813 tests in about five minutes (42 skip:
+`walkersim figure`, `walkersim view`, `walkersim atmosphere`, `walkersim certify`. `make check` runs lint, the build and 1942 tests in about six minutes (42 skip:
 38 need the GPU build, 4 lack inputs; 6 are expected failures that document decisions D27 and D28). CI runs the
 same on every push, and the GPU build as a second job.
 
@@ -109,6 +115,7 @@ M7, extensions asked for on 30 December (D29)
 M8, the website (D56), asked for on 31 December
 - #46 A website for orbital synthesis: configurations in, figures out, with a queue (task 45)
 - #47 What a search costs and how to make it fast: algorithm, C++, GPU (task 46)
+- #48 The website withstands what the security review did to it (task 47)
 
 M6, cut-over, last (D31)
 - #25 README, deviations, remove MATLAB, final report (task 24)
