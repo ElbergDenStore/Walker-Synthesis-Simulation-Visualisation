@@ -68,7 +68,7 @@
   {% elif job.state == "running" %}
   {% set smallest = search.smallest if search else none %}
   {% if smallest %}
-  <h1>{{ smallest.num_sats }} satellite{{ " is" if smallest.num_sats == 1 else "s are" }} enough</h1>
+  <h1 data-number="{{ smallest.num_sats }}">{{ smallest.num_sats }} satellite{{ " is" if smallest.num_sats == 1 else "s are" }} enough</h1>
   <p class="lead">{{ words.planes_in_words(smallest) }}, {{ t.orbit_height }} {{ "%g" | format(smallest.orbit_height_km) }} km. This is {{ t.proven }}.</p>
   {% else %}
   <h1>{{ doing }} …</h1>

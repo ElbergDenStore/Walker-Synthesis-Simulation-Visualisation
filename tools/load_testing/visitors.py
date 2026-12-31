@@ -29,7 +29,7 @@ class Visit:
     reason: str = ""
     """Of a refusal, a failure or an error, in the words of the website."""
     number_after_s: float | None = None
-    """From pressing the button until the page said how many satellites it takes."""
+    """From pressing the button until the page named a number of satellites that is enough."""
     pictures_after_s: float | None = None
     """The same until the last picture was there; None for a visitor who did not wait for it."""
     job: str = ""
@@ -86,7 +86,7 @@ class _Visitor:
         page = self._must_open(answer.moved_to)
         self.visit.job, self.visit.ending = page.address, "unfinished"
 
-        page = self._wait_while(page, lambda now: 'data-part="job"' in now.text and _next_look_s(now))
+        page = self._wait_while(page, lambda now: _has_no_number(now) and _next_look_s(now))
         if page is None:
             return
         self.visit.number_after_s = time.monotonic() - pressed_at
@@ -124,6 +124,11 @@ class _Visitor:
         if page.status != 200:
             raise OSError(f"{address.split('/')[1] or 'first'} page: {_reason_in(page)}")
         return page
+
+
+def _has_no_number(page: Answer) -> bool:
+    """Return whether the page of a job names no number of satellites yet. A result always does."""
+    return 'data-part="job"' in page.text and "data-number=" not in page.text
 
 
 def _next_look_s(page: Answer) -> float | None:
