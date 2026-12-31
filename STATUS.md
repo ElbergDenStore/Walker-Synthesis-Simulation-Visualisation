@@ -23,15 +23,15 @@ Last updated: 2026-12-30. Branch: `claude/inspiring-bell-p4sltp`, pull request 1
   Walker Star, the analytical baseline, and the axes in which orbits are given (D39).
 - **The main result of the review work:** the sampled coverage test cannot see gaps between its rows of users.
   An exact check finds gaps in 38 of the paper's 71 Walker Deltas. See "Needs the user", first point.
-- In progress: the exact check and the document for the reviewers (task 29), the benchmark for the speed-up swarm (task 30), and what a first-time user stumbled
-  over (task 35).
-- Next: the exact check becomes the search's acceptance test (task 34, D40), then the swarm, the GPU backend,
-  and the cut-over last (D31).
+- In progress: the exact check and the document for the reviewers (task 29), a GPU backend (task 31), and the
+  first round of speed-ups, on the simulation kernels (task 30).
+- Next: the exact check becomes the search's acceptance test (task 34, D40), then speed-ups of the search, the
+  structure pass (task 36), and the cut-over last (D31).
 
 ## What works
 
 Commands: `walkersim simulate`, `walkersim synthesize analytical | numerical | table | explain`,
-`walkersim figure`, `walkersim view`. `make check` runs lint, the build and 1297 tests in three minutes (6 skip
+`walkersim figure`, `walkersim view`. `make check` runs lint, the build and 1363 tests in three minutes (6 skip
 for missing inputs, 6 are expected failures that document decisions D27 and D28); CI runs the same on every push.
 
 | Part | Against MATLAB |
@@ -59,6 +59,11 @@ reproduce it.
   and optional optical links between satellites (line of sight at least 80 km above the ellipsoid) decides
   which satellites can serve. `configs/arctic_ground_stations.toml` is an example; the viewer draws stations
   and links, the search honours them and says which requirement a rejected design failed.
+- **Benchmark:** `make benchmark` times twelve fixed cases and checks each result before it counts
+  (`docs/performance.md`, with a profile and the list of attempts). The stored baseline was taken on a busy
+  machine and is provisional.
+- **First use:** the README has a quick start that was pasted into a fresh clone; a number in the wrong unit
+  is refused with a hint (`orbit_height_m = 1000` asks whether 1000 km was meant).
 - **Why a design fails:** `walkersim synthesize explain` gives the place and time of its first gap and draws it.
 - **What the port found** is in `docs/findings.md`; where it differs from MATLAB, in `docs/deviations.md`.
 
@@ -69,7 +74,6 @@ reproduce it.
 M7, extensions asked for on 30 December (D29)
 - #30 A stricter check of the selected designs, for the review (task 29)
 - #35 The search decides coverage exactly (task 34)
-- #36 First use without stumbling: ranges, README, errors, search log (task 35)
 - #37 Structure pass after the cold read (task 36)
 - #31 Benchmark, then a swarm of speed-up attempts (task 30)
 - #32 A GPU backend (task 31)
