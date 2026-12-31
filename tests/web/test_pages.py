@@ -19,7 +19,7 @@ from fastapi.testclient import TestClient
 from tests.web.conftest import SMALL_SEARCH, wait_until
 from walkersim.config import SynthesisConfig, load_config, preset_path
 from walkersim.config.result_folder import SEARCH, content_of
-from walkersim.web import job_folder, job_pages
+from walkersim.web import job_folder, job_pages, results
 from walkersim.web.app import create_app
 from walkersim.web.choices import EXAMPLES
 from walkersim.web.job_commands import COMMANDS_OF_KIND
@@ -195,7 +195,7 @@ def test_a_running_search_says_which_sizes_were_not_enough(idle: TestClient) -> 
     folder.mkdir()
     line = "{} satellites: 90 candidates, no gap found in {}; rejected 90\n"
     (folder / "errors.txt").write_text(line.format(43, 0) + line.format(44, 0) + line.format(45, 2))
-    assert "none is with up to 44 satellites in at most 25 rings" in text_of(idle.get(job).text)
+    assert "up to 44 satellites in at most 25 rings were not enough" in text_of(idle.get(job).text)
 
 
 def test_every_picture_and_file_on_the_page_can_be_opened(anna: TestClient, search: str) -> None:
@@ -544,6 +544,16 @@ def test_an_undecided_search_does_not_claim_that_nothing_covers(
     page = text_of(idle.get(job).text)
     assert "Nothing that was tried keeps" not in page
     assert "For 4 of the arrangements it is too close to call" in page
+
+
+def test_what_is_certain_is_told_apart_from_what_is_too_close_to_call(
+    anna: TestClient, both: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    assert "too close to call" not in text_of(anna.get(both).text)
+    monkeypatch.setattr(results, "_num_undecided", lambda searches, smallest: 1)
+    page = text_of(anna.get(both).text)
+    assert "For 1 it is too close to call" in page
+    assert "24 satellites are certainly enough, and it is just possible that a few fewer are too" in page
 
 
 def test_the_same_as_json(idle: TestClient) -> None:
