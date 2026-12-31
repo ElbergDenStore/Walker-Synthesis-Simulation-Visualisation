@@ -132,21 +132,34 @@ Steps 2 and 3 exist: `DeviceWaves.highest_satellites` in `src/walkersim/exact_co
 `find_worst_point` takes `DeviceWaves.pattern(pattern)` in place of a pattern; the logic of the proof stays where it is. That
 is how it is tested, not a fast way to use it. Steps 1 and 4 for many constellations at once are not written.
 
-### Why no verdict can depend on the device
+### What a device can change, and what it cannot
 
 The device computes in single precision and returns no elevation, only the number of a satellite. The processor computes the
 elevation of that satellite in double precision.
+
+**A faulty device can never create coverage or a gap, but it can lose a design.**
 
 - **"Covered" stays proven whatever the device says.** Any satellite, also a wrong one, stands at most as high as the highest. So
   the margin computed from it is at most the true one, and a proof with margins that are too small is still a proof.
 - **"Gap" is not believed without a second look.** A wrong satellite could make a gap where there is none. As for every gap,
   the search asks the simulation, which looks at all satellites in double precision.
 
-This holds for a faulty driver too. The error bound is only there to make the results *equal*: if the second highest satellite is
+- **A covering design can become "undecided".** Wrong satellites give margins that are too small, so the proof does not close,
+  and the simulation sees no gap. A search would then report a larger constellation and count the lost ones as undecided. The
+  fourth referee emulated a device that names a satellite too low at every seventh point: all 12 designs that cover at
+  1000 km were undecided.
+
+A device that works as OpenCL demands changes nothing. That is what the error bound is for, it makes the results *equal*: if the second highest satellite is
 closer to the highest than single precision can tell, the device says so, and the processor looks at all satellites. The bound is
 17 x 2^-24 x (1 + 1 / (1 - p)) for the sine of an elevation, with p the Earth's radius over the orbit's: 1.5e-5 at 500 km.
 `single_precision.hpp` adds it up. It counts on a quotient good to 2.5 units in the last place, besides what is listed under the
 visible satellites above. This number is from memory of the OpenCL standard, which could not be reached from the container.
+
+**Nothing notices a faulty device yet**, except the tests and the column `results` of the benchmark. No search uses a device,
+so nothing can be lost today. A search that does needs a check of its own, in step 4: for one point in a thousand of each wave,
+the processor looks at all satellites, and the search stops with an error if its sine is not the one that came with the
+device's satellite. That costs a thousandth of the work without a device, and finds a fault as frequent as the referee's in the first
+wave. A fault at a single point in millions would pass; it could still only lose a design.
 
 What was measured, on PoCL:
 

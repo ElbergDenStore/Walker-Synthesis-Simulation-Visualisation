@@ -105,6 +105,8 @@ answer several visitors side by side with one process each.
 The answers are the same: both stored sweeps (`data/sweeps/`) and the stored grid search (`data/gridsearch/`) come out with the
 same designs, 78, 1143 and 513, margins within 1e-13 degrees, and `optimal_constellations.csv` byte for byte. What differs is
 which gap of a rejected candidate is on record, and so the `sizes` in `altitudes/*.json` and the table of candidates.
+Who showed it: whoever made the change ran all 71 heights of both sweeps, and they were run again after the corrections that followed the
+fourth referee; the referee ran 8 heights of each (500 to 1200 km, every 100 km), with the same outcome.
 
 ### How it is done now
 

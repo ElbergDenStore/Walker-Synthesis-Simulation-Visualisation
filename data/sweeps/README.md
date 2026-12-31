@@ -43,8 +43,17 @@ Each folder holds:
 | `summary.json` | totals over all orbit heights, commit, versions, number of threads |
 | `altitudes/*.json` | per orbit height: all designs of the smallest size with their margins, how many candidates were decided, times; and in `sizes`, per number of satellites, how many designs were rejected, after how many samples (places and times looked at), at which latitudes the first gaps were, and which design took the most samples to reject |
 
+A search made today records other gaps, not other designs. The inclinations of one layout (equal planes, satellites per
+plane and phasing) are decided together: one is checked, and the simulation looks at the place and time of its gap for all others.
+Those without a satellite there are rejected at that shared place. The sweeps here were made before, with a check for every
+candidate, so their `sizes` count each candidate's own first gap.
+
+The time of a gap in the files here, `time_utc` of a `closest` design, is cut to the millisecond. Searches made today also
+store `seconds_since_start`, the time in full, with which a simulation shows even the shallowest gap again. Folders
+without it load as before, and `walkersim synthesize explain` works on them, because it judges the design again.
+
 The program also writes a table of every candidate per orbit height, with the place and time of the gap that rejected it
-(`altitudes/*.h5`, 4 MB for `regional_delta`). Those are not stored here; the commands below make them again. To ask
+(`altitudes/*.h5`, 6 MB for `regional_delta`). Those are not stored here; the commands below make them again. To ask
 about one design, no table is needed. This says where and when its worst gap is, and draws it:
 
     walkersim synthesize explain data/sweeps/regional_delta --orbit-height-km 1060 --planes 10 --sats-per-plane 5 \

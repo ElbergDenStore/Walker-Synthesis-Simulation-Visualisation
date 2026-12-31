@@ -178,7 +178,32 @@ The mean saving against the smallest half-stagger Star is 2.85 % (2.848), as `do
 second referee mixed two families: it had the 56 satellites with a free stagger at 1050 and 1060 km among the
 half-stagger Stars, and still the 96 at 720 km.
 
-Not checked again: the sampled runs and the planted gaps.
+A fourth referee attacked the faster search, in which the candidates of a layout are decided together, its C++ kernel and the
+argument for a GPU, with code of its own. No attack produced a false "covering", a lost covering design or a false rejection:
+
+- **Rejections:** all 25 800 of eight searches computed again. No satellite stands at or above the limit in any; the shallowest gap
+  is 0.002° deep.
+- **Completeness:** nine searches, each with one and two processes, found the same designs with the same margins as a check of
+  every candidate. So did a sweep that was stopped and continued.
+- **Undecided:** 108 designs, each with the limit at ten offsets around its own lowest elevation: none is called covering with the
+  limit at or above that elevation.
+- **The kernel:** 220 000 points under 220 constellations differ from an independent formula by at most 4e-13 in the sine.
+- **The stored sweeps:** 8 heights of each came out the same.
+
+It found one error and one weak record. Neither made a wrong design covering. Both are corrected, each with a test that failed before:
+
+- If the middle candidate of a layout was undecided, its neighbours with a clear gap at that place were recorded as undecided too:
+  206 of them in the 108 layouts built for this, none in an ordinary search. They are now recorded as what they are, rejected.
+- The time of a gap was stored to the millisecond, in which a satellite moves 7 m. Of 425 gaps made to be shallower than
+  5e-8°, 416 were closed at the stored time. The time is now stored in full, and a simulation shows each gap again from its record. In
+  layouts built like the referee's, with the limit within 5e-8° of the lowest elevation, the simulation sees all 3 496 gaps on record. The referee's code agrees with the recorded
+  elevations to 1e-12°, and has a satellite level with the limit, to 1e-12°, in two of them.
+
+Its sentence was: "You can rely on every design the search calls covering and on every gap it reports, and no covering design was
+lost in any comparison with brute force; only the 'undecided' count can be too high, until the one-line fix is made." The fix is
+made.
+
+Not checked again: the sampled runs and the planted gaps. Not checked by anybody: the GPU part on a real GPU.
 
 **The sentence to rely on:** for circular two-body orbits of equal height about the Earth's own axis, the full latitude band
 from 54.58° to 83.67° N and a minimum elevation of 20°, the reported counts are the global minimum of the stated discrete
