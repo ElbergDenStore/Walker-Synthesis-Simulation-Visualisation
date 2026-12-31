@@ -29,6 +29,7 @@ import numpy as np
 
 from walkersim.config import SimulationConfig, load_config, save_config
 from walkersim.config.backhaul import service_requirement
+from walkersim.config.result_folder import SIMULATION, check_folder, content_of
 from walkersim.coverage import Coverage, ServiceHistory
 from walkersim.link.result_types import BeamSignals, LinkBudget, Throughput
 from walkersim.link.setup import LinkSetup
@@ -151,11 +152,10 @@ def save_run(
     """Write the run folder and return its path. Existing parent folders are used, missing ones made.
 
     A folder that already holds a run is an error, unless `overwrite`: then its three files are replaced and
-    any others, such as figures, stay.
+    any others, such as figures, stay. A folder that holds something else is always an error.
     """
     folder = Path(folder)
-    if not overwrite:
-        check_holds_no_run(folder)
+    check_run_folder(folder, overwrite)
     details = {
         "result_version": RESULT_VERSION,
         "service_requirement": service_requirement(config.backhaul),
@@ -207,10 +207,14 @@ def load_run(folder: Path | str) -> SavedRun:
     return SavedRun(config, result, details)
 
 
-def check_holds_no_run(folder: Path | str) -> None:
-    """Raise FileExistsError if there is already a run in the folder."""
-    if (Path(folder) / "result.h5").exists():
-        raise FileExistsError(f"{folder} already holds a run; choose another folder, or overwrite it")
+def check_run_folder(folder: Path | str, overwrite: bool) -> None:
+    """Raise FileExistsError unless a run may be written to the folder, see `save_run`."""
+    check_folder(folder, SIMULATION)
+    if not overwrite and content_of(folder) == SIMULATION:
+        raise FileExistsError(
+            f"{folder} already holds a run. Add --overwrite to replace it, or --output DIR to write to "
+            "another folder"
+        )
 
 
 def _write_value(parent: h5py.Group, name: str, value: Any) -> None:

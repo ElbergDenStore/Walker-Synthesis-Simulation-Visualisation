@@ -9,7 +9,7 @@ import pytest
 
 from tests.plotting.test_save import png_size_px
 from walkersim.cli import main
-from walkersim.config import load_preset
+from walkersim.config import load_preset, save_config
 from walkersim.config.synthesis import EvenlySpaced
 from walkersim.plotting.figures import gridsearch_figures
 from walkersim.plotting.figures.gridsearch_files import (
@@ -21,6 +21,7 @@ from walkersim.synthesis.candidates import candidate_grid
 from walkersim.synthesis.gridsearch_result import GridsearchResult
 from walkersim.synthesis.rejections import NOT_REJECTED, REJECTION_DTYPE, summarise_size
 from walkersim.synthesis.stages import stages_of
+from walkersim.synthesis.sweep import sweep
 
 # 2 or 3 planes of 3 or 4 satellites at two inclinations. The search skips 6 satellites and ends after 9.
 CONFIG = replace(
@@ -77,6 +78,19 @@ def result() -> GridsearchResult:
 def folder(result: GridsearchResult, tmp_path: Path) -> Path:
     write_gridsearch(result, tmp_path / "search", num_threads=3)
     return tmp_path / "search"
+
+
+def test_a_grid_search_and_a_search_do_not_replace_each_other(
+    result: GridsearchResult, folder: Path, tmp_path: Path
+) -> None:
+    summary = (folder / "summary.json").read_bytes()
+    with pytest.raises(FileExistsError, match="holds a grid search at one orbit height"):
+        sweep(result.config, folder)
+    assert (folder / "summary.json").read_bytes() == summary
+
+    save_config(result.config, tmp_path / "config.toml")
+    with pytest.raises(FileExistsError, match="holds a search"):
+        write_gridsearch(result, tmp_path, num_threads=3)
 
 
 @pytest.fixture

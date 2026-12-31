@@ -82,6 +82,9 @@ ECCENTRICITY_SQUARED = EARTH_FLATTENING * (2 - EARTH_FLATTENING)
 # grid a hundred times finer raises the rates by 2e-8 at most (heights from 5 to 1200 km).
 RATE_ALLOWANCE = 1.001
 
+ROUNDING = 1e-12
+"""Radians by which two conversions of one latitude from degrees may differ."""
+
 
 class MarginGeometry:
     """Margin and rates for one orbit radius, one minimum elevation and one zone of latitudes."""
@@ -96,6 +99,8 @@ class MarginGeometry:
         geocentric_latitude = np.arctan2(height_m, axis_distance_m)
 
         self.orbit_radius_m = orbit_radius_m
+        self.latitude_range = (float(latitude[0]), float(latitude[-1]))
+        """The zone in radians. The rates hold for every point in it."""
         self._radius_ratio = earth_radius_m.mean() / orbit_radius_m
         self._limit_angle = self._central_angle(np.sin(np.radians(min_elevation_deg)))
         self.lowest_margin = float(self.margin(np.array(-1.0)))
@@ -107,6 +112,23 @@ class MarginGeometry:
             largest_curvature_radius_m=normal_radius_m.max(),
             deflection=np.abs(latitude - geocentric_latitude).max(),
         )
+
+    def require_match(self, orbit_radius_m: float, latitude_range: tuple[float, float]) -> None:
+        """Raise ValueError unless this geometry is for the orbit radius and the latitudes (radians) of a
+        search. It may be for more latitudes: the rates are then larger than needed, which proves no less."""
+        require_finite("an orbit radius", np.array([orbit_radius_m, self.orbit_radius_m]))
+        require_finite("a latitude of the geometry", np.array(self.latitude_range))
+        if orbit_radius_m != self.orbit_radius_m:
+            raise ValueError(
+                f"the pattern has an orbit radius of {orbit_radius_m:.15g} m, but the geometry is for "
+                f"{self.orbit_radius_m:.15g} m"
+            )
+        south, north = self.latitude_range
+        if latitude_range[0] < south - ROUNDING or latitude_range[1] > north + ROUNDING:
+            raise ValueError(
+                f"the latitudes searched, {np.degrees(latitude_range).tolist()} degrees, are not all among "
+                f"those of the geometry, {np.degrees(self.latitude_range).tolist()} degrees"
+            )
 
     def margin(self, sin_elevation: np.ndarray) -> np.ndarray:
         """Return the margin in radians for the sine of the elevation of the highest satellite."""
@@ -163,6 +185,12 @@ def margin_geometry(
 ) -> MarginGeometry:
     """Return a `MarginGeometry`, kept for all designs at the same orbit height."""
     return MarginGeometry(orbit_radius_m, min_elevation_deg, latitude_range_deg)
+
+
+def require_finite(name: str, numbers: np.ndarray | float) -> None:
+    """Raise ArithmeticError if one of the numbers is infinite or NaN."""
+    if not np.isfinite(numbers).all():
+        raise ArithmeticError(f"{name} is not a finite number, so nothing is proven about coverage")
 
 
 def ellipsoid_point(latitude_rad: np.ndarray) -> tuple[np.ndarray, np.ndarray, np.ndarray]:

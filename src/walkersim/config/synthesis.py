@@ -124,6 +124,7 @@ class SynthesisConfig:
     sats_per_plane_range: tuple[int, int]
     """Smallest and largest number of satellites per plane, both included."""
     inclination_deg: Annotated[EvenlySpaced, Between("0 degrees", "180 degrees")]
+    """Ascending or descending: the candidates are the same."""
     target_num_candidates: int
     """The search stops at the number of satellites at which this many constellations in total have passed. It
     tries all candidates of that size, so it can return more."""
@@ -172,7 +173,9 @@ class SynthesisConfig:
         check(self, "start_time_window_s", self.start_time_window_s >= 0, "a value of 0 or more")
         heights_km = self.orbit_height_values_km()
         check(self, "orbit_heights_km", len(heights_km) > 0, "at least one orbit height")
-        check_inclination_is_in_degrees(self, self.inclination_deg.last, max(heights_km) * 1e3)
+        # The range may ascend or descend. If its largest inclination is too low to serve the region, all are.
+        largest_deg = max(self.inclination_deg.first, self.inclination_deg.last)
+        check_inclination_is_in_degrees(self, largest_deg, max(heights_km) * 1e3)
         check_links_are_below_orbit(self.backhaul, min(heights_km) * 1e3)
         if self.verification == "exact":
             self._check_that_a_proof_is_possible()

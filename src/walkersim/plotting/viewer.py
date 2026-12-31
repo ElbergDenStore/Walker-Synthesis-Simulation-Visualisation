@@ -30,7 +30,7 @@ from matplotlib.lines import Line2D
 
 from walkersim.config import SimulationConfig, load_config_or_preset
 from walkersim.config.backhaul import describe_backhaul
-from walkersim.plotting.save import save_figure
+from walkersim.plotting.save import check_sidecar, save_figure
 from walkersim.plotting.style import (
     FIGURE_SIZE_IN,
     FONT_SIZE_PT,
@@ -184,6 +184,8 @@ def main(arguments: Sequence[str] | None = None) -> int:
             raise ValueError(
                 "there is no display to open a window on; add --output FILE.png to write an image"
             )
+        if parsed.output is not None:
+            check_sidecar(parsed.output)
     except (ValueError, OSError) as error:
         print(f"walkersim view: {error}", file=sys.stderr)
         return 1

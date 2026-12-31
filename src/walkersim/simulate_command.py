@@ -9,7 +9,7 @@ from walkersim.config.backhaul import describe_backhaul, service_requirement
 from walkersim.coverage import Coverage
 from walkersim.geometry.plane_spacing import latitude_nearest_equator_deg
 from walkersim.geometry.satellite_view import highest_served_latitude_deg
-from walkersim.results import check_holds_no_run, save_run
+from walkersim.results import check_run_folder, save_run
 from walkersim.simulate import simulate
 
 
@@ -46,21 +46,13 @@ def main(arguments: list[str] | None = None) -> int:
         config = load_config_or_preset(options.config, SimulationConfig)
         folder = options.output or Path("runs") / Path(options.config).stem
         # Before the simulation, so that a long one is not lost.
-        if not options.overwrite:
-            check_holds_no_run(folder)
+        check_run_folder(folder, options.overwrite)
         result = simulate(
             config,
             store_service=options.store_service,
             num_threads=options.threads,
             device=options.device,
         )
-    except FileExistsError:
-        print(
-            f"walkersim simulate: {folder} already holds a run. Add --overwrite to replace it, or "
-            "--output DIR to write to another folder",
-            file=sys.stderr,
-        )
-        return 1
     except (ValueError, LookupError, OSError) as error:
         print(f"walkersim simulate: {error}", file=sys.stderr)
         return 1

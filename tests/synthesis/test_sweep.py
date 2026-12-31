@@ -323,6 +323,15 @@ def test_a_folder_with_a_simulation_is_left_alone(tmp_path: Path, capsys, option
     assert (tmp_path / "config.toml").read_bytes() == before
 
 
+def test_the_table_is_not_written_into_the_folder_of_a_simulation(tmp_path: Path, capsys) -> None:
+    sweep(replace(SMALL_SWEEP, orbit_heights_km=(1200.0,)), tmp_path)
+    save_config(load_preset("default_walker_delta"), tmp_path / "config.toml")
+    before = contents_of(tmp_path)
+    assert walkersim_main(["synthesize", "table", str(tmp_path)]) == 1
+    assert f"{tmp_path} holds a simulation" in capsys.readouterr().err
+    assert contents_of(tmp_path) == before
+
+
 def test_a_search_of_an_older_program_can_be_replaced(tmp_path: Path) -> None:
     (tmp_path / "config.toml").write_text('task = "synthesize"\nold_setting = 1\n', encoding="utf-8")
     config = replace(SMALL_SWEEP, orbit_heights_km=(1200.0,))

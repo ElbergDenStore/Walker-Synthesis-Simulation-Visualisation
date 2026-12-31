@@ -8,6 +8,7 @@ from walkersim.certification.brute_force import (
     worst_elevation_by_grid_deg,
     worst_elevation_deg,
 )
+from walkersim.constants import EARTH_RADIUS_EQUATOR_m
 from walkersim.exact_coverage import worst_point
 from walkersim.exact_coverage.exact_check import ZoneRequirement
 from walkersim.exact_coverage.margin import MarginGeometry
@@ -142,3 +143,54 @@ def test_a_single_phase_is_a_range():
     worst = find_worst_point(pattern, geometry, latitudes, longitudes, (0.05, 0.05))
     assert worst.phase == 0.05
     assert 0 <= worst.margin - worst.lower_bound <= np.radians(1e-3) * (1 + 1e-9)
+
+
+# 56 satellites that cover this band from 1000 km, but not from 600 km.
+BAND_deg = (54.6, 83.7)
+
+
+def whole_search(geometry: MarginGeometry, orbit_height_m: float, latitude_range_deg=BAND_deg):
+    """Search the band at all times for the design of `BAND_deg` at an orbit height."""
+    pattern = Pattern(walker_delta_orbits(orbit_height_m, 76.818182, 4, 14, 2), np.eye(3))
+    latitudes = tuple(np.radians(latitude_range_deg))
+    return find_worst_point(pattern, geometry, latitudes, (0.0, 2 * np.pi / 4), (0.0, 2 * np.pi / 14))
+
+
+def geometry_at(orbit_height_m: float, latitude_range_deg=BAND_deg) -> MarginGeometry:
+    return MarginGeometry(EARTH_RADIUS_EQUATOR_m + orbit_height_m, 20.0, latitude_range_deg)
+
+
+def test_the_design_of_the_tests_below_covers_only_from_the_greater_height():
+    assert whole_search(geometry_at(1000e3), 1000e3).lower_bound > 0
+    assert whole_search(geometry_at(600e3), 600e3).margin < 0
+
+
+def test_orbits_of_several_heights_are_refused():
+    high, low = (walker_delta_orbits(height_m, 76.818182, 4, 14, 2) for height_m in (1000e3, 600e3))
+    with pytest.raises(ValueError, match="one height"):
+        Pattern([high[0], *low[1:]], np.eye(3))
+
+
+def test_one_orbit_without_a_height_is_an_error():
+    orbits = walker_delta_orbits(1000e3, 76.818182, 4, 14, 2)
+    pattern = Pattern([*orbits[1:], *walker_delta_orbits(np.nan, 76.818182, 1, 1, 0)], np.eye(3))
+    with pytest.raises(ArithmeticError, match="orbit radius is not a finite number"):
+        find_worst_point(pattern, geometry_at(1000e3), tuple(np.radians(BAND_deg)), (0.0, 1.0), (0.0, 1.0))
+
+
+def test_a_geometry_for_another_orbit_height_is_refused():
+    with pytest.raises(ValueError, match="orbit radius"):
+        whole_search(geometry_at(1000e3), 600e3)
+
+
+@pytest.mark.parametrize("band_deg", [(0.0, 10.0), (54.6, 83.6), (54.7, 83.7)])
+def test_a_geometry_for_other_latitudes_than_those_searched_is_refused(band_deg):
+    with pytest.raises(ValueError, match="latitudes"):
+        whole_search(geometry_at(1000e3, band_deg), 1000e3)
+
+
+def test_a_geometry_may_be_for_more_latitudes_than_those_searched():
+    part_deg = (60.0, 70.0)
+    of_the_part = whole_search(geometry_at(1000e3, part_deg), 1000e3, part_deg)
+    of_the_band = whole_search(geometry_at(1000e3), 1000e3, part_deg)
+    assert of_the_band.margin == pytest.approx(of_the_part.margin, abs=np.radians(2e-3))

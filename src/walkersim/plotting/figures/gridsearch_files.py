@@ -26,6 +26,7 @@ from pathlib import Path
 import numpy as np
 
 from walkersim.config import load_config, save_config
+from walkersim.config.result_folder import GRIDSEARCH, GRIDSEARCH_FILE, check_folder
 from walkersim.config.synthesis import SynthesisConfig
 from walkersim.provenance import git_state, package_versions
 from walkersim.synthesis.candidates import candidate_grid
@@ -45,13 +46,17 @@ class StoredGridsearch:
 
 
 def write_gridsearch(result: GridsearchResult, folder: Path | str, num_threads: int) -> None:
-    """Write the folder described above. Call it right after the search: it records the current commit."""
+    """Write the folder described above. Call it right after the search: it records the current commit.
+
+    An older grid search in the folder is replaced; a folder that holds anything else is a FileExistsError.
+    """
     git = git_state()  # before the new files count as changes
     folder = Path(folder)
+    check_folder(folder, GRIDSEARCH)
     folder.mkdir(parents=True, exist_ok=True)
     save_config(result.config, folder / "config.toml")
     result.passing_to_csv(folder / "passing_designs.csv")
-    _write_tiers(result, folder / "tiers.csv")
+    _write_tiers(result, folder / GRIDSEARCH_FILE)
     sizes = [asdict(size) for size in result.sizes]
     (folder / "sizes.json").write_text(json.dumps(sizes, indent=2) + "\n", encoding="utf-8")
     summary = {
@@ -94,7 +99,7 @@ def read_gridsearch(folder: Path | str) -> StoredGridsearch:
     folder = Path(folder)
     config = load_config(folder / "config.toml")
     summary = json.loads((folder / "summary.json").read_text(encoding="utf-8"))
-    tier_sizes = [int(row["num_sats"]) for row in _read_rows(folder / "tiers.csv")]
+    tier_sizes = [int(row["num_sats"]) for row in _read_rows(folder / GRIDSEARCH_FILE)]
 
     grid = candidate_grid(config)
     # A candidate's index is its row in the full grid.

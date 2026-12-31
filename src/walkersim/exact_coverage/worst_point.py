@@ -28,7 +28,7 @@ from itertools import pairwise
 import numpy as np
 
 from walkersim._core import CircularOrbit
-from walkersim.exact_coverage.margin import MarginGeometry, ellipsoid_point
+from walkersim.exact_coverage.margin import MarginGeometry, ellipsoid_point, require_finite
 
 FIRST_BOX_WIDTH = np.radians([3.0, 6.0, 3.0])
 """Latitude, longitude and phase; affects only the speed."""
@@ -47,10 +47,17 @@ product uses one thread for so few, so designs can be checked side by side."""
 
 
 class Pattern:
-    """All satellites of one shell, as a function of the phase."""
+    """All satellites of one shell, as a function of the phase. Orbits of several heights are a ValueError:
+    they turn at several rates, so no single phase describes them."""
 
     def __init__(self, orbits: Sequence[CircularOrbit], inertial_to_earth: np.ndarray) -> None:
         """`inertial_to_earth` is the rotation `[3, 3]` to axes of which the third is the Earth's axis."""
+        radius_m = np.array([orbit.radius_m for orbit in orbits])
+        if radius_m.min() < radius_m.max():
+            raise ValueError(
+                f"the orbits of a pattern need one height, not radii from {radius_m.min():.15g} to "
+                f"{radius_m.max():.15g} m"
+            )
         node = np.array([orbit.ascending_node_rad for orbit in orbits])
         inclination = np.array([orbit.inclination_rad for orbit in orbits])
         along_orbit = np.array([orbit.argument_of_latitude_rad for orbit in orbits])
@@ -61,7 +68,7 @@ class Pattern:
         now = np.cos(along_orbit) * to_node + np.sin(along_orbit) * to_highest
         quarter_orbit_later = -np.sin(along_orbit) * to_node + np.cos(along_orbit) * to_highest
 
-        self.orbit_radius_m = orbits[0].radius_m
+        self.orbit_radius_m = float(radius_m.max())  # NaN if any is, which `find_worst_point` refuses
         # Unit vectors [xyz, satellite]. At phase t the direction is now cos t + quarter_orbit_later sin t.
         self._now = inertial_to_earth @ now
         self._quarter_orbit_later = inertial_to_earth @ quarter_orbit_later
@@ -130,6 +137,14 @@ def find_worst_point(
 ) -> WorstPoint:
     """Return the point of lowest margin within the ranges (radians). A single phase is a range of width 0.
 
+    The answer is for these ranges only. Whoever wants it for every longitude and all time owes ranges that
+    stand for them, which is not checked: phases as wide as 360 degrees / S, after which the pattern of S
+    satellites per plane repeats, and all longitudes, or as many as the symmetry of the pattern allows
+    (`exact_check.longitudes_to_search`).
+
+    `geometry` must be for the orbit radius of the pattern, and for latitudes that include those searched. If
+    not, its rates are those of another problem, and that is a ValueError.
+
     The margin is at most `tolerance` above the true lowest one. With `stop_at_gap` that is so only if every
     point is covered, and the lower bound is then not negative, unless the lowest margin is below
     `RESOLUTION`: whether there is a gap then stays open. Otherwise the first uncovered point met is returned,
@@ -144,6 +159,7 @@ def find_worst_point(
     ranges = np.array([latitude_range, longitude_range, phase_range])
     if not (ranges[:, 0] <= ranges[:, 1]).all():
         raise ValueError(f"a range of latitude, longitude or phase does not ascend: {ranges.tolist()}")
+    geometry.require_match(pattern.orbit_radius_m, latitude_range)
     lowest = _LowestSoFar(pattern, geometry, stop_at_gap)
     lowest.look_at(first_look(tuple(ranges.ravel())))
     if lowest.is_the_answer:
@@ -179,12 +195,6 @@ def find_worst_point(
             kept_widths.append(halves[1])
         middles, half_widths = np.concatenate(kept_middles), np.concatenate(kept_widths)
     return lowest.as_worst_point(lower_bound)
-
-
-def require_finite(name: str, numbers: np.ndarray | float) -> None:
-    """Raise ArithmeticError if one of the numbers is infinite or NaN."""
-    if not np.isfinite(numbers).all():
-        raise ArithmeticError(f"{name} is not a finite number, so nothing is proven about coverage")
 
 
 class _LowestSoFar:

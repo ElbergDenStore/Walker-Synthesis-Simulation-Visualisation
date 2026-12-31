@@ -34,6 +34,23 @@ def test_preset_runs_into_the_folder_runs(tmp_path: Path, monkeypatch: pytest.Mo
     assert main(["default_walker_delta", "--overwrite"]) == 0
 
 
+@pytest.mark.parametrize("options", [[], ["--overwrite"]])
+@pytest.mark.parametrize("content", ["a search", "files that are no result of walkersim (notes.txt)"])
+def test_a_folder_with_something_else_is_left_alone(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str], content: str, options: list[str]
+) -> None:
+    if content == "a search":
+        save_config(load_preset("star"), tmp_path / "config.toml")
+    else:
+        (tmp_path / "notes.txt").write_text("mine", encoding="utf-8")
+    before = {path.name: path.read_bytes() for path in tmp_path.iterdir()}
+    assert main(["default_walker_delta", "--output", str(tmp_path), *options]) == 1
+    message = capsys.readouterr().err
+    assert f"{tmp_path} holds {content}. Add --output DIR to write to another folder" in message
+    assert "--overwrite" not in message
+    assert {path.name: path.read_bytes() for path in tmp_path.iterdir()} == before
+
+
 @pytest.mark.parametrize(
     ("name", "message"),
     [

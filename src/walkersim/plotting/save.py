@@ -27,11 +27,12 @@ def save_figure(
 
     `command` is the command line that makes the figure again. `config` is a dictionary or a dataclass with
     every setting that was used. `seed` is None when nothing was drawn at random. The sidecar has the same
-    name as the PNG, ending in `.json`.
+    name as the PNG, ending in `.json`. An older figure is replaced; a JSON file of anything else is not.
     """
     path = Path(path)
     if path.suffix != ".png":
         raise ValueError(f"figures are saved as .png only, not {path.name}")
+    check_sidecar(path)
 
     sidecar = {
         "command": command,
@@ -50,6 +51,19 @@ def save_figure(
     figure.savefig(path, dpi=RESOLUTION_DPI)
     path.with_suffix(".json").write_text(sidecar_text + "\n", encoding="utf-8")
     return path
+
+
+def check_sidecar(path: Path) -> None:
+    """Raise FileExistsError if the sidecar of the figure `path` would replace a file that is none.
+
+    For example `summary.png` in the folder of a simulation would replace its `summary.json`.
+    """
+    sidecar_path = path.with_suffix(".json")
+    if sidecar_path.exists() and '"command":' not in sidecar_path.read_text(encoding="utf-8"):
+        raise FileExistsError(
+            f"{sidecar_path} is not of a figure, and {path.name} needs a file of that name beside it. Give "
+            "the figure another name"
+        )
 
 
 def _as_dict(config: Any) -> dict[str, Any]:
