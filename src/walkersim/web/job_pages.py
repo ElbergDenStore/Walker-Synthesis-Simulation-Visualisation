@@ -19,10 +19,20 @@ from walkersim.web.job_types import DesignChoice, Job
 from walkersim.web.limits import checked_number, num_designs_per_height
 from walkersim.web.page_setup import Form, TheJob, TheService, TheVisitor, job_of, page
 from walkersim.web.queue_state import next_look_s
-from walkersim.web.service import Service
+from walkersim.web.ring_limit import is_every_smaller_size_tried, uses_all_rings, with_more_rings
+from walkersim.web.service import Service, phasing_of
 
 router = APIRouter(include_in_schema=False)
 logger = logging.getLogger(__name__)
+
+NUMBERS_OF_A_DESIGN = {
+    "orbit_height_km": "The orbit height",
+    "num_planes": "The number of planes",
+    "sats_per_plane": "The number of satellites per plane",
+    "inclination_deg": "The inclination",
+    "phasing": "The phasing",
+}
+"""What a message calls the fields of the forms on the page of a search."""
 
 
 @router.get("/jobs/{job_id}")
@@ -45,8 +55,11 @@ def _job_page(request: Request, job: Job, is_own: bool, service: Service) -> Res
         "commands": commands_of(job.request),
         "kinds": _kinds_searched(job),
         "is_drawing": job.state == "running",
+        "next_most_rings": _next_most_rings(job, service),
         "doing": service.workers.doing.get(job.id, "Starting"),
     }
+    asked_from = job.request.asked_from
+    content["search"] = asked_from if asked_from and service.store.get(asked_from) else None
     if job.state == "done" or (job.state == "running" and job_folder.has_answer(folder)):
         result = RESULTS[job.request.kind]
         content |= {"files": job_folder.files_of(folder), "printed": _printed(folder, job)}
@@ -93,6 +106,12 @@ def simulate(job: TheJob, form: Form, visitor: TheVisitor, service: TheService) 
     return RedirectResponse(f"/jobs/{new.id}", 303)
 
 
+@router.post("/jobs/{job_id}/more-rings")
+def more_rings(job: TheJob, visitor: TheVisitor, service: TheService) -> Response:
+    """Queue the search again with a larger limit of rings."""
+    return RedirectResponse(f"/jobs/{service.ask_with_more_rings(job, visitor).id}", 303)
+
+
 @router.post("/jobs/{job_id}/nearest-miss")
 def nearest_miss(job: TheJob, visitor: TheVisitor, service: TheService) -> Response:
     """Queue the question why fewer satellites are not enough."""
@@ -102,12 +121,14 @@ def nearest_miss(job: TheJob, visitor: TheVisitor, service: TheService) -> Respo
 @router.post("/jobs/{job_id}/explain")
 def explain(job: TheJob, form: Form, visitor: TheVisitor, service: TheService) -> Response:
     """Queue the question why a design is not enough."""
+    num_planes = int(_number(form, "num_planes"))
+    phasing = _number(form, "phasing") if form.get("phasing", "").strip() else None
     design = DesignChoice(
         orbit_height_km=_number(form, "orbit_height_km"),
-        num_planes=int(_number(form, "num_planes")),
+        num_planes=num_planes,
         sats_per_plane=int(_number(form, "sats_per_plane")),
         inclination_deg=_number(form, "inclination_deg"),
-        phasing=_number(form, "phasing") if "phasing" in form else None,
+        phasing=phasing_of(form.get("kind", ""), num_planes, phasing),
     )
     new = service.ask_explanation(job, design, visitor)
     return RedirectResponse(f"/jobs/{new.id}", 303)
@@ -158,22 +179,41 @@ def _result_of_search(folder: Path, job: Job) -> dict[str, Any]:
         raise ValueError("a part of the search is missing, so it is not known whether it found anything")
     comparison = ""
     if smallest is not None:
-        comparison = wording.comparison_in_words(smallest, designs, _kinds_searched(job))
+        most_rings = configs[0].num_planes_range[1]
+        comparison = wording.comparison_in_words(smallest, designs, _kinds_searched(job), most_rings)
     return {
         "designs": designs,
         "smallest": smallest,
         "configs": configs,
         "comparison": comparison,
         "table": found_so_far(searches),
-        "num_undecided": sum(
-            len(altitude.undecided_indices)
-            for search in searches
-            for altitude in search.altitudes
-            if smallest is None or altitude.orbit_height_km == smallest.orbit_height_km
-        ),
+        "is_every_smaller_size_tried": smallest is not None
+        and is_every_smaller_size_tried(smallest, configs),
+        "num_undecided": _num_undecided(searches, smallest),
         "num_searched": {config.kind: num_designs_per_height(config) for config in configs},
         "pictures": job_folder.pictures_of(folder, DURATION_S),
     }
+
+
+def _num_undecided(searches: Sequence[SweepResult], smallest: StatedDesign | None) -> int:
+    """Return how many designs could not be decided that would have been a better answer: those with fewer
+    satellites at the height of the smallest one, or all of them if nothing was found."""
+    altitudes = [altitude for search in searches for altitude in search.altitudes]
+    if smallest is None:
+        return sum(len(altitude.undecided_indices) for altitude in altitudes)
+    return sum(
+        size.num_undecided
+        for altitude in altitudes
+        if altitude.orbit_height_km == smallest.orbit_height_km
+        for size in altitude.sizes
+        if size.num_sats < smallest.num_sats
+    )
+
+
+def _next_most_rings(job: Job, service: Service) -> int | None:
+    """Return up to how many rings one click searches again, or None if this server does not take more."""
+    wider = with_more_rings(job.request, service.settings)
+    return wider and configuration_of(wider.configuration).num_planes_range[1]
 
 
 def _result_of_simulation(folder: Path, job: Job) -> dict[str, Any]:
@@ -210,12 +250,18 @@ RESULTS = {
 
 def found_so_far(searches: Sequence[SweepResult]) -> list[dict[str, Any]]:
     """Return a row per orbit height, lowest first: the height, and by the kind of constellation the smallest
-    number of satellites. It is None if none is enough, and missing if this has not been searched yet."""
+    number of satellites. It is None if none is enough, and missing if this has not been searched yet.
+    `at_limit` has the kinds whose number has all the rings that were allowed."""
     rows: dict[float, dict[str, Any]] = {}
     for search in searches:
         for altitude in search.altitudes:
-            row = rows.setdefault(altitude.orbit_height_km, {"height_km": altitude.orbit_height_km})
-            row[search.config.kind] = altitude.selected and altitude.selected.num_sats
+            row = rows.setdefault(
+                altitude.orbit_height_km, {"height_km": altitude.orbit_height_km, "at_limit": []}
+            )
+            found = altitude.selected
+            row[search.config.kind] = found and found.num_sats
+            if found and uses_all_rings(found.num_planes, search.config):
+                row["at_limit"].append(search.config.kind)
     return [rows[height_km] for height_km in sorted(rows)]
 
 
@@ -252,4 +298,4 @@ def _smallest_if_readable(folder: Path) -> StatedDesign | None:
 
 def _number(form: dict[str, str], name: str) -> float:
     """Return a field of a form as a number. The service checks it against the search."""
-    return checked_number(form.get(name, ""), name, -1_000_000, 1_000_000)
+    return checked_number(form.get(name, ""), NUMBERS_OF_A_DESIGN[name], -1_000_000, 1_000_000)

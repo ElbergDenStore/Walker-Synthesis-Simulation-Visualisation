@@ -1,10 +1,10 @@
 {# The result of a simulation. #}
 {% extends "base.html" %}
-{% block title %}{{ words.title_of(job) }}{% endblock %}
+{% block title %}{{ title_of(job) }}{% endblock %}
 {% block main %}
 {% import "parts.html" as parts %}
 {% set orbit = config.constellation %}
-<p class="over">{{ words.title_of(job) }}</p>
+<p class="over">{{ title_of(job) }}</p>
 {% if summary.worst_coverage_pct == 100 %}
 <h1>Always a satellite in view</h1>
 {% elif summary.mean_coverage_pct == 0 %}
@@ -22,6 +22,7 @@
   On average, {{ "%.1f" | format(summary.mean_visible_satellites) }} satellites were in view.
 </p>
 {% for shown in pictures if shown.is_for_everyone %}{{ parts.picture(job, shown) }}{% endfor %}
+{{ parts.back_to_search(search) }}
 <details class="engineers">
   <summary>For engineers: the numbers, the configuration, the files</summary>
   <h3>Summary</h3>

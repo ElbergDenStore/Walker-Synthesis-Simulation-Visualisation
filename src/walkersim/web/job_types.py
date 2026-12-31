@@ -51,6 +51,8 @@ class JobRequest:
     second_configuration: str | None = None
     """Of a search that is made as well: the same question for the other arrangement of the rings. The answer
     is then the smaller of the two results."""
+    asked_from: str | None = None
+    """The id of the search on whose page this was asked for, to link back to it."""
 
     @property
     def configurations(self) -> tuple[str, ...]:

@@ -1,7 +1,7 @@
 {# The result of a search: in words, then in pictures, then for engineers. It is shown as soon as the number is known.
    The parts marked data-part are those that change while the pictures are drawn (static/refresh.js). #}
 {% extends "base.html" %}
-{% block title %}{{ words.title_of(job) }}{% endblock %}
+{% block title %}{{ title_of(job) }}{% endblock %}
 {% block head %}
 {% import "parts.html" as parts %}
 {% if is_drawing %}{{ parts.reload_without_scripts() }}{% endif %}
@@ -17,47 +17,77 @@
 {% if title in by_name %}{{ parts.picture(job, by_name[title]) }}{% else %}{{ parts.picture_to_come(title, is_drawing) }}{% endif %}
 {% endmacro %}
 
-<p class="over">{{ words.title_of(job) }}</p>
+<p class="over">{{ title_of(job) }}</p>
 
 {% if smallest is none %}
-<h1>None was enough</h1>
+<h1>No answer with up to {{ config.num_planes_range[1] }} rings</h1>
 <p class="lead">
   {% if num_undecided %}
   Nothing that was tried is sure to keep a satellite high enough in the sky everywhere {{ strip }}, at all times. For
-  {{ num_undecided }} of the arrangements it could not be decided, because they are so close to it.
+  {{ num_undecided }} of the arrangements it is too close to call.
   {% else %}
   Nothing that was tried keeps a satellite high enough in the sky everywhere {{ strip }}, at all times.
   {% endif %}
 </p>
+<div class="limit">
+  <p>
+    That does not mean that it cannot be done. Satellites fly in rings around the Earth, and this search only went up to
+    {{ parts.limits_of(config) }}.
+    {% if next_most_rings %}More rings may be enough. Trying them can take several minutes.
+    {% else %}More may be enough, but this server does not try more rings than that.{% endif %}
+  </p>
+  {{ parts.more_rings(job, next_most_rings) }}
+</div>
 <p>
-  The search went up to {{ config.num_planes_range[1] }} rings of {{ config.sats_per_plane_range[1] }} satellites. You can
-  allow more of them. Or it takes fewer: if the satellites fly higher, if they count nearer the horizon, or if the strip is
-  smaller.
+  Fewer satellites are enough if they fly higher, if they count nearer the horizon, or if the strip is smaller.
+  <a href="/?job={{ job.id }}">Change the search</a>
 </p>
-<p><a class="button" href="/?job={{ job.id }}">Change the search</a></p>
 
 {% else %}
 <h1>{{ smallest.num_sats }} satellite{{ "" if smallest.num_sats == 1 else "s" }}</h1>
 {% set rings = words.rings_in_words(smallest) %}
 <p class="lead">{{ rings[0] | upper }}{{ rings[1:] }}, {{ "%g" | format(smallest.orbit_height_km) }} km up.</p>
-<p><strong>{{ comparison }}</strong></p>
+{% set is_at_ring_limit = smallest.num_planes == config.num_planes_range[1] and not is_every_smaller_size_tried %}
+{% if is_at_ring_limit %}
+<div class="limit">
+  <p>
+    {{ smallest.num_planes }} rings are the most that this search could use. With more rings, fewer satellites may be
+    enough.{% if not next_most_rings %} This server does not try more rings than that.{% endif %}
+  </p>
+  {{ parts.more_rings(job, next_most_rings) }}
+</div>
+{% elif smallest.sats_per_plane == config.sats_per_plane_range[1] and not is_every_smaller_size_tried %}
+<div class="limit">
+  <p>
+    {{ smallest.sats_per_plane }} satellites in a ring are the most that this search could use. With more in each ring,
+    another arrangement may need fewer. You can allow that under “More choices”: <a href="/?job={{ job.id }}">change the
+    search</a>.
+  </p>
+</div>
+{% endif %}
 <p>
   {% if is_proven %}
-  With them, there is always a satellite at least {{ config.min_elevation_deg | angle }}° above the horizon, at every
-  place {{ strip }}. This is certain: it is calculated for all places and all times, for satellites on perfect circles.
+  With {{ "this satellite" if smallest.num_sats == 1 else "these %d satellites" | format(smallest.num_sats) }}, there is
+  always one at least {{ config.min_elevation_deg | angle }}° above the horizon, at every place {{ strip }}. This is
+  certain: it is calculated for all places and all times, for satellites on perfect circles.
   {% elif config.allows_gaps %}
   This search allows short times without a satellite.
   {% else %}
   No gap was found {{ strip }}, at the places and times that were tried. It is not certain that there is none.
   {% endif %}
   {% if "tilted" in rings %}
-  A ring that is tilted by 0° lies above the equator; one that is tilted by 90° passes over the poles.
+  The tilt says how a ring leans: at 0° it lies above the equator, at 90° it passes over the poles.
   {% endif %}
 </p>
 
 <p data-part="progress" class="progress" {% if is_drawing %}data-live="2"{% else %}hidden{% endif %}>{{ doing if is_drawing }} …</p>
 
 <div data-part="globe">{{ picture_or_not_yet("The satellites around the Earth") }}</div>
+
+<h2>How the rings lie</h2>
+<p>{{ "Two ways to arrange the rings were tried." if kinds | length > 1 else "One way to arrange the rings was tried." }}</p>
+{{ parts.arrangements_explained(kinds) }}
+<p><strong>{{ comparison }}</strong></p>
 
 {% if table | length > 1 %}
 <h2>At every height</h2>
@@ -70,7 +100,11 @@
 </form>
 {% endif %}
 {% endcall %}
-<p>“Draw it too” follows the smaller of the two for a day. That is a new entry in the queue, and takes some seconds.</p>
+{{ parts.notes_on_counts(table, kinds, config) }}
+<p>
+  “Draw it too” makes the pictures of this page for another height{% if kinds | length > 1 %}, with whichever arrangement
+  needs fewer satellites there{% endif %}. It goes into the queue as a job of its own and takes about ten seconds.
+</p>
 <div data-part="heights">{{ picture_or_not_yet("Satellites needed at each height") }}</div>
 {% endif %}
 
@@ -80,8 +114,13 @@
 <h2>Why not fewer?</h2>
 <form method="post" action="/jobs/{{ job.id }}/nearest-miss">
   <p>
-    Every arrangement with fewer satellites that was tried leaves some place without one at some
-    moment{% if num_undecided %}, except {{ num_undecided }} for which it could not be decided{% endif %}.
+    {% if num_undecided %}
+    Of the arrangements with fewer satellites, nearly every one that was tried leaves some place without one at some moment.
+    For {{ num_undecided }} it is too close to call: no gap was found, but it could not be shown that there is none. So
+    {{ smallest.num_sats }} satellites are certainly enough, and it is just possible that a few fewer are too.
+    {% else %}
+    Every arrangement with fewer satellites that was tried leaves some place without one at some moment.
+    {% endif %}
   </p>
   <button class="quiet">Show me the one that comes closest</button>
 </form>
@@ -89,17 +128,20 @@
 
 <h2>What was tried</h2>
 <p>
-  At each height
-  {% for one in configs %}{{ " and " if not loop.first }}{{ "{:,}".format(num_searched[one.kind]) }} arrangements of
-  {{ plain.ARRANGEMENTS[one.kind] | lower }}{% endfor %}: up to {{ config.num_planes_range[1] }} rings, with up to
-  {{ config.sats_per_plane_range[1] }} satellites evenly spaced in each.
-  {% if config.kind == "delta" and config.inclination_deg.count > 1 %}
-  The tilted rings were tried at {{ config.inclination_deg.count }} tilts from {{ config.inclination_deg.first | angle }}°
-  to {{ config.inclination_deg.last | angle }}°.
-  {% endif %}
-  Something that was not tried may need fewer.
+  {% set has_tilts = config.kind == "delta" and config.inclination_deg.count > 1 %}
+  Every number of rings up to {{ config.num_planes_range[1] }}, with every number of satellites up to
+  {{ config.sats_per_plane_range[1] }} in each, always evenly spaced{% if has_tilts %}. The criss-cross rings were tried at {{ config.inclination_deg.count }} tilts, from
+  {{ config.inclination_deg.first | angle }}° to {{ config.inclination_deg.last | angle }}°{% endif %}. That makes
+  {% for one in configs %}{{ " and " if not loop.first }}{{ "{:,}".format(num_searched[one.kind]) }}
+  {{ plain.ARRANGEMENTS[one.kind] | lower | replace(" rings", "") }}{% endfor %} arrangements{{ " at each height" if table | length > 1 }}. The search
+  began with the fewest satellites and stopped at the first number that is enough.
+</p>
+<p>
+  Something that was not tried may need fewer{% if not is_every_smaller_size_tried %}, for example more than
+  {{ config.num_planes_range[1] }} rings{% elif has_tilts %}, for example a tilt in between{% endif %}.
   <a href="/?job={{ job.id }}">Change the search</a>
 </p>
+{% if not is_every_smaller_size_tried and not is_at_ring_limit %}{{ parts.more_rings(job, next_most_rings, is_quiet=True) }}{% endif %}
 {% endif %}
 
 <details class="engineers">
@@ -140,18 +182,25 @@
 
   <h3>Why does a design fail?</h3>
   <p>
-    Give any design of this search, to see its worst place and time.{% if configs | length > 1 %} Without a phasing it is
-    a Walker Star.{% endif %}
+    Give any design of this search, as the table states it, to see its worst place and time. A Walker Star has no phasing
+    to choose, so for one the field can stay empty.
   </p>
   <form method="post" action="/jobs/{{ job.id }}/explain" class="numbers">
     <label class="number">Orbit height <span><select name="orbit_height_km">
       {% for height_km in config.orbit_height_values_km() %}<option value="{{ height_km }}" {{ "selected" if smallest is not none and smallest.orbit_height_km == height_km }}>{{ "%g" | format(height_km) }}</option>{% endfor %}
     </select> km</span></label>
+    {% if configs | length > 1 %}
+    <label class="number">Kind <span><select name="kind">
+      {% for one in configs %}<option value="{{ one.kind }}" {{ "selected" if smallest is not none and smallest.kind == one.kind }}>Walker {{ one.kind | capitalize }}</option>{% endfor %}
+    </select></span></label>
+    {% else %}
+    <input type="hidden" name="kind" value="{{ config.kind }}">
+    {% endif %}
     {% set example = {} if smallest is none else {"num_planes": smallest.num_planes,
       "sats_per_plane": smallest.sats_per_plane, "inclination_deg": smallest.inclination_deg,
-      "phasing": "%g" | format(smallest.phasing) if smallest.kind == "delta" else ""} %}
+      "phasing": "%g" | format(smallest.phasing)} %}
     {% for name, label in [("num_planes", "Planes"), ("sats_per_plane", "Satellites per plane"),
-      ("inclination_deg", "Inclination"), ("phasing", "Phasing")] if name != "phasing" or config.kind == "delta" %}
+      ("inclination_deg", "Inclination"), ("phasing", "Phasing")] %}
     <label class="number">{{ label }} <span><input type="number" step="any" name="{{ name }}"
       {{ "required" if name != "phasing" }}
       value="{{ example.get(name, "") }}">{{ " °" if name == "inclination_deg" }}</span></label>

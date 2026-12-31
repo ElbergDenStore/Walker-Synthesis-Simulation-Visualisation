@@ -5,11 +5,12 @@ drawn by run_map_base.py.
 """
 
 import math
+from collections.abc import Sequence
 
 import numpy as np
 from cartopy.mpl.geoaxes import GeoAxes
 from matplotlib import colormaps
-from matplotlib.colors import BoundaryNorm, ListedColormap
+from matplotlib.colors import BoundaryNorm, ListedColormap, to_rgba
 from matplotlib.figure import Figure
 
 from walkersim.plotting.figures.run_map_base import PLATE, WHITE_EDGE, draw_map
@@ -33,13 +34,31 @@ MAX_USERS_WITH_NUMBERS = 100
 COVERAGE_LIMITS_PCT = (0.0, 50.0, 90.0, 95.0, 99.0, 99.5, 99.9, 100.0)
 COVERAGE_LABELS = ("0–50", "50–90", "90–95", "95–99", "99–99.5", "99.5–99.9", "99.9–100", "100")
 
+# Classes of the mean number of satellites in view, for the map in plain words. They are narrow around one
+# satellite, which is what counts, and wide above, so that the many over the poles do not flatten the rest.
+MEAN_SATELLITES_LIMITS = (0.0, 1.0, 1.5, 2.0, 3.0, 5.0, 10.0, 20.0)
+MEAN_SATELLITES_LABELS = (
+    *("below 1", "1–1.5", "1.5–2", "2–3"),
+    *("3–5", "5–10", "10–20", "20 or more"),
+)
+
 
 def draw_mean_satellites(run: SavedRun, is_plain: bool = False) -> Figure:
-    """Draw how many satellites each user sees on average. The colours start at 0."""
+    """Draw how many satellites each user sees on average. The colours start at 0.
+
+    In plain words, the colours are classes. The first, below one satellite, does not belong to the colour
+    scale: such a place has none at times, and that must not look like a place that always has one.
+    """
     mean_visible = run.result.coverage.mean_visible_satellites
     if is_plain:
         title = _plain_title("Satellites high enough in the sky, on average", run)
-        return _draw_values(run, mean_visible, title, "satellites, on average", None, "{:.1f}")
+        figure, axes = _draw_map(run, title)
+        scale = colormaps[COLORMAP](np.linspace(0.15, 1, len(MEAN_SATELLITES_LABELS) - 1))
+        classes = np.digitize(mean_visible, MEAN_SATELLITES_LIMITS) - 1
+        colors = [to_rgba(ORANGE), *scale]
+        _scatter_classes(axes, run, classes, colors, MEAN_SATELLITES_LABELS, "satellites, on average", None)
+        _write_numbers(axes, run.result.users, mean_visible, "{:.1f}")
+        return figure
     title = _title(f"mean {satellites_in_view(run.config)}", run)
     return _draw_values(run, mean_visible, title, "mean satellites", None, "{:.1f}")
 
@@ -70,19 +89,11 @@ def draw_coverage(run: SavedRun) -> Figure:
     for every run, so maps can be compared.
     """
     probability_pct = run.result.coverage.coverage_probability_pct
-    num_classes = len(COVERAGE_LABELS)
     figure, axes = _draw_map(run, _title("coverage probability", run))
-    points = _scatter(
-        axes,
-        run.result.users,
-        c=coverage_class(probability_pct),
-        cmap=ListedColormap(colormaps[COLORMAP](np.linspace(0, 1, num_classes))),
-        norm=BoundaryNorm(np.arange(num_classes + 1) - 0.5, num_classes),
-    )
+    colors = colormaps[COLORMAP](np.linspace(0, 1, len(COVERAGE_LABELS)))
+    classes = coverage_class(probability_pct)
+    _scatter_classes(axes, run, classes, colors, COVERAGE_LABELS, "coverage probability", "%")
     _write_numbers(axes, run.result.users, probability_pct, "{:.4g}")
-    colorbar = add_colorbar(points, axes, "coverage probability", "%")
-    colorbar.set_ticks(range(num_classes), labels=COVERAGE_LABELS)
-    colorbar.ax.tick_params(length=0)
     return figure
 
 
@@ -135,6 +146,29 @@ def _draw_values(
     _write_numbers(axes, run.result.users, values, number_format)
     add_colorbar(points, axes, quantity, unit)
     return figure
+
+
+def _scatter_classes(
+    axes: GeoAxes,
+    run: SavedRun,
+    classes: np.ndarray,
+    colors: Sequence,
+    labels: Sequence[str],
+    quantity: str,
+    unit: str | None,
+) -> None:
+    """Draw the users in the colour of their class `[ue]`, and a colour bar with the labels of the classes."""
+    num_classes = len(labels)
+    points = _scatter(
+        axes,
+        run.result.users,
+        c=classes,
+        cmap=ListedColormap(colors),
+        norm=BoundaryNorm(np.arange(num_classes + 1) - 0.5, num_classes),
+    )
+    colorbar = add_colorbar(points, axes, quantity, unit)
+    colorbar.set_ticks(range(num_classes), labels=labels)
+    colorbar.ax.tick_params(length=0)
 
 
 def _draw_map(run: SavedRun, title: str) -> tuple[Figure, GeoAxes]:

@@ -10,14 +10,22 @@ const choose = (name, value) => {
 
 // The map. One unit in it is one degree, and y points south.
 
+const latitudeText = (latitude) =>
+  `${Math.abs(Math.round(latitude * 10) / 10)}° ${latitude > 0 ? "N" : latitude < 0 ? "S" : ""}`.trim();
+
 function drawStrip() {
-  const south = Number(field("south_deg").value), north = Number(field("north_deg").value);
-  const strip = map.querySelector(".strip");
-  strip.setAttribute("y", -north);
-  strip.setAttribute("height", Math.max(north - south, 0));
-  for (const handle of map.querySelectorAll(".handle")) {
-    const x = handle.dataset.edge === "north_deg" ? 60 : -60;
-    handle.setAttribute("transform", `translate(${x} ${-Number(field(handle.dataset.edge).value)})`);
+  const edges = [field("south_deg").value, field("north_deg").value];
+  const [south, north] = edges.map(Number);
+  // While a field is empty or not finished, the strip stays where it was.
+  if (edges.every((edge) => edge.trim() !== "") && Math.abs(south) <= 90 && Math.abs(north) <= 90) {
+    const strip = map.querySelector(".strip");
+    strip.setAttribute("y", -north);
+    strip.setAttribute("height", Math.max(north - south, 0));
+    for (const handle of map.querySelectorAll(".handle")) {
+      const [x, latitude] = handle.dataset.edge === "north_deg" ? [60, north] : [-60, south];
+      handle.setAttribute("transform", `translate(${x} ${-latitude})`);
+      handle.querySelector("text").textContent = latitudeText(latitude);
+    }
   }
   const place = field("place").selectedOptions[0].dataset;
   const mark = map.querySelector(".place");
@@ -94,10 +102,17 @@ form.addEventListener("change", (event) => {
   follow("answers");
 });
 
-// When a visitor comes back with the browser's button, the browser fills in the fields again but not the map. The
-// text follows too, unless they had changed it.
+// When a visitor comes back with the browser's button, the browser fills in the answers again but not the map and the
+// text. On any other arrival the server has made them all fit, or says that the questions cannot show the text.
+const isAsItCame = (input) =>
+  input.type === "radio" ? input.checked === input.defaultChecked
+    : input.tagName === "SELECT" ? !input.selectedOptions[0] || input.selectedOptions[0] === (input.querySelector("[selected]") || input.options[0])
+    : input.value === input.defaultValue;
+
 window.addEventListener("pageshow", () => {
-  usePlace();
+  const isTextChanged = !isAsItCame(field("text"));
+  const areAnswersChanged = [...form.querySelectorAll("input, select")].some((input) => !isAsItCame(input));
+  if (areAnswersChanged) usePlace();
   drawStrip();
-  if (field("text").value === field("text").defaultValue && !document.querySelector(".problem[role=alert]")) follow("answers");
+  if (areAnswersChanged && !isTextChanged && !document.querySelector(".problem[role=alert]")) follow("answers");
 });

@@ -59,7 +59,7 @@ class ServerSettings:
     max_text_bytes: int = 20_000
     """The longest configuration. A request, which holds more than that, can have four times as much."""
     max_orbit_heights: int = 100
-    max_designs_per_height: int = 3_000_000
+    max_designs_per_height: int = 5_000_000
     """Combinations of rings, satellites per ring, phasing and inclination. All are in memory at once."""
     max_search_work: int = 3_000_000
     """Layouts that a search will probably try at all its orbit heights, large ones counted several times

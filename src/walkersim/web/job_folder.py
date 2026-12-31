@@ -12,7 +12,14 @@ from pathlib import Path
 
 from walkersim.plotting.stated_search import StatedDesign, read_stated_designs
 from walkersim.synthesis.sweep_files import SweepResult, read_sweep
-from walkersim.web.job_commands import PICTURES, SEARCHES, SEARCHES_ASKED_ABOUT, SMALLEST_DESIGN
+from walkersim.web.job_commands import (
+    CONFIGURATION,
+    PICTURES,
+    SEARCHES,
+    SEARCHES_ASKED_ABOUT,
+    SECOND_CONFIGURATION,
+    SMALLEST_DESIGN,
+)
 from walkersim.web.job_types import DesignChoice
 from walkersim.web.wording import clock_in_words
 
@@ -24,6 +31,8 @@ ERRORS = "errors.txt"
 also says there which sizes it has tried."""
 LAST_BYTES = 4000
 """Of that file, enough for its last lines."""
+FILES_OF_COMMANDS = (CONFIGURATION, SECOND_CONFIGURATION, SMALLEST_DESIGN)
+"""What the commands of a job name, so that they can be repeated with the files as they were downloaded."""
 FOLDERS_OF_RESULTS = (PICTURES, *SEARCHES, "simulation", *SEARCHES_ASKED_ABOUT)
 
 
@@ -55,7 +64,8 @@ CAPTIONS = {
     "Map_Mean_Sats": (
         "Satellites in the sky",
         "The satellites were followed for {followed}. The colour of a place says how many of them were high "
-        "enough there at the same time, on average.",
+        "enough there at the same time, on average. A place in orange has fewer than one, so "
+        "at times it has none.",
     ),
     "Map_Min_Sats": (
         "Satellites in view, at the worst moment",
@@ -80,14 +90,15 @@ in plain words for everyone and in the words of the trade for engineers."""
 
 
 def files_of(folder: Path) -> list[str]:
-    """Return the names of the results in the folder of a job, for example "result/figures/Globe.png".
+    """Return the names of the files in the folder of a job that the commands read and wrote, for example
+    "configuration.toml" and "result/figures/Globe.png".
 
     Links are left out, so nothing outside the folder can be reached. What the server itself writes there,
     such as the log of errors, is not in the list.
     """
     results = [name for name in FOLDERS_OF_RESULTS if (folder / name).is_dir()]
     paths = [
-        folder / SMALLEST_DESIGN,
+        *(folder / name for name in FILES_OF_COMMANDS),
         *(path for name in results for path in sorted((folder / name).rglob("*"))),
     ]
     return [

@@ -24,6 +24,7 @@ from walkersim.web.limits import (
     checked_number,
 )
 from walkersim.web.queue_state import QueueWatch
+from walkersim.web.ring_limit import with_more_rings
 from walkersim.web.settings import ServerSettings
 from walkersim.web.storage import Storage
 from walkersim.web.worker import Workers
@@ -72,7 +73,9 @@ class Service:
         )
         return self._queue(request, visitor)
 
-    def ask_with_text(self, text: str, visitor: Visitor, place: str | None = None) -> Job:
+    def ask_with_text(
+        self, text: str, visitor: Visitor, place: str | None = None, asked_from: str | None = None
+    ) -> Job:
         """Queue the search or the simulation that a configuration describes."""
         checked = check_configuration(text, self.settings)
         config = checked.config
@@ -80,7 +83,7 @@ class Service:
             kind, family = "search", f"search {config.kind} {config.verification}"
         else:
             kind, family = "simulation", f"simulation {'with' if config.link else 'without'} link"
-        request = JobRequest(kind, checked.text, work=checked.work, family=family, place=place)
+        request = JobRequest(kind, checked.text, checked.work, family, place, asked_from=asked_from)
         return self._queue(request, visitor)
 
     def ask_simulation(self, search: Job, orbit_height_km: float, visitor: Visitor) -> Job:
@@ -91,7 +94,15 @@ class Service:
         if design is None:
             raise Refusal("The search has not finished, or it has no design at that height.")
         path = job_folder.configuration_of_design(folder, design)
-        return self.ask_with_text(path.read_text(encoding="utf-8"), visitor, search.request.place)
+        text = path.read_text(encoding="utf-8")
+        return self.ask_with_text(text, visitor, search.request.place, asked_from=search.id)
+
+    def ask_with_more_rings(self, search: Job, visitor: Visitor) -> Job:
+        """Queue a search again, with the next larger limit of rings."""
+        request = with_more_rings(search.request, self.settings)
+        if request is None:
+            raise Refusal("This server does not take this search with more rings.")
+        return self._queue(request, visitor)
 
     def ask_nearest_miss(self, search: Job, visitor: Visitor) -> Job:
         """Queue the question why fewer satellites than a search found are not enough."""
@@ -108,28 +119,36 @@ class Service:
             place=search.request.place,
             design=job_folder.as_choice(smallest),
             second_configuration=search.request.second_configuration,
+            asked_from=search.id,
         )
         return self._queue(request, visitor)
 
     def ask_explanation(self, search: Job, design: DesignChoice, visitor: Visitor) -> Job:
-        """Queue the question why a design does not cover the region of a search."""
+        """Queue the question why a design does not cover the region of a search. Without a phasing it is a
+        Walker Star."""
         if search.request.kind != "search":
             raise Refusal("Only the designs of a search can be explained.")
         text = configuration_of_kind(search, "star" if design.phasing is None else "delta")
         config = configuration_of(text)
         if design.orbit_height_km not in config.orbit_height_values_km():
             raise Refusal(f"The search has no orbit height of {design.orbit_height_km:g} km.")
-        checked_number(design.num_planes, "num_planes", *config.num_planes_range, is_whole=True)
-        checked_number(design.sats_per_plane, "sats_per_plane", *config.sats_per_plane_range, is_whole=True)
-        checked_number(design.inclination_deg, "inclination_deg", 0, 180)
+        checked_number(design.num_planes, "The number of planes", *config.num_planes_range, is_whole=True)
+        checked_number(
+            design.sats_per_plane,
+            "The number of satellites per plane",
+            *config.sats_per_plane_range,
+            is_whole=True,
+        )
+        checked_number(design.inclination_deg, "The inclination", 0, 180)
         if design.phasing is not None:
-            checked_number(design.phasing, "phasing", 0, design.num_planes - 1)
+            checked_number(design.phasing, "The phasing", 0, design.num_planes - 1, is_whole=True)
         request = JobRequest(
             "explanation",
             text,
             family=f"explanation {config.verification}",
             place=search.request.place,
             design=design,
+            asked_from=search.id,
         )
         return self._queue(request, visitor)
 
@@ -148,6 +167,18 @@ class Service:
         job = self.store.ask(request, visitor.cookie, self.address_names.name_of(visitor.address))
         self.queue.has_changed()
         return job
+
+
+def phasing_of(kind: str, num_planes: int, phasing: float | None) -> float | None:
+    """Return the phasing that a visitor gave for a design of a kind, "delta" or "star", or of an unknown kind
+    if it is empty. A Star has none to choose; the half of its planes, which tables print, is accepted."""
+    if kind == "star" and phasing is not None and phasing != num_planes / 2:
+        raise Refusal(
+            f"A Walker Star of {num_planes} planes always has the phasing {num_planes / 2:g}. Leave it empty."
+        )
+    if kind == "delta" and phasing is None:
+        raise Refusal(f"A Walker Delta needs a phasing: a whole number from 0 to {num_planes - 1}.")
+    return None if kind == "star" else phasing
 
 
 def configuration_of_kind(search: Job, kind: str) -> str:

@@ -115,6 +115,9 @@ def test_the_places_lie_where_they_should() -> None:
     assert places["United Kingdom"].north_deg == 60.9  # with Shetland
     assert places["Baltic Sea"].north_deg == 65.9  # with the Gulf of Bothnia
     assert places["Barents Sea"].south_deg < 71 < 78 < places["Barents Sea"].north_deg  # Norway to Svalbard
+    assert places["Northern Norway"].south_deg == 64.9  # Nordland begins at 64° 56'
+    assert places["Northern Norway"].north_deg == places["Norway"].north_deg
+    assert places["Scotland"].north_deg == places["United Kingdom"].north_deg
     grouped = [place for group in places_by_group().values() for place in group]
     assert sorted(place.name for place in grouped) == sorted(places)
 

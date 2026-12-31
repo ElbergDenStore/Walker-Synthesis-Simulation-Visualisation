@@ -7,6 +7,7 @@ from pathlib import Path
 
 import numpy as np
 import pytest
+from matplotlib.colors import to_rgba
 
 from walkersim.cli import main
 from walkersim.config import SimulationConfig, SynthesisConfig, load_config, load_preset, save_config
@@ -15,6 +16,7 @@ from walkersim.plotting import viewer
 from walkersim.plotting.figures import run_map_base, run_maps, search_figures
 from walkersim.plotting.nearest_miss_search import TOLERANCE_deg, find_nearest_miss, nearest_miss_of
 from walkersim.plotting.plain_words import rings_in_words
+from walkersim.plotting.style import ORANGE
 from walkersim.plotting.viewer_scene import ViewOptions
 from walkersim.results import SavedRun
 from walkersim.simulate import simulate
@@ -60,10 +62,10 @@ def small_run(latitude_range_deg: tuple[float, float]) -> SavedRun:
 
 
 def test_rings_in_words() -> None:
-    assert rings_in_words("delta", 4, 14, "76.91") == "4 rings of 14 satellites, tilted 76.91°"
-    assert rings_in_words("star", 8, 14, "90") == "8 rings of 14 satellites over the poles"
-    assert rings_in_words("delta", 9, 15, "90") == "9 rings of 15 satellites, tilted 90°"
-    assert rings_in_words("delta", 3, 4, "0") == "one ring of 12 satellites above the equator"
+    assert rings_in_words(4, 14, "76.91") == "4 rings of 14 satellites, tilted 76.91°"
+    assert rings_in_words(8, 14, "90") == "8 rings of 14 satellites over the poles"
+    assert rings_in_words(9, 15, "90") == "9 rings of 15 satellites over the poles"
+    assert rings_in_words(3, 4, "0") == "one ring of 12 satellites above the equator"
 
 
 def test_plain_pictures_have_no_word_of_the_trade(searches: dict[str, Path]) -> None:
@@ -77,8 +79,28 @@ def test_plain_pictures_have_no_word_of_the_trade(searches: dict[str, Path]) -> 
     (axes,) = figure.axes
     texts += [axes.get_title(), axes.get_xlabel(), axes.get_ylabel()]
     texts += [text.get_text() for text in axes.get_legend().get_texts()]
-    assert "Tilted rings" in texts and "Rings over the poles" in texts
+    assert "Criss-cross rings" in texts and "Side-by-side rings" in texts
     assert [text for text in texts if TRADE.search(text)] == []
+
+
+def test_a_place_without_a_satellite_at_times_has_a_colour_of_its_own() -> None:
+    """And very many satellites at one place do not change the colours of the others."""
+
+    def colors_of(mean_num_visible: list[float]) -> list[tuple[float, ...]]:
+        run = small_run((54.6, 83.7))
+        means = np.resize(np.array(mean_num_visible), len(run.result.users))
+        coverage = replace(run.result.coverage, mean_visible_satellites=means)
+        figure = run_maps.draw_mean_satellites(
+            replace(run, result=replace(run.result, coverage=coverage)), is_plain=True
+        )
+        points = next(one for one in figure.axes[0].collections if len(one.get_offsets()) == len(means))
+        figure.canvas.draw()
+        return [tuple(color) for color in points.get_facecolors()[: len(mean_num_visible)]]
+
+    none_at_times, always_one, two, many = colors_of([0.98, 1.0, 2.0, 25.0])
+    assert none_at_times == to_rgba(ORANGE)
+    assert len({none_at_times, always_one, two, many}) == 4
+    assert colors_of([0.98, 1.0, 2.0])[1:] == [always_one, two]
 
 
 def test_a_narrow_strip_is_shown_with_its_surroundings() -> None:

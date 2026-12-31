@@ -35,7 +35,7 @@
     <tr>
       <td>{{ "%g" | format(row.height_km) }} km</td>
       {% for kind in kinds %}
-      <td>{% if kind not in row %}…{% elif row[kind] is none %}not enough{% else %}{{ row[kind] }}{% endif %}</td>
+      <td>{% if kind not in row %}…{% elif row[kind] is none %}not found{% else %}{{ row[kind] }}{{ " *" if kind in row.at_limit }}{% endif %}</td>
       {% endfor %}
       <td>{{ caller(row) }}</td>
     </tr>
@@ -43,6 +43,57 @@
   </tbody>
 </table>
 </div>
+{% endmacro %}
+
+{% macro limits_of(config) -%}
+{# How far a search went, for example "25 rings, with up to 60 satellites in each". #}
+{{ config.num_planes_range[1] }} rings, with up to {{ config.sats_per_plane_range[1] }} satellites in each
+{%- endmacro %}
+
+{% macro notes_on_counts(table, kinds, config) %}
+{# Why a number in the table may be missing or too large: the limits of the search. #}
+{% set is_missing, is_at_limit = [], [] %}
+{% for row in table %}
+{% for kind in kinds if kind in row and row[kind] is none %}{% set _ = is_missing.append(1) %}{% endfor %}
+{% if row.at_limit %}{% set _ = is_at_limit.append(1) %}{% endif %}
+{% endfor %}
+{% if is_missing %}
+<p>“Not found”: at this height nothing was enough, but only up to {{ limits_of(config) }}, was tried.</p>
+{% endif %}
+{% if is_at_limit %}
+<p>* These have {{ config.num_planes_range[1] }} rings, the most that this search could use. With more rings, fewer
+  satellites may be enough.</p>
+{% endif %}
+{% endmacro %}
+
+{% macro more_rings(job, next_most_rings, is_quiet=False) %}
+{# One click that searches again with more rings, if this server takes such a search. #}
+{% if next_most_rings %}
+<form method="post" action="/jobs/{{ job.id }}/more-rings">
+  <button {{ "class=quiet" if is_quiet }}>Search again with up to {{ next_most_rings }} rings</button>
+</form>
+{% endif %}
+{% endmacro %}
+
+{% macro rings_picture(kind) %}
+<svg class="rings" viewBox="-37 -37 74 74" aria-hidden="true">
+  {% for behind, in_front in ring_paths(kind) %}<path class="behind" d="{{ behind }}"/>{% endfor %}
+  <circle class="globe" r="30"/>
+  {% for behind, in_front in ring_paths(kind) %}<path d="{{ in_front }}"/>{% endfor %}
+</svg>
+{% endmacro %}
+
+{% macro arrangements_explained(kinds) %}
+{# The names of the arrangements, with a picture. It stands before the first sentence that uses them. #}
+<div class="arrangements">
+  {% for kind in kinds %}
+  <div>{{ rings_picture(kind) }}<p><strong>{{ plain.ARRANGEMENTS[kind] }}.</strong> {{ plain.ARRANGEMENTS_EXPLAINED[kind] }}</p></div>
+  {% endfor %}
+</div>
+{% endmacro %}
+
+{% macro back_to_search(search) %}
+{% if search %}<p><a href="/jobs/{{ search }}">Back to the search</a></p>{% endif %}
 {% endmacro %}
 
 {% macro behind_the_result(job, commands, printed, files) %}
@@ -56,10 +107,10 @@
 
 <h3>The same on your own computer</h3>
 <p>
-  Save the text above under the name that stands over it, and run these commands of the program <code>walkersim</code>, on
-  which this website is built:
+  Save the text above under the name that stands over it, or unpack the download below. Then run these commands of the
+  program <code>walkersim</code>, on which this website is built, in the same folder:
 </p>
-<pre class="wrapped">{% for command in commands %}{{ command.as_typed() }}
+<pre class="commands">{% for command in commands %}<code>{{ command.as_typed() }}</code>
 {% endfor %}</pre>
 
 {% if printed %}

@@ -91,7 +91,7 @@ file given with `--settings` goes before both.
 | `threads_per_job` | 0 | 1 | Processors that one job uses. 0 shares all but one of the machine's between the workers |
 | `niceness` | 10 |  | How much a job stands back for other programs: 0 not at all, 19 the most |
 | `proxy_address` | none |  | The address from which the proxy connects, such as `"127.0.0.1"` ("On the internet") |
-| `max_minutes` | 30.0 | 5 | A job that takes longer is stopped |
+| `max_minutes` | 30.0 | 10 | A job that takes longer is stopped |
 | `max_memory_GB` | 4.0 | 2 | A job whose processes together need more is stopped (on Linux; measured every second) |
 | `max_file_GB` | 1.0 |  | The largest single file that a job may write (on Linux) |
 | `max_stored_GB` | 20.0 |  | With more results than this, the oldest are deleted. The newest always stays |
@@ -104,9 +104,9 @@ file given with `--settings` goes before both.
 | `max_requests_per_address_per_hour` | 1000 | 30 | Jobs that can be asked for from one network address within an hour |
 | `max_text_bytes` | 20_000 |  | The longest configuration. A request may have four times as much |
 | `max_orbit_heights` | 100 |  | Orbit heights in one search |
-| `max_designs_per_height` | 3_000_000 | 1_000_000 | Combinations of planes, satellites per plane, phasing and inclination. All are in memory at once |
-| `max_search_work` | 3_000_000 | 400_000 | Layouts that a search will probably try, large ones counted several times (below) |
-| `max_satellites` | 5_000 | 2_000 | In the largest constellation that is searched or simulated |
+| `max_designs_per_height` | 5_000_000 |  | Combinations of planes, satellites per plane, phasing and inclination. All are in memory at once: 0.9 GB for 4.5 million |
+| `max_search_work` | 3_000_000 | 800_000 | Layouts that a search will probably try, large ones counted several times (below) |
+| `max_satellites` | 5_000 | 2_500 | In the largest constellation that is searched or simulated |
 | `max_users_times_steps` | 5_000_000 |  | Users times time steps of a simulation, or of one stage of a sampled search |
 | `max_simulation_work` | 2_000_000_000 | 1_000_000_000 | Time steps times satellites times what each is compared with: users, ground stations, satellites it may link to |
 

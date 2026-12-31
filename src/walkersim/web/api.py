@@ -1,7 +1,7 @@
 """The website for scripts: the same jobs as JSON. The page /scripts shows how to use it."""
 
 from dataclasses import asdict
-from typing import Any
+from typing import Any, Literal
 
 from fastapi import APIRouter
 from pydantic import BaseModel
@@ -9,7 +9,7 @@ from pydantic import BaseModel
 from walkersim.web import job_folder
 from walkersim.web.job_types import DesignChoice, Job
 from walkersim.web.page_setup import TheJob, TheService, TheVisitor
-from walkersim.web.service import Service
+from walkersim.web.service import Service, phasing_of
 
 router = APIRouter(prefix="/api")
 
@@ -34,6 +34,8 @@ class NewExplanation(BaseModel):
     num_planes: int
     sats_per_plane: int
     inclination_deg: float
+    kind: Literal["delta", "star", ""] = ""
+    """Without it, a design with a phasing is a Delta and one without is a Star."""
     phasing: float | None = None
 
 
@@ -68,7 +70,20 @@ def explain_a_design(
     job: TheJob, new: NewExplanation, visitor: TheVisitor, service: TheService
 ) -> dict[str, Any]:
     """Queue the question why a design does not cover the region of a search."""
-    return _describe(service, service.ask_explanation(job, DesignChoice(**dict(new)), visitor))
+    design = DesignChoice(
+        orbit_height_km=new.orbit_height_km,
+        num_planes=new.num_planes,
+        sats_per_plane=new.sats_per_plane,
+        inclination_deg=new.inclination_deg,
+        phasing=phasing_of(new.kind, new.num_planes, new.phasing),
+    )
+    return _describe(service, service.ask_explanation(job, design, visitor))
+
+
+@router.post("/jobs/{job_id}/more-rings", status_code=201)
+def search_with_more_rings(job: TheJob, visitor: TheVisitor, service: TheService) -> dict[str, Any]:
+    """Queue a search again with a larger limit of rings, for when the limit may have decided the answer."""
+    return _describe(service, service.ask_with_more_rings(job, visitor))
 
 
 @router.post("/jobs/{job_id}/nearest-miss", status_code=201)
