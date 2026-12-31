@@ -34,6 +34,10 @@ def table_head(config: SynthesisConfig) -> str:
             f"Service requirement: {service_requirement(config.backhaul)} "
             f"({describe_backhaul(config.backhaul)}).\n"
         )
+    needed = config.min_satellites_in_view
+    in_view = f"minimum elevation {config.min_elevation_deg:g} degrees"
+    if needed > 1:
+        in_view = f"at least {needed} satellites at or above {config.min_elevation_deg:g} degrees"
     order = ", highest first" if num_heights > 1 else ""
     how = {
         "exact": "Every candidate is decided exactly, for every place and all time.",
@@ -47,7 +51,7 @@ def table_head(config: SynthesisConfig) -> str:
     return (
         f"Searching the smallest Walker {config.kind.capitalize()} for users at latitude "
         f"{latitude_text(south_deg)} to {latitude_text(north_deg)}, "
-        f"minimum elevation {config.min_elevation_deg:g} degrees,\n"
+        f"{in_view},\n"
         f"at {count_text(num_heights, 'orbit height')}{order}. {how}\n{requirement}\n" + "\n".join(heads)
     )
 
@@ -107,9 +111,11 @@ def _what_is_proven(config: SynthesisConfig, performance: FilterPerformance) -> 
         return undecided or NOTHING_PASSED
     skipped = f" (fewer than {config.min_num_sats} satellites were not tried)" if config.min_num_sats else ""
     designs = count_text(performance.num_valid_designs, "design")
+    needed = config.min_satellites_in_view
+    has = "a satellite" if needed == 1 else f"at least {needed} satellites in view"
     return (
         f"Proven for {designs}, on circular two-body orbits: every "
-        f"place in the region always has a satellite.\n{others} in the configured ranges has a gap{skipped}. "
+        f"place in the region always has {has}.\n{others} in the configured ranges has a gap{skipped}. "
         f"The margin is how far the footprints could shrink. {undecided}"
     ).rstrip()
 
