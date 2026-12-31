@@ -21,6 +21,7 @@ from walkersim.constants import (
     EARTH_RADIUS_EQUATOR_m,
     EARTH_ROTATION_RATE_rad_s,
 )
+from walkersim.geodesy import geodetic_to_ecef
 
 EARTH_J2 = 1.08262668e-3
 """Strength of the Earth's flattening in its gravity field, without a unit (EGM96)."""
@@ -116,10 +117,12 @@ def geostationary_elevation_deg(latitude_deg: ArrayLike) -> np.ndarray:
     """Return how high a geostationary satellite stands, seen from its own longitude. Negative is below the
     horizon.
 
-    From the triangle with the Earth's centre: tan(el) = (cos(latitude) - Re/r) / sin(latitude), on a sphere
-    of the equatorial radius. This is the highest it can stand at that latitude: from other longitudes it is
-    lower.
+    The angle between the horizon of a place on the WGS84 ellipsoid and the line to the satellite, which is
+    above the equator. This is the highest it can stand at that latitude: from other longitudes it is lower.
     """
-    radius_ratio = EARTH_RADIUS_EQUATOR_m / synchronous_semi_major_axis_m()
     latitude_rad = np.radians(latitude_deg)
-    return np.degrees(np.arctan2(np.cos(latitude_rad) - radius_ratio, np.abs(np.sin(latitude_rad))))
+    up = np.stack([np.cos(latitude_rad), np.zeros_like(latitude_rad), np.sin(latitude_rad)], axis=-1)
+    satellite_m = np.array([synchronous_semi_major_axis_m(), 0, 0])
+    to_satellite_m = satellite_m - geodetic_to_ecef(latitude_deg, np.zeros_like(latitude_rad))
+    sin_elevation = (to_satellite_m * up).sum(axis=-1) / np.linalg.norm(to_satellite_m, axis=-1)
+    return np.degrees(np.arcsin(sin_elevation))

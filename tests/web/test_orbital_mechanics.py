@@ -5,12 +5,16 @@ import re
 from dataclasses import astuple
 from pathlib import Path
 
-import numpy as np
 import pytest
 from markupsafe import Markup
 
-from walkersim.constants import EARTH_RADIUS_EQUATOR_m, EARTH_RADIUS_POLE_m
-from walkersim.geometry.plane_spacing import geocentric_latitude
+from walkersim.constants import EARTH_GRAVITATIONAL_PARAMETER_m3_s2, EARTH_RADIUS_EQUATOR_m
+from walkersim.geometry.orbit_drift import (
+    apogee_drift_deg_per_day,
+    geostationary_elevation_deg,
+    node_drift_deg_per_day,
+    synchronous_semi_major_axis_m,
+)
 from walkersim.geometry.satellite_view import earth_central_angle_deg
 from walkersim.plotting.figures import apogee_stays, earth_turns, geostationary_view, planes_drift
 from walkersim.plotting.plain_words import TERMS
@@ -20,8 +24,6 @@ from walkersim.web.orbital_mechanics import ENTRIES
 from walkersim.web.page_setup import make_templates
 from walkersim.web.term_links import ANCHORS, with_links
 
-GM_m3_s2 = 3.986004418e14
-J2 = 1.08263e-3
 SIDEREAL_DAY_s = 86164.1
 
 
@@ -31,28 +33,8 @@ def text_of(anchor: str) -> str:
 
 
 def period_s(height_km: float) -> float:
-    return 2 * math.pi * math.sqrt((EARTH_RADIUS_EQUATOR_m + height_km * 1e3) ** 3 / GM_m3_s2)
-
-
-def j2_rates_deg_day(semi_major_axis_m: float, eccentricity: float, inclination_deg: float) -> np.ndarray:
-    """Return how fast the flattening of the Earth turns the orbital plane, and the ellipse within it: the
-    secular rates of the ascending node and of the perigee (Vallado, Fundamentals of Astrodynamics)."""
-    cosine = math.cos(math.radians(inclination_deg))
-    motion_rad_s = math.sqrt(GM_m3_s2 / semi_major_axis_m**3)
-    common = J2 * motion_rad_s * (EARTH_RADIUS_EQUATOR_m / (semi_major_axis_m * (1 - eccentricity**2))) ** 2
-    return np.degrees(np.array([-1.5 * common * cosine, 0.75 * common * (5 * cosine**2 - 1)])) * 86_400
-
-
-def geostationary_elevation_deg(latitude_deg: float) -> float:
-    """Return how high a geostationary satellite stands at best, over the WGS84 ellipsoid."""
-    latitude = math.radians(latitude_deg)
-    geocentric = geocentric_latitude(latitude)
-    a, b = EARTH_RADIUS_EQUATOR_m, EARTH_RADIUS_POLE_m
-    radius_m = a * b / math.hypot(b * math.cos(geocentric), a * math.sin(geocentric))
-    satellite_m = np.array([a + 35_786e3, 0.0])
-    sight_m = satellite_m - radius_m * np.array([math.cos(geocentric), math.sin(geocentric)])
-    up = np.array([math.cos(latitude), math.sin(latitude)])
-    return math.degrees(math.asin(sight_m @ up / np.linalg.norm(sight_m)))
+    radius_m = EARTH_RADIUS_EQUATOR_m + height_km * 1e3
+    return 2 * math.pi * math.sqrt(radius_m**3 / EARTH_GRAVITATIONAL_PARAMETER_m3_s2)
 
 
 def test_every_word_of_the_field_has_one_entry() -> None:
@@ -92,15 +74,15 @@ def test_the_geostationary_orbit_is_low_in_the_sky_of_the_north() -> None:
 
 
 def test_planes_of_two_inclinations_drift_apart() -> None:
-    first, second = (j2_rates_deg_day(EARTH_RADIUS_EQUATOR_m + 550e3, 0, i)[0] for i in (53, 70))
+    first, second = (node_drift_deg_per_day(EARTH_RADIUS_EQUATOR_m + 550e3, 0, i) for i in (53, 70))
     text = text_of("why-one-inclination")
     assert f"53° turns by {-first:.1f}° a day and one with 70° by {-second:.1f}° a day" in text
     assert f"After {90 / (second - first):.0f} days they have moved 90° against each other" in text
 
 
 def test_an_ellipse_stays_only_at_the_critical_inclination() -> None:
-    molniya_m = (GM_m3_s2 * (SIDEREAL_DAY_s / 2 / (2 * math.pi)) ** 2) ** (1 / 3)
-    turned = {i: j2_rates_deg_day(molniya_m, 0.74, i)[1] for i in (53, 63.4, 63.435, 70, 116.565)}
+    molniya_m = synchronous_semi_major_axis_m(2)
+    turned = {i: apogee_drift_deg_per_day(molniya_m, 0.74, i) for i in (53, 63.4, 63.435, 70, 116.565)}
     assert turned[53] > 0.1 and turned[70] < -0.05
     assert abs(turned[63.4]) < 1e-3
     assert max(abs(turned[63.435]), abs(turned[116.565])) < 1e-5
@@ -159,8 +141,5 @@ def test_the_words_with_the_pictures_say_what_the_pictures_show() -> None:
     assert round(planes["days_per_second"]) == 6 and "Six days" in PLANES_DRIFT.caption
     assert round(apogee["days_per_second"] / 30.44) == 4 and "Four months" in APOGEE_STAYS.caption
     assert round(apogee["days_shown"] / 365.25, 1) == 4 and "four years" in APOGEE_STAYS.seen
-    for name, latitude_deg, _ in geostationary_view.PLACES:
-        # The drawing takes a round Earth. On the ellipsoid the whole degrees are the same.
-        degrees = f"{geostationary_elevation_deg(latitude_deg):.0f}°"
-        assert degrees == f"{geostationary_view.numbers()[f'elevation_{name}_deg']:.0f}°"
-        assert degrees in GEOSTATIONARY.seen
+    for elevation_deg in list(geostationary_view.numbers().values())[1:]:
+        assert f"{elevation_deg:.0f}°" in GEOSTATIONARY.seen
