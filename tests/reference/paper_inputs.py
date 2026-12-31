@@ -1,25 +1,19 @@
 """Stored MATLAB results that the paper's figures need, turned into small CSV files.
 
-- data/paper_delta_sweep.csv: the altitude sweep behind the paper, from an old commit of this repository
-- src/walkersim/plotting/figures/data/global_constellations.csv: the global designs, from the MATLAB export
+- data/paper_delta_sweep.csv: the altitude sweep behind the paper, from historic_sweep.h5
+- src/walkersim/plotting/figures/data/global_constellations.csv: the global designs, from existing_results.h5
 - src/walkersim/plotting/figures/data/population_by_latitude.csv: people per latitude band, from the same
 
 `uv run python -m tests.reference.paper_inputs` writes them again; test_paper_inputs.py checks that the
 committed files are equal to what this module reads.
 """
 
-import io
-import subprocess
 from types import SimpleNamespace
 
 import numpy as np
-from scipy.io import loadmat
-from scipy.io.matlab._mio5 import MatFile5Reader
 
 from tests.reference.matlab_reference import REPOSITORY_ROOT, load_matlab_reference
 
-SWEEP_COMMIT = "5ac575c"
-SWEEP_FILE = "optimal_constellations.mat"
 SWEEP_CSV = REPOSITORY_ROOT / "data/paper_delta_sweep.csv"
 
 PACKAGE_DATA = REPOSITORY_ROOT / "src/walkersim/plotting/figures/data"
@@ -29,9 +23,10 @@ POPULATION_CSV = PACKAGE_DATA / "population_by_latitude.csv"
 COLUMNS = "orbit_height_km,constellation_type,num_planes,sats_per_plane,num_sats,inclination_deg,phasing"
 DESIGN_FIELDS = ("Num_planes", "Sats_per_plane", "Total_sats", "Inclination", "Phasing")
 
-SWEEP_HEADER = f"""\
+SWEEP_HEADER = """\
 # The altitude sweep behind the paper's comparison of Walker Delta and Walker Star, run on 2026-05-22.
-# Source: {SWEEP_FILE} at commit {SWEEP_COMMIT} of this repository (tables star_sats and best_delta_sats).
+# Source: optimal_constellations.mat at commit 5ac575c of this repository \
+(tables star_sats and best_delta_sats).
 # Region 54.5833 to 83.6667 degrees north, minimum elevation 20 degrees.
 # walker_star_analytical: street-of-coverage formula; walker_delta: selected by the MATLAB gridsearch.
 """
@@ -47,28 +42,19 @@ POPULATION_HEADER = """\
 """
 
 
-def historic_sweep_is_available() -> bool:
-    """Return whether the old commit is in this clone. A shallow clone, as in CI, does not have it."""
-    command = ["git", "cat-file", "-e", f"{SWEEP_COMMIT}:{SWEEP_FILE}"]
-    return subprocess.run(command, cwd=REPOSITORY_ROOT, capture_output=True).returncode == 0
-
-
 def sweep_csv() -> str:
     """Return the Star and Delta designs of the paper's sweep, one row per height and type."""
-    command = ["git", "show", f"{SWEEP_COMMIT}:{SWEEP_FILE}"]
-    content = subprocess.run(command, cwd=REPOSITORY_ROOT, capture_output=True, check=True).stdout
-    sweep = loadmat(io.BytesIO(content), squeeze_me=True, struct_as_record=False)
-    deltas = _decode_matlab_table(content, sweep["__function_workspace__"])
-
+    sweep = load_matlab_reference("historic_sweep")
+    deltas = sweep.best_delta_sats
     delta_rows = {
-        height: [deltas[field][index] for field in DESIGN_FIELDS]
-        for index, height in enumerate(deltas["Orbit_height_km"])
+        height: [getattr(deltas, field)[index] for field in DESIGN_FIELDS]
+        for index, height in enumerate(deltas.Orbit_height_km)
     }
     star_rows = {
-        star.Orbit_height: [getattr(star, field) for field in DESIGN_FIELDS] for star in sweep["star_sats"]
+        star.Orbit_height: [getattr(star, field) for field in DESIGN_FIELDS] for star in sweep.star_sats
     }
     lines = []
-    for height in sorted(sweep["heights_km"].tolist()):
+    for height in sorted(sweep.heights_km.tolist()):
         lines.append(_row(height, "walker_star_analytical", star_rows[height]))
         lines.append(_row(height, "walker_delta", delta_rows[height]))
     return SWEEP_HEADER + "\n".join([COLUMNS, *lines]) + "\n"
@@ -105,24 +91,6 @@ def population_csv() -> str:
 def stored_visibility() -> SimpleNamespace:
     """Return MATLAB's visibility curves; docs/reference_data.md describes the fields."""
     return load_matlab_reference("existing_results").population_results_avg_visible
-
-
-def _decode_matlab_table(content: bytes, workspace: np.ndarray) -> dict[str, np.ndarray]:
-    """Return the columns of the only MATLAB `table` in a file, which SciPy does not decode by itself.
-
-    MATLAB keeps the content of its objects in a hidden block. Behind the first 8 bytes the block is an
-    ordinary variable, so SciPy's reader accepts it with the header of the file in front. It holds a list of
-    cells: the third has the values of the columns, the eighth their names.
-    """
-    header = content[:124] + b"\x00\x01IM"
-    reader = MatFile5Reader(
-        io.BytesIO(header + workspace.tobytes()[8:]), squeeze_me=True, struct_as_record=False
-    )
-    reader.initialize_read()
-    reader.mat_stream.seek(len(header))
-    variable_header, _ = reader.read_var_header()
-    cells = reader.read_var_array(variable_header).MCOS.item()[-1]
-    return dict(zip(cells[7], cells[2], strict=True))
 
 
 def _row(height_km: float, constellation_type: str, design: list[float]) -> str:

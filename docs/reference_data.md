@@ -2,9 +2,25 @@
 
 The MATLAB numbers the port is checked against, and the data files converted from MATLAB.
 
-`port/export_matlab_reference.m` ran the MATLAB engine once (R2026b Update 4, 30 December 2026) and wrote
-one file per section to `port/matlab_reference/`. This page describes each file: what was run, what every
-variable means, and what to watch for.
+`export_matlab_reference.m` ran the MATLAB engine once (R2026b Update 4, 30 December 2026) and wrote one file
+per section. The files in `tests/reference/data/` are those results, converted from MATLAB's `.mat` format to HDF5
+with every bit kept. This page describes each file: what was run, what every variable means, and what to watch for.
+
+## The files
+
+| In `tests/reference/data/` | What it is |
+|---|---|
+| `*.h5` | the numbers, 14.7 MB in all |
+| `export_matlab_reference.txt` | the MATLAB script that made them, as it ran. Read it to see which inputs a number belongs to. It is a record: nothing here runs it. |
+| `export_log.txt` | MATLAB's log of the export, with the failed attempts |
+
+- **Origin.** The attributes of each file say which file it was converted from, at which commit of this repository
+  (`source_commit`, which also has the MATLAB code that was run), which function of the script wrote it, the
+  MATLAB release and the time on the clock of that machine (UTC+1 in December).
+- **Format.** HDF5, because the package's own results and the P.618 tables use it too, and any HDF5 viewer opens it. A
+  struct is a group, a list is a group whose items are named `0`, `1`, ..., everything else is a dataset. Arrays
+  are compressed without loss.
+- **They do not change.** Every later version of the code is compared with them.
 
 ## Loading a file
 
@@ -18,9 +34,9 @@ def test_positions(matlab_reference):
 ```
 
 Outside tests, import `load_matlab_reference` from `tests.reference.matlab_reference`; it raises
-`FileNotFoundError` instead. `tools/convert_matlab_data.py` shows how.
+`FileNotFoundError` instead. `tools/compare_p618_sources.py` shows how.
 
-What the loader does with MATLAB's types:
+What MATLAB's types became:
 
 | MATLAB | Python |
 |---|---|
@@ -87,7 +103,7 @@ satellite, with nadir at (0, 0).
 | `Cos_exponent` | | | exponent of the element pattern |
 | `OneWeb` | | | true if the elements are tilted towards the beam centre |
 
-## environment.mat
+## environment.h5
 
 The MATLAB installation. No calculation.
 
@@ -100,7 +116,7 @@ The MATLAB installation. No calculation.
 Caveat: it was written in the first of four export runs. `export_log.txt` shows that `lla2ecef` was
 missing in the second and available in the third, so the **Aerospace Toolbox** was used but is not listed.
 
-## analytical_star.mat
+## analytical_star.h5
 
 `calculate_walker_star.m` (street of coverage) for 8 cases at 500 to 1200 km in steps of 10 km.
 
@@ -113,7 +129,7 @@ missing in the second and available in the third, so the **Aerospace Toolbox** w
 
 Caveat: the last case has its inclination (55) below its latitude (60) and returns `Inf`, `0`, `Inf`.
 
-## ue_grids.mat
+## ue_grids.h5
 
 `generate_equal_area_ues.m` for 11 boxes. `grids` is a list with, for each box:
 
@@ -125,7 +141,7 @@ Caveat: the last case has its inclination (55) below its latitude (60) and retur
 
 Caveat: on boxes spanning -180 to 180 degrees each row holds both ends, which are the same place.
 
-## link_scalars.mat
+## link_scalars.h5
 
 Three set-up functions over a grid of inputs.
 
@@ -145,7 +161,7 @@ Three set-up functions over a grid of inputs.
 
 Caveat: these functions use an Earth radius of 6371 km.
 
-## beam_grids.mat
+## beam_grids.h5
 
 `hexagonal` is a list of 7 results of `calculate_hexagonal_beams.m`. `oneweb` is the `BeamGrid` of
 `calculate_oneweb_beams.m`: 16 beams at 1200 km.
@@ -166,7 +182,7 @@ Each entry holds its inputs `orbit_height_m`, `min_elevation_deg`, `frequency_Hz
 Caveat: neighbours at equal distance are ordered by rounding error in the distances, so matching
 `neighbor_idx` exactly requires evaluating the distances in the same way.
 
-## link_kernels.mat
+## link_kernels.h5
 
 The link-budget functions on random geometry in double precision: 40 UEs, 60 times, `rng(42)`, orbit
 height 1000 km, 12 GHz, 250 MHz, PFD -125, reuse factor 3. About 10 % of the cells (242) have no link and
@@ -214,13 +230,13 @@ Caveats:
 - **`PFD_W_MHz` is 120 dB too low.** `link_calc_matrix.m` subtracts `10*log10(1e6)` when it converts from
   per Hz to per MHz, where it should add it. Adding 120 dB gives dBW/m²/MHz, with -125 at a beam centre.
 - **No two UEs share a beam here**, so the shared and unshared throughputs are identical. Sharing is only
-  tested by `simulator_link.mat`.
+  tested by `simulator_link.h5`.
 - `link_p618` uses the 13.5 GHz table for a 12 GHz link.
 - Without a link the throughput is 0, not NaN. `Noise_density_dBmHz`, `Absorption_At` and `T_antenna` are
   finite there too; the P.618 lookup treats a NaN elevation as its lowest, 10 degrees.
 - With `Ignore_Interference`, `SIR` is NaN, `interference_lin` is 0 and the interference density `-Inf`.
 
-## propagation.mat
+## propagation.h5
 
 Satellite positions for a day (86 400 s, every 300 s, 289 times) from two epochs: 2025-06-01 12:00 UTC and
 2026-05-20 06:00 UTC.
@@ -257,7 +273,7 @@ Caveats:
   `PLAN.md`), and the x axes are 0.33 degrees apart. Satellites near the rotation axis move less, down to 3 km.
 - SGP4 and Kepler start 15 km apart and end 375 km (`delta`) and 472 km (`star`) apart after a day.
 
-## simulator_geometry.mat
+## simulator_geometry.h5
 
 `Constellation_simulator.m` without link budget for 200 UEs between 54.58 and 83.67 degrees north,
 from 2025-06-01 12:00 UTC, every 60 s, minimum elevation 20 degrees.
@@ -285,7 +301,7 @@ Caveats:
 - Positions were held in single precision, so a satellite within about 0.001 degrees of the limit can fall
   on the other side (D8).
 
-## simulator_link.mat
+## simulator_link.h5
 
 `Constellation_simulator.m` with link budget, from 2025-06-01 12:00 UTC, every 60 s. Eight runs:
 
@@ -314,7 +330,7 @@ Every run has these fields; matrices are `[ue, time]`:
 | `worst_coverage_percent` | | % | its minimum |
 | `throughput_10pct`, `throughput_mean` | | bit/s | over all UEs and times |
 
-plus the fields of the `link_kernels.mat` link structs, except `Rx_steering_loss`, `T_antenna`, `Rx_Power`,
+plus the fields of the `link_kernels.h5` link structs, except `Rx_steering_loss`, `T_antenna`, `Rx_Power`,
 `P_noise`, `Frequency` and `Bandwidth`. `FSPL`, `Total_loss`, `PFD_W_MHz`, `Carrier_density_dBmHz`,
 `Interference_density_dBmHz`, `SNR`, `SIR`, `SINR` and `interference_lin` are single precision.
 
@@ -324,7 +340,7 @@ Caveats:
   `Max_EIRP_dBm_Hz` (about -4) where `calculate_hexagonal_beams.m` expects the PFD target (-115). The SNR is
   therefore 94 to 124 dB and `SINR` equals `SIR`. The runs still check the arithmetic, but their link
   levels mean nothing physical. The `example_*` runs are correct, with an SNR of -7 to 3 dB.
-- `PFD_W_MHz` is 120 dB too low, as in `link_kernels.mat`.
+- `PFD_W_MHz` is 120 dB too low, as in `link_kernels.h5`.
 - The toolbox run has one time more than the fast run: `StopTime` is 14:59:59, and the toolbox adds it as a
   last step after 59 s, while the fast grid ends at 14:59:00.
 - `throughput_10pct` uses MATLAB's `prctile`, which is `np.percentile(..., method="hazen")`. NumPy's default
@@ -333,9 +349,9 @@ Caveats:
 - UEs share a beam in 31 and 35 of about 18 000 cells in the example runs and in at most 14 of 4140 in the
   others.
 
-## existing_results.mat
+## existing_results.h5
 
-Files that were in the repository already, with MATLAB tables turned into structs of columns.
+Files that the MATLAB toolkit had stored already, with MATLAB tables turned into structs of columns.
 
 | Variable | Source | Content |
 |---|---|---|
@@ -374,7 +390,7 @@ Design files (`optimal_constellations` and the four sweeps):
 | `sim_hours`, `sample_time_s`, `min_elev_deg` | | h, s, degrees | 12, 60, 20 |
 | `tif_lat_lim` | 2 | degrees | latitude limits of the population raster |
 
-P.618 tables (fields of `p618_lut_*`; for the study `D` see [Converted data](#converted-data)):
+P.618 tables (fields of `p618_lut_*`; for the study `D` see [below](#data-files-that-began-as-matlab-files)):
 
 | Field | Shape | Unit | Meaning |
 |---|---|---|---|
@@ -394,7 +410,7 @@ Caveats:
   short of the requested 83.67 and 33.5. `link_calc_matrix.m` accepts UEs up to 0.1 degrees outside the
   grid. If any UE lies further out, as at 33.5 degrees east, all UEs of that call get the fixed loss.
 
-## p618.mat
+## p618.h5
 
 `p618PropagationLosses` at single points: 1 % of the year exceeded, station height 0.
 
@@ -417,7 +433,7 @@ Caveat: R2026b evaluates P.618-14 with MathWorks' new digital maps. The tables i
 and higher: at Aalborg, 20 degrees and 12 GHz this file has 0.82 dB and the older study 1.16 dB; at 20 GHz it
 is 2.79 against 3.97 dB (D17). Do not mix the two; `docs/p618_comparison.md` explains the difference.
 
-## population.mat
+## population.h5
 
 Statistics of the WorldPop 2020 raster (`ppp_2020_1km_Aggregated.tif`) and UEs drawn from it by
 `generate_population_ues.m`.
@@ -446,7 +462,7 @@ Caveats:
   and west of 75 degrees west above.
 - Every UE is moved by up to 0.006 degrees at random, so a few lie just outside the box.
 
-## gridsearch_ladder.mat
+## gridsearch_ladder.h5
 
 The three gridsearch stages at 1000 km on a small candidate grid, all starting at 2025-06-01 00:00 UTC.
 
@@ -476,15 +492,26 @@ Caveats:
   candidates in `grid` were run.
 - MATLAB's real gridsearch draws its start time at random. This export fixes it.
 
-## sweep_results.mat
+## sweep_results.h5
 
 **Missing.** It would hold the paper's altitude sweeps, but their folder `simulation_output/` was not on the
 machine that ran the export. Its inventory test is reported as skipped.
 
-## Converted data
+## historic_sweep.h5
 
-`uv run python -m tools.convert_matlab_data` writes these files from the MATLAB originals.
-`tests/reference/test_converted_data.py` checks that they are equal to the last bit.
+The altitude sweep behind the paper, run on 22 May 2026: the smallest Walker Star and Walker Delta at 71 heights from
+1200 down to 500 km. It is not from the export. The author's `optimal_constellations.mat` held it until a
+later run replaced the file, and it was taken from commit `5ac575c`.
+
+The fields are those of the design files under [existing_results.h5](#existing_resultsh5). `all_delta_sats` is empty
+at every height, and `gridsearch_dirs` names folders that no longer exist.
+
+## Data files that began as MATLAB files
+
+These files of `data/` hold values of the MATLAB toolkit. `tests/reference/test_converted_data.py` and
+`test_paper_inputs.py` check that they equal the reference data above, the P.618 tables to the last bit. The original
+files are in the repository's history: `git show 235445d:<path>`, with the path from the file's attribute
+`source_file`.
 
 ### data/p618/arctic_13.5GHz.h5 and arctic_20.0GHz.h5
 
@@ -513,5 +540,9 @@ and 20 GHz). Datasets `elevation_deg` (71), `frequency_Hz` (3), and `attenuation
 ### data/optimal_constellations.csv
 
 One row per altitude and `constellation_type` (`walker_star_analytical`, `walker_delta`). Only 1030 km is available. The
-converter takes the values from `existing_results.mat`, because Python cannot read the table object in the
-original file.
+source is `optimal_constellations` in `existing_results.h5`.
+
+### data/paper_delta_sweep.csv
+
+The designs of `historic_sweep.h5`, one row per height and `constellation_type`. `python -m tests.reference.paper_inputs`
+writes it, and the two tables in `src/walkersim/plotting/figures/data/`, from the reference data.

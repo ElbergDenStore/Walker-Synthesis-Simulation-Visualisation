@@ -1,4 +1,4 @@
-"""What every file of the MATLAB export must contain, derived from port/export_matlab_reference.m.
+"""What every file of MATLAB's reference results must contain, derived from data/export_matlab_reference.txt.
 
 `EXPECTED_CONTENT[file][path]` describes one variable: "float64 (8, 71)" for an array, "struct",
 "list of 7" for a struct array or a cell array, and "float", "bool" or "str" for a single value.
@@ -236,6 +236,23 @@ def gridsearch_ladder() -> dict[str, str]:
     return content
 
 
+def historic_sweep() -> dict[str, str]:
+    """Describe the altitude sweep behind the paper, which was not made by the export script."""
+    num_heights = 71
+    delta_fields = ("Orbit_height_km", "Num_planes", "Sats_per_plane", "Total_sats", "Inclination", "Phasing")
+    star_fields = ("Orbit_height", "Num_planes", "Sats_per_plane", "Total_sats", "Inclination", "Phasing")
+    return {
+        "heights_km": f"float64 ({num_heights},)",
+        "star_sats": f"list of {num_heights}",
+        **{f"star_sats[0].{field}": "float" for field in star_fields},
+        "best_delta_sats": "struct",
+        **{f"best_delta_sats.{field}": f"float64 ({num_heights},)" for field in delta_fields},
+        "all_delta_sats": f"list of {num_heights}",
+        "gridsearch_dirs": f"list of {num_heights}",
+        "Master_config": "struct",
+    }
+
+
 EXPECTED_CONTENT: dict[str, dict[str, str]] = {
     "environment": {
         "matlab_version": "str",
@@ -284,6 +301,7 @@ EXPECTED_CONTENT: dict[str, dict[str, str]] = {
     },
     "population": population(),
     "gridsearch_ladder": gridsearch_ladder(),
+    "historic_sweep": historic_sweep(),
     # The export skipped this section: simulation_output/ was not on the machine that ran it.
     # Whoever exports it later puts the number of sweeps here, as in "list of 3".
     "sweep_results": {"sweeps": "list"},

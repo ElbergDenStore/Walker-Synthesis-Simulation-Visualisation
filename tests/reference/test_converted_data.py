@@ -1,4 +1,4 @@
-"""The files written by tools/convert_matlab_data.py equal the MATLAB originals to the last bit."""
+"""The data files that began as MATLAB files, in data/, equal MATLAB's export to the last bit."""
 
 import csv
 
@@ -7,11 +7,8 @@ import numpy as np
 import pytest
 
 from tests.reference.matlab_reference import REPOSITORY_ROOT
-from tools.convert_matlab_data import convert_all
 
 DATA_FOLDER = REPOSITORY_ROOT / "data"
-MATLAB_DATA_FOLDER = REPOSITORY_ROOT / "functions" / "data"
-P618_FILES = ("arctic_13.5GHz.h5", "arctic_20.0GHz.h5", "aalborg_study.h5")
 
 
 def assert_same_bits(actual: np.ndarray, expected: np.ndarray) -> None:
@@ -45,18 +42,6 @@ def test_p618_table_equals_the_export(exported_table):
         assert converted.attrs["source_file"] == f"functions/data/{source_name}"
 
 
-def test_p618_table_equals_the_original_file(exported_table):
-    """HDF5 lists MATLAB's axes in reverse, so [elevation, longitude, latitude] in the original."""
-    table, source_name = exported_table
-    original_path = MATLAB_DATA_FOLDER / source_name
-    if not original_path.is_file():
-        pytest.skip(f"no original: {source_name}")
-    with h5py.File(original_path) as original, h5py.File(converted_table_path(table)) as converted:
-        for matlab_name, name in (("At_dB", "attenuation_dB"), ("Tsky_K", "sky_temperature_K")):
-            reversed_axes = original["LUT"][matlab_name][()]
-            assert_same_bits(converted[name][()], np.transpose(reversed_axes, (2, 1, 0)))
-
-
 def test_aalborg_study_equals_the_export(matlab_reference):
     study = matlab_reference("existing_results").p618_aalborg_study.D
     with h5py.File(DATA_FOLDER / "p618" / "aalborg_study.h5") as converted:
@@ -87,22 +72,3 @@ def test_optimal_constellations_equal_the_export(matlab_reference):
         assert float(row["num_sats"]) == design.Total_sats
         assert float(row["inclination_deg"]) == design.Inclination
         assert float(row["phasing"]) == design.Phasing
-
-
-def test_converter_reproduces_the_committed_files(matlab_reference, tmp_path):
-    matlab_reference("existing_results")
-    if not any(MATLAB_DATA_FOLDER.glob("p618_*.mat")):
-        pytest.skip("no original: functions/data/p618_*.mat")
-    convert_all(tmp_path)
-
-    csv_name = "optimal_constellations.csv"
-    assert (tmp_path / csv_name).read_text() == (DATA_FOLDER / csv_name).read_text()
-    for name in P618_FILES:
-        with (
-            h5py.File(tmp_path / "p618" / name) as new,
-            h5py.File(DATA_FOLDER / "p618" / name) as old,
-        ):
-            assert set(new) == set(old)
-            assert dict(new.attrs) == dict(old.attrs)
-            for dataset in new:
-                assert_same_bits(new[dataset][()], old[dataset][()])

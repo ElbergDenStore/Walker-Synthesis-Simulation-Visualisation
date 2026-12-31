@@ -1,11 +1,11 @@
-"""Skip the comparisons with the MATLAB export when the export is not in the checkout."""
+"""Skip the comparisons with MATLAB's results when these are not in the checkout."""
 
 from pathlib import Path
 
 import pytest
 
 REFERENCE_TESTS = Path(__file__).parent / "reference"
-REFERENCE_DATA = Path(__file__).parents[1] / "port/matlab_reference"
+REFERENCE_DATA = REFERENCE_TESTS / "data"
 
 
 def pytest_collection_modifyitems(items: list[pytest.Item]) -> None:

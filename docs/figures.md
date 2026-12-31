@@ -107,7 +107,8 @@ of the paper that the report embeds as `paper.pdf`; commented-out figures (liste
   save function), which is not repeated. *Geodetic* means a conversion from Earth-fixed position to geodetic
   latitude and altitude (MATLAB's `ecef2lla`): `walkersim.geodesy`, from task 6.
 - **Command**: the name for `walkersim figure <name>`.
-- Script paths are relative to `plotting_scripts/` unless they start with `/`, which is the repository root.
+- Script paths are relative to `plotting_scripts/` unless they start with `/`, which is the repository root. The scripts,
+  and the other `.m` and `.mat` files named here, are those of the MATLAB toolkit: `git show 235445d:<path>` prints one.
 
 ## Paper figures
 

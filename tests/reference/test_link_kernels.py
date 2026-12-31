@@ -18,7 +18,7 @@ from walkersim.reference import throughput
 TOLERANCE_dB = 1e-6
 THROUGHPUT_TOLERANCE = 1e-9
 
-# simulator_link.mat: MATLAB calculated in single precision there, which holds 180 dB to 1.5e-5 dB
+# simulator_link.h5: MATLAB calculated in single precision there, which holds 180 dB to 1.5e-5 dB
 SINGLE_PRECISION_TOLERANCE_dB = 1e-3
 SINGLE_PRECISION_THROUGHPUT_TOLERANCE = 1e-4
 

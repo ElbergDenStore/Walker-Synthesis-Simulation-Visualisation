@@ -1,6 +1,8 @@
-"""Read the MATLAB reference export in port/matlab_reference as plain Python objects.
+"""Read MATLAB's reference results in tests/reference/data as plain Python objects.
 
-`load_matlab_reference("propagation")` returns the content of propagation.mat. MATLAB types become:
+`load_matlab_reference("propagation")` returns the content of propagation.h5. The files are HDF5: a group is a
+struct, a group with the attribute `is_list` is a list whose items are named "0", "1", ..., and a dataset is
+a value. The attributes of a file say where it came from. MATLAB types became:
 
 - struct: an object with one attribute per field; a struct array: a list of such objects
 - cell row or column: a list; cell matrix: a list with one list per row
@@ -19,59 +21,38 @@ from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
 
+import h5py
 import numpy as np
-from scipy.io import loadmat
 
 REPOSITORY_ROOT = Path(__file__).resolve().parents[2]
-REFERENCE_FOLDER = REPOSITORY_ROOT / "port" / "matlab_reference"
+REFERENCE_FOLDER = REPOSITORY_ROOT / "tests" / "reference" / "data"
 
 
 @cache
 def load_matlab_reference(name: str) -> SimpleNamespace:
-    """Load `<name>.mat` from the export folder. Raises FileNotFoundError if it was not exported."""
-    path = REFERENCE_FOLDER / f"{name}.mat"
+    """Load `<name>.h5` from the reference folder. Raises FileNotFoundError if there is no such file."""
+    path = REFERENCE_FOLDER / f"{name}.h5"
     if not path.is_file():
         raise FileNotFoundError(path)
-    # mat_dtype undoes the compression that stores a double array of small whole numbers as uint8,
-    # whose arithmetic would overflow silently.
-    content = loadmat(path, mat_dtype=True)
-    return SimpleNamespace(
-        **{key: _to_python(value) for key, value in content.items() if not key.startswith("__")}
-    )
+    with h5py.File(path) as file:
+        return _read_group(file)
 
 
-def _to_python(value: np.ndarray) -> Any:
-    """Convert one MATLAB value; scipy delivers all of them as arrays of two or more axes."""
-    if value.dtype.names is not None:
-        return _struct_to_python(value)
-    if value.dtype == object:
-        return _cell_to_python(value)
-    if value.dtype.kind == "U":
-        return _text_to_python(value)
-    if value.size == 1:
-        return value.item()
-    if value.ndim == 2 and min(value.shape) <= 1:
-        value = value.reshape(-1)
+def _read_group(group: h5py.Group) -> SimpleNamespace | list:
+    values = {name: _read(item) for name, item in group.items()}
+    if group.attrs.get("is_list", False):
+        return [values[str(index)] for index in range(len(values))]
+    return SimpleNamespace(**values)
+
+
+def _read(item: h5py.Group | h5py.Dataset) -> Any:
+    if isinstance(item, h5py.Group):
+        return _read_group(item)
+    if h5py.check_string_dtype(item.dtype):
+        return item.asstr()[()]
+    if item.shape == ():
+        return item[()].item()
+    # Column-major in memory, as in MATLAB: the order of a sum decides its last bits.
+    value = np.asfortranarray(item[()])
     value.setflags(write=False)
     return value
-
-
-def _struct_to_python(value: np.ndarray) -> SimpleNamespace | list[SimpleNamespace]:
-    elements = [
-        SimpleNamespace(**{field: _to_python(element[field]) for field in value.dtype.names})
-        for element in value.reshape(-1, order="F")
-    ]
-    return elements[0] if len(elements) == 1 else elements
-
-
-def _cell_to_python(value: np.ndarray) -> list:
-    if min(value.shape) <= 1:
-        return [_to_python(item) for item in value.reshape(-1)]
-    return [[_to_python(item) for item in row] for row in value]
-
-
-def _text_to_python(value: np.ndarray) -> str | list[str]:
-    if value.size == 0:
-        return ""
-    lines = [str(line) for line in value.reshape(-1)]
-    return lines[0] if len(lines) == 1 else lines
