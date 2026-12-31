@@ -108,13 +108,18 @@ Last updated: 2026-12-31. Branch: `claude/inspiring-bell-p4sltp`, pull request 1
   --num-sats 45`. The paper's region at 1000 km with 56 satellites: 20.39 degrees (4 x 14, 76.92 degrees), and
   nothing searched reaches 20.40; with 48 satellites 18.24, with 100 28.52. Not refereed yet; the website does
   not ask it yet.
-- In progress: the seventh referee's findings (#61); the website on the new search (#60).
+- **The website asks the new search** (D61, task 59): Greenland reads "45 satellites, 9 orbital planes of 5", with
+  the choice down to 68 satellites in 2 planes, each row one tap away; a number that is enough after 1 s, the
+  proof that fewer are not after 2 s, the pictures after 10 s. Of the 405 combinations of the first page, 48 are
+  expected to run out of time; the page says so beforehand and shows what was proven.
+- In progress: the seventh referee's findings (#61). Then: a referee for the best-elevation search, its question
+  on the website, the benchmark baseline (#31), the cut-over (#25).
 - Then: the cut-over (D31; prepared and rehearsed, `port/CUTOVER.md`), and a last read of everything by fresh eyes.
 
 ## What works
 
 Commands: `walkersim simulate`, `walkersim synthesize analytical | numerical | table | explain`,
-`walkersim figure`, `walkersim view`, `walkersim atmosphere`, `walkersim certify`. `make check` runs lint, the build and about 2530 tests in ten to fifteen minutes, depending on what else runs (51 skip:
+`walkersim figure`, `walkersim view`, `walkersim atmosphere`, `walkersim certify`. `make check` runs lint, the build and about 2590 tests in ten to fifteen minutes, depending on what else runs (51 skip:
 47 need the GPU build, 4 lack inputs; 6 are expected failures that document decisions D27 and D28). CI runs the
 same on every push, and the GPU build as a second job.
 
@@ -174,7 +179,6 @@ M7, extensions asked for on 30 December (D29)
 
 M8, the website (D56), asked for on 31 December
 - #55 At least k satellites at once, proven (task 54)
-- #60 The website asks the search without a grid, and shows the choice (task 59)
 - #61 What the seventh referee found in the main search (task 60)
 - #53 The main search without a grid: smallest size first, and the trade of planes against satellites (task 52)
 
