@@ -22,6 +22,7 @@ from typing import Annotated, Literal
 from walkersim.config.checks import (
     check,
     check_choices,
+    check_gaps_stay_at_lower_heights,
     check_inclination_is_in_degrees,
     check_latitudes,
     check_min_satellites_in_view,
