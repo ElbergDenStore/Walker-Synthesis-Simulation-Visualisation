@@ -15,6 +15,7 @@ namespace {
 /// visibility rule in visibility.cpp. -90 if there are fewer satellites.
 double elevation_of_rank_deg(std::span<const double> positions_m, const GroundUser& user, int rank) {
   std::vector<double> sines;
+  sines.reserve(positions_m.size() / 3);
   for (std::size_t sat = 0; 3 * sat < positions_m.size(); ++sat) {
     const Vector3 sight_m =
         subtract({positions_m[3 * sat], positions_m[3 * sat + 1], positions_m[3 * sat + 2]}, user.position_m);
@@ -22,9 +23,9 @@ double elevation_of_rank_deg(std::span<const double> positions_m, const GroundUs
     sines.push_back(std::min(std::max(-1.0, sine), 1.0));  // rounding can take it a little beyond
   }
   if (sines.size() < static_cast<std::size_t>(rank)) return -90;
-  const auto of_rank = sines.begin() + (rank - 1);
-  std::nth_element(sines.begin(), of_rank, sines.end(), std::greater<>());
-  return std::asin(*of_rank) / RADIANS_PER_DEGREE;
+  // The highest ones to the front, in order. `rank` is small, so this is quicker than ordering them all.
+  std::partial_sort(sines.begin(), sines.begin() + rank, sines.end(), std::greater<>());
+  return std::asin(sines[rank - 1]) / RADIANS_PER_DEGREE;
 }
 
 }  // namespace
