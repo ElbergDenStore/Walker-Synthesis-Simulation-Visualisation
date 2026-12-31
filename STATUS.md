@@ -15,6 +15,10 @@ Last updated: 2026-12-31. Branch: `claude/inspiring-bell-p4sltp`, pull request 1
   even all. If another algoritm is more fit for gpu im interested. This is not for paper, this is for
   usefulness. Im thinking of buying a domain to host onto. Everybody also non technical users should be able
   to use it." Hence D56 and milestone M8.
+- 2026-12-31, afternoon: "I want a multiple choice option for regions where you can include several countries
+  at once and it will take the lowest and highest latitudes. I want multiple overlay option where at least x
+  satellites are beyond y elevation at all times. I want another version where we find the constellation with
+  highest minimum elevation given a specific number of satellites and region." Hence D58 and tasks 53 to 55.
 - 2026-12-30, later: "if you see something stupid, dont port stupidity, i need you to be intelligent and
   reflective not just doing tasks fast. This is what the subagents are for, you need to think." Hence D35 and
   D36 in `PLAN.md`: right by default, MATLAB's behaviour only as explicit inputs of the reference tests.
@@ -135,6 +139,9 @@ M7, extensions asked for on 30 December (D29)
 - #42 The smallest Walker Star with the Delta's freedoms (task 41)
 
 M8, the website (D56), asked for on 31 December
+- #54 Several places at once on the website (task 53)
+- #55 At least k satellites at once, proven (task 54)
+- #56 The best a given number of satellites can do (task 55; waits for #53 and #55)
 - #53 The main search without a grid: smallest size first, and the trade of planes against satellites (task 52;
   waits for #42)
 
