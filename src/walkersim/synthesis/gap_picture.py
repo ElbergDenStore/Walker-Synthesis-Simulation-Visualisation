@@ -13,6 +13,14 @@ NUM_USERS_AROUND_GAP = 800
 """About 240 km apart in the region from 55 to 84 degrees north."""
 
 
+def check_picture_path(path: Path) -> None:
+    """Raise a ValueError if no picture can be written to this path."""
+    # Matplotlib is imported only to draw.
+    from walkersim.plotting.save import check_figure_path
+
+    check_figure_path(path)
+
+
 def draw_gap(
     simulation: SimulationConfig,
     zone: ZoneRequirement | None,

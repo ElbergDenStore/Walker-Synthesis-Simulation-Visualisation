@@ -34,7 +34,7 @@ from walkersim.synthesis.candidates import candidate_grid, design_of, zone_of
 from walkersim.synthesis.evaluation import Rejection
 from walkersim.synthesis.exact_gap import constellation_of_design, simulation_of_gap
 from walkersim.synthesis.explanation import count_start_times_passed, explain_design, explain_exactly
-from walkersim.synthesis.gap_picture import draw_gap
+from walkersim.synthesis.gap_picture import check_picture_path, draw_gap
 from walkersim.synthesis.height_option import add_orbit_height_option
 from walkersim.synthesis.smallest.layouts import FreeStar
 from walkersim.synthesis.smallest.result_files import zone_of as zone_of_smallest
@@ -127,10 +127,7 @@ def main(arguments: Sequence[str] | None = None) -> int:
             )
         explain = _explainer(config, options)
         if options.draw:
-            # Before the design is judged, which can take a while. Matplotlib is imported only to draw.
-            from walkersim.plotting.save import check_figure_path
-
-            check_figure_path(options.draw)
+            check_picture_path(options.draw)  # before the design is judged, which can take a while
     except (ValueError, OSError) as error:
         print(f"walkersim synthesize explain: {error}", file=sys.stderr)
         return 1
