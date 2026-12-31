@@ -40,15 +40,15 @@ Last updated: 2026-12-31. Branch: `claude/inspiring-bell-p4sltp`, pull request 1
   the grid (`walkersim certify every-layout`).
 - Two readers with fresh eyes went through the C++ core and the Python package on 31 December; what they found
   is fixed (tasks 39, 40 and 42), and so is what the third referee found (task 43).
-- In progress: the smallest Walker Star when it gets the Delta's freedoms (#42); a cold read of the files
-  written on 31 December.
+- In progress: the smallest Walker Star when it gets the Delta's freedoms (#42); the website (#46, D56); a
+  faster exact search, algorithm first, then C++ and GPU (#47).
 - Then: the cut-over (D31; prepared and rehearsed, `port/CUTOVER.md`), and a last read of everything by fresh eyes.
 
 ## What works
 
 Commands: `walkersim simulate`, `walkersim synthesize analytical | numerical | table | explain`,
-`walkersim figure`, `walkersim view`, `walkersim atmosphere`, `walkersim certify`. `make check` runs lint, the build and 1763 tests in about four minutes (38 skip:
-34 need the GPU build, 4 lack inputs; 6 are expected failures that document decisions D27 and D28). CI runs the
+`walkersim figure`, `walkersim view`, `walkersim atmosphere`, `walkersim certify`. `make check` runs lint, the build and 1813 tests in about five minutes (42 skip:
+38 need the GPU build, 4 lack inputs; 6 are expected failures that document decisions D27 and D28). CI runs the
 same on every push, and the GPU build as a second job.
 
 | Part | Against MATLAB |
@@ -105,7 +105,6 @@ M7, extensions asked for on 30 December (D29)
 - #31 Benchmark, then a swarm of speed-up attempts (task 30): first round merged; a quiet-machine baseline and
   the stale parts of `docs/performance.md` are left
 - #42 The smallest Walker Star with the Delta's freedoms (task 41)
-- #45 What the cold read of 31 December's files found (task 44)
 
 M8, the website (D56), asked for on 31 December
 - #46 A website for orbital synthesis: configurations in, figures out, with a queue (task 45)
