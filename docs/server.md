@@ -63,12 +63,12 @@ file given with `--settings` goes before both.
 
 | Setting | Default | `--public` | Meaning |
 |---|---|---|---|
-| `num_workers` | 1 |  | Jobs that run at the same time. `--workers` goes before it |
-| `threads_per_job` | 0 |  | Processors that one job uses. 0 shares all but one of the machine's between the workers |
+| `num_workers` | 1 | 3 | Jobs that run at the same time. `--workers` goes before it |
+| `threads_per_job` | 0 | 1 | Processors that one job uses. 0 shares all but one of the machine's between the workers |
 | `niceness` | 10 |  | How much a job stands back for other programs: 0 not at all, 19 the most |
 | `proxy_address` | none |  | The address from which the proxy connects, such as `"127.0.0.1"` ("On the internet") |
-| `max_minutes` | 30.0 | 10 | A job that takes longer is stopped |
-| `max_memory_GB` | 4.0 |  | A job whose processes together need more is stopped (on Linux; measured every second) |
+| `max_minutes` | 30.0 | 5 | A job that takes longer is stopped |
+| `max_memory_GB` | 4.0 | 2 | A job whose processes together need more is stopped (on Linux; measured every second) |
 | `max_file_GB` | 1.0 |  | The largest single file that a job may write (on Linux) |
 | `max_stored_GB` | 20.0 |  | With more results than this, the oldest are deleted. The newest always stays |
 | `max_stored_jobs` | 1000 |  | Of the finished jobs, the oldest beyond this number are deleted with their results |
@@ -81,39 +81,51 @@ file given with `--settings` goes before both.
 | `max_text_bytes` | 20_000 |  | The longest configuration. A request may have four times as much |
 | `max_orbit_heights` | 100 |  | Orbit heights in one search |
 | `max_designs_per_height` | 3_000_000 | 1_000_000 | Combinations of planes, satellites per plane, phasing and inclination. All are in memory at once |
-| `max_search_work` | 100_000_000 | 6_000_000 | Designs that a search will probably try, large ones counted several times (below) |
+| `max_search_work` | 3_000_000 | 400_000 | Layouts that a search will probably try, large ones counted several times (below) |
 | `max_satellites` | 5_000 | 2_000 | In the largest constellation that is searched or simulated |
 | `max_users_times_steps` | 5_000_000 |  | Users times time steps of a simulation, or of one stage of a sampled search |
-| `max_simulation_work` | 2_000_000_000 |  | Time steps times satellites times what each is compared with: users, ground stations, satellites it may link to |
+| `max_simulation_work` | 2_000_000_000 | 1_000_000_000 | Time steps times satellites times what each is compared with: users, ground stations, satellites it may link to |
 
-**Why these public values.** 60 jobs of at most 10 minutes are at most ten hours of queue, and one address has at most 10 of them. 10
-minutes and 6 million designs allow every choice on the first page, checked for the whole Earth; the largest of them, eight heights with
-a blocked view, needs about 27 minutes of one processor, so the server should give a job four or more. 30 requests an hour are many
-for a person and few for a script; an office or a mobile network behind one address shares them. Raise that first if visitors
-complain. The room on the disk is the owner's to decide.
+**Why these public values.** They were measured on 31 December 2026 on a shared machine of four processors, with the search of
+decision D57.
+
+- *One processor per job, three jobs at once.* The search itself is now the smaller part of most jobs; the rest is a simulated day and
+  the pictures. A job for Greenland took 12.6 s with one processor and 11.9 s with three, for the whole Earth 15 and 14 s, and for eight
+  heights over the whole Earth with a blocked view, the most that the first page's choices ask for, 40 and 29 s. With more
+  processors, raise `--workers`, one less than there are.
+- *5 minutes, 2 GB.* These jobs needed at most 0.85 GB. 400 000 layouts are about three minutes, and nearly three times what the first
+  page's choices need. The largest simulation with a link takes about two and a half minutes.
+- *The queue.* 60 jobs of at most 5 minutes, three at a time, are at most 100 minutes; ordinary ones are done in five. One address has
+  at most 10 of them. 30 requests an hour are many for a person and few for a script, but an office or a mobile network behind one
+  address shares them: raise that first if visitors complain.
+- The room on the disk is the owner's to decide. A result takes about 20 MB, so 20 GB are the 1000 results that are kept.
 
 **How much work a search is** (`search_cost.py`). It tries designs from the fewest satellites upwards, so it takes long when many
 satellites are needed. A closed formula, from the area of a footprint and of the band and the time that satellites spend over it,
-estimates how many; the designs up to that number are counted, large ones several times. Measured on 31 December 2026 at two
-processes on a shared machine of four processors, against 0.3 ms per counted design:
+estimates how many. The layouts up to that number are counted: a number of planes, of satellites per plane and a phasing, for which all
+inclinations are decided together. Large ones count several times. At 0.4 ms for each, against searches with one process:
 
 | Search (first page, 1000 km and 20° unless said) | Satellites, expected | found | Processor time, expected | measured |
 |---|---|---|---|---|
-| Greenland | 54 | 48 | 20 s | 19 s |
-| Denmark | 40 | 39 | 14 s | 14 s |
-| The tropics | 54 | 48 | 21 s | 18 s |
-| Netherlands, 30° | 67 | 63 | 27 s | 24 s |
-| The whole Earth, 1200 km, 10° | 51 | 55 | 20 s | 23 s |
-| The whole Earth | 118 | 135 | 55 s | 67 s |
-| Greenland, 550 km | 123 | 132 | 59 s | 63 s |
-| Norway, 400 km | 181 | 165 | 97 s | 80 s |
-| Europe without Russia, 550 km | 193 | 240 | 105 s | 131 s |
-| Kenya, 10° | 12 | 9 | 3 s | 32 s |
-| Greenland, rings over the poles | 54 | 56 | 0.04 s | 0.3 s |
-| The whole Earth, rings over the poles, 550 km | 284 | 252 | 0.3 s | 6 s |
+| Greenland | 54 | 48 | 0.4 s | 0.6 s |
+| Denmark | 40 | 39 | 0.3 s | 0.5 s |
+| The tropics | 54 | 48 | 0.5 s | 0.6 s |
+| Netherlands, 30° | 67 | 63 | 0.6 s | 0.8 s |
+| The whole Earth, 1200 km, 10° | 51 | 55 | 0.4 s | 0.8 s |
+| The whole Earth | 118 | 135 | 1.5 s | 2.7 s |
+| Greenland, 550 km | 123 | 132 | 1.6 s | 2.1 s |
+| Norway, 400 km | 181 | 165 | 2.9 s | 2.9 s |
+| Europe without Russia, 550 km | 193 | 240 | 3.2 s | 6.3 s |
+| Norway, 200 km (none found) | 558 | | 14 s | 20 s |
+| The whole Earth, 550 km, 30° (none found) | 569 | | 14 s | 12 s |
+| The whole Earth, 300 km, up to 30 rings of 66 | 759 | 861 | 88 s | 103 s |
+| Kenya, 10° | 12 | 9 | 0.05 s | 14 s |
+| The whole Earth, rings over the poles, 550 km | 284 | 252 | 0.2 s | 1.7 s |
 
-So it is right to about a quarter for tilted rings, except at the equator, where a design takes ten times as long to check. For rings
-over the poles it is far too low, but these are quick, and waiting times compare them only with each other.
+It is right to a factor of two for tilted rings, over a range of 200. Two kinds do not fit. At the equator some designs take far
+longer to decide; rings over the poles are few, and proving the last one is most of their time. Both are quick enough not to
+matter for the limit, and waiting times are taken from finished jobs. A sampled search takes far longer than its estimate, which is good
+only for comparing it with others; the time limit stops it.
 
 ## What strangers can and cannot do
 
@@ -140,8 +152,8 @@ The website is made for the open internet, without accounts. Everything a visito
 | Learn about the server from an error | A visitor sees the sentence of the command, without folders, or that something went wrong. The rest is in `jobs/<id>/errors.txt` |
 
 **What it cannot stop without accounts.** Somebody with many network addresses has many turns, and six of them can fill the public
-queue; then others are told to come back later. In days of asking, one address can also replace all stored results by its own. Both take real
-computing time, and neither harms what is running.
+queue; then others are told to come back later. In a day or two of asking, one address can also replace all stored results by
+its own. Both take real computing time, and neither harms what is running.
 
 The website sets one cookie, when a job has been queued, and none before. It keeps no log of who visits. A network address is
 stored only as a name made with a secret that is forgotten when the server stops; for IPv6 it is the network of a household (the

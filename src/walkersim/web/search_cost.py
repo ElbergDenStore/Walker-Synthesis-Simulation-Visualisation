@@ -5,6 +5,8 @@ takes long if a covering design needs many satellites: in a low orbit, for a wid
 only high in the sky. Two estimates give the work: how many satellites are needed, by a closed formula, and
 how many designs of the search have no more than that.
 
+Designs that differ by their inclination only are decided together (D57). They are one layout here.
+
 docs/server.md compares the estimate with measured searches.
 """
 
@@ -19,8 +21,9 @@ MEAN_NUM_IN_VIEW = 2.2
 """For one satellite to be in view always, about so many are in view on average. From twelve searches."""
 WIDENED_BY = 0.25
 """Footprints reach over the edges of the band. This share of their radius is added to it on either side."""
-NUM_SATS_OF_DOUBLE_TIME = 110
-"""A design of so many satellites takes twice as long to check as a very small one."""
+SATS_OF_ONE_LAYOUT = 3000
+"""Looking at so many satellites, at all inclinations of a layout together, takes as long as the exact check
+of one of them."""
 
 
 def expected_num_sats(config: SynthesisConfig, orbit_height_km: float) -> float:
@@ -47,10 +50,11 @@ def expected_num_sats(config: SynthesisConfig, orbit_height_km: float) -> float:
 
 
 def expected_work(config: SynthesisConfig) -> float:
-    """Return about how many designs a search tries at all its orbit heights together.
+    """Return about how many layouts a search tries at all its orbit heights together.
 
-    A large design counts for several, as it takes as long. For an exact search, one is about 0.3 ms on one
-    processor.
+    One with many satellites or many inclinations counts for several, as it takes as long. For an exact
+    search, one is about 0.4 ms on one processor. A sampled one takes far longer, and how long is not known
+    beforehand; its estimate is good for comparing it with other sampled searches.
     """
     first_planes, last_planes = config.num_planes_range
     num_planes = np.arange(first_planes, last_planes + 1)
@@ -62,5 +66,6 @@ def expected_work(config: SynthesisConfig) -> float:
         largest_tried = np.minimum(expected_num_sats(config, orbit_height_km) // num_planes, most)
         num_sizes = np.maximum(largest_tried - fewest + 1, 0)
         mean_num_sats = num_planes * (fewest + largest_tried) / 2
-        work += float(np.sum(num_sizes * num_phasings * (1 + mean_num_sats / NUM_SATS_OF_DOUBLE_TIME)))
-    return max(work, 1.0) * config.inclination_deg.count
+        num_looked_at = mean_num_sats * config.inclination_deg.count
+        work += float(np.sum(num_sizes * num_phasings * (1 + num_looked_at / SATS_OF_ONE_LAYOUT)))
+    return max(work, 1.0)

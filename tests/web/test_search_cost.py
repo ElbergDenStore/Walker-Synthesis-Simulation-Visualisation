@@ -2,7 +2,6 @@
 
 import pytest
 
-from walkersim.synthesis.candidates import candidate_grid
 from walkersim.web.configuration_text import as_text
 from walkersim.web.form import HEIGHT_CHOICES, VIEW_CHOICES, configurations_of, read_answers
 from walkersim.web.limits import check_configuration, num_designs_per_height
@@ -41,7 +40,7 @@ def test_a_search_is_more_work_from_a_lower_orbit_and_for_a_wider_band() -> None
     assert work(place="Greenland") < work(place="Greenland", view="blocked")
 
 
-def test_no_more_designs_are_expected_than_there_are() -> None:
+def test_no_more_layouts_are_expected_than_there_are() -> None:
     fields = {
         "height": "own",
         "lowest_km": "150",
@@ -50,8 +49,8 @@ def test_no_more_designs_are_expected_than_there_are() -> None:
         "most_per_ring": "9",
     }
     (config,) = configurations_of(read_answers(fields))
-    largest = 1 + 4 * 9 / 110
-    assert num_designs_per_height(config) <= expected_work(config) <= len(candidate_grid(config)) * largest
+    num_layouts = num_designs_per_height(config) / 91
+    assert num_layouts <= expected_work(config) <= num_layouts * (1 + 91 * 4 * 9 / 3000)
 
 
 @pytest.mark.parametrize(
@@ -66,7 +65,7 @@ def test_no_more_designs_are_expected_than_there_are() -> None:
 )
 def test_the_edges_of_what_can_be_asked_have_an_estimate(fields: dict[str, str]) -> None:
     (config,) = configurations_of(read_answers(fields))
-    assert 0 < expected_work(config) <= 2 * num_designs_per_height(config) * (1 + 720 / 110)
+    assert 0 < expected_work(config) <= num_designs_per_height(config)
 
 
 def test_the_public_limits_allow_every_choice_on_the_first_page() -> None:

@@ -218,7 +218,7 @@ def _check_search(config: SynthesisConfig, settings: ServerSettings) -> float:
     _check_limit(
         work,
         settings.max_search_work,
-        "designs that would probably have to be tried, large ones counted several times",
+        "layouts that would probably have to be tried, large ones counted several times",
         "Search fewer orbit heights or greater ones, a narrower band, a lower min_elevation_deg or fewer "
         "inclinations",
     )

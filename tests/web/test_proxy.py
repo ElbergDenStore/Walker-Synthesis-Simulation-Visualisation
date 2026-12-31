@@ -131,8 +131,8 @@ def test_slow_visitors_do_not_reach_the_website(proxy: int) -> None:
 
 
 def test_a_visitor_cannot_choose_an_address_through_the_proxy(proxy: int) -> None:
-    """The public limit is 10 jobs waiting per address. While this runs, a few of them can start and make room;
-    if every request had an address of its own, none would be refused."""
+    """The public limit is 10 jobs waiting per address. While this runs, a few can start and make room; if
+    every request had an address of its own, none would be refused."""
     statuses = []
     for number in range(16):
         search = f"use=answers&place=&south_deg=10&north_deg={20 + number}"
