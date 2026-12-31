@@ -19,7 +19,13 @@
 {% if smallest is none %}
 <h1>No constellation was found</h1>
 <p class="lead">
+  {% if num_undecided %}
+  No combination was proven to keep a satellite in view everywhere {{ band }}, at all times. But {{ num_undecided }} of
+  them could not be decided: {{ "it lies" if num_undecided == 1 else "they lie" }} so close to the limit that neither a
+  gap nor the proof was found.
+  {% else %}
   None of the combinations keeps a satellite in view everywhere {{ band }}, at all times.
+  {% endif %}
 </p>
 <p>
   The search went up to {{ config.num_planes_range[1] }} rings of {{ config.sats_per_plane_range[1] }} satellites. Allow

@@ -6,16 +6,13 @@ Skipped where Node, its package Playwright or a browser is missing.
 import json
 import os
 import shutil
-import signal
-import socket
 import subprocess
 from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
 
-from tests.web.conftest import wait_until
-from walkersim.web.worker import PROGRAM
+from tests.web.conftest import running_server
 
 VISIT = Path(__file__).with_name("visit.js")
 CAN_START_A_BROWSER = """
@@ -28,22 +25,9 @@ chromium.launch(options).then((browser) => browser.close()).catch(() => process.
 
 @pytest.fixture
 def address(tmp_path: Path) -> Iterator[str]:
-    """Start `walkersim serve` as a person does, and return its address."""
-    with socket.socket() as free:
-        free.bind(("127.0.0.1", 0))
-        port = free.getsockname()[1]
-    arguments = [*PROGRAM, "serve", "--port", str(port), "--data", str(tmp_path / "data")]
-    server = subprocess.Popen(arguments, stdout=subprocess.DEVNULL)
-
-    def answers() -> bool:
-        assert server.poll() is None, "the server has stopped"
-        with socket.socket() as attempt:
-            return attempt.connect_ex(("127.0.0.1", port)) == 0
-
-    wait_until(answers)
-    yield f"http://127.0.0.1:{port}"
-    server.send_signal(signal.SIGINT)
-    server.wait(30)
+    """Start the website, and return its address."""
+    with running_server(tmp_path / "data") as (port, _):
+        yield f"http://127.0.0.1:{port}"
 
 
 def test_two_people_search_wait_and_read_their_results(address: str, tmp_path: Path) -> None:

@@ -9,6 +9,7 @@ import tomllib
 import zipfile
 from collections.abc import Iterator
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 from fastapi.testclient import TestClient
@@ -16,6 +17,7 @@ from fastapi.testclient import TestClient
 from tests.web.conftest import SMALL_SEARCH, wait_until
 from walkersim.config import SynthesisConfig, load_config
 from walkersim.config.result_folder import SEARCH, content_of
+from walkersim.web import job_folder
 from walkersim.web.app import create_app
 from walkersim.web.settings import ServerSettings
 
@@ -165,7 +167,7 @@ def test_only_who_asked_can_cancel_and_strangers_see_no_configuration(idle: Test
     assert "Cancel</button>" not in stranger.get(job).text
     assert "Cancel</button>" in idle.get(job).text
     assert idle.post(f"{job}/cancel").status_code == 200
-    assert "Cancelled" in idle.get(job).text
+    assert idle.get(job).status_code == 404  # it never ran, so nothing is kept
 
 
 def test_what_a_visitor_types_is_escaped(idle: TestClient) -> None:
@@ -227,8 +229,15 @@ def test_browsers_are_told_to_load_nothing_from_elsewhere(idle: TestClient) -> N
         assert "set-cookie" not in answer.headers  # only who asks for a job gets one
 
 
+def test_there_is_no_cookie_until_a_job_is_queued(idle: TestClient) -> None:
+    assert "set-cookie" not in idle.post("/two-views", data={"place": "Denmark"}).headers
+    assert "set-cookie" not in idle.post("/searches", data={"most_rings": "1"}).headers
+    queued = idle.post("/searches", data={"place": "Denmark"}, follow_redirects=False)
+    assert "set-cookie" in queued.headers
+
+
 def test_the_cookie_is_random_and_a_strange_one_is_replaced(idle: TestClient) -> None:
-    answer = idle.post("/two-views", data={}, headers={"cookie": "visitor=' OR 1=1"})
+    answer = idle.post("/searches", data={}, headers={"cookie": "visitor=' OR 1=1"}, follow_redirects=False)
     assert re.search(r"visitor=[\w-]{22}; HttpOnly;.*SameSite=lax", answer.headers["set-cookie"])
 
 
@@ -280,6 +289,53 @@ def test_an_impossible_explanation_is_refused(anna: TestClient, search: str) -> 
     ):
         assert anna.post(f"{search}/explain", data=form | wrong).status_code == 422
     assert anna.post(f"{search}/simulate", data={"orbit_height_km": "../x"}).status_code == 422
+
+
+def test_a_refused_form_comes_back_as_it_was_sent(idle: TestClient) -> None:
+    sent = {"place": "Kenya", "view": "open", "height": "own", "lowest_km": "700", "highest_km": ""}
+    page = idle.post("/searches", data=sent | {"use": "answers", "arrangement": "star", "num_tilts": "7.5"})
+    assert page.status_code == 422
+    assert "greatest height" in text_of(page.text)
+    assert re.search(r"<option selected [^>]*>Kenya<", page.text)
+    checked = re.findall(r'name="(\w+)" value="(\w+)" checked', page.text)
+    assert checked == [("view", "open"), ("height", "own"), ("arrangement", "star")]
+    values = dict(re.findall(r'<input name="(\w+)" type="number" [^>]*value="([^"]*)"', page.text))
+    assert (values["lowest_km"], values["highest_km"], values["num_tilts"]) == ("700", "", "7.5")
+
+    band = {"place": "", "south_deg": "60", "north_deg": "50"}
+    page = idle.post("/searches", data=band | {"use": "answers"})
+    values = dict(re.findall(r'<input name="(\w+)" type="number" [^>]*value="([^"]*)"', page.text))
+    assert (values["south_deg"], values["north_deg"]) == ("60", "50")
+    assert 'height="-' not in page.text
+
+
+def test_a_number_that_the_page_hides_is_not_looked_at(idle: TestClient) -> None:
+    hidden = {"min_elevation_deg": "95", "lowest_km": "", "south_deg": "x"}
+    assert "text" in idle.post("/two-views", data=hidden | {"place": "Kenya"}).json()
+
+
+def test_nobody_is_ahead_of_a_job_that_has_just_started(idle: TestClient) -> None:
+    address = idle.post("/searches", data={"use": "answers"}).url.path
+    service = idle.app.state.service
+    as_it_was_read = service.store.get(address.rpartition("/")[2])
+    service.store.take_next()
+    service.queue.has_changed()
+    assert service.queue.now().outlook(as_it_was_read).num_ahead == 0
+
+
+def test_an_undecided_search_does_not_claim_that_nothing_covers(
+    idle: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    job = idle.post("/searches", data={"use": "text", "text": SMALL_SEARCH}).url.path
+    service = idle.app.state.service
+    service.store.take_next()
+    service.store.finish(job.rpartition("/")[2], "done")
+    assert "None of the combinations keeps" in text_of(idle.get(job).text)
+    heights = [SimpleNamespace(orbit_height_km=height, undecided_indices=(1, 2)) for height in (1000, 1200)]
+    monkeypatch.setattr(job_folder, "heights_done", lambda folder: heights)
+    page = text_of(idle.get(job).text)
+    assert "None of the combinations keeps" not in page
+    assert "4 of them could not be decided" in page
 
 
 def test_the_same_as_json(idle: TestClient) -> None:

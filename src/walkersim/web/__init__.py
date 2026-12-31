@@ -7,11 +7,16 @@ What a visitor asks for passes through these files, in this order:
 
     form.py           the questions of the first page, and the configuration that the answers make
     limits.py         what a stranger may ask, and the sentence that says why not
+    search_cost.py    how much work a search is, before it is run
     job_types.py      what a job is
-    jobs.py           the jobs and who asked for them, kept in a database file
+    addresses.py      from where a visitor comes, without keeping the address
+    jobs.py           the jobs and who asked for them, kept in a database file (job_tables.py)
     queue_order.py    whose job is next, and about how long the others wait
+    queue_state.py    the same for the whole queue at once, as the pages show it
     job_commands.py   the commands of a job
     worker.py         runs them, one job after the other
+    processes.py      one command as a process: its limits, and how it is stopped
+    storage.py        the folders of the jobs, and which are deleted to make room
     job_folder.py     what is in the folder of a job: designs, pictures, files to download
 
     service.py        puts these together: ask, look, cancel
@@ -22,7 +27,7 @@ Only these files know the web framework:
     start_page.py     the first page
     job_pages.py      the pages of a job and of the queue
     api.py            the same as JSON, for scripts
-    page_setup.py     what all pages share: templates, the cookie, security headers
+    page_setup.py     what all pages share: templates, the cookie, the size of a request, security headers
     command.py        `walkersim serve`
 
 Beside them: settings.py (what the owner of the server can change), places.py (the latitudes of countries),
