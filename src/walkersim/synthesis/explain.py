@@ -191,6 +191,11 @@ def main(arguments: Sequence[str] | None = None) -> int:
             raise ValueError(
                 "--start-times is for sampled searches; this one was exact, which holds for every start"
             )
+        if options.draw and config.min_satellites_in_view > 1:
+            raise ValueError(
+                "--draw shows who has no satellite at all, not who has fewer than "
+                f"{config.min_satellites_in_view}. Leave it out for the place and time in words"
+            )
         candidate = find_candidate(
             config, options.planes, options.sats_per_plane, options.inclination_deg, options.phasing
         )

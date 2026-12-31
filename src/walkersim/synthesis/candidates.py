@@ -65,7 +65,11 @@ def design_of(config: SynthesisConfig, orbit_height_m: float, candidate: np.void
 def zone_of(config: SynthesisConfig) -> ZoneRequirement:
     """Return the region of a configuration, kept for all candidates of a search."""
     return ZoneRequirement(
-        config.latitude_range_deg, config.min_elevation_deg, config.earth_frame, config.start_time_utc
+        config.latitude_range_deg,
+        config.min_elevation_deg,
+        config.earth_frame,
+        config.start_time_utc,
+        config.min_satellites_in_view,
     )
 
 

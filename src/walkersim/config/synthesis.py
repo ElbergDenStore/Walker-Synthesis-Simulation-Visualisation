@@ -1,7 +1,8 @@
 """Configuration of the numerical synthesis: the search for the smallest constellation that covers a region.
 
 At each orbit height the search takes candidates from the smallest number of satellites upwards, and asks of
-each whether it leaves any user without a satellite at any time. `verification` says how that is decided:
+each whether it leaves any user without a satellite at any time, or with fewer than `min_satellites_in_view`.
+`verification` says how that is decided:
 
 - `exact`: for every place and all time, with a proof. A design that covers comes with its margin. It applies
   to circular orbits and a band of latitudes; `walkersim/config/exact_search.py` has the full list.
@@ -29,6 +30,7 @@ from walkersim.config.checks import (
     check_inclination_is_in_degrees,
     check_links_are_below_orbit,
     check_longitudes,
+    check_min_satellites_in_view,
     check_positive,
     check_region,
     check_utc,
@@ -121,6 +123,9 @@ class SynthesisConfig:
     latitude_range_deg: tuple[float, float]
     """Region to cover, south to north."""
     min_elevation_deg: float
+    min_satellites_in_view: int = 1
+    """How many satellites every place must have at or above `min_elevation_deg`, at all times. More than 1
+    needs `verification = "exact"`."""
     num_planes_range: tuple[int, int]
     """Smallest and largest number of planes, both included."""
     sats_per_plane_range: tuple[int, int]
@@ -163,6 +168,7 @@ class SynthesisConfig:
     def __post_init__(self) -> None:
         check_choices(self)
         check_region(self)
+        check_min_satellites_in_view(self)
         check_longitudes(self)
         check_utc(self, "start_time_utc")
         layouts = [name for name, one in DISTRIBUTIONS.items() if one.settings == ("num_ues",)]
@@ -182,6 +188,12 @@ class SynthesisConfig:
         check_links_are_below_orbit(self.backhaul, min(heights_km) * 1e3)
         if self.verification == "exact":
             self._check_that_a_proof_is_possible()
+        elif self.min_satellites_in_view > 1:
+            raise ValueError(
+                f"min_satellites_in_view = {self.min_satellites_in_view} is not possible with "
+                'verification = "sampled", which only looks for users without any satellite. '
+                'verification = "exact" would do'
+            )
 
     def _check_that_a_proof_is_possible(self) -> None:
         obstacles = obstacles_to_proof(

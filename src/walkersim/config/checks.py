@@ -4,6 +4,7 @@ import math
 from datetime import timedelta
 from typing import Any, Literal, get_args, get_origin, get_type_hints
 
+from walkersim import _core
 from walkersim.angle_text import full_angle, latitude_text
 from walkersim.geometry.plane_spacing import latitude_nearest_equator_deg
 from walkersim.geometry.satellite_view import highest_served_latitude_deg
@@ -20,6 +21,14 @@ def check_positive(config: Any, *fields: str) -> None:
     """Raise ValueError if one of `fields` is zero or negative."""
     for field in fields:
         check(config, field, getattr(config, field) > 0, "a value above 0")
+
+
+def check_min_satellites_in_view(config: Any) -> None:
+    """Raise ValueError unless `min_satellites_in_view` is a number of satellites that can be checked."""
+    number = config.min_satellites_in_view
+    is_valid = type(number) is int and 1 <= number <= _core.LARGEST_RANK
+    expected = f"a whole number from 1 to {_core.LARGEST_RANK}"
+    check(config, "min_satellites_in_view", is_valid, expected)
 
 
 def check_choices(config: Any) -> None:
