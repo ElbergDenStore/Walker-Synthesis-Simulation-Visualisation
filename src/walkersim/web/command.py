@@ -8,6 +8,8 @@ from dataclasses import replace
 from pathlib import Path
 from typing import IO
 
+from walkersim import gpu
+from walkersim.web.job_log import show_log
 from walkersim.web.settings import ServerSettings, load_settings
 
 MAX_CONNECTIONS = 200
@@ -35,15 +37,18 @@ def main(arguments: Sequence[str] | None = None) -> int:
         return 1
     try:
         settings = load_settings(options.settings, is_public=options.public)
+        if settings.device:
+            gpu.device_index(settings.device)  # raises LookupError now, and not in every job
         if options.workers is not None:
             settings = replace(settings, num_workers=options.workers)
         options.data.mkdir(parents=True, exist_ok=True)
         lock = _lock(options.data)
-    except (ValueError, OSError) as error:
+    except (ValueError, LookupError, OSError) as error:
         print(f"walkersim serve: {error}", file=sys.stderr)
         return 1
     print(f"The website is at http://{options.host}:{options.port}  Stop it with Ctrl+C.", flush=True)
     _say_what_is_unusual(options, settings)
+    show_log()
     with lock:
         uvicorn.run(
             create_app(options.data.resolve(), settings),

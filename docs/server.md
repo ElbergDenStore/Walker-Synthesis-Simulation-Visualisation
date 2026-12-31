@@ -66,6 +66,7 @@ file given with `--settings` goes before both.
 | `num_workers` | 1 | 3 | Jobs that run at the same time. `--workers` goes before it |
 | `threads_per_job` | 0 | 1 | Processors that one job uses. 0 shares all but one of the machine's between the workers |
 | `niceness` | 10 |  | How much a job stands back for other programs: 0 not at all, 19 the most |
+| `device` | none |  | The GPU for simulations: `"gpu"` or its name ("A GPU") |
 | `proxy_address` | none |  | The address from which the proxy connects, such as `"127.0.0.1"` ("On the internet") |
 | `max_minutes` | 30.0 | 5 | A job that takes longer is stopped |
 | `max_memory_GB` | 4.0 | 2 | A job whose processes together need more is stopped (on Linux; measured every second) |
