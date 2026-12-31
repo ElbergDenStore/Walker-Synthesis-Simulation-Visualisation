@@ -1,8 +1,4 @@
-"""Which satellites each user sees, and which one serves it: the readable twin of physics/visibility.cpp.
-
-This is the geometry of MATLAB's `Constellation_simulator` (`compute_ue_row`), which it uses for both of its
-propagators.
-"""
+"""Which satellites each user sees, and which one serves it: the readable twin of physics/visibility.cpp."""
 
 import numpy as np
 

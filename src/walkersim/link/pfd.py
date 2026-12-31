@@ -4,7 +4,7 @@ import numpy as np
 from numpy.typing import ArrayLike
 
 from walkersim.constants import EARTH_RADIUS_EQUATOR_m
-from walkersim.link.geometry import nadir_angle_deg, slant_range_m, spreading_loss_dB_m2
+from walkersim.geometry.satellite_view import nadir_angle_deg, slant_range_m, spreading_loss_dB_m2
 from walkersim.link.tx_gain import steering_loss_dB
 
 DBM_PER_DBW = 30.0

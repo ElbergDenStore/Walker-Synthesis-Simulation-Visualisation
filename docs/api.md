@@ -77,12 +77,14 @@ From `walkersim.geodesy`.
 
 ## Users
 
-From `walkersim.users`. Each returns `Users`, with `latitude_deg` and `longitude_deg` `[ue]`.
+From `walkersim.users`. A distribution returns `Users`, with `latitude_deg` and `longitude_deg` `[ue]`. `DISTRIBUTIONS`
+lists them by the name that `UserConfig` uses; how to add one is in `docs/conventions.md`.
 
 | Name | What it does |
 |---|---|
 | `equal_area_users(latitude_range_deg, longitude_range_deg, num_ues)` | a regular grid with the same area per user |
 | `random_users(latitude_range_deg, longitude_range_deg, num_ues, seed)` | uniformly random over the area |
+| `place_users(config, latitude_range_deg, longitude_range_deg)` | the users that a `UserConfig` describes |
 
 From `walkersim.users.population`, with the extra `population`.
 
@@ -176,7 +178,7 @@ From `walkersim.link.p618`.
 | `load_table(path)` | read an ITU-R P.618 table as `AtmosphereTable`; `walkersim.link.p618_generation` makes new ones |
 | `atmospheric_loss(table, ue_latitude_deg, ue_longitude_deg, elevation_deg)` | attenuation (dB) and sky temperature (K), `[ue, time]` |
 
-Closed formulas are in `walkersim.link.geometry` (slant range, nadir angle, footprint, `ground_position_deg`),
+Closed formulas are in `walkersim.geometry.satellite_view` (slant range, nadir angle, footprint, `ground_position_deg`),
 `walkersim.link.pfd` (power for a PFD) and `walkersim.link.tx_gain` (gain, beamwidth, steering loss).
 
 ## Synthesis

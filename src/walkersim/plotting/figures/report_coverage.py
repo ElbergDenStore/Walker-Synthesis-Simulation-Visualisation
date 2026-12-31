@@ -26,7 +26,7 @@ from walkersim.users import Users
 
 add_arguments = add_run_argument
 
-# plot_star_vs_delta_comparison.m ends its region one degree earlier than the other scripts.
+# The report's grid of users ends one degree before the region of its other figures.
 GRID_EAST_DEG = 32.5
 NUM_GRID_LATITUDES = 8
 NUM_GRID_LONGITUDES = 4

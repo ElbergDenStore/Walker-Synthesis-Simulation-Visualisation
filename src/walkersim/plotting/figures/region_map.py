@@ -27,7 +27,7 @@ LAND_COLOR = "#BFBFBF"
 COAST_COLOR = "#666666"
 POINTS_PER_SIDE = 100
 
-# Where the map is true to scale: MATLAB's default for this projection, which gave the paper's map its shape.
+# Where the map is true to scale. These two parallels give the paper's map its shape.
 STANDARD_PARALLELS_DEG = (15.0, 75.0)
 PARALLELS_DEG = (60, 75)
 # The side of its label that touches each meridian. The outer labels start beside the curved frame.

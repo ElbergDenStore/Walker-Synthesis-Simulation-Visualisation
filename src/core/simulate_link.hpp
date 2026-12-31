@@ -5,7 +5,7 @@
 #include <span>
 #include <vector>
 
-#include "physics/beam_signals.hpp"
+#include "beam_signals.hpp"
 #include "propagation/propagator.hpp"
 
 /// The simulation loop of the downlink: the signals of the satellites' beams at every user and time.

@@ -13,8 +13,7 @@
 ///
 /// A satellite is visible at or above the minimum elevation, the angle above the user's horizon. The horizon
 /// is perpendicular to the vertical of the WGS84 ellipsoid, not to the direction from the Earth's centre;
-/// the two differ by up to 0.19 degrees. The nearest visible satellite serves the user. This is what
-/// `compute_ue_row` in MATLAB's Constellation_simulator.m does.
+/// the two differ by up to 0.19 degrees. The nearest visible satellite serves the user.
 ///
 /// If some satellites cannot serve because they do not reach the ground network (backhaul.hpp), the
 /// functions are given the others only, the usable ones.

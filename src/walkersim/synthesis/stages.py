@@ -17,8 +17,8 @@ from walkersim.backhaul import create_backhaul
 from walkersim.config.simulation import EarthFrameName
 from walkersim.config.synthesis import SynthesisConfig
 from walkersim.coverage import CoverageGap, find_first_gap, simulate_coverage, time_grid
+from walkersim.geometry.plane_spacing import latitude_nearest_equator_deg
 from walkersim.propagation import create_propagator, walker_delta_orbits, walker_star_orbits
-from walkersim.synthesis.plane_spacing import latitude_nearest_equator_deg
 from walkersim.users import Users, equal_area_users
 
 

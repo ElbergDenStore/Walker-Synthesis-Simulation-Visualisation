@@ -8,9 +8,7 @@ import pytest
 
 from walkersim.constants import EARTH_GRAVITATIONAL_PARAMETER_m3_s2
 from walkersim.coverage import simulate_coverage
-from walkersim.propagation import CircularOrbit, kepler_propagator, walker_star_orbits_with_seam
-from walkersim.synthesis.analytical import WalkerStarDesign, design_walker_star
-from walkersim.synthesis.plane_spacing import (
+from walkersim.geometry.plane_spacing import (
     coverage_half_angle,
     designed_seam_ratio,
     footprint_circle,
@@ -20,6 +18,8 @@ from walkersim.synthesis.plane_spacing import (
     spherical_spacing,
     street_half_width,
 )
+from walkersim.propagation import CircularOrbit, kepler_propagator, walker_star_orbits_with_seam
+from walkersim.synthesis.analytical import WalkerStarDesign, design_walker_star
 
 NORDIC_LATITUDE_deg = 54 + 35 / 60
 POLAR = math.pi / 2

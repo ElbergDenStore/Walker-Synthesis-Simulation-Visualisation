@@ -8,7 +8,7 @@ ECCENTRICITY_SQUARED = EARTH_FLATTENING * (2 - EARTH_FLATTENING)
 
 
 def geodetic_to_ecef(latitude_deg: np.ndarray, longitude_deg: np.ndarray, height_m: np.ndarray) -> np.ndarray:
-    """Return Earth-fixed positions `[point, xyz]` in metres (MATLAB's `lla2ecef`).
+    """Return Earth-fixed positions `[point, xyz]` in metres.
 
     The textbook formula, with N the length of the vertical and e the first eccentricity:
 
@@ -26,7 +26,7 @@ def geodetic_to_ecef(latitude_deg: np.ndarray, longitude_deg: np.ndarray, height
 def ecef_to_geodetic(positions_m: np.ndarray) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
     """Return latitude (degrees), longitude (degrees) and height (m) of positions `[point, xyz]`.
 
-    MATLAB's `ecef2lla`, by Bowring's (1976) iteration on the reduced latitude, the angle that describes the
+    By Bowring's (1976) iteration on the reduced latitude, the angle that describes the
     ellipse as (a cos, b sin).
     """
     x, y, z = np.moveaxis(np.asarray(positions_m), -1, 0)

@@ -7,7 +7,7 @@ Three measures of the geodetic altitude over one orbit, each the largest over al
 - equator spread: how much the northward crossings differ from satellite to satellite
 
 On a circular orbit all three are zero, because the ellipsoid is symmetric. What is left under Kepler motion
-comes from the time step (plot_delta_altitude_spread.m).
+comes from the time step.
 """
 
 import math
@@ -86,7 +86,7 @@ def asymmetries(earth_frame: str = "equator_of_date") -> dict[str, Asymmetry]:
     orbits = walker_delta_orbits(ORBIT_HEIGHT_KM * 1000, INCLINATION_DEG, NUM_PLANES, SATS_PER_PLANE, PHASING)
     orbit_radius_m = EARTH_RADIUS_EQUATOR_m + ORBIT_HEIGHT_KM * 1000
     period_s = 2 * math.pi * math.sqrt(orbit_radius_m**3 / EARTH_GRAVITATIONAL_PARAMETER_m3_s2)
-    times_s = time_grid(period_s + SAMPLE_TIME_S, SAMPLE_TIME_S, include_stop_time=True)
+    times_s = time_grid(period_s + SAMPLE_TIME_S, SAMPLE_TIME_S)
 
     measured = {}
     propagators = {

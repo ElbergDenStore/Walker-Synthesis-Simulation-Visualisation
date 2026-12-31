@@ -1,4 +1,5 @@
-"""What the beams of one satellite radiate in a direction: the readable twin of physics/beam_gain.cpp.
+"""What the beams of one satellite radiate in a direction: the readable twin of physics/beam_gain.cpp and
+machinery/beam_pattern.cpp.
 
 The model is a flat array with elements half a wavelength apart: an array factor times the pattern of one
 element. The report describes it under "Steering loss" and "Interference and Frequency Reuse".

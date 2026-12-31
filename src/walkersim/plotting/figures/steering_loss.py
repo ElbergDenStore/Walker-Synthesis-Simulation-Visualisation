@@ -9,7 +9,7 @@ from matplotlib import pyplot as plt
 from matplotlib.figure import Figure
 
 from walkersim.constants import STEERING_LOSS_COS_EXPONENT, EARTH_RADIUS_EQUATOR_m
-from walkersim.link.geometry import nadir_angle_deg
+from walkersim.geometry.satellite_view import nadir_angle_deg
 from walkersim.link.tx_gain import steering_loss_dB
 from walkersim.plotting.figures.output import figure_command
 from walkersim.plotting.save import save_figure

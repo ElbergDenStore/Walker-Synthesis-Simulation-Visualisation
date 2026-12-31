@@ -1,13 +1,12 @@
 """How many users each satellite serves over time, and how they share the beams of the busiest one (report).
 
-plot_beam_utilization.m reads its results from a field that the MATLAB simulator no longer returns, so it does
-not run any more. This is what it was made to show, read from the script, the report's images and its text:
+The settings are those of the report, read from its text and images:
 
 - the 56 satellites of a Walker Delta at 1000 km and users by population, for one hour with its stop time
 - `satellite-utilisation`: the users connected to each satellite in each minute
 - `beam-load`, `beam-load-zoom`: the users in each beam of the satellite and at the time with the most users
 
-The script built its own beams for 40 dBi. Here they are the simulator's, by default for the 38.5 dBi that the
+The report built its own beams for 40 dBi. Here they are the simulator's, by default for the 38.5 dBi that the
 report's text names.
 """
 
@@ -24,8 +23,8 @@ from matplotlib.figure import Figure
 
 from walkersim.config import SimulationConfig, load_preset
 from walkersim.coverage import NO_SATELLITE
+from walkersim.geometry.satellite_view import nadir_angle_deg
 from walkersim.link.beams import BeamGrid, half_power_radius
-from walkersim.link.geometry import nadir_angle_deg
 from walkersim.plotting.figures.output import figure_command
 from walkersim.plotting.figures.report_runs import (
     FigureRun,

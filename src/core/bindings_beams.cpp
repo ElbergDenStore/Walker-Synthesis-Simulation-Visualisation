@@ -1,4 +1,4 @@
-// Python bindings for the beams of a satellite: beam_gain.hpp.
+// Python bindings for the beams of a satellite: machinery/beam_pattern.hpp.
 
 #include <pybind11/pybind11.h>
 
@@ -7,7 +7,7 @@
 #include <vector>
 
 #include "bindings_numpy.hpp"
-#include "physics/beam_gain.hpp"
+#include "machinery/beam_pattern.hpp"
 
 namespace py = pybind11;
 using namespace pybind11::literals;
@@ -48,7 +48,8 @@ BeamPattern new_beam_pattern(const DoubleArray& u_center, const DoubleArray& v_c
 /// The methods work on arrays of any shape, which NumPy's rules bring to a common one. NaN directions are not
 /// allowed.
 void register_beams(py::module_& module) {
-  py::class_<BeamPattern>(module, "BeamPattern", "What the beams of one satellite radiate (beam_gain.hpp).")
+  py::class_<BeamPattern>(module, "BeamPattern",
+                          "What the beams of one satellite radiate (beam_pattern.hpp).")
       .def(py::init(&new_beam_pattern), py::kw_only(), "u_center"_a, "v_center"_a, "EIRP_density_dBm_Hz"_a,
            "channel"_a, "num_elements_u"_a, "num_elements_v"_a, "elements_face_beam"_a,
            "steering_loss_cos_exponent"_a)

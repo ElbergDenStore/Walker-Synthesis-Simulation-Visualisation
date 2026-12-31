@@ -1,10 +1,10 @@
-"""The standard figures of a simulation run, drawn from its run folder (plot_simulation.m).
+"""The standard figures of a simulation run, drawn from its run folder.
 
     walkersim figure run runs/my_run                        every figure, into runs/my_run/figures/
     walkersim figure run runs/my_run --only Map_Mean_Sats
     walkersim figure run runs/a --compare runs/b runs/c     the CDFs of three runs in one plot each
 
-A figure whose data the run does not have is skipped, and the reason printed. The files have MATLAB's names.
+A figure whose data the run does not have is skipped, and the reason printed.
 """
 
 import argparse

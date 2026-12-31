@@ -1,5 +1,4 @@
 # regional_delta at one height, with 100 times as many samples in the last stage.
-# MATLAB: synthesis_preset("high_precision").
 task = "synthesize"
 kind = "delta"
 orbit_heights_km = { first = 1030, last = 1030, count = 1 }

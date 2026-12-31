@@ -22,8 +22,8 @@ from walkersim.constants import (
     ONEWEB_PFD_dBW_m2_4kHz,
     SINC_HALF_POWER_ARGUMENT_rad,
 )
-from walkersim.link.frequency_reuse import reuse_channels
-from walkersim.link.geometry import nadir_angle_deg, slant_range_in_direction_m
+from walkersim.geometry.frequency_reuse import reuse_channels
+from walkersim.geometry.satellite_view import nadir_angle_deg, slant_range_in_direction_m
 from walkersim.link.pfd import EIRP_density_for_PFD_dBm_Hz
 from walkersim.numerics import round_half_up
 

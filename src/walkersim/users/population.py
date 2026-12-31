@@ -14,9 +14,8 @@ import numpy as np
 import rasterio
 from rasterio.windows import Window
 
-from walkersim.config import ExcludedBox
 from walkersim.numerics import round_half_up
-from walkersim.users.excluded import is_excluded
+from walkersim.users.excluded import Box, is_excluded
 from walkersim.users.types import Users
 
 
@@ -48,7 +47,7 @@ def population_users(
     longitude_range_deg: Sequence[float],
     people_per_ue: float,
     seed: int,
-    excluded_boxes: Sequence[ExcludedBox] = (),
+    excluded_boxes: Sequence[Box] = (),
 ) -> PopulationUsers:
     """Draw one user per `people_per_ue` people in the box, with each person equally likely to be drawn.
 
@@ -94,7 +93,7 @@ def read_population(
     return PopulationCells(people, latitude_deg, longitude_deg, (cell_height_deg, cell_width_deg))
 
 
-def without_people_in(boxes: Sequence[ExcludedBox], cells: PopulationCells) -> PopulationCells:
+def without_people_in(boxes: Sequence[Box], cells: PopulationCells) -> PopulationCells:
     """Return the cells with nobody in those whose centre is in one of the boxes."""
     is_empty = is_excluded(boxes, cells.latitude_deg[:, np.newaxis], cells.longitude_deg)
     return replace(cells, people=np.where(is_empty, 0, cells.people))

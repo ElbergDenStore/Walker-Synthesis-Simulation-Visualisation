@@ -19,7 +19,7 @@ def look_up_atmosphere(
     `[latitude, longitude, elevation]`. There is one latitude and longitude per UE, and `ue_elevation_deg` is
     `[ue, time]`.
 
-    This is `interpolate_p618_lut_simple` of MATLAB's link_calc_matrix.m: coordinates outside the table move
+    The interpolation is linear along each axis. Coordinates outside the table move
     to its nearest edge, and a NaN moves to the first point of its axis.
     """
     ue_elevation_deg = np.asarray(ue_elevation_deg)

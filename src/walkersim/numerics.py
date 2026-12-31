@@ -11,7 +11,7 @@ def round_half_up(value: float) -> int:
 
 
 def linspace(first: float, last: float, count: int) -> np.ndarray:
-    """Return `count` evenly spaced values from `first` to `last`, equal to MATLAB's `linspace` to the bit.
+    """Return `count` evenly spaced values from `first` to `last`, both ends exact.
 
     It differs from `np.linspace` in three ways. It multiplies before it divides. A single value is `last`,
     not `first`. Between -x and x the values are exactly symmetric about 0, so that a southern row of users

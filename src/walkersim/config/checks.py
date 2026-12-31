@@ -4,8 +4,8 @@ import math
 from datetime import timedelta
 from typing import Any, Literal, get_args, get_origin, get_type_hints
 
-from walkersim.link.geometry import highest_served_latitude_deg
-from walkersim.synthesis.plane_spacing import latitude_nearest_equator_deg
+from walkersim.geometry.plane_spacing import latitude_nearest_equator_deg
+from walkersim.geometry.satellite_view import highest_served_latitude_deg
 
 
 def check(config: Any, field: str, is_valid: bool, expected: str) -> None:

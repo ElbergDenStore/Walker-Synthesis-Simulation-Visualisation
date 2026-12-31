@@ -27,14 +27,14 @@ from walkersim.certification.exact_check import ZoneRequirement
 from walkersim.certification.margin import MarginGeometry
 from walkersim.certification.worst_point import Pattern, find_worst_point
 from walkersim.config import load_preset
-from walkersim.propagation import walker_star_orbits_with_seam
-from walkersim.synthesis.analytical import MAX_SATS_PER_PLANE, design_walker_star
-from walkersim.synthesis.plane_spacing import (
+from walkersim.geometry.plane_spacing import (
     PLANE_SPACING_RULES,
     footprint_circle,
     spherical_spacing,
     street_half_width,
 )
+from walkersim.propagation import walker_star_orbits_with_seam
+from walkersim.synthesis.analytical import MAX_SATS_PER_PLANE, design_walker_star
 
 EXACT_DELTAS = Path("data/certificate/exact_delta_earth_axis.csv")
 """The smallest covering Deltas, from `walkersim certify search`; the path is within the repository."""

@@ -38,12 +38,12 @@ struct WalkerStar {
   double seam_ratio;  ///< plane spacing at the seam divided by the spacing between the other planes
 };
 
-/// The orbit of every satellite, as MATLAB's walkerDelta gives them.
+/// The orbit of every satellite.
 std::vector<CircularOrbit> walker_delta_orbits(const WalkerDelta& constellation);
 
 /// The orbit of every satellite. Each plane is shifted by half the spacing between satellites against the one
 /// before, like bricks in a wall. How wide the seam may be is a matter of design:
-/// src/walkersim/synthesis/plane_spacing.py.
+/// src/walkersim/geometry/plane_spacing.py.
 std::vector<CircularOrbit> walker_star_orbits(const WalkerStar& constellation);
 
 }  // namespace walkersim

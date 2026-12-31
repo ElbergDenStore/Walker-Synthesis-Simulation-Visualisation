@@ -171,7 +171,7 @@ def test_time_grid_ends_at_or_before_the_duration(
     np.testing.assert_allclose(time_grid(duration_s, sample_time_s), expected)
 
 
-def test_time_grid_can_add_the_stop_time_like_the_toolbox() -> None:
+def test_time_grid_can_add_the_stop_time() -> None:
     np.testing.assert_array_equal(time_grid(179, 60, include_stop_time=True), [0, 60, 120, 179])
     np.testing.assert_array_equal(time_grid(180, 60, include_stop_time=True), [0, 60, 120, 180])
 
