@@ -189,6 +189,12 @@ of several designs of the smallest size, the new search takes the one with the f
 
 The last request has a limit of 25 planes in the main search too; the others have none. For several heights, "first number" is that of the greatest one, and the designs are those of the lowest.
 
+Without a limit of planes, the Delta of the last request was stopped after 25 minutes: 300 000 layouts have fewer satellites than the
+answer. The search takes such a limit (`max_num_planes`), and says so in its answer.
+
+At least two satellites in view (`min_satellites_in_view = 2`) for Greenland from 1000 km: 74 satellites in 37 planes, or 80 in 5, after
+4.4 s for the Delta; 104 in 4 planes after 1.1 s for the Star.
+
 **Where the time goes.** The number of layouts up to N satellites is about 0.8 N² without a limit of planes, because every number of
 planes P has P phasings, and about N times the limit with one. Each takes 2 to 3 ms of processor time. So from about 150 satellites on, a limit of
 25 planes makes a search several times faster; below that it hardly matters. For the Stars of a zone at the equator or at the poles, the proofs take the time:
@@ -213,6 +219,7 @@ their margin is the same along whole curves of places.
 | `delta_in_ranges_10deg`, `20deg`, `30deg` | 71 each | 0 | 11, 24, 100 s |
 | `every_delta_10deg`, `20deg`, `30deg` | 71 each | 0 | 17, 71, 654 s |
 | `smallest_star_10deg`, `20deg`, `30deg` | 71 each | 0 | 4, 8, 22 s |
+| `global/star`, `every_high_latitude`, `every_low_latitude` | 4 each | 0 | 10, 39, 220 s |
 
 The grid search is as it was: both sweeps in `data/sweeps/` regenerate with the same `config.toml` and
 `optimal_constellations.csv`, byte for byte, and margins within 1e-13 degrees.

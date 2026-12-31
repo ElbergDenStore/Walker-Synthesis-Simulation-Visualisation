@@ -111,7 +111,7 @@ def test_the_words_say_how_many_satellites(tmp_path: Path, capsys, caplog) -> No
     save_config(config, tmp_path / "twice.toml")
     assert load_config(tmp_path / "twice.toml") == config
     out = tmp_path / "out"
-    arguments = ["synthesize", "numerical", str(tmp_path / "twice.toml"), "--output", str(out)]
+    arguments = ["synthesize", "grid", str(tmp_path / "twice.toml"), "--output", str(out)]
     with caplog.at_level(logging.INFO, logger="walkersim"):
         assert walkersim_main(arguments) == 0
     assert "at least 2 satellites at or above 20 degrees" in caplog.text
