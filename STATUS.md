@@ -19,47 +19,58 @@ Last updated: 2026-12-30. Branch: `claude/inspiring-bell-p4sltp`, pull request 1
 ## Now
 
 - The port's engine and every figure of the paper and the report are done and checked against MATLAB.
-- The user asked on 30 December for extensions (D29 in `PLAN.md`): milestone M7, tasks 25 to 31.
-- In progress: the pass over public names with a propagator factory (task 25).
-- Cut-over (removing MATLAB) is the last task (D31).
+- Since then the package was made right where MATLAB was not (D35): the link budget, the geometry of the
+  Walker Star, the analytical baseline, and the axes in which orbits are given (D39).
+- **The main result of the review work:** the sampled coverage test cannot see gaps between its rows of users.
+  An exact check finds gaps in 38 of the paper's 71 Walker Deltas. See "Needs the user", first point.
+- In progress: the exact check and the document for the reviewers (task 29), the benchmark for the speed-up swarm (task 30), and what a first-time user stumbled
+  over (task 35).
+- Next: the exact check becomes the search's acceptance test (task 34, D40), then the swarm, the GPU backend,
+  and the cut-over last (D31).
 
 ## What works
 
-Four commands: `walkersim simulate`, `walkersim synthesize analytical | numerical`, `walkersim figure`,
-`walkersim view`. `make check` runs lint, the build and 930 tests (5 skip for missing inputs, 6 are expected
-failures that document decisions D27 and D28); CI runs the same on every push.
+Commands: `walkersim simulate`, `walkersim synthesize analytical | numerical | table | explain`,
+`walkersim figure`, `walkersim view`. `make check` runs lint, the build and 1297 tests in three minutes (6 skip
+for missing inputs, 6 are expected failures that document decisions D27 and D28); CI runs the same on every push.
 
 | Part | Against MATLAB |
 |---|---|
-| Walker elements, Kepler, `sidereal_rotation` frame | 2e-9 m (Delta), 0.15 mm (Star) |
-| `iau_2006` frame (IAU 2006/2000A, the default) | 9.8 mm |
+| Walker elements, Kepler, MATLAB's simple Earth rotation | 2e-9 m (Delta), 0.15 mm (Star) |
+| `iau_2006` frame (what MATLAB's toolbox does) | 9.8 mm |
 | SGP4 | 11 mm from two-line elements; 30 m for circular designs (D27) |
 | Visible satellites per user and time | 1 of 649 000 cells differs |
-| Link kernels | 4e-13 dB; serving beam exact |
-| Full simulator with link | 5.5e-4 dB on the example runs; two cells at 1.12e-3 dB (D28) |
+| Link kernels, given MATLAB's inputs | 4e-13 dB; serving beam exact |
+| Full simulator with link, given MATLAB's inputs | 5.5e-4 dB on the example runs; two cells at 1.12e-3 dB (D28) |
 | Gridsearch | the reference ladder with zero difference |
-| Altitude sweep, 71 altitudes | the paper's satellite count at 70 (1060 km: 52 against 50) |
+| Paper tables 1, 2, 4, 5 from the paper's own sweep | no differing cell |
 | UE grids, analytical Walker Star, beam grids, configuration | equal |
 
-- **Results the port made itself** are in `data/sweeps/` (both 71-altitude sweeps) and `data/gridsearch/`
-  (502 designs at 1000 km).
+By default the package no longer does what MATLAB did where MATLAB was wrong; `docs/deviations.md` lists every
+case with its effect, and the reference tests hand the kernels MATLAB's inputs to show that the port can still
+reproduce it.
+
+- **Results the port made itself** are in `data/sweeps/` (both 71-altitude sweeps), `data/gridsearch/` (567
+  designs at 1000 km) and `data/baseline/`. They were made with the sampled test and 29 of the 71 Deltas have
+  gaps (`data/sweeps/README.md`); task 34 replaces them.
 - **Figures:** `walkersim figure --list` names every figure and table of the paper and the report.
   `walkersim figure run RUN` draws the maps and statistics of a simulation folder.
+- **Backhaul (D43):** a `[backhaul]` table with ground stations (own minimum elevation, default 10 degrees)
+  and optional optical links between satellites (line of sight at least 80 km above the ellipsoid) decides
+  which satellites can serve. `configs/arctic_ground_stations.toml` is an example; the viewer draws stations
+  and links, the search honours them and says which requirement a rejected design failed.
+- **Why a design fails:** `walkersim synthesize explain` gives the place and time of its first gap and draws it.
 - **What the port found** is in `docs/findings.md`; where it differs from MATLAB, in `docs/deviations.md`.
 
 ## Next tasks
 
 `python3 tools/tasks.py` shows which are free and what each one waits for. Delete a line when its issue is closed.
 
-- #26 One pass over public names, and one propagator factory (task 25)
-
 M7, extensions asked for on 30 December (D29)
-- #27 Reject at the first witnessed gap, and say where and when (task 26)
-- #33 The link budget as it should be (task 32)
-- #34 Geometry and synthesis right by default, and the right baseline (task 33)
-- #28 Ground stations with their own elevation limit (task 27)
-- #29 Optical inter-satellite links, 80 km minimum altitude (task 28)
 - #30 A stricter check of the selected designs, for the review (task 29)
+- #35 The search decides coverage exactly (task 34)
+- #36 First use without stumbling: ranges, README, errors, search log (task 35)
+- #37 Structure pass after the cold read (task 36)
 - #31 Benchmark, then a swarm of speed-up attempts (task 30)
 - #32 A GPU backend (task 31)
 
@@ -68,55 +79,59 @@ M6, cut-over, last (D31)
 
 ## Needs the user
 
+Nothing here blocks the work. The first three change what the paper can say.
+
+- **The paper's optimality claim does not hold as written, and can be replaced by a stronger one.** The
+  sampled test puts its 2146 users on 22 parallels, 1.4 degrees apart. A Walker design's gaps return at fixed
+  latitudes in bands 0.1 to 1 degree high, so a gap between two rows is never seen, however many time steps.
+  An exact check (branch and bound over latitude, longitude and the phase of the constellation, with a proven
+  bound) finds: 38 of the paper's 71 Walker Deltas have gaps; at 19 heights the true minimum is 1 to 10
+  satellites higher; every smaller design does have a gap, so that half of the claim holds. The conclusion
+  survives: Walker Delta needs from 5 % more to 19 % fewer satellites than the Walker Star formula (the paper
+  says 3 % more to 19 % fewer). The exact check also answers reviewer 1's request for a stricter test and
+  reviewer 3's doubt about the 99 % confidence, without statistics. The numbers and a paragraph for the paper
+  are in `docs/certificate.md` once task 29 is merged. **Yours to decide:** whether the paper takes the exact
+  counts (recommended; the package's search will produce them by default, D40).
+- **Orbits are now given about the Earth's own axis (D39).** MATLAB's toolbox reads a constellation's
+  inclination against the celestial equator of the year 2000, which is tilted 0.14 degrees against today's. A
+  "polar" orbit then misses the pole and results depend on the calendar year. Some minimal designs cover in
+  one set of axes and not in the other (920 km: 64 satellites cover about the Earth's axis, the paper has 68).
+  The paper should say which axes it uses; `iau_2006` reproduces the published numbers.
+- **The link results of the report change, because the link budget is now right by default (D35).** Beams are
+  fixed to the satellite, each beam has its share of the band, interference comes from every satellite in view
+  through the user's antenna pattern. At reuse 3 a beam has a third of the band and so a third of the
+  throughput; in the Ku example run measured when the change was made, the mean went from 71.7 to 23.2 Mbit/s
+  per user, and the FR1 SIR from about 8 to 0.5 dB (to be measured again on the final code). The report's CDF,
+  interference and Star-against-Delta figures will look different.
+  `docs/deviations.md` has each change with its effect. The paper has no link results, so it is not affected.
+- **Which P.618 editions should the paper use?** Nothing is broken: the repository's tables follow the
+  previous ITU editions, MATLAB R2026b the current ones, and ITU-Rpy reproduces both. The current editions
+  give about 40 % less loss over the Arctic region (Aalborg, 12 GHz, 20 degrees: 0.825 against 1.160 dB).
+  `docs/p618_comparison.md` has the numbers and recommends the current editions. The port can generate tables
+  for either; none is generated until you choose.
 - **The ThinkPad stops answering when nobody is at it.** Commands there that its own Claude Code does not
   approve automatically wait for a click, and time out after 30 minutes. That hit `rm` of a leftover file and
   the command that brings the clone up to date (the long `git diff` listing that must precede a fast-forward).
   The clone is therefore at commit `f1d191c` and has a leftover `port/matlab_reference/historic_sweep.mat`
   that makes one inventory test fail there. Until someone approves prompts on that machine, or its permission
-  settings allow these commands, the ThinkPad cannot follow the branch, so the six population figures, the
-  population test on the real raster with the current code, and the GPU benchmark wait. Everything else runs
-  in the cloud. (At `f1d191c`, `make check` on the ThinkPad passed 948 tests, including the population reader
-  on the real WorldPop raster.)
-
-- **Which P.618 editions should the paper use?** This replaces the earlier question. Nothing is broken: the
-  repository's tables follow the previous ITU editions, MATLAB R2026b the current ones, and ITU-Rpy reproduces
-  both. The current editions give about 40 % less loss over the Arctic region (Aalborg, 12 GHz, 20 degrees:
-  0.825 against 1.160 dB). `docs/p618_comparison.md` has the numbers and recommends the current editions. The
-  port can generate tables for either; none is generated until you choose.
+  settings allow these commands, the ThinkPad cannot follow the branch, so four population figures with the
+  new link budget and the GPU benchmark wait. Everything else runs in the cloud. (At `f1d191c`, `make check`
+  on the ThinkPad passed 948 tests, including the population reader on the real WorldPop raster, and
+  `population-density` and `users-population` were drawn there and look right.)
 - **SGP4 for circular designs agrees with the toolbox to 30 m, not the planned 10 m** (decision D27). The
   toolbox's perigee position for a circular orbit is rounding noise and cannot be followed. Coverage results
   are not affected. Say if you want this looked at further.
-- **Several findings touch the paper** (`docs/findings.md`): an off-by-one in the analytical baseline's plane
-  search, the footnote to equation (6), reviewer 1's 48 satellites at 1200 km being marginal, and ready-made
-  sentences naming the propagators and frames.
-- **Three modelling choices in the link budget look wrong and are yours to decide** (`docs/findings.md`, 10a
-  to 10c). The port reproduces MATLAB in all three until you say otherwise:
-  (a) the beam pattern turns with each user's meridian, which makes distant users near the pole share a beam;
-  (b) every beam gets the full bandwidth whatever the reuse factor, so reuse 3 shows three times the
-  throughput it would have if the band were split, as the report's text says it is;
-  (c) only the 15 nearest co-channel beams of the serving satellite count as interference.
-- **Link results made through `default_config` are wrong in MATLAB, and the port will change them.**
-  `default_config.m` hands the beam set-up the EIRP density where it expects the PFD target, which makes the
-  beams about 111 dB too strong (SNR of 94 to 124 dB). `plot_interference.m`, `compare_ue_distribution.m` and
-  `plot_star_vs_delta_comparison.m` do the same. The port passes the PFD target, so the report's interference,
-  CDF and Star-against-Delta link figures will look different. Nothing to decide unless you want the old
-  behaviour kept; then say so.
+- **Other findings that touch the paper** are in `docs/findings.md`: the analytical baseline (the published
+  formula is conservative at 14 of 71 heights, reviewer 1's spherical one leaves gaps at 8), reviewer 1's 48
+  satellites at 1200 km, and ready-made sentences naming the propagators and frames.
 - **Stage counts and timings of the paper's filtering table cannot be checked.** They are only in the
   `plot_data.mat` files of `simulation_output/`, which is on neither machine nor in git. If you have the
   folder, run the export's `sweep_results` section on it (`PLAN.md`, "Reference data").
-- **Six report figures and one test need the WorldPop raster**, which is on the ThinkPad and not in the cloud:
-  `population-density`, `users-population`, `throughput-population`, `satellite-utilisation`, `beam-load`,
-  `beam-load-zoom`. With `WALKERSIM_WORLDPOP_TIF` set to the file, each is one `walkersim figure` command.
-- **The population reader has not seen the real WorldPop file.** It is on the ThinkPad, not in the cloud. Run
-  there: `WALKERSIM_WORLDPOP_TIF=functions/data/ppp_2020_1km_Aggregated.tif uv run pytest
-  tests/reference/test_population.py`.
 - **Two report tables time MATLAB itself** (`aer()` speed-up, worker scaling). The port drops those
   benchmarks (D2). Keep the old numbers in the report, or time the new code instead?
 - **The report's coverage-gap screenshots** were made by hand in MATLAB's viewer and their settings are not
-  recorded. The port can show an example gap, not the same one, unless you remember the constellation.
+  recorded. `walkersim synthesize explain ... --draw` now draws the gap of any design; choose one.
 
 ## Known issues
 
-- The default Earth frame is `iau_2006`. MATLAB's stage 1 used the simple `sidereal_rotation` frame; they differ by 43
-  to 47 km (D7). Tests that compare with MATLAB's fast code name `sidereal_rotation` explicitly.
 - A running C++ simulation cannot be interrupted with Ctrl-C.

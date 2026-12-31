@@ -28,6 +28,7 @@ from walkersim.plotting.figures.run_titles import (
     constellation_name,
     geometry_parameters,
     link_parameters,
+    satellites_in_view,
     users_text,
 )
 from walkersim.plotting.style import COLORMAP, FONT_SIZE_PT, ORANGE, add_colorbar, apply_style, figure_title
@@ -52,7 +53,7 @@ COVERAGE_LABELS = ("0–50", "50–90", "90–95", "95–99", "99–99.5", "99.5
 def draw_mean_satellites(run: SavedRun) -> Figure:
     """Draw how many satellites each user sees on average. The colours start at 0, as in MATLAB."""
     mean_visible = run.result.coverage.mean_visible_satellites
-    title = _title("mean satellites in view", run)
+    title = _title(f"mean {satellites_in_view(run.config)}", run)
     return _draw_values(run, mean_visible, title, "mean satellites", None, "{:.1f}")
 
 
@@ -60,7 +61,7 @@ def draw_min_satellites(run: SavedRun) -> Figure:
     """Draw the fewest satellites that each user sees at any time, one colour per whole number."""
     min_visible = run.result.coverage.min_visible_satellites
     highest = max(int(min_visible.max()), 1)
-    figure, axes = _draw_map(run, _title("minimum satellites in view", run))
+    figure, axes = _draw_map(run, _title(f"minimum {satellites_in_view(run.config)}", run))
     points = _scatter(
         axes,
         run.result.users,
@@ -193,8 +194,29 @@ def _draw_map(run: SavedRun, title: str) -> tuple[Figure, GeoAxes]:
     grid.xlabel_style = grid.ylabel_style = {"size": 10, "rotation": 0}
     # Keep the labels clear of the points on the edge of the region.
     grid.xpadding = grid.ypadding = 6 + math.sqrt(_marker_area_pt2(len(run.result.users))) / 2
+    _mark_ground_stations(axes, run)
     figure.suptitle(title, fontsize=FONT_SIZE_PT, weight="bold")  # centred over map and colour bar
     return figure, axes
+
+
+def _mark_ground_stations(axes: GeoAxes, run: SavedRun) -> None:
+    """Draw the ground stations that lie on the map, if the run has a backhaul."""
+    if run.config.backhaul is None:
+        return
+    stations = run.config.backhaul.ground_stations
+    axes.scatter(
+        [station.longitude_deg for station in stations],
+        [station.latitude_deg for station in stations],
+        marker="^",
+        s=70,
+        color="black",
+        edgecolors="white",
+        linewidths=0.8,
+        transform=PLATE,
+        zorder=6,
+        label="Ground Station",
+    )
+    axes.figure.legend(loc="outside lower left", fontsize=9)
 
 
 @cache

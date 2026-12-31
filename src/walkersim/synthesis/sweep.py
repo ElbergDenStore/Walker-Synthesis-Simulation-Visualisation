@@ -19,6 +19,7 @@ from typing import Any
 
 import numpy as np
 
+from walkersim.config.backhaul import describe_backhaul, service_requirement
 from walkersim.config.presets import load_preset, preset_names
 from walkersim.config.synthesis import EvenlySpaced, SynthesisConfig
 from walkersim.config.toml_files import load_config, save_config
@@ -27,6 +28,7 @@ from walkersim.synthesis.candidates import candidate_grid
 from walkersim.synthesis.gridsearch import GridsearchResult, gridsearch
 from walkersim.synthesis.stages import stages_of
 from walkersim.synthesis.sweep_files import (
+    SAMPLED_EVIDENCE,
     AltitudeResult,
     FilterPerformance,
     PassingDesign,
@@ -100,11 +102,14 @@ def candidates_left(
 
     - The distance between the planes of a Walker Star is chosen for each height, so it is another design.
     - SGP4 moves satellites up and down by several kilometres, as much as heights differ in a sweep.
+    - With a backhaul, a gap also depends on how the Earth is turned, because ground stations stand at fixed
+      longitudes. Satellites at another height are elsewhere when the Earth has turned as far, and a limited
+      time does not try every combination.
 
     With a coverage threshold below 100 %, chance decides whether a design with a small gap is accepted. Then
     only smaller designs are left out, as in the paper's sweep.
     """
-    if config.kind == "star" or config.propagator != "kepler":
+    if config.kind == "star" or config.propagator != "kepler" or config.backhaul is not None:
         return grid
     allows_no_gap = all(stage.allows_no_gap for stage in stages_of(config))
     if not passing_above:
@@ -205,6 +210,9 @@ def main(arguments: Sequence[str] | None = None) -> int:
         print(f"walkersim synthesize numerical: {error}", file=sys.stderr)
         return 1
     print(format_filter_table(filter_performance(folder)))
+    print(f"Service requirement: {service_requirement(config.backhaul)}")
+    if config.backhaul is not None:
+        print(f"  {describe_backhaul(config.backhaul)}\n  {SAMPLED_EVIDENCE}")
     print(f"Wrote {folder / 'optimal_constellations.csv'}")
     return 0
 

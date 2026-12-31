@@ -5,6 +5,7 @@ import sys
 from pathlib import Path
 
 from walkersim.config import SimulationConfig, load_config, load_preset
+from walkersim.config.backhaul import describe_backhaul, service_requirement
 from walkersim.results import check_holds_no_run, save_run
 from walkersim.simulate import simulate
 
@@ -47,6 +48,9 @@ def main(arguments: list[str] | None = None) -> int:
     print(
         f"{config.constellation.num_sats} satellites, {len(result.users)} users, {len(result.times_s)} times"
     )
+    print(f"service requirement: {service_requirement(config.backhaul)}")
+    if config.backhaul is not None:
+        print(f"  {describe_backhaul(config.backhaul)}")
     for name, value in result.summary.items():
         print(f"  {name:<32}{value:.6g}")
     print(f"written to {folder}")

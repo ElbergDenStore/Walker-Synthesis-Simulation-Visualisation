@@ -6,6 +6,7 @@
 #include "machinery/position_block.hpp"
 #include "machinery/ranges.hpp"
 #include "machinery/thread_pool.hpp"
+#include "machinery/usable_satellites.hpp"
 
 namespace walkersim {
 
@@ -14,13 +15,14 @@ namespace {
 /// How many users one thread takes at a time. Affects only the speed.
 constexpr std::size_t USERS_PER_GROUP = 16;
 
-/// Adds what a group of users sees during a block of time steps to their counts. `current_gap_steps` [ue] is
-/// how long each user has been without a satellite; it carries a gap over from one block to the next.
-void add_visible_satellites(const Simulation& simulation, const PositionBlock& positions,
+/// Adds the usable satellites that a group of users sees during a block of time steps to their counts.
+/// `current_gap_steps` [ue] is how long each user has been without a satellite; it carries a gap over from
+/// one block to the next.
+void add_visible_satellites(const Simulation& simulation, const UsableSatellites& usable,
                             const IndexRange& user_group, CoverageCounts& counts,
                             std::vector<std::int64_t>& current_gap_steps) {
-  for (std::size_t step = positions.steps.begin; step < positions.steps.end; ++step) {
-    const SatellitePositions satellites = positions.at(step);
+  for (std::size_t step = usable.steps.begin; step < usable.steps.end; ++step) {
+    const SatellitePositions satellites = usable.at(step);
     for (std::size_t ue = user_group.begin; ue < user_group.end; ++ue) {
       const std::int64_t num_visible =
           count_visible(satellites, simulation.users[ue], simulation.min_elevation_deg);
@@ -39,17 +41,17 @@ void add_visible_satellites(const Simulation& simulation, const PositionBlock& p
 }
 
 /// Writes down which satellite serves each user of a group at each step of a block.
-void record_serving_satellites(const Simulation& simulation, const PositionBlock& positions,
+void record_serving_satellites(const Simulation& simulation, const UsableSatellites& usable,
                                const IndexRange& user_group, ServiceHistory& history) {
   const std::size_t num_times = simulation.seconds_since_epoch.size();
-  for (std::size_t step = positions.steps.begin; step < positions.steps.end; ++step) {
-    const SatellitePositions satellites = positions.at(step);
+  for (std::size_t step = usable.steps.begin; step < usable.steps.end; ++step) {
+    const SatellitePositions satellites = usable.at(step);
     for (std::size_t ue = user_group.begin; ue < user_group.end; ++ue) {
       const ServingSatellite serving =
           find_serving_satellite(satellites, simulation.users[ue], simulation.min_elevation_deg);
       const std::size_t cell = ue * num_times + step;
       history.num_visible[cell] = serving.num_visible;
-      history.serving_satellite[cell] = serving.satellite;
+      history.serving_satellite[cell] = usable.number_at(step, serving.satellite);
       history.slant_range_m[cell] = serving.slant_range_m;
       history.elevation_deg[cell] = serving.elevation_deg;
       history.azimuth_deg[cell] = serving.azimuth_deg;
@@ -80,8 +82,9 @@ CoverageCounts simulate_coverage(const Simulation& simulation) {
   for (const IndexRange& block : time_blocks(simulation)) {
     const PositionBlock positions =
         propagate(simulation.propagator, simulation.seconds_since_epoch, block, pool);
+    const UsableSatellites usable = usable_satellites(positions, simulation.backhaul, pool);
     pool.parallel_for_ranges(num_ues, USERS_PER_GROUP, [&](const IndexRange& user_group) {
-      add_visible_satellites(simulation, positions, user_group, counts, current_gap_steps);
+      add_visible_satellites(simulation, usable, user_group, counts, current_gap_steps);
     });
   }
   return counts;
@@ -102,8 +105,9 @@ ServiceHistory simulate_service(const Simulation& simulation) {
   for (const IndexRange& block : time_blocks(simulation)) {
     const PositionBlock positions =
         propagate(simulation.propagator, simulation.seconds_since_epoch, block, pool);
+    const UsableSatellites usable = usable_satellites(positions, simulation.backhaul, pool);
     pool.parallel_for_ranges(num_ues, USERS_PER_GROUP, [&](const IndexRange& user_group) {
-      record_serving_satellites(simulation, positions, user_group, history);
+      record_serving_satellites(simulation, usable, user_group, history);
     });
   }
   return history;

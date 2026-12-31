@@ -19,6 +19,7 @@ from matplotlib.figure import Figure
 from matplotlib.lines import Line2D
 from matplotlib.ticker import MaxNLocator
 
+from walkersim.config.backhaul import describe_backhaul
 from walkersim.plotting.figures.gridsearch_files import StoredGridsearch, read_gridsearch
 from walkersim.plotting.figures.output import figure_command
 from walkersim.plotting.save import save_figure
@@ -138,11 +139,13 @@ def draw(
 def title_parameters(search: StoredGridsearch) -> dict[str, str]:
     """Return what the title says about the search."""
     south_deg, north_deg = search.config.latitude_range_deg
+    backhaul = search.config.backhaul
     return {
         "orbit height": f"{search.orbit_height_m / 1000:g} km",
         "latitude": f"{south_deg:.1f}° to {north_deg:.1f}°",
         "min. elevation": f"{search.config.min_elevation_deg:g}°",
         "covering designs": f"{len(search.passing)} of {len(search.evaluated):,} Simulated",
+        **({} if backhaul is None else {"backhaul": describe_backhaul(backhaul)}),
     }
 
 

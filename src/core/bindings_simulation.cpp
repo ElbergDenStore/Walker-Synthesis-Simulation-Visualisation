@@ -20,6 +20,8 @@ using namespace pybind11::literals;
 
 namespace walkersim {
 
+void check_num_sats(const Backhaul& backhaul, std::size_t num_sats);  // bindings_backhaul.cpp
+
 namespace {
 
 constexpr std::size_t DEFAULT_TIME_STEPS_PER_BLOCK = 256;
@@ -49,12 +51,14 @@ std::vector<GroundUser> ground_users(const DoubleArray& latitude_deg, const Doub
 template <typename Simulate>
 auto run_simulation(Simulate simulate, const Propagator& propagator, const std::vector<GroundUser>& users,
                     const DoubleArray& seconds_since_epoch, double min_elevation_deg, int num_threads,
-                    std::size_t time_steps_per_block) {
+                    std::size_t time_steps_per_block, const Backhaul* backhaul) {
+  if (backhaul != nullptr) check_num_sats(*backhaul, propagator.num_sats());
   const Simulation simulation = {
       .propagator = propagator,
       .users = users,
       .seconds_since_epoch = as_span(seconds_since_epoch),
       .min_elevation_deg = min_elevation_deg,
+      .backhaul = backhaul,
       .num_threads = num_threads,
       .time_steps_per_block = time_steps_per_block,
   };
@@ -64,10 +68,11 @@ auto run_simulation(Simulate simulate, const Propagator& propagator, const std::
 
 py::dict coverage(const Propagator& propagator, const DoubleArray& latitude_deg,
                   const DoubleArray& longitude_deg, const DoubleArray& seconds_since_epoch,
-                  double min_elevation_deg, int num_threads, std::size_t time_steps_per_block) {
+                  double min_elevation_deg, int num_threads, std::size_t time_steps_per_block,
+                  const Backhaul* backhaul) {
   CoverageCounts counts =
       run_simulation(simulate_coverage, propagator, ground_users(latitude_deg, longitude_deg),
-                     seconds_since_epoch, min_elevation_deg, num_threads, time_steps_per_block);
+                     seconds_since_epoch, min_elevation_deg, num_threads, time_steps_per_block, backhaul);
   const std::vector<py::ssize_t> per_ue = {latitude_deg.size()};
   return py::dict("num_covered_steps"_a = to_numpy(std::move(counts.num_covered_steps), per_ue),
                   "sum_visible"_a = to_numpy(std::move(counts.sum_visible), per_ue),
@@ -78,20 +83,22 @@ py::dict coverage(const Propagator& propagator, const DoubleArray& latitude_deg,
 
 py::object first_gap(const Propagator& propagator, const DoubleArray& latitude_deg,
                      const DoubleArray& longitude_deg, const DoubleArray& seconds_since_epoch,
-                     double min_elevation_deg, int num_threads, std::size_t time_steps_per_block) {
+                     double min_elevation_deg, int num_threads, std::size_t time_steps_per_block,
+                     const Backhaul* backhaul) {
   const std::optional<CoverageGap> gap =
       run_simulation(find_first_gap, propagator, ground_users(latitude_deg, longitude_deg),
-                     seconds_since_epoch, min_elevation_deg, num_threads, time_steps_per_block);
+                     seconds_since_epoch, min_elevation_deg, num_threads, time_steps_per_block, backhaul);
   if (!gap) return py::none();
-  return py::make_tuple(gap->time_step, gap->ue, gap->best_elevation_deg);
+  return py::make_tuple(gap->time_step, gap->ue, gap->best_elevation_deg, gap->num_in_view);
 }
 
 py::dict service(const Propagator& propagator, const DoubleArray& latitude_deg,
                  const DoubleArray& longitude_deg, const DoubleArray& seconds_since_epoch,
-                 double min_elevation_deg, int num_threads, std::size_t time_steps_per_block) {
+                 double min_elevation_deg, int num_threads, std::size_t time_steps_per_block,
+                 const Backhaul* backhaul) {
   ServiceHistory history =
       run_simulation(simulate_service, propagator, ground_users(latitude_deg, longitude_deg),
-                     seconds_since_epoch, min_elevation_deg, num_threads, time_steps_per_block);
+                     seconds_since_epoch, min_elevation_deg, num_threads, time_steps_per_block, backhaul);
   const std::vector<py::ssize_t> ue_time = {latitude_deg.size(), seconds_since_epoch.size()};
   return py::dict("num_visible"_a = to_numpy(std::move(history.num_visible), ue_time),
                   "serving_satellite"_a = to_numpy(std::move(history.serving_satellite), ue_time),
@@ -153,14 +160,8 @@ void register_kernels(py::module_& module) {
       "visible_satellites",
       [](const DoubleArray& satellites_m, double latitude_deg, double longitude_deg,
          double min_elevation_deg) {
-        const auto xyz = satellites_m.unchecked<2>();
-        std::vector<double> x_m, y_m, z_m;
-        for (py::ssize_t sat = 0; sat < xyz.shape(0); ++sat) {
-          x_m.push_back(xyz(sat, 0));
-          y_m.push_back(xyz(sat, 1));
-          z_m.push_back(xyz(sat, 2));
-        }
-        const SatellitePositions satellites{x_m, y_m, z_m};
+        const SatelliteCoordinates coordinates(satellites_m);
+        const SatellitePositions satellites = coordinates.positions();
         const GroundUser user = ground_user(latitude_deg, longitude_deg);
         const ServingSatellite serving = find_serving_satellite(satellites, user, min_elevation_deg);
         return py::make_tuple(count_visible(satellites, user, min_elevation_deg), serving.num_visible,
@@ -187,14 +188,16 @@ void register_kernels(py::module_& module) {
 void register_simulation(py::module_& module) {
   module.def("simulate_coverage", &coverage, "propagator"_a, "latitude_deg"_a, "longitude_deg"_a,
              "seconds_since_epoch"_a, "min_elevation_deg"_a, "num_threads"_a = 1,
-             "time_steps_per_block"_a = DEFAULT_TIME_STEPS_PER_BLOCK, "Counts per user, arrays [ue].");
+             "time_steps_per_block"_a = DEFAULT_TIME_STEPS_PER_BLOCK, "backhaul"_a = py::none(),
+             "Counts per user, arrays [ue].");
   module.def("find_first_gap", &first_gap, "propagator"_a, "latitude_deg"_a, "longitude_deg"_a,
              "seconds_since_epoch"_a, "min_elevation_deg"_a, "num_threads"_a = 1,
-             "time_steps_per_block"_a = DEFAULT_TIME_STEPS_PER_BLOCK,
-             "The first gap in coverage as (time step, user, best elevation in degrees), or None.");
+             "time_steps_per_block"_a = DEFAULT_TIME_STEPS_PER_BLOCK, "backhaul"_a = py::none(),
+             "The first gap in coverage as (time step, user, best elevation in degrees, satellites in view), "
+             "or None.");
   module.def("simulate_service", &service, "propagator"_a, "latitude_deg"_a, "longitude_deg"_a,
              "seconds_since_epoch"_a, "min_elevation_deg"_a, "num_threads"_a = 1,
-             "time_steps_per_block"_a = DEFAULT_TIME_STEPS_PER_BLOCK,
+             "time_steps_per_block"_a = DEFAULT_TIME_STEPS_PER_BLOCK, "backhaul"_a = py::none(),
              "The serving satellite of each user at each time, arrays [ue, time].");
   register_beam_signals(module);
   register_kernels(module);

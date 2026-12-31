@@ -17,7 +17,8 @@ from pathlib import Path
 
 import numpy as np
 
-from walkersim._core import CircularOrbit, Propagator
+from walkersim._core import Backhaul, CircularOrbit, Propagator
+from walkersim.backhaul import create_backhaul
 from walkersim.config import LinkConfig, SimulationConfig
 from walkersim.constants import FIXED_LOSS_SKY_TEMPERATURE_K
 from walkersim.coverage import ServiceHistory, simulate_coverage, simulate_service, time_grid
@@ -66,6 +67,7 @@ def simulate(
 
     with _timed(wall_time_s, "setup"):
         propagator = propagator_from_config(config)
+        backhaul = backhaul_from_config(config)
         users = users_from_config(config)
         times_s = time_grid(config.duration_s, config.sample_time_s, config.include_stop_time)
         setup_is_from_config = link_setup is None
@@ -80,9 +82,9 @@ def simulate(
         problem = (propagator, users.latitude_deg, users.longitude_deg, times_s, config.min_elevation_deg)
         if config.link is None and not store_service:
             service = None
-            coverage = simulate_coverage(*problem, num_threads)
+            coverage = simulate_coverage(*problem, num_threads, backhaul)
         else:
-            service = simulate_service(*problem, num_threads)
+            service = simulate_service(*problem, num_threads, backhaul)
             coverage = service.coverage()
 
     link = None
@@ -129,6 +131,16 @@ def propagator_from_config(config: SimulationConfig) -> Propagator:
     """Return the propagator of the constellation, with its epoch at the start time."""
     return create_propagator(
         config.propagator, orbits_from_config(config), config.start_time_utc, config.earth_frame
+    )
+
+
+def backhaul_from_config(config: SimulationConfig) -> Backhaul | None:
+    """Return how the satellites reach the ground network, or None if they do not need to."""
+    if config.backhaul is None:
+        return None
+    constellation = config.constellation
+    return create_backhaul(
+        config.backhaul, constellation.kind, orbits_from_config(config), constellation.num_planes
     )
 
 

@@ -22,6 +22,7 @@ from pathlib import Path
 
 import numpy as np
 
+from walkersim.config.backhaul import describe_backhaul, service_requirement
 from walkersim.config.synthesis import SynthesisConfig
 from walkersim.synthesis.candidates import candidate_grid, tiers
 from walkersim.synthesis.evaluation import Evaluation, evaluate_candidate
@@ -140,6 +141,10 @@ def gridsearch(
     full_grid = candidate_grid(config)
     grid = full_grid[full_grid["num_sats"] >= config.min_num_sats] if candidates is None else candidates
 
+    if config.backhaul is not None:
+        requirement = service_requirement(config.backhaul)
+        logger.info("Service requirement: %s (%s)", requirement, describe_backhaul(config.backhaul))
+
     evaluations: list[Evaluation] = []
     rejections = np.zeros(0, REJECTION_DTYPE)
     sizes: list[SizeSummary] = []
@@ -202,5 +207,6 @@ def _rejection_table(evaluations: Sequence[Evaluation]) -> np.ndarray:
                 rejection.latitude_deg,
                 rejection.longitude_deg,
                 rejection.best_elevation_deg,
+                rejection.num_in_view,
             )
     return table

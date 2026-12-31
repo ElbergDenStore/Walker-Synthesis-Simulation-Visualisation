@@ -5,13 +5,16 @@
 #include <span>
 #include <vector>
 
+#include "physics/backhaul.hpp"
 #include "physics/visibility.hpp"
 #include "propagation/propagator.hpp"
 
 /// The simulation loop: move the satellites, and find what every user sees at every time.
 ///
-/// The time steps are handled in blocks: first the positions of all satellites for one block, then what each
-/// user sees during it. The work inside a block is shared between threads.
+/// The time steps are handled in blocks: first the positions of all satellites for one block, then which of
+/// them can serve, then what each user sees during it. A satellite can serve while it has backhaul; without a
+/// `backhaul` every satellite can. "Visible" means visible and able to serve from here on. The work inside a
+/// block is shared between threads.
 ///
 /// Neither the number of threads nor the block size changes any result, not even in the last bit.
 namespace walkersim {
@@ -21,6 +24,7 @@ struct Simulation {
   std::span<const GroundUser> users;
   std::span<const double> seconds_since_epoch;  ///< the time steps
   double min_elevation_deg;
+  const Backhaul* backhaul;  ///< null: a satellite needs no connection to the ground network
   int num_threads;
   std::size_t time_steps_per_block;  ///< satellite positions are held in memory for this many at a time
 };

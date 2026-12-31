@@ -29,14 +29,23 @@ from matplotlib.figure import Figure
 from matplotlib.lines import Line2D
 
 from walkersim.config import SimulationConfig, load_config, load_preset, preset_names
+from walkersim.config.backhaul import describe_backhaul
 from walkersim.plotting.save import save_figure
-from walkersim.plotting.style import FIGURE_SIZE_IN, RESOLUTION_DPI, apply_style, axis_label, figure_title
+from walkersim.plotting.style import (
+    FIGURE_SIZE_IN,
+    FONT_SIZE_PT,
+    RESOLUTION_DPI,
+    apply_style,
+    axis_label,
+    figure_title,
+)
 from walkersim.plotting.viewer_scene import Camera, Scene, ViewOptions, visible_count_colormap
 from walkersim.simulate import users_from_config
 from walkersim.users import Users
 
 # The part of the figure below the title, which the 3D image fills
 IMAGE_HEIGHT_SHARE = 0.83
+LINES_ABOVE_IMAGE = 3  # of a title in the normal font size
 WINDOW_SIZE_PX = (1200, 900)
 
 
@@ -224,7 +233,9 @@ def _figure_around(image: np.ndarray, scene: Scene, title: str) -> Figure:
     """Return a figure of the house size with a title, the 3D image below it, and a legend."""
     apply_style()
     figure = plt.figure(layout="none")
-    figure.text(0.5, 0.985, title, ha="center", va="top", weight="bold")
+    num_lines = title.count("\n") + 1
+    font_size_pt = FONT_SIZE_PT * min(1, LINES_ABOVE_IMAGE / num_lines)
+    figure.text(0.5, 0.985, title, ha="center", va="top", weight="bold", fontsize=font_size_pt)
 
     # The image has as many pixels as this area, so Matplotlib does not resample it.
     axes = figure.add_axes((0, 0, 1, IMAGE_HEIGHT_SHARE))
@@ -273,6 +284,8 @@ def _title(config: SimulationConfig, options: ViewOptions) -> str:
         parameters["min. latitude"] = f"{min(config.latitude_range_deg):.3g}°"
     if constellation.kind == "star" or options.footprints or options.users != "none":
         parameters["min. elevation"] = f"{config.min_elevation_deg:g}°"
+    if config.backhaul is not None:
+        parameters["backhaul"] = describe_backhaul(config.backhaul)
     time = config.start_time_utc + timedelta(seconds=options.time_s)
     parameters["time"] = f"{time:%Y-%m-%d %H:%M:%S} UTC"
     return figure_title(subject, parameters)

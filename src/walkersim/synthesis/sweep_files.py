@@ -27,11 +27,18 @@ from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Any
 
+from walkersim.config.backhaul import service_requirement
 from walkersim.config.synthesis import SynthesisConfig
 from walkersim.config.toml_files import load_config
 from walkersim.synthesis.analytical import sweep_walker_star
 from walkersim.synthesis.passing_designs import PassingDesign, representative_design
 from walkersim.synthesis.rejections import SizeSummary, size_from_json
+
+SAMPLED_EVIDENCE = (
+    "That a design passes is evidence, not proof: users were tested at sampled places and times, and a gap "
+    "between them goes unnoticed."
+)
+"""Said of every search with a backhaul, for which there is only the sampled test."""
 
 
 @dataclass(frozen=True)
@@ -183,6 +190,10 @@ def write_overview(folder: Path) -> None:
         # One entry, unless the sweep was resumed with other software or another number of threads.
         "made_with": [entry for i, entry in enumerate(software) if entry not in software[:i]],
     }
+    # A summary without this entry is of a search in which every satellite could serve.
+    if sweep.config.backhaul is not None:
+        summary["service_requirement"] = service_requirement(sweep.config.backhaul)
+        summary["evidence"] = SAMPLED_EVIDENCE
     _write_json(folder / "summary.json", summary)
 
 
@@ -216,9 +227,12 @@ def _optimal_constellations(sweep: SweepResult) -> str:
 
 
 def _analytical_star(config: SynthesisConfig, orbit_height_km: float) -> Any:
-    """Return the polar Star of the street-of-coverage formula, which needs a region north of the equator."""
+    """Return the polar Star of the street-of-coverage formula, or None where the formula does not apply.
+
+    It needs a region north of the equator, and knows nothing about ground stations.
+    """
     southern_edge_deg = config.latitude_range_deg[0]
-    if southern_edge_deg < 0:
+    if southern_edge_deg < 0 or config.backhaul is not None:
         return None
     return sweep_walker_star([orbit_height_km * 1e3], southern_edge_deg, config.min_elevation_deg).designs[0]
 
