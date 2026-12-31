@@ -12,6 +12,7 @@ from typing import Any
 import h5py
 import numpy as np
 
+from walkersim.angle_text import full_angle
 from walkersim.synthesis.evaluation import UNDECIDED, Evaluation
 
 NOT_REJECTED = -1
@@ -180,7 +181,7 @@ def describe_size(summary: SizeSummary, latitude_range_deg: tuple[float, float])
         f"half of them within {summary.median_samples_to_rejection:.0f} samples; {reasons}"
         f"most gaps at latitude {edges_deg[band]:.1f} to {edges_deg[band + 1]:.1f} ({share_pct:.0f} %); "
         f"closest: {closest.num_planes} x {closest.sats_per_plane}, phasing {closest.phasing:g}, "
-        f"{closest.inclination_deg:.2f} degrees, a gap after {closest.num_samples:,} samples "
+        f"{full_angle(closest.inclination_deg)} degrees, a gap after {closest.num_samples:,} samples "
         f"at latitude {closest.latitude_deg:.1f}, best elevation {closest.best_elevation_deg:.4f} degrees"
         f"{closest_reason}"
     )

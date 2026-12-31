@@ -9,18 +9,19 @@ from dataclasses import dataclass
 from pathlib import Path
 
 import pytest
+from matplotlib.figure import Figure
 
-import walkersim
+from tests.exact_coverage.test_exact_check import equatorial_zone
 from walkersim.certification.exact_search import read_rows
-from walkersim.certification.layouts import STAR_FAMILIES
+from walkersim.certification.layouts import STAR_FAMILIES, star_to_check
 from walkersim.exact_coverage.exact_check import Design, ZoneRequirement, check_exactly, find_gap
-from walkersim.plotting.figures import delta_vs_star, elevation_limits, global_constellations
+from walkersim.plotting.figures import FIGURES, delta_vs_star, elevation_limits, global_constellations
 from walkersim.plotting.figures.constellation_views import view_config
 from walkersim.plotting.figures.run_titles import geometry_parameters
 from walkersim.plotting.figures.stored_sweeps import DELTA_SWEEP, PAPER_SWEEP, read_deltas
-from walkersim.plotting.stated_design import as_printed, latitude_text
+from walkersim.plotting.stated_design import as_printed
+from walkersim.synthesis.analytical import design_walker_star
 
-PLOTTING = Path(walkersim.__file__).parent / "plotting"
 GAP_MARK = r"$^\dagger$"
 ANGLE = r"(\d+)\\textdegree\{\}(?:(\d\d)\$'\$)?"
 """An angle in degrees, or in degrees and minutes."""
@@ -166,25 +167,11 @@ def test_the_counts_for_other_elevation_limits_belong_to_stored_designs_that_cov
             assert find_gap(design, zone).is_covered
 
 
-def test_the_titles_of_figures_state_the_inclination_to_the_precision_of_the_stored_results() -> None:
+def test_the_titles_of_figures_state_the_inclination_as_the_results_store_it() -> None:
     for delta in read_deltas(DELTA_SWEEP):
         config = view_config("delta", delta.orbit_height_km)
         stated_deg = float(geometry_parameters(config)["inclination"].removesuffix("°"))
-        assert stated_deg == pytest.approx(delta.inclination_deg, abs=5.1e-7)
-
-
-def test_no_figure_rounds_the_inclination_of_a_constellation_itself() -> None:
-    """`as_printed` is the way to round one, and `full_angle` the way to write one in full."""
-    rounds = re.compile(r"inclination_deg:[^ }]*\.\d")
-    assert rounds.search('f"{design.inclination_deg:.0f}"')
-    offenders = [
-        f"{path.relative_to(PLOTTING)}: {line.strip()}"
-        for path in sorted(PLOTTING.rglob("*.py"))
-        if path.name != "stated_design.py"
-        for line in path.read_text(encoding="utf-8").splitlines()
-        if rounds.search(line)
-    ]
-    assert not offenders, f"use walkersim.plotting.stated_design in {offenders}"
+        assert stated_deg == delta.inclination_deg
 
 
 def test_a_design_gets_the_decimals_that_it_needs() -> None:
@@ -209,6 +196,32 @@ def test_a_design_with_a_gap_is_marked() -> None:
     assert "HAS A GAP" in published.record
 
 
-def test_a_latitude_is_not_rounded() -> None:
-    texts = {54 + 35 / 60: "54°35'", 83 + 40 / 60: "83°40'", 90: "90°", -0.5: "-0°30'", 54.6011: "54.6011°"}
-    assert {latitude_deg: latitude_text(latitude_deg) for latitude_deg in texts} == texts
+def test_a_design_that_is_undecided_is_not_stated() -> None:
+    """One plane above the equator: its lowest margin is 0 along a whole curve of places and times."""
+    undecided = Design("delta", 8000e3, 0, 1, 6, 0)
+    zone = equatorial_zone(1e-6)
+    assert find_gap(undecided, zone).is_undecided
+    with pytest.raises(ValueError, match="cannot decide whether it covers"):
+        as_printed(undecided, zone)
+
+
+def test_the_plane_spacing_of_a_star_is_recorded_in_full() -> None:
+    star = star_to_check(design_walker_star(1000e3, 54 + 35 / 60, 20))
+    record = as_printed(star, ZoneRequirement((54 + 35 / 60, 90), 20)).record
+    assert float(re.search(r"planes (\S+) degrees apart", record)[1]) == star.plane_spacing_deg
+
+
+@pytest.mark.parametrize(
+    "name", ["delta-vs-star", "delta-inclination", "star-validation", "gridsearch-planes"]
+)
+def test_a_title_states_the_region_itself(name: str, monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    titles = []
+
+    def record_title(figure: Figure, path: Path, **_: object) -> Path:
+        titles.append(figure.axes[0].get_title())
+        return path
+
+    module = FIGURES[name].module()
+    monkeypatch.setattr(module, "save_figure", record_title)
+    FIGURES[name].make_function()(tmp_path)
+    assert "Latitude: 54°35' to 83°40'" in titles[0]

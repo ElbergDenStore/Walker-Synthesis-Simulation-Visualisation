@@ -1,10 +1,13 @@
 // Python bindings for backhaul: ground stations and inter-satellite links.
 
+#include "bindings_backhaul.hpp"
+
 #include <pybind11/pybind11.h>
 #include <pybind11/stl.h>
 
 #include <algorithm>
 #include <stdexcept>
+#include <string>
 #include <vector>
 
 #include "bindings_numpy.hpp"
@@ -35,12 +38,11 @@ std::vector<GroundStation> ground_stations(const DoubleArray& latitude_deg, cons
 }
 
 std::vector<SatellitePair> satellite_pairs(const IndexArray& pairs) {
-  if (pairs.ndim() != 2 || pairs.shape(1) != 2) throw std::invalid_argument("links must be [link, 2]");
+  if (pairs.ndim() != 2 || pairs.shape(1) != 2) {
+    throw std::invalid_argument("links must be [link, 2]; to give no links, use np.empty((0, 2))");
+  }
   std::vector<SatellitePair> result;
   for (py::ssize_t link = 0; link < pairs.shape(0); ++link) {
-    if (std::min(pairs.at(link, 0), pairs.at(link, 1)) < 0) {
-      throw std::invalid_argument("a satellite in a link must have an index of 0 or more");
-    }
     result.push_back({pairs.at(link, 0), pairs.at(link, 1)});
   }
   return result;
@@ -64,11 +66,13 @@ py::array_t<bool> to_flags(const std::vector<std::uint8_t>& values) {
 
 }  // namespace
 
-void check_num_sats(const Backhaul& backhaul, std::size_t num_sats) {
+void check_links_exist(const Backhaul& backhaul, std::size_t num_sats) {
   for (const SatellitePair& pair : backhaul.possible_links) {
-    if (static_cast<std::size_t>(std::max(pair.first, pair.second)) >= num_sats) {
-      throw std::invalid_argument(
-          "the backhaul has links to satellites that the constellation does not have");
+    const std::int32_t satellite = std::max(pair.first, pair.second);
+    if (static_cast<std::size_t>(satellite) >= num_sats) {
+      throw std::invalid_argument("the backhaul has a link to satellite " + std::to_string(satellite) +
+                                  ", but the constellation has " + std::to_string(num_sats) +
+                                  " satellites, counted from 0");
     }
   }
 }
@@ -78,11 +82,11 @@ void register_backhaul(py::module_& module) {
       .def(
           py::init([](const DoubleArray& latitude_deg, const DoubleArray& longitude_deg,
                       const DoubleArray& height_m, const DoubleArray& min_elevation_deg,
-                      const IndexArray& possible_links, double min_grazing_altitude_m, double max_range_m,
+                      const py::object& possible_links, double min_grazing_altitude_m, double max_range_m,
                       std::int32_t max_num_hops) {
             return Backhaul{
                 .stations = ground_stations(latitude_deg, longitude_deg, height_m, min_elevation_deg),
-                .possible_links = satellite_pairs(possible_links),
+                .possible_links = satellite_pairs(index_array("possible_links", possible_links, 0, NO_LIMIT)),
                 .link_limits = {.min_grazing_altitude_m = min_grazing_altitude_m, .max_range_m = max_range_m},
                 .max_num_hops = max_num_hops,
             };
@@ -104,17 +108,18 @@ void register_backhaul(py::module_& module) {
       "existing_links",
       [](const DoubleArray& satellites_m, const Backhaul& backhaul) {
         const SatelliteCoordinates satellites(satellites_m);
-        check_num_sats(backhaul, satellites.positions().x_m.size());
+        check_links_exist(backhaul, satellites.positions().x_m.size());
         return to_numpy(
             existing_links(satellites.positions(), backhaul.possible_links, backhaul.link_limits));
       },
       "satellites_m"_a, "backhaul"_a, "The possible links that exist, [link, 2].");
   module.def(
       "hops_to_gateway",
-      [](const IndexArray& links, const std::vector<bool>& is_gateway, std::int32_t max_num_hops) {
-        check_indices("links", links, 0, is_gateway.size());
+      [](const py::object& links, const std::vector<bool>& is_gateway, std::int32_t max_num_hops) {
+        const std::vector<SatellitePair> pairs =
+            satellite_pairs(index_array("links", links, 0, is_gateway.size()));
         const std::vector<std::uint8_t> gateways(is_gateway.begin(), is_gateway.end());
-        return hops_to_gateway(satellite_pairs(links), gateways, max_num_hops);
+        return hops_to_gateway(pairs, gateways, max_num_hops);
       },
       "links"_a, "is_gateway"_a, "max_num_hops"_a,
       "Links between each satellite and the nearest gateway, or -1, [satellite].");
@@ -122,7 +127,7 @@ void register_backhaul(py::module_& module) {
       "satellites_with_backhaul",
       [](const DoubleArray& satellites_m, const Backhaul& backhaul) {
         const SatelliteCoordinates satellites(satellites_m);
-        check_num_sats(backhaul, satellites.positions().x_m.size());
+        check_links_exist(backhaul, satellites.positions().x_m.size());
         return to_flags(satellites_with_backhaul(satellites.positions(), backhaul));
       },
       "satellites_m"_a, "backhaul"_a, "Whether each satellite reaches a ground station, [satellite].");

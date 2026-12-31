@@ -15,6 +15,7 @@ from matplotlib import patheffects
 from matplotlib import pyplot as plt
 from matplotlib.figure import Figure
 
+from walkersim.angle_text import full_angle
 from walkersim.config import SimulationConfig, UserConfig, load_preset
 from walkersim.geodesy import geodetic_to_ecef
 from walkersim.link.beams import BeamGrid, half_power_radius
@@ -26,7 +27,6 @@ from walkersim.plotting.figures.report_runs import (
     save_run_figure,
 )
 from walkersim.plotting.figures.run_titles import constellation_name
-from walkersim.plotting.stated_design import full_angle
 from walkersim.plotting.style import BLUE, ORANGE, apply_style, figure_title
 from walkersim.propagation import velocities_ecef
 from walkersim.reference.beam_gain import array_factor, relative_gain

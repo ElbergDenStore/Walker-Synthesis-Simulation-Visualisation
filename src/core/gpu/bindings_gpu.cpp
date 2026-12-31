@@ -5,8 +5,11 @@
 #include <pybind11/stl.h>
 
 #include <algorithm>
+#include <cstdint>
+#include <iterator>
 #include <stdexcept>
 #include <string>
+#include <vector>
 
 #include "bindings_simulation.hpp"
 #include "gpu/devices.hpp"
@@ -23,22 +26,31 @@ namespace {
 /// Positions are held in memory for at most this many time steps at a time.
 constexpr std::size_t DEFAULT_TIME_STEPS_PER_BLOCK = 1024;
 
-/// `device` is an index into the list that `find_devices` returns.
-py::dict coverage(std::size_t device, const Propagator& propagator, const DoubleArray& latitude_deg,
+/// The device with this index in the list that `find_devices` returns.
+cl::Device device_at(std::int64_t index) {
+  const std::vector<cl::Device> devices = find_devices();
+  if (index < 0 || index >= std::ssize(devices)) {
+    throw std::invalid_argument("there is no OpenCL device " + std::to_string(index) + ": this machine has " +
+                                std::to_string(devices.size()) + ", counted from 0");
+  }
+  return devices[index];
+}
+
+py::dict coverage(std::int64_t device, const Propagator& propagator, const DoubleArray& latitude_deg,
                   const DoubleArray& longitude_deg, const DoubleArray& seconds_since_epoch,
                   double min_elevation_deg, int num_threads, std::size_t time_steps_per_block,
                   const Backhaul* backhaul) {
   const auto on_device = [&](const Simulation& simulation) {
-    if (simulation.users.empty() || simulation.propagator.num_sats() == 0) {
-      throw std::invalid_argument("a device needs at least one user and one satellite");
+    if (simulation.propagator.num_sats() == 0) {
+      throw std::invalid_argument("a device needs at least one satellite");
     }
-    return simulate_coverage(simulation, find_devices().at(device));
+    return simulate_coverage(simulation, device_at(device));
   };
   return run_coverage(on_device, propagator, latitude_deg, longitude_deg, seconds_since_epoch,
                       min_elevation_deg, num_threads, time_steps_per_block, backhaul);
 }
 
-py::array_t<std::int32_t> visible_on_device(std::size_t device, const Propagator& propagator,
+py::array_t<std::int32_t> visible_on_device(std::int64_t device, const Propagator& propagator,
                                             const DoubleArray& latitude_deg, const DoubleArray& longitude_deg,
                                             const DoubleArray& seconds_since_epoch,
                                             double min_elevation_deg) {
@@ -52,8 +64,7 @@ py::array_t<std::int32_t> visible_on_device(std::size_t device, const Propagator
       .num_threads = 1,
       .time_steps_per_block = 1,
   };
-  const std::vector<std::int32_t> num_visible =
-      count_visible_on_device(simulation, find_devices().at(device));
+  const std::vector<std::int32_t> num_visible = count_visible_on_device(simulation, device_at(device));
   py::array_t<std::int32_t> result({seconds_since_epoch.size(), latitude_deg.size()});
   std::copy(num_visible.begin(), num_visible.end(), result.mutable_data());
   return result;

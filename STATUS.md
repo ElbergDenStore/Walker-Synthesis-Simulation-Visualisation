@@ -11,7 +11,10 @@ Last updated: 2026-12-31. Branch: `claude/inspiring-bell-p4sltp`, pull request 1
 - 2026-12-31: "I have a dream of hosting a website where you can input configs and it will produce the relevant
   plots. It should also have a queue when more users are requesting results. In the end it should be hosted on
   the tower with a super strong gpu. But many things should be possible to test before tower is up again." And:
-  "Website mainly for orbital synthesis." Hence D56 and milestone M8.
+  "Website mainly for orbital synthesis." Then: "If we ever get bottlenecked by cpu we move more to gpu. Maybe
+  even all. If another algoritm is more fit for gpu im interested. This is not for paper, this is for
+  usefulness. Im thinking of buying a domain to host onto. Everybody also non technical users should be able
+  to use it." Hence D56 and milestone M8.
 - 2026-12-30, later: "if you see something stupid, dont port stupidity, i need you to be intelligent and
   reflective not just doing tasks fast. This is what the subagents are for, you need to think." Hence D35 and
   D36 in `PLAN.md`: right by default, MATLAB's behaviour only as explicit inputs of the reference tests.
@@ -37,15 +40,15 @@ Last updated: 2026-12-31. Branch: `claude/inspiring-bell-p4sltp`, pull request 1
   the grid (`walkersim certify every-layout`).
 - Two readers with fresh eyes went through the C++ core and the Python package on 31 December; what they found
   is fixed (tasks 39, 40 and 42), and so is what the third referee found (task 43).
-- In progress: the smallest Walker Star when it gets the Delta's freedoms (#42); a cold read of the files
-  written on 31 December.
+- In progress: the smallest Walker Star when it gets the Delta's freedoms (#42); the website (#46, D56); a
+  faster exact search, algorithm first, then C++ and GPU (#47).
 - Then: the cut-over (D31; prepared and rehearsed, `port/CUTOVER.md`), and a last read of everything by fresh eyes.
 
 ## What works
 
 Commands: `walkersim simulate`, `walkersim synthesize analytical | numerical | table | explain`,
-`walkersim figure`, `walkersim view`, `walkersim atmosphere`, `walkersim certify`. `make check` runs lint, the build and 1763 tests in about four minutes (38 skip:
-34 need the GPU build, 4 lack inputs; 6 are expected failures that document decisions D27 and D28). CI runs the
+`walkersim figure`, `walkersim view`, `walkersim atmosphere`, `walkersim certify`. `make check` runs lint, the build and 1813 tests in about five minutes (42 skip:
+38 need the GPU build, 4 lack inputs; 6 are expected failures that document decisions D27 and D28). CI runs the
 same on every push, and the GPU build as a second job.
 
 | Part | Against MATLAB |
@@ -102,10 +105,10 @@ M7, extensions asked for on 30 December (D29)
 - #31 Benchmark, then a swarm of speed-up attempts (task 30): first round merged; a quiet-machine baseline and
   the stale parts of `docs/performance.md` are left
 - #42 The smallest Walker Star with the Delta's freedoms (task 41)
-- #45 What the cold read of 31 December's files found (task 44)
 
 M8, the website (D56), asked for on 31 December
 - #46 A website for orbital synthesis: configurations in, figures out, with a queue (task 45)
+- #47 What a search costs and how to make it fast: algorithm, C++, GPU (task 46)
 
 M6, cut-over, last (D31)
 - #25 README, deviations, remove MATLAB, final report (task 24)

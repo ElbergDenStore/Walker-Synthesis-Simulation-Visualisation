@@ -18,13 +18,13 @@ import numpy as np
 from matplotlib import pyplot as plt
 from matplotlib.figure import Figure
 
+from walkersim.angle_text import latitude_text
 from walkersim.config import load_preset
 from walkersim.geometry.plane_spacing import coverage_half_angle
 from walkersim.plotting.figures.designs import read_best_designs
 from walkersim.plotting.figures.output import figure_command, write_table
 from walkersim.plotting.figures.stored_sweeps import REPOSITORY
 from walkersim.plotting.save import save_figure
-from walkersim.plotting.stated_design import latitude_text
 from walkersim.plotting.style import SERIES_COLORS, apply_style, axis_label, figure_title
 
 RESULTS = REPOSITORY / "data/reviewer_experiments/elevation_limits"

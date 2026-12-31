@@ -27,6 +27,7 @@ from concurrent.futures import ProcessPoolExecutor
 from functools import partial
 from pathlib import Path
 
+from walkersim.angle_text import full_angle
 from walkersim.certification.best_angles import LayoutResult, best_design
 from walkersim.certification.exact_search import design_columns, read_rows, write_rows
 from walkersim.certification.layouts import STAR_FAMILIES, Layout, StarLayout, layouts_of_size
@@ -139,7 +140,7 @@ def _search_height(
 def _columns(layout: Layout, result: LayoutResult) -> dict:
     return {
         **design_columns(result.best),
-        **{name: f"{getattr(result.best, name):.6f}" for name in layout.open_columns},
+        **{name: full_angle(getattr(result.best, name)) for name in layout.open_columns},
         "margin_deg": f"{result.margin_deg:.4f}",
     }
 

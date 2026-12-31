@@ -79,25 +79,27 @@ py::dict link_budget(double frequency_Hz, RxAntenna rx_antenna, double rx_gain_d
   return arrays;
 }
 
-py::array_t<std::int32_t> users_in_beam(const IndexArray& serving_satellite, const IndexArray& serving_beam) {
-  check_same_shape(serving_beam, {serving_satellite});
-  if (serving_beam.ndim() != 2) throw std::invalid_argument("the arrays must be [ue, time]");
-  py::array_t<std::int32_t> users(shape_of(serving_beam));
-  count_users_in_beam(as_span(serving_satellite), as_span(serving_beam), serving_beam.shape(0),
-                      as_writable_span(users));
+py::array_t<std::int32_t> users_in_beam(const py::object& serving_satellite, const py::object& serving_beam) {
+  const IndexArray satellites = index_array("serving_satellite", serving_satellite, NO_SATELLITE, NO_LIMIT);
+  const IndexArray beams = index_array("serving_beam", serving_beam, NO_BEAM, NO_LIMIT);
+  check_same_shape(beams, {satellites});
+  if (beams.ndim() != 2) throw std::invalid_argument("the arrays must be [ue, time]");
+  py::array_t<std::int32_t> users(shape_of(beams));
+  count_users_in_beam(as_span(satellites), as_span(beams), beams.shape(0), as_writable_span(users));
   return users;
 }
 
-py::array_t<double> throughput(const DoubleArray& SINR_dB, const IndexArray& users_sharing,
+py::array_t<double> throughput(const DoubleArray& SINR_dB, const py::object& users_sharing,
                                double beam_bandwidth_Hz, double bandwidth_efficiency,
                                double SINR_efficiency_dB) {
-  check_same_shape(SINR_dB, {users_sharing});
+  const IndexArray users = index_array("users_sharing", users_sharing, 0, NO_LIMIT);
+  check_same_shape(SINR_dB, {users});
   const SpectralEfficiency efficiency = {
       .bandwidth_efficiency = bandwidth_efficiency,
       .SINR_efficiency_dB = SINR_efficiency_dB,
   };
   py::array_t<double> throughput_bit_s(shape_of(SINR_dB));
-  compute_throughput(as_span(SINR_dB), as_span(users_sharing), beam_bandwidth_Hz, efficiency,
+  compute_throughput(as_span(SINR_dB), as_span(users), beam_bandwidth_Hz, efficiency,
                      as_writable_span(throughput_bit_s));
   return throughput_bit_s;
 }

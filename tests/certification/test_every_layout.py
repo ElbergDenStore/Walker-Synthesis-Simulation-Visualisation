@@ -7,10 +7,17 @@ import numpy as np
 import pytest
 
 from walkersim.certification.best_angles import best_design
-from walkersim.certification.every_layout import search_every_layout
+from walkersim.certification.every_layout import _columns, search_every_layout
 from walkersim.certification.exact_search import read_rows
 from walkersim.certification.lasting_gaps import LastingGaps
-from walkersim.certification.layouts import STAR_FAMILIES, DeltaLayout, Layout, delta_layout, layouts_of_size
+from walkersim.certification.layouts import (
+    STAR_FAMILIES,
+    DeltaLayout,
+    Layout,
+    StarLayout,
+    delta_layout,
+    layouts_of_size,
+)
 from walkersim.config import load_preset
 from walkersim.exact_coverage.exact_check import ZoneRequirement, check_exactly
 from walkersim.propagation import walker_star_orbits_with_seam
@@ -159,6 +166,19 @@ def test_the_best_polar_star_is_at_least_as_good_as_the_one_of_the_second_refere
     found = best_design(ZONE, 1060e3, POLAR.layout(4, 14))
     assert found.margin_deg >= 0.088
     assert found.margin_deg == check_exactly(found.best, ZONE, 1e-4).margin_lower_bound_deg
+
+
+@pytest.mark.parametrize("layout", [POLAR.layout(4, 14), delta_layout(7, 6, 2)])
+def test_the_design_in_the_file_is_the_one_that_was_proven(layout: Layout) -> None:
+    """Its angles have few decimals, and the file has all of them."""
+    result = best_design(ZONE, 1200e3, layout)
+    row = _columns(layout, result)
+    assert float(row["inclination_deg"]) == result.best.inclination_deg
+    assert float(row["phasing"]) == result.best.phasing
+    assert len(row["inclination_deg"]) <= 8
+    if isinstance(layout, StarLayout):
+        assert float(row["plane_spacing_deg"]) == result.best.plane_spacing_deg
+        assert len(row["shift"]) <= 8
 
 
 def test_no_star_of_55_satellites_covers_at_1050_km_with_11_planes() -> None:

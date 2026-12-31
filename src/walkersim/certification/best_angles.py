@@ -34,6 +34,7 @@ from walkersim.exact_coverage.exact_check import (
 
 FINEST_TOLERANCE_deg = 1e-4
 """How exactly the margin of the best design is reported."""
+MARGIN_LOST_BY_ROUNDING_deg = 1e-3
 NARROWEST_BOX_deg = 1e-7
 """A layout whose best margin is 0 to within about this is undecided, which is an error."""
 MAX_BOXES = 500_000
@@ -99,10 +100,26 @@ def best_design(zone: ZoneRequirement, orbit_height_m: float, layout: Layout) ->
     if best_deg is None:
         _draw_designs(zone, orbit_height_m, layout)
         return LayoutResult(None, None, num_checks)
-    best = layout.at(orbit_height_m, best_deg)
-    return LayoutResult(
-        best, check_exactly(best, zone, FINEST_TOLERANCE_deg).margin_lower_bound_deg, num_checks
-    )
+    return LayoutResult(*_with_few_decimals(zone, orbit_height_m, layout, best_deg), num_checks)
+
+
+def _with_few_decimals(
+    zone: ZoneRequirement, orbit_height_m: float, layout: Layout, angles_deg: np.ndarray
+) -> tuple[Design, float]:
+    """Return a covering design with its angles rounded, and the margin that is proven for the rounded one.
+
+    A stored design is typed in again by people, and rounding it later could open a gap. It gets the fewest
+    decimals that cost at most `MARGIN_LOST_BY_ROUNDING_deg` and at most half of the margin.
+    """
+    exact = layout.at(orbit_height_m, angles_deg)
+    margin_deg = check_exactly(exact, zone, FINEST_TOLERANCE_deg).margin_lower_bound_deg
+    least_deg = max(margin_deg / 2, margin_deg - MARGIN_LOST_BY_ROUNDING_deg)
+    for num_decimals in range(2, 10):
+        rounded = layout.at(orbit_height_m, layout.rounded(angles_deg, num_decimals))
+        rounded_margin_deg = check_exactly(rounded, zone, FINEST_TOLERANCE_deg).margin_lower_bound_deg
+        if rounded_margin_deg >= least_deg:
+            return rounded, rounded_margin_deg
+    return exact, margin_deg
 
 
 def _halves(box: _Box, angle: int) -> list[tuple[np.ndarray, np.ndarray]]:

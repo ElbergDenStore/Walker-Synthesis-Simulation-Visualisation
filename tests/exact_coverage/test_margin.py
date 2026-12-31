@@ -1,5 +1,7 @@
 """The margin and its rates: the elevation rule, and a bound that random motions never exceed."""
 
+import re
+
 import numpy as np
 import pytest
 
@@ -129,3 +131,10 @@ def test_no_satellite_in_any_direction_breaks_the_bound(orbit_height_m, latitude
     ):
         # Near the zenith the sine loses half of the digits of the elevation: 1e-8 of the 1e-4 moved here.
         assert np.abs(after - before).max() <= bound * (1 + 1e-6)
+
+
+def test_the_message_about_other_latitudes_names_the_angles_that_were_given() -> None:
+    geometry = MarginGeometry(7e6, 20, (0, 60))
+    with pytest.raises(ValueError, match=re.escape("[0.0, 70.0] degrees, are not all among")) as refused:
+        geometry.require_match(7e6, (0.0, float(np.radians(70))))
+    assert "[0.0, 60.0] degrees" in str(refused.value)

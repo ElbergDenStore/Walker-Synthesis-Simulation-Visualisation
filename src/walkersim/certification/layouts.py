@@ -101,6 +101,11 @@ class DeltaLayout(Layout):
             "delta", orbit_height_m, inclination_deg, self.num_planes, self.sats_per_plane, self.phasing
         )
 
+    def rounded(self, angles_deg: Sequence[float], num_decimals: int) -> list[float]:
+        """Return the angles with a rounded inclination. The other two are exact fractions of the circle."""
+        spacing_deg, shift_deg, inclination_deg = angles_deg
+        return [spacing_deg, shift_deg, round(float(inclination_deg), num_decimals)]
+
 
 @dataclass(frozen=True)
 class StarLayout(Layout):
@@ -115,7 +120,10 @@ class StarLayout(Layout):
     def at(self, orbit_height_m: float, angles_deg: Sequence[float]) -> FreeStar:
         """Return the constellation with these three angles."""
         spacing_deg, shift_deg, inclination_deg = map(float, angles_deg)
-        phasing = shift_deg * self.sats_per_plane / 360 * self.num_planes
+        shift = shift_deg * self.sats_per_plane / 360
+        phasing = round(
+            shift * self.num_planes, 12
+        )  # so that 4 x 0.3417 is 1.3668 and not 1.3668000000000002
         return FreeStar(
             "star",
             orbit_height_m,
@@ -125,6 +133,17 @@ class StarLayout(Layout):
             phasing,
             spacing_deg,
         )
+
+    def rounded(self, angles_deg: Sequence[float], num_decimals: int) -> list[float]:
+        """Return rounded angles, the shift as a share of the distance between two satellites of a plane."""
+        between_sats_deg = 360 / self.sats_per_plane
+        spacing_deg, shift_deg, inclination_deg = map(float, angles_deg)
+        shift = round(shift_deg / between_sats_deg, num_decimals + 1)  # a share says about a tenth as much
+        return [
+            round(spacing_deg, num_decimals),
+            shift * between_sats_deg,
+            round(inclination_deg, num_decimals),
+        ]
 
 
 def delta_layout(

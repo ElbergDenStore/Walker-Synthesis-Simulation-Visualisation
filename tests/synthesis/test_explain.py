@@ -1,6 +1,7 @@
 """`walkersim synthesize explain` says in words what the search recorded."""
 
 import json
+import re
 from dataclasses import replace
 from pathlib import Path
 
@@ -144,6 +145,38 @@ def test_the_nearest_inclination_of_the_grid_is_taken() -> None:
 def test_a_wrong_question_is_reported(folder: Path, capsys, design, options, message: str) -> None:
     assert explain(folder, *design, options=options) == 1
     assert message in capsys.readouterr().err
+
+
+@pytest.mark.parametrize(
+    ("name", "message"),
+    [("gap.pdf", "saved as .png only"), ("summary.png", "summary.json is not of a figure")],
+)
+def test_a_picture_that_cannot_be_saved_is_reported_before_the_design_is_judged(
+    folder: Path, capsys, name: str, message: str
+) -> None:
+    (folder / "summary.json").write_text("{}", encoding="utf-8")
+    options = ("--orbit-height-km", "600", "--draw", str(folder / name))
+    assert explain(folder, 4, 12, 76, 0, options=options) == 1
+    printed = capsys.readouterr()
+    assert message in printed.err
+    assert printed.out == ""
+
+
+def test_a_picture_that_fails_to_be_written_is_reported(folder: Path, capsys) -> None:
+    (folder / "file").touch()
+    options = ("--orbit-height-km", "600", "--draw", str(folder / "file/gap.png"))
+    assert explain(folder, 4, 12, 76, 0, options=options) == 1
+    printed = capsys.readouterr()
+    assert "Fails." in printed.out
+    assert "walkersim synthesize explain: " in printed.err
+
+
+def test_the_inclination_is_the_stored_one(tmp_path: Path, capsys) -> None:
+    inclinations = EvenlySpaced(first=70, last=80, count=111)
+    save_config(replace(SMALL_SEARCH, inclination_deg=inclinations), tmp_path / "config.toml")
+    assert explain(tmp_path, 6, 6, 77.4545, 0) == 0
+    stated_deg = float(re.search(r"inclination (\S+) degrees", capsys.readouterr().out)[1])
+    assert stated_deg == inclinations.values()[82]
 
 
 def test_a_star_has_no_phasing_to_choose(tmp_path: Path, capsys) -> None:

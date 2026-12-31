@@ -23,11 +23,15 @@ GRIDSEARCH_FILE = "tiers.csv"
 NUM_FILES_NAMED = 3
 
 
+class OtherContentError(FileExistsError):
+    """The folder holds something else. The command says what to do about it, because it knows its options."""
+
+
 def check_folder(folder: Path | str, kind: str) -> None:
-    """Raise FileExistsError, saying what the folder holds, unless a result of this `kind` may go there."""
+    """Raise OtherContentError, saying what the folder holds, unless a result of this `kind` may go there."""
     content = content_of(folder)
     if content not in (None, kind):
-        raise FileExistsError(f"{folder} holds {content}. Add --output DIR to write to another folder")
+        raise OtherContentError(f"{folder} holds {content}")
 
 
 def content_of(folder: Path | str) -> str | None:

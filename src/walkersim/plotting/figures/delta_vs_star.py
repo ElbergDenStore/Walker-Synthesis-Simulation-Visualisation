@@ -13,6 +13,7 @@ import numpy as np
 from matplotlib import pyplot as plt
 from matplotlib.figure import Figure
 
+from walkersim.angle_text import latitude_text
 from walkersim.certification.layouts import star_to_check
 from walkersim.config import load_preset
 from walkersim.exact_coverage.exact_check import ZoneRequirement
@@ -110,7 +111,7 @@ def draw(comparisons: list[Comparison]) -> Figure:
     axes.legend(loc="upper right")
     south_deg, north_deg = region.latitude_range_deg
     parameters = {
-        "latitude": f"{south_deg:.1f}° to {north_deg:.1f}°",
+        "latitude": f"{latitude_text(south_deg)} to {latitude_text(north_deg)}",
         "min. elevation": f"{region.min_elevation_deg:g}°",
     }
     axes.set_title(figure_title("smallest walker constellations", parameters))

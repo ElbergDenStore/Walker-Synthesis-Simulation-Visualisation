@@ -23,12 +23,13 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 from functools import cached_property
 from math import inf, isfinite
+from numbers import Integral
 
 import numpy as np
 
 from walkersim import _core
 from walkersim._core import CircularOrbit
-from walkersim.config.checks import check, check_latitudes, check_positive
+from walkersim.config.checks import check, check_latitudes
 from walkersim.constants import EARTH_GRAVITATIONAL_PARAMETER_m3_s2, EARTH_RADIUS_EQUATOR_m
 from walkersim.coverage import simulate_coverage
 from walkersim.exact_coverage.margin import MarginGeometry, margin_geometry
@@ -100,7 +101,9 @@ class Design:
         check(self, "kind", self.kind in ("delta", "star"), "'delta' or 'star'")
         check(self, "orbit_height_m", 0 < self.orbit_height_m < inf, "a finite height above 0")
         check(self, "inclination_deg", isfinite(self.inclination_deg), "a finite angle")
-        check_positive(self, "num_planes", "sats_per_plane")
+        for field in ("num_planes", "sats_per_plane"):
+            value = getattr(self, field)
+            check(self, field, isinstance(value, Integral) and value > 0, "a whole number above 0, an int")
         if self.kind == "delta":
             check(self, "phasing", float(self.phasing).is_integer(), "a whole number for a Walker Delta")
 

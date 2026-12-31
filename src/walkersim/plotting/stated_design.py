@@ -9,12 +9,12 @@ Rounding can open a gap. The 176 satellites that cover the high latitudes from 5
 `as_printed` rounds as far as the exact check still proves that the design covers. A design that has a gap
 before it is rounded, as many of the published ones do, gets a mark (`GAP_MARK`), which the table explains.
 
-The title of a figure of a simulation states what was simulated, whether that covers or not. It shows the
-setting itself, to the precision of the stored results (`full_angle`).
+Text, such as the title of a figure, has room for the stored value itself: `walkersim.angle_text`.
 """
 
 from dataclasses import dataclass, replace
 
+from walkersim.angle_text import full_angle, latitude_text
 from walkersim.certification.layouts import FreeStar
 from walkersim.exact_coverage.exact_check import (
     Design,
@@ -26,8 +26,8 @@ from walkersim.exact_coverage.exact_check import (
 
 FEWEST_DECIMALS = 2
 """Fewer would often cover too, but give away margin: up to 0.05 degrees with one decimal, 0.5 with none."""
-STORED_DECIMALS = 6
-"""Decimals of an angle in the stored results."""
+MOST_DECIMALS = 6
+"""A design that needs more is refused. None of the stored results does."""
 MARGIN_TOLERANCE_deg = 1e-4
 """How exactly the margin is recorded, as in the stored results."""
 GAP_MARK = r"$^\dagger$"
@@ -69,7 +69,7 @@ class PrintedDesign:
         south, north = (full_angle(latitude_deg) for latitude_deg in self.zone.latitude_range_deg)
         planes = ""
         if isinstance(self.design, FreeStar):
-            planes = f", planes {self.design.plane_spacing_deg:.4f} degrees apart"
+            planes = f", planes {full_angle(self.design.plane_spacing_deg)} degrees apart"
         covers = "covers" if self.verdict.is_covered else "HAS A GAP"
         # For a design that covers, this is the proven bound, at most 0.0001 degrees below the lowest margin.
         margin_deg = (
@@ -87,15 +87,22 @@ def as_printed(design: Design, zone: ZoneRequirement) -> PrintedDesign:
 
     These are at least `FEWEST_DECIMALS`, unless the inclination is a whole number. A design with a gap is
     rounded to the fewest.
+
+    Raises ValueError if the exact check cannot decide the design: a table can say neither that it covers nor
+    that it has a gap.
     """
-    covers = find_gap(design, zone).is_covered
+    unrounded = find_gap(design, zone)
+    if unrounded.is_undecided:
+        raise ValueError(f"{design}: the exact check cannot decide whether it covers, so no table can say it")
+    covers = unrounded.is_covered
     fewest = 0 if float(design.inclination_deg).is_integer() else FEWEST_DECIMALS
-    for num_decimals in range(fewest, STORED_DECIMALS + 1):
+    for num_decimals in range(fewest, MOST_DECIMALS + 1):
         rounded = replace(design, inclination_deg=round(design.inclination_deg, num_decimals))
         verdict = check_exactly(rounded, zone, MARGIN_TOLERANCE_deg)
-        if verdict.is_covered or not covers:
+        if verdict.is_covered or (verdict.has_gap and not covers):
             return PrintedDesign(rounded, zone, num_decimals, verdict)
-    raise ValueError(f"{design} covers, but not with an inclination of {STORED_DECIMALS} decimals")
+    outcome = "covers" if covers else "has a gap"
+    raise ValueError(f"{design} {outcome}, but not provably with an inclination of {MOST_DECIMALS} decimals")
 
 
 def gap_footnote(rows: str, num_columns: int) -> str:
@@ -103,24 +110,6 @@ def gap_footnote(rows: str, num_columns: int) -> str:
     if GAP_MARK not in rows:
         return ""
     return rf"    \multicolumn{{{num_columns}}}{{l}}{{{GAP_MARK} Leaves a coverage gap}} \\" + "\n"
-
-
-def full_angle(angle_deg: float) -> str:
-    """Return an angle as precisely as the results store it, for example "76.909091" or "90"."""
-    return f"{angle_deg:.{STORED_DECIMALS}f}".rstrip("0").rstrip(".")
-
-
-def latitude_text(latitude_deg: float) -> str:
-    """Return a latitude without rounding it: in degrees and minutes if that is exact, else in degrees.
-
-    The edge of the paper's region is 54°35'. Written as 54.6° it would be another region.
-    """
-    minutes = round(abs(latitude_deg) * 60)
-    if abs(minutes - abs(latitude_deg) * 60) > 1e-6:
-        return f"{full_angle(latitude_deg)}°"
-    sign = "-" if latitude_deg < 0 else ""
-    degrees, minutes = divmod(minutes, 60)
-    return f"{sign}{degrees}°{minutes:02d}'" if minutes else f"{sign}{degrees}°"
 
 
 def latitude_in_latex(latitude_deg: float) -> str:

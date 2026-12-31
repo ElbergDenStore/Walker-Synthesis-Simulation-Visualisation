@@ -16,6 +16,7 @@ import numpy as np
 from matplotlib import pyplot as plt
 from matplotlib.axes import Axes
 
+from walkersim.angle_text import full_angle
 from walkersim.constants import EARTH_GRAVITATIONAL_PARAMETER_m3_s2, EARTH_RADIUS_EQUATOR_m
 from walkersim.geodesy import ecef_to_geodetic
 from walkersim.plotting.figures.orbit_altitude import EPOCH, SAMPLE_TIME_S
@@ -128,7 +129,10 @@ def _make(
     axes.set_ylabel(axis_label("geodetic altitude", "km"))
     axes.ticklabel_format(useOffset=False)
     figure.legend(loc="outside lower center", ncols=2, fontsize=10)
-    parameters = {"height at equator": f"{orbit_height_km:g} km", "inclination": f"{inclination_deg:g}°"}
+    parameters = {
+        "height at equator": f"{orbit_height_km:g} km",
+        "inclination": f"{full_angle(inclination_deg)}°",
+    }
     axes.set_title(figure_title("altitude with the kepler and SGP4 propagators", parameters))
     options = {"orbit_height_km": orbit_height_km, "inclination_deg": inclination_deg}
     saved = save_figure(

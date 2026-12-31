@@ -14,6 +14,7 @@ from tests.plotting.test_save import png_size_px
 from tests.plotting.test_viewer import reason_not_to_draw
 from walkersim.cli import main
 from walkersim.plotting.figures import FIGURES
+from walkersim.plotting.figures.output import figure_command
 
 PAPER_PLACES = [f"Paper Fig. {number}" for number in ("5", "6", "7", "8a", "8b", "8c", "9", "10", "11")] + [
     f"Paper Table {number}" for number in range(1, 6)
@@ -203,3 +204,10 @@ def test_an_unknown_name_is_an_error(capsys: pytest.CaptureFixture[str]) -> None
     with pytest.raises(SystemExit):
         main(["figure", "no-such-figure"])
     assert "no-such-figure" in capsys.readouterr().err
+
+
+def test_the_recorded_command_loses_no_digits() -> None:
+    command = figure_command("some-figure", inclination_deg=77.45454545454545, orbit_height_km=1000.0)
+    assert (
+        command == "walkersim figure some-figure --inclination-deg 77.45454545454545 --orbit-height-km 1000"
+    )
