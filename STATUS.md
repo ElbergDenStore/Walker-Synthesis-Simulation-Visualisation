@@ -49,10 +49,12 @@ Last updated: 2026-12-31. Branch: `claude/inspiring-bell-p4sltp`, pull request 1
 - **A search is 9 to 35 times faster with the same answers** (D57, `docs/performance.md`): one orbit height in
   1.0 to 1.9 s where it took 34 to 43 s, on one process of a busy machine. The gain is the algorithm (the
   candidates of a layout are decided together) and a C++ kernel for the points of the proof; the proof itself is
-  unchanged, and a fourth referee is examining the new part. A GPU adds nothing noticeable to such a request; its
+  unchanged. A fourth referee attacked the new part and found no wrong "covering", no lost design and no wrong
+  gap in 25 800 recomputed rejections and nine brute-force comparisons; one error in the count of undecided
+  designs is being fixed (#50). A GPU adds nothing noticeable to such a request; its
   kernel exists and awaits a real GPU.
 - In progress: the smallest Walker Star when it gets the Delta's freedoms (#42); the website's hardening (#48),
-  then what its first visitor found (#49); the fourth referee.
+  then what its first visitor found (#49); the fourth referee's findings (#50).
 - Then: the cut-over (D31; prepared and rehearsed, `port/CUTOVER.md`), and a last read of everything by fresh eyes.
 
 ## What works
@@ -121,6 +123,7 @@ M8, the website (D56), asked for on 31 December
 - #46 A website for orbital synthesis: configurations in, figures out, with a queue (task 45)
 - #48 The website withstands what the security review did to it (task 47)
 - #49 The website as a first visitor met it (task 48); starts when #48 is merged
+- #50 What the fourth referee found in the faster search (task 49)
 
 M6, cut-over, last (D31)
 - #25 README, deviations, remove MATLAB, final report (task 24)
@@ -166,7 +169,7 @@ Nothing here blocks the work. The first three change what the paper can say.
   step of inclination costs 2 satellites at 890 and 1040 km and nothing at the paper's four heights; the range
   70 to 80 degrees costs satellites at 660, 840 and 850 km. **Yours to decide:** which limits the paper states
   and why (one satellite per plane may mean one launch per plane).
-- **The proof was attacked by three independent referees and held for everything the paper uses** (D50). The
+- **The proof was attacked by four independent referees and held for everything the paper uses** (D50). The
   first reproduced, with its own code, all 71 verdicts on the paper's designs (38 gaps, 33 covering), found no
   gap in the tightest exact design at any height (284 designs) and no covering design among 64 828 smaller ones.
   It found four faults outside the paper's range; all are fixed. The second attacked what was added after the
