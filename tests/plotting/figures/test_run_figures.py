@@ -15,7 +15,7 @@ from tests.quick_presets import quick_preset
 from walkersim.cli import main
 from walkersim.config import SimulationConfig, UserConfig
 from walkersim.coverage import NO_SATELLITE, ServiceHistory
-from walkersim.plotting.figures import run_maps, run_statistics
+from walkersim.plotting.figures import run_map_base, run_maps, run_statistics
 from walkersim.plotting.figures.run_figures import COMPARISON_FIGURES, RUN_FIGURES
 from walkersim.plotting.figures.run_titles import duration_text
 from walkersim.results import SavedRun, SimulationResult, load_run, save_run
@@ -184,7 +184,7 @@ def test_coverage_classes_tell_values_near_100_percent_apart() -> None:
 def test_the_projection_suits_the_region(
     latitude_range_deg: tuple[float, float], longitude_range_deg: tuple[float, float], projection: type
 ) -> None:
-    assert isinstance(run_maps.projection_for(latitude_range_deg, longitude_range_deg), projection)
+    assert isinstance(run_map_base.projection_for(latitude_range_deg, longitude_range_deg), projection)
 
 
 def test_titles_name_the_settings_that_change_the_result(runs: Path) -> None:

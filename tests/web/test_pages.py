@@ -4,12 +4,14 @@ import html
 import io
 import json
 import re
+import shutil
 import sys
 import tomllib
 import zipfile
 from collections.abc import Iterator
 from pathlib import Path
 from types import SimpleNamespace
+from typing import get_args
 
 import pytest
 from fastapi.testclient import TestClient
@@ -19,6 +21,9 @@ from walkersim.config import SynthesisConfig, load_config
 from walkersim.config.result_folder import SEARCH, content_of
 from walkersim.web import job_folder
 from walkersim.web.app import create_app
+from walkersim.web.job_commands import COMMANDS_OF_KIND
+from walkersim.web.job_pages import RESULTS
+from walkersim.web.job_types import JobKind
 from walkersim.web.settings import ServerSettings
 
 REPOSITORY = Path(__file__).parents[2]
@@ -55,6 +60,13 @@ def search(anna: TestClient) -> str:
     return run(anna, "/searches", {"use": "text", "text": SMALL_SEARCH})
 
 
+@pytest.fixture(scope="module")
+def both(anna: TestClient) -> str:
+    """The address of a finished search for both arrangements of the rings, asked for with the questions."""
+    few = {"most_rings": "4", "most_per_ring": "12", "num_tilts": "19"}
+    return run(anna, "/searches", {"use": "answers", "place": "Denmark", "view": "open"} | few)
+
+
 def run(client: TestClient, address: str, form: dict[str, str]) -> str:
     """Send a form, wait for its job, and return the address of the job."""
     page = client.post(address, data=form)
@@ -66,6 +78,15 @@ def run(client: TestClient, address: str, form: dict[str, str]) -> str:
     return job
 
 
+def words_of_the_trade_in(text: str) -> list[str]:
+    """Return the words that stop somebody who does not work with satellites."""
+    trade = (
+        "Walker Delta|constellation|band|TOML|configuration|UE|inclination|elevation|phasing|latitude|margin"
+    )
+    trade += "|combinations?|footprint|proven|UTC|satellites? against|against the equator"
+    return re.findall(rf"\b(?:{trade})\b", text, re.IGNORECASE)
+
+
 def text_of(page: str) -> str:
     """Return the words on a page."""
     return " ".join(html.unescape(re.sub(r"<[^>]+>", " ", page)).split())
@@ -75,8 +96,7 @@ def test_the_first_page_needs_no_word_of_the_trade(idle: TestClient) -> None:
     page = idle.get("/")
     assert page.status_code == 200
     everyone = text_of(page.text.split('<details class="more">')[0])
-    for word in ("Walker", "TOML", "config", "UE", "inclination", "elevation", "phasing", "latitude"):
-        assert not re.search(rf"\b{word}\b", everyone, re.IGNORECASE), word
+    assert words_of_the_trade_in(everyone) == []
     assert "Greenland" in everyone
 
 
@@ -90,12 +110,88 @@ def test_one_click_queues_the_example(idle: TestClient) -> None:
 def test_the_result_is_said_in_words_and_in_numbers(anna: TestClient, search: str) -> None:
     page = text_of(anna.get(search).text)
     assert re.search(
-        r"\d+ satellites \d rings of \d+ satellites, tilted [\d.]+° against the equator, 1200 km up", page
+        r"\d+ satellites \d rings of \d+ satellites, tilted [\d.]+°, 1200 km up\. Rings over the poles were",
+        page,
     )
-    assert "every place from 54.6° north to 57.8° north always has a satellite at least 10° above" in page
+    assert (
+        "a satellite at least 10° above the horizon, at every place from 54.6° north to 57.8° north" in page
+    )
     assert "Why not fewer?" in page
     assert "walkersim synthesize numerical configuration.toml --output result" in page
-    assert re.search(r"\d+/\d/\d", page)
+    assert re.search(r"Delta \d+/\d/\d", page)
+
+
+def test_both_arrangements_are_searched_and_the_smaller_is_the_answer(anna: TestClient, both: str) -> None:
+    page = text_of(anna.get(both).text)
+    said = re.search(r"(\d+) satellites .*? (?:Tilted rings|Rings over the poles) would need (\d+)\.", page)
+    assert said and int(said[1]) < int(said[2])
+    designs = anna.get(f"/api{both}").json()["designs"]
+    assert {design["kind"]: design["num_sats"] for design in designs}.keys() == {"delta", "star"}
+    assert min(design["num_sats"] for design in designs) == int(said[1])
+    assert "arrangements of tilted rings and" in page and "second.toml" in page
+    changed = anna.get(f"/?job={both.rpartition('/')[2]}").text
+    assert re.search(r'name="arrangement" value="both" checked', changed)
+
+
+def test_rings_over_the_poles_alone_have_a_result_page_too(anna: TestClient) -> None:
+    only_star = {"arrangement": "star", "most_rings": "4", "most_per_ring": "12"}
+    job = run(anna, "/searches", {"use": "answers", "place": "Denmark", "view": "open"} | only_star)
+    page = text_of(anna.get(job).text)
+    assert re.search(r"\d+ satellites \d rings of \d+", page)
+    assert "cannot be shown" not in page
+
+
+def test_nobody_reads_a_word_of_the_trade_without_asking_for_it(anna: TestClient, both: str) -> None:
+    miss = run(anna, f"{both}/nearest-miss", {})
+    for address in (both, miss, "/queue"):
+        everyone = text_of(anna.get(address).text.split('<details class="engineers">')[0])
+        assert words_of_the_trade_in(everyone) == [], address
+    for address in (both, miss):
+        shown = anna.get(address).text.split('<details class="engineers">')[0]
+        pictures = re.findall(r'<img src="([^"]+)"', shown)
+        assert pictures and all("/files/pictures/" in picture for picture in pictures)
+        for picture in pictures:
+            command = anna.get(picture.replace(".png", ".json")).json()["command"]
+            assert "--plain" in command
+
+
+def test_the_nearest_miss_has_fewer_satellites_and_says_how_bad_it_is(anna: TestClient, both: str) -> None:
+    smallest = min(design["num_sats"] for design in anna.get(f"/api{both}").json()["designs"])
+    page = text_of(anna.get(run(anna, f"{both}/nearest-miss", {})).text)
+    assert int(re.search(r"(\d+) are not enough", page)[1]) < smallest
+    assert re.search(r"The highest one is only [\d.]+° above the horizon, and it must be at least 10°", page)
+
+
+def test_the_answer_is_shown_while_the_pictures_are_drawn(
+    tmp_path: Path, anna: TestClient, both: str
+) -> None:
+    """The files of a finished job, without its pictures, as a job that still runs."""
+    client = TestClient(create_app(tmp_path, SETTINGS))
+    finished, service = anna.app.state.service, client.app.state.service
+    name = both.rpartition("/")[2]
+    job = service.store.ask(finished.store.get(name).request, "somebody")
+    service.store.take_next()
+    shutil.copytree(
+        finished.storage.folder_of(name),
+        service.folder_of(job),
+        ignore=shutil.ignore_patterns("pictures", "simulation"),
+    )
+    page = client.get(f"/jobs/{job.id}").text
+    assert "would need" in page and "Being drawn" in page and "data-live" in page
+    service.store.finish(job.id, "done")
+    page = client.get(f"/jobs/{job.id}").text
+    assert "Being drawn" not in page and "data-live" not in page and "could not be drawn" in page
+
+
+def test_a_running_search_says_which_sizes_were_not_enough(idle: TestClient) -> None:
+    job = idle.post("/searches", data={"use": "answers"}).url.path
+    service = idle.app.state.service
+    service.store.take_next()
+    folder = service.storage.folder_of(job.rpartition("/")[2])
+    folder.mkdir()
+    line = "{} satellites: 90 candidates, no gap found in {}; rejected 90\n"
+    (folder / "errors.txt").write_text(line.format(43, 0) + line.format(44, 0) + line.format(45, 2))
+    assert "none with up to 44 satellites is" in text_of(idle.get(job).text)
 
 
 def test_every_picture_and_file_on_the_page_can_be_opened(anna: TestClient, search: str) -> None:
@@ -126,10 +222,8 @@ def test_another_design_is_simulated_and_a_smaller_one_explained(anna: TestClien
     assert "Always a satellite in view" in text_of(anna.get(simulation).text)
     assert "Map_Mean_Sats.png" in anna.get(simulation).text
 
-    form = re.search(
-        r'<form method="post" action="[^"]+/explain">.*?</form>', anna.get(search).text, re.DOTALL
-    )[0]
-    explanation = run(anna, f"{search}/explain", dict(re.findall(r'name="(\w+)" value="([^"]*)"', form)))
+    small = {"num_planes": "2", "sats_per_plane": "8", "inclination_deg": "65", "phasing": "0"}
+    explanation = run(anna, f"{search}/explain", {"orbit_height_km": "1000"} | small)
     page = text_of(anna.get(explanation).text)
     assert "are not enough" in page and "The worst gap is at latitude" in page
 
@@ -155,7 +249,7 @@ def test_the_same_question_by_someone_else_is_answered_at_once(bo: TestClient, s
 def test_a_search_without_a_result_says_what_to_change(anna: TestClient) -> None:
     text = SMALL_SEARCH.replace("[2, 4]", "[2, 2]").replace("[8, 12]", "[1, 2]")
     page = text_of(anna.get(run(anna, "/searches", {"use": "text", "text": text})).text)
-    assert "No constellation was found" in page and "let the satellites fly higher" in page
+    assert "None was enough" in page and "if the satellites fly higher" in page
 
 
 def test_only_who_asked_can_cancel_and_strangers_see_no_configuration(idle: TestClient) -> None:
@@ -258,7 +352,9 @@ def test_the_form_and_the_text_follow_each_other(idle: TestClient) -> None:
     made = idle.post("/two-views", data={"place": "Denmark", "view": "blocked"}).json()
     assert tomllib.loads(made["text"])["min_elevation_deg"] == 30
     back = idle.post("/two-views", data={"changed": "text", "text": made["text"], "place": "Denmark"}).json()
-    assert back["answers"] == made["answers"]
+    assert back["answers"] == made["answers"] | {"arrangement": "delta"}
+    kept = {"changed": "text", "text": made["text"], "place": "Denmark", "arrangement": "both"}
+    assert idle.post("/two-views", data=kept).json()["answers"] == made["answers"]
     assert (
         "cannot show"
         in idle.post("/two-views", data={"changed": "text", "text": SMALL_SEARCH}).json()["note"]
@@ -273,10 +369,31 @@ def test_a_preset_is_a_starting_point(idle: TestClient, address: str) -> None:
     assert idle.get(address).status_code == 200
 
 
-def test_both_arrangements_lead_to_the_list(idle: TestClient) -> None:
-    page = idle.post("/searches", data={"use": "answers", "place": "Denmark", "arrangement": "both"})
-    assert page.url.path == "/queue"
-    assert "Denmark, 1000 km up, rings over the poles" in text_of(page.text)
+def test_one_arrangement_can_be_asked_for(idle: TestClient) -> None:
+    page = idle.post("/searches", data={"use": "answers", "place": "Denmark", "arrangement": "star"})
+    assert "Denmark, 1000 km up, rings over the poles only" in text_of(page.text)
+
+
+def test_the_queue_says_that_a_search_was_cancelled(idle: TestClient) -> None:
+    job = idle.post("/searches", data={"use": "answers"}).url.path
+    assert "Your search is cancelled" in text_of(idle.post(f"{job}/cancel").text)
+
+
+def test_every_kind_of_job_has_commands_a_page_and_a_title() -> None:
+    kinds = set(get_args(JobKind))
+    assert set(COMMANDS_OF_KIND) == set(RESULTS) == kinds
+    for page in RESULTS.values():
+        assert (REPOSITORY / "src/walkersim/web/templates" / page.template).is_file()
+
+
+def test_a_refusal_of_the_questions_speaks_of_the_questions(idle: TestClient) -> None:
+    fields = [{"most_rings": "1000"}, {"num_tilts": "9000"}, {"last_tilt_deg": "3"}]
+    fields += [{"height": "own", "lowest_km": "500", "highest_km": "900", "num_heights": "900"}]
+    for entered in fields:
+        page = idle.post("/searches", data={"use": "answers"} | entered)
+        problem = re.search(r'<p class="problem" role="alert">(.*?)</p>', page.text)[1]
+        assert page.status_code == 422
+        assert not re.search(r"\w_\w", problem), problem
 
 
 def test_an_impossible_explanation_is_refused(anna: TestClient, search: str) -> None:
@@ -330,12 +447,21 @@ def test_an_undecided_search_does_not_claim_that_nothing_covers(
     service = idle.app.state.service
     service.store.take_next()
     service.store.finish(job.rpartition("/")[2], "done")
-    assert "None of the combinations keeps" in text_of(idle.get(job).text)
-    heights = [SimpleNamespace(orbit_height_km=height, undecided_indices=(1, 2)) for height in (1000, 1200)]
-    monkeypatch.setattr(job_folder, "heights_done", lambda folder: heights)
+    assert "cannot be shown" in text_of(idle.get(job).text)  # nothing is known of a search without files
+
+    def searched(undecided_indices: tuple[int, ...]) -> list[SimpleNamespace]:
+        altitudes = [
+            SimpleNamespace(orbit_height_km=height, undecided_indices=undecided_indices, selected=None)
+            for height in (1000, 1200)
+        ]
+        return [SimpleNamespace(altitudes=altitudes, config=SimpleNamespace(kind="delta"))]
+
+    monkeypatch.setattr(job_folder, "searches_in", lambda folder: searched(()))
+    assert "Nothing that was tried keeps" in text_of(idle.get(job).text)
+    monkeypatch.setattr(job_folder, "searches_in", lambda folder: searched((1, 2)))
     page = text_of(idle.get(job).text)
-    assert "None of the combinations keeps" not in page
-    assert "4 of them could not be decided" in page
+    assert "Nothing that was tried keeps" not in page
+    assert "For 4 of the arrangements it could not be decided" in page
 
 
 def test_the_same_as_json(idle: TestClient) -> None:

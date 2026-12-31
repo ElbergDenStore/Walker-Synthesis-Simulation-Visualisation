@@ -18,7 +18,9 @@ from jinja2 import Environment, FileSystemLoader, StrictUndefined
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from walkersim.angle_text import full_angle
+from walkersim.plotting import plain_words
 from walkersim.web import wording
+from walkersim.web.job_commands import files_to_write
 from walkersim.web.job_types import Job, Visitor
 from walkersim.web.service import Service
 
@@ -57,6 +59,8 @@ def make_templates() -> Jinja2Templates:
         lstrip_blocks=True,
     )
     environment.globals["words"] = wording
+    environment.globals["plain"] = plain_words
+    environment.globals["files_to_write"] = files_to_write
     environment.filters["angle"] = full_angle
     return Jinja2Templates(env=environment)
 

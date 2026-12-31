@@ -57,8 +57,8 @@ def test_a_job_runs_its_commands_in_its_own_folder(store: JobStore, start: Calla
     folder = tmp_path / "jobs" / job.id
     # The commands that draw a design are left out, because the stand-in has written none.
     assert (folder / "starts.txt").read_text().splitlines() == [
-        "synthesize numerical configuration.toml --output result --no-candidates --threads 2",
-        "synthesize designs result",
+        "synthesize numerical configuration.toml --output result --no-candidates --verbose --threads 2",
+        "synthesize designs result --smallest smallest_design.toml",
     ]
     assert (folder / "printed-1.txt").read_text() == "said by the program\n"
     assert (folder / "configuration.toml").read_text() == job.request.configuration

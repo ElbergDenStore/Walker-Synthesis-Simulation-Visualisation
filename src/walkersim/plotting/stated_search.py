@@ -1,6 +1,7 @@
 """The command `walkersim synthesize designs`: the designs that a search found, as they are stated.
 
     walkersim synthesize designs runs/regional_delta
+    walkersim synthesize designs runs/regional_delta runs/star --smallest smallest.toml
 
 A search stores its designs to many decimals. This command writes them so that a person can use them (D55):
 
@@ -11,12 +12,13 @@ A search stores its designs to many decimals. This command writes them so that a
     smallest_design.toml     a copy of the one with the fewest satellites; of several, the lowest orbit
 
 The files go into the folder of the search. An orbit height at which nothing covers has no row and no file.
+With `--smallest FILE`, the smallest design of all the searches given is written there as well.
 """
 
 import argparse
 import csv
 import sys
-from collections.abc import Sequence
+from collections.abc import Iterable, Sequence
 from dataclasses import asdict, dataclass
 from pathlib import Path
 
@@ -27,7 +29,7 @@ from walkersim.exact_coverage.exact_check import Design
 from walkersim.plotting.stated_design import as_printed
 from walkersim.synthesis.candidates import zone_of
 from walkersim.synthesis.explain import constellation_of
-from walkersim.synthesis.sweep_files import AltitudeResult, SweepResult, read_sweep
+from walkersim.synthesis.sweep_files import AltitudeResult, SweepResult, read_sweep, write_atomically
 
 NUM_USERS = 600
 """Enough for a map without empty areas."""
@@ -113,9 +115,14 @@ def write_designs(search: SweepResult) -> list[StatedDesign]:
     for design in designs:
         simulation = simulation_of_design(search.config, design)
         save_config(simulation, search.folder / "designs" / f"{design.orbit_height_km:g}km.toml")
-    smallest = min(designs, key=lambda design: design.num_sats)
-    save_config(simulation_of_design(search.config, smallest), search.folder / "smallest_design.toml")
+    smallest = simulation_of_design(search.config, smallest_of(designs))
+    save_config(smallest, search.folder / "smallest_design.toml")
     return designs
+
+
+def smallest_of(designs: Iterable[StatedDesign]) -> StatedDesign | None:
+    """Return the design with the fewest satellites, or None if there is none. Of several, the first."""
+    return min(designs, key=lambda design: design.num_sats, default=None)
 
 
 def read_stated_designs(folder: Path | str) -> list[StatedDesign]:
@@ -146,11 +153,23 @@ def main(arguments: Sequence[str] | None = None) -> int:
         description="State the designs that a search found, with inclinations rounded so that they still "
         "cover, and write each as a configuration to simulate or view. Nothing is searched again.",
     )
-    parser.add_argument("folder", type=Path, metavar="DIR", help="folder of a search, finished or not")
-    folder = parser.parse_args(arguments).folder
+    parser.add_argument(
+        "folders", type=Path, nargs="+", metavar="DIR", help="folder of a search, finished or not"
+    )
+    parser.add_argument(
+        "--smallest",
+        type=Path,
+        metavar="FILE",
+        help="also write the smallest design of all these searches, as a configuration",
+    )
+    options = parser.parse_args(arguments)
     try:
-        check_folder(folder, SEARCH)
-        designs = write_designs(read_sweep(folder))
+        for folder in options.folders:
+            check_folder(folder, SEARCH)
+        searches = [read_sweep(folder) for folder in options.folders]
+        designs_of = [write_designs(search) for search in searches]
+        if options.smallest and any(designs_of):
+            _write_smallest(options.smallest, searches, designs_of)
     except OtherContentError as error:
         print(
             f"walkersim synthesize designs: {error}. Give the folder of a search, which "
@@ -161,13 +180,28 @@ def main(arguments: Sequence[str] | None = None) -> int:
     except (ValueError, OSError) as error:
         print(f"walkersim synthesize designs: {error}", file=sys.stderr)
         return 1
+    for folder, designs in zip(options.folders, designs_of, strict=True):
+        _print_designs(folder, designs)
+    return 0
+
+
+def _write_smallest(
+    path: Path, searches: Sequence[SweepResult], designs_of: Sequence[Sequence[StatedDesign]]
+) -> None:
+    """Write the smallest design of several searches. Of equally small ones, that of the first search."""
+    smallest = smallest_of(design for designs in designs_of for design in designs)
+    search = next(search for search, own in zip(searches, designs_of, strict=True) if smallest in own)
+    simulation = simulation_of_design(search.config, smallest)
+    write_atomically(path, lambda temporary: save_config(simulation, temporary))
+
+
+def _print_designs(folder: Path, designs: Sequence[StatedDesign]) -> None:
     if not designs:
-        print("The search found no design that covers the region.")
-        return 0
+        print(f"The search in {folder} found no design that covers the region.")
+        return
     for design in designs:
         print(
             f"{design.orbit_height_km:g} km: {design.num_sats} satellites, Walker {design.kind.capitalize()} "
             f"{design.num_sats}/{design.num_planes}/{design.phasing:g} at {design.inclination_deg} degrees"
         )
     print(f"Wrote {folder / 'designs.csv'} and the simulations in {folder / 'designs'}")
-    return 0

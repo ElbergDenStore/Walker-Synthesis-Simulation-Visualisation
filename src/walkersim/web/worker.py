@@ -17,7 +17,9 @@ import time
 from dataclasses import dataclass
 from pathlib import Path
 
-from walkersim.web.job_commands import Command, commands_of, configuration_file
+from walkersim.web.job_commands import Command, commands_of, files_to_write
+from walkersim.web.job_folder import ERRORS
+from walkersim.web.job_log import log_if_over
 from walkersim.web.job_types import Job
 from walkersim.web.jobs import JobStore
 from walkersim.web.processes import (
@@ -37,7 +39,6 @@ PROGRAM = (str(Path(sys.executable).with_name("walkersim")),)
 """The command line program that is installed beside this Python."""
 SECONDS_BETWEEN_LOOKS = 0.2
 SECONDS_BETWEEN_MEASUREMENTS = 1.0
-ERRORS = "errors.txt"
 
 UNEXPECTED = (
     "The program stopped with an error of its own, which is not your fault. The owner of this server can "
@@ -68,6 +69,8 @@ class Workers:
         self.store, self.storage, self.settings, self.program = store, storage, settings, program
         self.doing: dict[str, str] = {}
         """What each running job is busy with, in words."""
+        self.last_look_at = time.monotonic()
+        """When a worker without a job last saw that none waits, or took one."""
         self._is_stopping = threading.Event()
         self._threads: list[threading.Thread] = []
 
@@ -87,10 +90,16 @@ class Workers:
         for thread in self._threads:
             thread.join()
 
+    @property
+    def num_working(self) -> int:
+        """How many workers there are. All of them, unless something went wrong that nobody thought of."""
+        return sum(thread.is_alive() for thread in self._threads)
+
     def _work(self) -> None:
         while not self._is_stopping.is_set():
             try:
                 job = self.store.take_next()
+                self.last_look_at = time.monotonic()
                 if job is None:
                     self._is_stopping.wait(SECONDS_BETWEEN_LOOKS)
                     continue
@@ -112,13 +121,14 @@ class Workers:
             raise
         finally:
             self.doing.pop(job.id, None)
+            log_if_over(self.store.get(job.id))
             self.storage.tidy_after(job.id)
 
     def _run_commands(self, job: Job) -> Outcome:
         folder = self.storage.folder_of(job.id)
-        configuration = folder / configuration_file(job)
-        configuration.parent.mkdir(parents=True, exist_ok=True)
-        configuration.write_text(job.request.configuration, encoding="utf-8")
+        for name, text in files_to_write(job.request).items():
+            (folder / name).parent.mkdir(parents=True, exist_ok=True)
+            (folder / name).write_text(text, encoding="utf-8")
         ends_at = time.monotonic() + self.settings.max_minutes * 60
         for number, command in enumerate(commands_of(job.request), start=1):
             if command.needs is not None and not (folder / command.needs).is_file():
@@ -130,13 +140,11 @@ class Workers:
         return Outcome(is_good=True)
 
     def _run_command(self, job: Job, command: Command, folder: Path, number: int, ends_at: float) -> Outcome:
-        arguments = [*self.program, *command.arguments]
-        if command.takes_threads:
-            arguments += ["--threads", str(self.settings.num_threads)]
+        arguments = command.arguments_on(self.settings.num_threads, self.settings.device)
         with open(folder / f"printed-{number}.txt", "wb") as printed, open(folder / ERRORS, "ab") as errors:
             size_before = errors.tell()
             process = subprocess.Popen(
-                arguments,
+                [*self.program, *arguments],
                 cwd=folder,
                 env=environment(self.settings.num_threads),
                 stdin=subprocess.DEVNULL,
@@ -185,8 +193,8 @@ class Workers:
         )
         if job.request.kind == "search":
             message += (
-                " Satellites that fly higher, an angle nearer the horizon or a narrower band need a smaller "
-                "constellation, which is found sooner."
+                " It takes long when very many satellites are needed. Fewer are enough if they fly higher, "
+                "if they count nearer the horizon, or if the strip around the Earth is smaller."
             )
         return message
 

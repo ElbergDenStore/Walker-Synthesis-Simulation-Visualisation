@@ -36,7 +36,7 @@ async function main() {
   await picture(first, "start");
   await first.selectOption("[name=place]", "Denmark");
   await first.waitForFunction(() => document.querySelector("[name=text]").value.includes("54.6"));
-  seen.bandTop = await first.getAttribute("#map .band", "y");
+  seen.stripTop = await first.getAttribute("#map .strip", "y");
 
   // They edit the text, and the questions follow.
   await first.click("#advanced > summary");
@@ -69,10 +69,12 @@ async function main() {
   seen.queue = await second.innerText("main");
   await picture(second, "queue-phone");
 
-  // The page of the first person turns into the result by itself.
+  // The page of the first person turns into the result by itself, and then the pictures come.
   await first.waitForSelector(".engineers", { timeout: 120000 });
+  const resultAddress = first.url();
   seen.result = await first.innerText("h1");
   seen.words = await first.innerText(".lead");
+  await first.waitForFunction(() => !document.querySelector("[data-live]"), null, { timeout: 120000 });
   await first.waitForFunction(() => [...document.images].every((image) => image.naturalWidth > 0));
   seen.numPictures = await first.locator("figure img:visible").count();
   await picture(first, "result");
@@ -83,11 +85,12 @@ async function main() {
   await first.setViewportSize(DESKTOP);
 
   // They ask why fewer satellites are not enough.
-  await first.getByText("are not enough", { exact: false }).last().click();
-  await first.waitForSelector("blockquote", { timeout: 120000 });
-  seen.explanation = await first.innerText("blockquote");
+  await first.getByText("comes closest").last().click();
+  await first.waitForURL((url) => String(url) !== resultAddress);
+  await first.waitForSelector("figure img", { timeout: 120000 });
+  seen.miss = await first.innerText("h1");
   await first.waitForFunction(() => [...document.images].every((image) => image.naturalWidth > 0));
-  await picture(first, "explanation");
+  await picture(first, "nearest-miss");
 
   console.log(JSON.stringify(seen));
   await browser.close();

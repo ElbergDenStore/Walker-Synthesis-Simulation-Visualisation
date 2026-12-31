@@ -2,6 +2,7 @@
 
     walkersim figure run runs/my_run                        every figure, into runs/my_run/figures/
     walkersim figure run runs/my_run --only Map_Mean_Sats
+    walkersim figure run runs/my_run --plain                the maps, with titles that everybody understands
     walkersim figure run runs/a --compare runs/b runs/c     the CDFs of three runs in one plot each
 
 A figure whose data the run does not have is skipped, and the reason printed.
@@ -32,14 +33,18 @@ class RunFigure:
     draw: Callable[..., Figure]
     needs: Literal["coverage", "service", "link"]
     is_map: bool = False
+    has_plain_words: bool = False
+    """Whether it can be drawn with `--plain`. Its `draw` then takes `is_plain`."""
 
 
 RUN_FIGURES = {
     "Map_UE_Distribution": RunFigure(run_maps.draw_users, "coverage", is_map=True),
-    "Map_Mean_Sats": RunFigure(run_maps.draw_mean_satellites, "coverage", is_map=True),
+    "Map_Mean_Sats": RunFigure(run_maps.draw_mean_satellites, "coverage", is_map=True, has_plain_words=True),
     "Map_Min_Sats": RunFigure(run_maps.draw_min_satellites, "coverage", is_map=True),
     "Map_Coverage_Prob": RunFigure(run_maps.draw_coverage, "coverage", is_map=True),
-    "Map_Mean_Throughput": RunFigure(run_maps.draw_mean_throughput, "link", is_map=True),
+    "Map_Mean_Throughput": RunFigure(
+        run_maps.draw_mean_throughput, "link", is_map=True, has_plain_words=True
+    ),
     "Elevation_distribution": RunFigure(run_statistics.draw_elevation, "service"),
     "nadir_steering_distribution": RunFigure(run_statistics.draw_steering_angle, "service"),
     "Global_Stats": RunFigure(run_statistics.draw_panel, "link"),
@@ -75,10 +80,19 @@ def add_arguments(parser: argparse.ArgumentParser) -> None:
         metavar="NAME",
         help=f"draw only these figures: {', '.join([*RUN_FIGURES, *COMPARISON_FIGURES])}",
     )
+    parser.add_argument(
+        "--plain",
+        action="store_true",
+        help="draw only the maps that need no knowledge of satellites, with plain titles",
+    )
 
 
 def make(
-    output_dir: Path | None, run: Path, compare: list[Path] | None = None, only: list[str] | None = None
+    output_dir: Path | None,
+    run: Path,
+    compare: list[Path] | None = None,
+    only: list[str] | None = None,
+    plain: bool = False,
 ) -> list[Path]:
     """Write the figures of a run, print which were skipped and why, and return the paths of the PNGs."""
     folders = {folder.resolve().name: folder for folder in [run, *(compare or [])]}
@@ -87,16 +101,20 @@ def make(
     runs = {name: load_run(folder) for name, folder in folders.items()}
 
     available = COMPARISON_FIGURES if compare else RUN_FIGURES | COMPARISON_FIGURES
+    if plain:
+        available = {name: figure for name, figure in available.items() if figure.has_plain_words}
     paths = []
     for name in only or available:
-        reason = "it shows one run only" if name not in available else _why_not(available[name], runs)
+        missing = "it has no plain words" if plain else "it shows one run only"
+        reason = missing if name not in available else _why_not(available[name], runs)
         if reason is not None:
             print(f"Skipped {name}: {reason}")
             continue
-        figure = available[name].draw(runs if name in COMPARISON_FIGURES else next(iter(runs.values())))
+        shown = runs if name in COMPARISON_FIGURES else next(iter(runs.values()))
+        figure = available[name].draw(shown, is_plain=True) if plain else available[name].draw(shown)
         ending = COMPARISON_ENDING if compare else ""
         path = (output_dir or run / "figures") / f"{name}{ending}.png"
-        _save(figure, path, runs, folders, command=_command(name, output_dir, run, compare))
+        _save(figure, path, runs, folders, command=_command(name, output_dir, run, compare, plain))
         plt.close(figure)
         paths.append(path)
     return paths
@@ -142,11 +160,13 @@ def _origin(folder: Path, run: SavedRun) -> str:
     return f"run folder {folder}, simulated at commit {git['commit']}{changes}"
 
 
-def _command(name: str, output_dir: Path | None, run: Path, compare: list[Path] | None) -> str:
+def _command(name: str, output_dir: Path | None, run: Path, compare: list[Path] | None, plain: bool) -> str:
     """Return the command that draws this one figure again."""
     words = ["walkersim", "figure", "run", str(run), "--only", name]
     if compare:
         words += ["--compare", *map(str, compare)]
+    if plain:
+        words.append("--plain")
     if output_dir is not None:
         words += ["--output", str(output_dir)]
     return shlex.join(words)

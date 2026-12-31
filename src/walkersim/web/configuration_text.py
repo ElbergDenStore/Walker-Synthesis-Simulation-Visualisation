@@ -6,12 +6,14 @@ and a list is on one line, so that a search is about ten lines.
 
 import dataclasses
 import re
+import tomllib
+from functools import lru_cache
 from typing import Any
 
 import tomli_w
 
 from walkersim.config import SimulationConfig, SynthesisConfig
-from walkersim.config.toml_files import CONFIG_CLASSES
+from walkersim.config.toml_files import CONFIG_CLASSES, config_from_table
 
 LIST_OVER_SEVERAL_LINES = re.compile(r"= \[\n(.*?)\n\]", flags=re.DOTALL)
 """As `tomli_w` writes a list: one item per line, indented, and the bracket on a line of its own."""
@@ -22,6 +24,12 @@ def as_text(config: SimulationConfig | SynthesisConfig) -> str:
     task = next(name for name, config_class in CONFIG_CLASSES.items() if isinstance(config, config_class))
     text = tomli_w.dumps({"task": task, **_without_defaults(config)})
     return LIST_OVER_SEVERAL_LINES.sub(_on_one_line, text)
+
+
+@lru_cache(maxsize=256)
+def configuration_of(text: str) -> SynthesisConfig | SimulationConfig:
+    """Return the configuration that `as_text` wrote. Text from a visitor goes through limits.py instead."""
+    return config_from_table(tomllib.loads(text))
 
 
 def _on_one_line(several_lines: re.Match[str]) -> str:

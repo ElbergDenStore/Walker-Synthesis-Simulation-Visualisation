@@ -24,14 +24,14 @@ FOUND = [
 
 @pytest.mark.parametrize(("fields", "num_sats"), FOUND)
 def test_the_expected_size_is_near_what_was_found(fields: dict[str, str], num_sats: int) -> None:
-    (config,) = configurations_of(read_answers(fields))
+    (config,) = configurations_of(read_answers({"arrangement": "delta"} | fields))
     (orbit_height_km,) = config.orbit_height_values_km()
     assert expected_num_sats(config, orbit_height_km) == pytest.approx(num_sats, rel=0.15)
 
 
-def test_a_search_is_more_work_from_a_lower_orbit_and_for_a_wider_band() -> None:
+def test_a_search_is_more_work_from_a_lower_orbit_and_for_a_wider_strip() -> None:
     def work(**fields: str) -> float:
-        (config,) = configurations_of(read_answers(fields))
+        (config,) = configurations_of(read_answers({"arrangement": "delta"} | fields))
         return expected_work(config)
 
     assert (
@@ -48,7 +48,7 @@ def test_no_more_layouts_are_expected_than_there_are() -> None:
         "most_rings": "4",
         "most_per_ring": "9",
     }
-    (config,) = configurations_of(read_answers(fields))
+    (config,) = configurations_of(read_answers({"arrangement": "delta"} | fields))
     num_layouts = num_designs_per_height(config) / 91
     assert num_layouts <= expected_work(config) <= num_layouts * (1 + 91 * 4 * 9 / 3000)
 
@@ -64,7 +64,7 @@ def test_no_more_layouts_are_expected_than_there_are() -> None:
     ],
 )
 def test_the_edges_of_what_can_be_asked_have_an_estimate(fields: dict[str, str]) -> None:
-    (config,) = configurations_of(read_answers(fields))
+    (config,) = configurations_of(read_answers({"arrangement": "delta"} | fields))
     assert 0 < expected_work(config) <= num_designs_per_height(config)
 
 

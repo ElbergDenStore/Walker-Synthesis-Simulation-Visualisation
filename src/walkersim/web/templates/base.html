@@ -16,12 +16,13 @@
       <a href="/queue">My searches</a>
     </nav>
   </header>
-  <main>
+  <p id="news" class="unseen" role="status"></p>
+  <main tabindex="-1">
     {% block main %}{% endblock %}
   </main>
   <footer>
     <p>
-      One cookie remembers which searches are yours. Whoever has the address of a result can open it.
+      This site sets one cookie, to remember which searches are yours. Whoever has the address of a result can open it.
       <a href="/scripts">Use this from a script</a> · <a href="/settings">All settings</a>
     </p>
   </footer>

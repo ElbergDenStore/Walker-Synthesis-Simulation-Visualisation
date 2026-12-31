@@ -47,6 +47,10 @@ nav { display: flex; gap: 1.25rem; }
 footer { margin-top: 4rem; padding-bottom: 2rem; color: var(--soft); font-size: 0.95rem; }
 footer p { border-top: 1px solid var(--line); padding-top: 1rem; }
 
+main:focus { outline: none; }
+/* Said to those who listen to the page, and not shown. */
+.unseen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
 /* Text */
 
 h1 { font-size: clamp(2.1rem, 7vw, 3.2rem); line-height: 1.1; margin: 2.5rem 0 0.75rem; letter-spacing: -0.01em; }
@@ -73,6 +77,15 @@ figure img { display: block; width: 100%; height: auto; }
 figcaption { margin-top: 0.6rem; color: var(--soft); }
 figcaption strong { color: var(--ink); }
 
+.to-come {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 3 / 2;
+  border: 1px dashed var(--line);
+  color: var(--soft);
+}
+.progress { color: var(--soft); }
+
 .pairs { display: grid; grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr)); gap: 0 1.5rem; }
 
 /* Tables */
@@ -82,7 +95,7 @@ table { border-collapse: collapse; width: 100%; margin: 1rem 0; font-variant-num
 th, td { text-align: left; vertical-align: top; padding: 0.45rem 1rem 0.45rem 0; border-bottom: 1px solid var(--line); }
 th { color: var(--soft); font-weight: normal; }
 td:first-child { min-width: 5rem; }
-table form { margin: 0; }
+table form { margin: 0; white-space: nowrap; }
 dt { margin-top: 1rem; }
 dt span { color: var(--soft); }
 dd { margin: 0.15rem 0 0 1.25rem; }
@@ -153,7 +166,7 @@ progress { width: 100%; accent-color: var(--blue); }
 #map { display: block; width: 100%; height: auto; border: 1px solid var(--line); }
 #map .sea { fill: var(--sea); }
 #map .land { fill: var(--land); }
-#map .band { fill: var(--orange); fill-opacity: 0.28; stroke: var(--orange); stroke-width: 0.8; }
+#map .strip { fill: var(--orange); fill-opacity: 0.28; stroke: var(--orange); stroke-width: 0.8; }
 #map .place { fill: var(--ink); stroke: var(--paper); stroke-width: 0.8; }
 #map .place[hidden] { display: none; }
 #map .handle { cursor: ns-resize; touch-action: none; fill: var(--orange); }

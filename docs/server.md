@@ -4,10 +4,10 @@
 gets the smallest constellation with its pictures. When several people ask at once, they wait in a queue.
 
 The website is the command line with a queue in front (decision D56). A job is one `walkersim` command in a process of its
-own, followed by the commands that draw its result. The page of a result shows an ordinary result folder, which can be
+own, or two searches to compare, followed by the commands that draw the result. The page of a result shows an ordinary result folder, which can be
 downloaded and opened with the command line. The website itself computes, searches and plots nothing.
 
-![The first page: a list of places, a map with the band that is covered, and pictures of 10, 20 and 30 degrees](images/website_start.png)
+![The first page: a list of places, a map with the strip that is served, and pictures of 10, 20 and 30 degrees](images/website_start.png)
 
 ## Start it
 
@@ -32,19 +32,43 @@ that are still being sent after 5 seconds are cut off.
 ## Use it
 
 1. Choose a place, how much of the sky can be seen there, and how high the satellites fly. Every question has an answer
-   already, so one click on "Find the smallest constellation" works.
+   already, so one click on "Find the smallest number" works.
 2. Wait. The page says how many jobs are ahead and, once similar jobs have finished on this server, about how long that
-   takes. A search over several heights shows each height as it finishes.
-3. Read the result: the number of satellites in words, the pictures, and "Why not fewer?", which shows the place that the
-   next smaller constellation leaves without a satellite.
+   takes. A search shows up to how many satellites nothing was enough, and each height as it finishes. One that takes longer than
+   usual says so, and when it will be stopped.
+3. Read the result: the number of satellites, what the other arrangement of the rings would need, and what was tried. The page
+   opens as soon as the number is known; the pictures come one after the other. "Why not fewer?" shows the smaller
+   constellation that comes closest, at its worst moment.
 4. "For engineers" opens the Walker notation with phasing and margin, the configuration, the commands that repeat the job, and
    the files. "Advanced" on the first page is the search as text. The questions and the text follow each other; the text can
-   say more, for example ground stations or the simulation of one constellation.
+   say more, for example ground stations or the simulation of one constellation. It is one search, for tilted rings; the
+   questions search rings over the poles as well.
 
 ![The result: the number of satellites, how they fly, and a picture of them around the Earth](images/website_result.png)
 
 "My searches" lists what was asked for from the same browser. Everybody who has the address of a result can open it; the
 addresses cannot be guessed. A script uses the same jobs as JSON: the page `/scripts` has an example.
+
+**What a visitor waits for.** From the click, on one processor of a shared machine with four, on 31 December 2026, with nobody
+ahead:
+
+| Search (first page, 1000 km and 20° unless said) | The number | The globe | The map | Everything |
+|---|---|---|---|---|
+| Greenland | 1.7 s | 4.5 s | 7.3 s | 12 s |
+| Denmark | 1.6 s | 4.3 s | 7.2 s | 12 s |
+| Kenya | 5.6 s | 8.4 s | 12 s | 16 s |
+| The whole Earth | 4.7 s | 7.9 s | 12 s | 18 s |
+| The whole Earth, 550 km | 14 s | 18 s | 22 s | 28 s |
+| Greenland, eight heights | 8.4 s | 11 s | 15 s | 19 s |
+| The whole Earth, eight heights, blocked view: the most that the choices ask for | 56 s | 59 s | 64 s | 71 s |
+
+The pictures take the same ten seconds for every search. Every command starts Python and its libraries anew, about 1 s; the globe is
+about 0.5 s of drawing and 1.5 s of preparing the scene and writing the file; a map is projected and laid out in 1 to 2 s, and six more
+pictures for engineers follow. Only a program that stays in memory, or fewer pictures, would change much.
+
+**The words.** Visitors see pictures drawn with `--plain` (`src/walkersim/plotting/plain_words.py`): the same commands and the same
+drawing, with other titles and legends. They are in the folder `pictures/` of a result. The pictures in the words of the trade
+are under "For engineers". `tests/web/test_pages.py` looks for such words on the pages that everybody sees.
 
 **Who is next:** the oldest job of the visitor who has waited longest. A visitor waits from the moment they asked or, if one of
 their jobs has finished since, from then on; while a job of theirs runs, they come after everybody who is not being served. So
@@ -66,6 +90,7 @@ file given with `--settings` goes before both.
 | `num_workers` | 1 | 3 | Jobs that run at the same time. `--workers` goes before it |
 | `threads_per_job` | 0 | 1 | Processors that one job uses. 0 shares all but one of the machine's between the workers |
 | `niceness` | 10 |  | How much a job stands back for other programs: 0 not at all, 19 the most |
+| `device` | none |  | The GPU for simulations: `"gpu"` or its name ("A GPU") |
 | `proxy_address` | none |  | The address from which the proxy connects, such as `"127.0.0.1"` ("On the internet") |
 | `max_minutes` | 30.0 | 5 | A job that takes longer is stopped |
 | `max_memory_GB` | 4.0 | 2 | A job whose processes together need more is stopped (on Linux; measured every second) |
@@ -90,8 +115,8 @@ file given with `--settings` goes before both.
 decision D57.
 
 - *One processor per job, three jobs at once.* The search itself is now the smaller part of most jobs; the rest is a simulated day and
-  the pictures. A job for Greenland took 12.6 s with one processor and 11.9 s with three, for the whole Earth 15 and 14 s, and for eight
-  heights over the whole Earth with a blocked view, the most that the first page's choices ask for, 40 and 29 s. With more
+  the pictures ("What a visitor waits for"). A job for Greenland took 12.6 s with one processor and 11.9 s with three, when it
+  searched tilted rings only. With more
   processors, raise `--workers`, one less than there are.
 - *5 minutes, 2 GB.* These jobs needed at most 0.85 GB. 400 000 layouts are about three minutes, and nearly three times what the first
   page's choices need. The largest simulation with a link takes about two and a half minutes.
@@ -103,7 +128,7 @@ decision D57.
 **How much work a search is** (`search_cost.py`). It tries designs from the fewest satellites upwards, so it takes long when many
 satellites are needed. A closed formula, from the area of a footprint and of the band and the time that satellites spend over it,
 estimates how many. The layouts up to that number are counted: a number of planes, of satellites per plane and a phasing, for which all
-inclinations are decided together. Large ones count several times. At 0.4 ms for each, against searches with one process:
+inclinations are decided together. Large ones count several times. A job for both arrangements counts both. At 0.4 ms for each, against searches of one arrangement with one process:
 
 | Search (first page, 1000 km and 20° unless said) | Satellites, expected | found | Processor time, expected | measured |
 |---|---|---|---|---|
@@ -199,14 +224,321 @@ machine. `tests/web/test_proxy.py` does it again wherever nginx is installed, wi
 - with 230 half-sent requests open the website answers, and they are cut off;
 - an invented `X-Forwarded-For` does not get past the limit per address.
 
-Not run: HTTPS and certbot, IPv6 visitors, a proxy on another machine, a flood from many addresses, and `limit_conn`. The number of
+Run once by hand, with a certificate of our own: HTTPS ("What was run of this page"). Not run: IPv6 visitors, a proxy on another machine, a flood from many addresses, and `limit_conn`. The number of
 half-open connections that nginx itself can hold is `worker_connections` in `/etc/nginx/nginx.conf`; Ubuntu's 768 is little for the
 internet.
 
 The server should run as a user of its own that can write to the data folder only. Then a fault in one of the libraries reaches no
 more than that. As a service of systemd it should also have a `MemoryMax`: a job is measured once a second and can grow in
-between, and `max_memory_GB` times `num_workers`, plus about 0.5 GB for the website, must fit into the machine. No service file
-has been written or tried yet.
+between, and `max_memory_GB` times `num_workers`, plus about 0.5 GB for the website, must fit into the machine.
+`deploy/walkersim-web.service` does all this; the next section uses it.
+
+## On your own machine under your own domain
+
+From a fresh Ubuntu 24.04 to a public website with HTTPS. It takes about an hour, most of it for the domain and the router. Type the
+commands in this order, and go on only when a step did what is said below it. `satellites.example.org` stands for your domain.
+Commands marked *not run* could not be tried before the machine and the domain were there.
+
+**What you need:** the machine with at least 8 GB of memory and 40 GB of free disk, an account on it that may use `sudo`, and a
+domain. If it is a desktop, turn off automatic suspend in its power settings.
+
+**1. Programs.**
+
+```bash
+sudo apt update
+sudo apt install -y git make g++ curl pipx nginx certbot python3-certbot-nginx ufw libosmesa6 libegl1 libgl1
+```
+
+**2. A user for the website.** Nobody can log in as this user from outside. Everything of the website belongs to them and is in
+`/srv/walkersim`.
+
+```bash
+sudo adduser --system --group --home /srv/walkersim --shell /bin/bash walkersim
+```
+
+**3. The program.** This makes you the user `walkersim`. Enter it alone, because it may ask for your password:
+
+```bash
+sudo -iu walkersim
+```
+
+Then, as that user (`exit` at the end makes you yourself again):
+
+```bash
+pipx install uv
+echo 'export PATH="$HOME/.local/bin:$PATH"' >> ~/.profile
+. ~/.profile
+git clone https://github.com/ElbergDenStore/Walker-Synthesis-Simulation-Visualisation.git app
+cd app
+make
+uv run --no-sync python -m compileall -q src .venv
+uv run --no-sync walkersim simulate default_walker_delta
+uv run --no-sync walkersim figure run runs/default_walker_delta
+uv run --no-sync walkersim view default_walker_delta --output runs/view.png
+mkdir ~/data
+exit
+```
+
+`make` takes about two minutes. The line with `compileall` prepares the Python files, which the service itself is not allowed to
+do (without it, every job loses some seconds). The next two download the outline of the continents, which the service cannot do
+either. All three commands after it must end with `Wrote ...`; messages about `Xcursor` and `DISPLAY` do not matter.
+
+**4. The settings.** How many jobs run at once: one less than the machine has processors (`nproc` says how many), but at most one
+for every 2 GB of memory after the first 4.
+
+```bash
+sudo -u walkersim tee /srv/walkersim/settings.toml <<'END'
+proxy_address = "127.0.0.1"
+num_workers = 3
+END
+```
+
+**5. The service.** From now on the website starts with the machine, and again if it ends.
+
+```bash
+sudo cp /srv/walkersim/app/deploy/walkersim-web.service /etc/systemd/system/
+sudo systemctl daemon-reload
+sudo systemctl enable --now walkersim-web
+sleep 5
+curl http://127.0.0.1:8000/health
+```
+
+The last line must answer `{"is_well":true, ...}`. The service and its jobs may use 8 GB of memory, which is right for 3 jobs at
+once. For another number: 2 GB for each and 2 more, for example 32 GB for 15:
+
+```bash
+sudo systemctl set-property walkersim-web MemoryMax=32G
+```
+
+**6. The proxy.** Put your own domain into the first line.
+
+```bash
+DOMAIN=satellites.example.org
+sudo cp /srv/walkersim/app/src/walkersim/web/data/nginx.conf /etc/nginx/conf.d/walkersim.conf
+sudo sed -i "s/satellites.example.org/$DOMAIN/" /etc/nginx/conf.d/walkersim.conf
+sudo rm /etc/nginx/sites-enabled/default
+sudo nginx -t && sudo systemctl restart nginx
+curl -H "Host: $DOMAIN" http://127.0.0.1/health
+```
+
+The answer must be the same as before.
+
+**7. The firewall.** `ssh` comes first, or you lock yourself out if you are connected with ssh.
+
+```bash
+sudo ufw allow ssh
+sudo ufw allow 'Nginx Full'
+sudo ufw enable
+```
+
+**8. The way in from the internet.** Compare what `curl -4 https://ifconfig.me` prints (*not run*) with the internet address (WAN) that
+the page of your router shows.
+
+- *They are equal:* in the router, forward the ports 80 and 443 (TCP) to the machine, and give the machine a fixed address there. Where
+  you bought the domain, add a record of type A with your internet address. Add none of type AAAA: the proxy answers
+  IPv4 only. If the address changes now and then, the record must follow; many routers and sellers of domains offer this as
+  "dynamic DNS".
+- *They differ, or the router is not yours:* nothing from outside gets in. Read "If nothing from outside gets in" below, and leave
+  out step 9.
+
+Then open `http://` and your domain on a phone that is not in your WLAN. Go on when you see the website.
+
+**9. HTTPS.** *Not run with a real domain.* It asks for a mail address, and renews the certificate by itself from then on.
+
+```bash
+sudo certbot --nginx -d satellites.example.org --redirect
+sudo certbot renew --dry-run
+```
+
+**10. Look at it as a visitor.** Open `https://` and your domain on the phone, and run one search to its last picture. Restart the machine
+(`sudo reboot`) and see that the website comes back without you.
+
+### If nothing from outside gets in
+
+Then the machine has to open a connection to a computer that is on the internet, and visitors come through that. Prices are from
+memory and from guides, not from an offer: check them.
+
+| Way | Your own domain | Cost | What to know |
+|---|---|---|---|
+| Cloudflare Tunnel | yes; the domain must use Cloudflare's name servers | free | Cloudflare makes the HTTPS, and can read all that goes through it |
+| Tailscale Funnel | **no**, only `https://<machine>.<your tailnet>.ts.net` | free | One command, since you have Tailscale. The speed is limited, and by how much is not published. Good for showing it to friends |
+| A small rented server that passes everything on, connected with WireGuard or Tailscale | yes | about 5 euros a month | Nobody else reads along, but a second machine to look after |
+
+For your own domain the first is the least work. All three connect to nginx on this machine, so steps 1 to 7 stay as they are.
+`ufw` then needs no opening for nginx: leave `'Nginx Full'` out.
+
+Through a tunnel every visitor seems to come from this machine, and all would share the limits of one. So nginx must
+take the address from the tunnel. Only for a tunnel on this machine, and only if the router forwards no port:
+
+```bash
+sudo tee /etc/nginx/conf.d/tunnel.conf <<'END'
+set_real_ip_from 127.0.0.1;
+real_ip_header CF-Connecting-IP;
+END
+sudo nginx -t && sudo systemctl reload nginx
+```
+
+That is Cloudflare's header; for Tailscale Funnel write `X-Forwarded-For`. What nginx does with both was run, with headers written by
+hand. The tunnels themselves were *not run*:
+
+- **Cloudflare:** move the domain to Cloudflare, install `cloudflared`, create a tunnel on their website under Networking, Tunnels, run the
+  one command that it shows, and add a "published application" with your domain and the service `http://localhost:80`.
+- **Tailscale:** write the name `<machine>.<your tailnet>.ts.net` as `DOMAIN` in step 6, then `sudo tailscale funnel --bg 80`. It ends with
+  `sudo tailscale funnel --https=443 off`.
+
+**Only for yourself, before anybody else:** none of this is needed to try the website from your phone over Tailscale. Run
+`uv run walkersim serve --host "$(tailscale ip -4)"` in any clone, and open the address that it prints. Only devices in your tailnet
+reach it.
+
+### Look after it
+
+| | |
+|---|---|
+| Is it well? | `curl http://127.0.0.1:8000/health`, or `/health` under your domain. It answers with status 200 if it is, and 503 with a sentence if a worker has stopped, a job does not end, or the disk is full. A service that watches websites can ask it every few minutes and send you a message |
+| How busy is it? | `/health` says how many jobs run and wait, and how long the oldest has waited. `systemctl status walkersim-web` shows memory and processes |
+| What happened? | `journalctl -u walkersim-web -e`. One line for each job: how it ended, when it was asked for, how long it waited and ran. `-f` in place of `-e` follows it |
+| Why did a job fail? | `sudo less /srv/walkersim/data/jobs/<job>/errors.txt`, with the name of the job from that line |
+| Who was refused by the proxy? | `/var/log/nginx/error.log`. This is the one place with network addresses. Ubuntu deletes it after two weeks |
+| Change a setting | Edit `/srv/walkersim/settings.toml`, then `sudo systemctl restart walkersim-web` |
+| Stop it, start it | `sudo systemctl stop walkersim-web`, and `start`. Visitors see "502 Bad Gateway" in between |
+
+**Update it.** The website must be stopped while its files change. That took a few seconds here, and two minutes if the C++ code is
+new. Jobs in the queue and those that were running are done afterwards; results stay. The same question is worked out again, because the new version could answer
+differently.
+
+```bash
+sudo systemctl stop walkersim-web
+sudo -iu walkersim bash -c '. ~/.profile && cd app && git pull --ff-only && make && uv run --no-sync python -m compileall -q src .venv'
+sudo cp /srv/walkersim/app/deploy/walkersim-web.service /etc/systemd/system/ && sudo systemctl daemon-reload
+sudo systemctl start walkersim-web
+```
+
+If the new version is bad: the same with `git checkout <commit>` in place of `git pull --ff-only`; `git log` lists the commits. Before the
+next update, `git checkout dev`. The proxy's file is not updated, because certbot has written into it.
+
+**Take it down.** For a while: `sudo systemctl disable --now walkersim-web`. For ever, with all results:
+
+```bash
+sudo systemctl disable --now walkersim-web
+sudo rm /etc/systemd/system/walkersim-web.service /etc/nginx/conf.d/walkersim.conf
+sudo systemctl daemon-reload && sudo systemctl reload nginx
+sudo deluser --remove-home walkersim
+```
+
+Then take the forwarded ports out of the router and the record out of the domain.
+
+### What was run of this page
+
+On 31 December 2026, on a new Ubuntu 24.04 made for this in a container, with the systemd, nginx and ufw of Ubuntu, and no connection to the
+internet once the website ran:
+
+| Step | Run? |
+|---|---|
+| 1 to 3 | yes, in 3 minutes; the version with the website came from a local copy, because it was not on GitHub yet |
+| 4 to 6, `deploy/walkersim-web.service`, a start of the system without anybody | yes. `systemd-analyze verify` has nothing to say about the file, and `systemd-analyze security` rates it 1.4 (0 is best, 10 worst) |
+| What the service may write, read and connect to | yes: only `data` can be written, homes cannot be read, other addresses cannot be reached |
+| The service restarted with 3 jobs running and 2 waiting; the website killed with the same | yes: all 5 were finished afterwards |
+| The memory ceiling | yes, set to 500 MB: Linux ended four commands of jobs, the website went on, and pictures were missing |
+| 7, the firewall | yes: the rules are accepted. Nothing came from outside to test them |
+| 8, the router and the domain | no |
+| 9, HTTPS | in part: `certbot` built a certificate of our own into the proxy, and the website was used over HTTPS. Not run: getting a real one, renewing it |
+| The proxy behind a tunnel | in part: with headers written by hand. No tunnel was run |
+| Update, going back, take it down | yes |
+
+**No container.** The service file is the supported way. The container in which this was written has the program `docker` but no
+running Docker, so no image could be built, and an untested recipe would help nobody.
+
+## What it can take
+
+`tools/load_test.py` lets visitors come within a minute. Each opens the first page, chooses for 5 to 20 seconds, asks for a search,
+waits as a browser does until the page says the number, and four of five also wait for the last picture. Half of the answers are those
+that the first page opens with; one visitor in twenty asks for the whole Earth from 550 km with a blocked view, for which the page allows
+too few satellites. All go through nginx, each from an address of their own (every address that begins with 127 is this machine), so
+all limits are those of the real website.
+
+Run on 31 December 2026 against the service of the last section, with its 3 jobs at once, on a machine of four processors
+**that others were using at the same time**: the load says how many programs wanted a processor, the test included. Jobs stand back for other
+programs, so these numbers are the least that such a machine can do.
+
+| | 5 visitors | 20 | 60 | 150 |
+|---|---|---|---|---|
+| Load of the machine, before and after | 7.4, 6.3 | 6.3, 6.2 | 6.2, 7.9 | 7.6, 7.0 |
+| Got a result | 5 | 20 | 60 | 132 |
+| Refused, because 60 jobs were waiting | 0 | 0 | 0 | 18 |
+| Errors, requests without an answer | 0 | 0 | 0 | 0 |
+| Different questions, each one job | 5 | 18 | 40 | 72 |
+| Results a minute | 3.9 | 8.2 | 12.9 | 15.0 |
+| From the click to the number: median | 4 s | 23 s | 63 s | 150 s |
+| 90 % below | 10 s | 40 s | 173 s | 371 s |
+| longest | 10 s | 73 s | 200 s | 451 s |
+| From the click to the last picture: median | 16 s | 36 s | 83 s | 137 s |
+| 90 % below | 16 s | 48 s | 185 s | 393 s |
+| longest | 16 s | 85 s | 208 s | 466 s |
+| One request: median, longest | 9, 83 ms | 12, 94 ms | 13, 141 ms | 14, 329 ms |
+| Memory of the website and its jobs, at most | 1.0 GB | 1.7 GB | 1.4 GB | 1.8 GB |
+| Processors in use, the website itself | 0.85, 0.02 | 1.85, 0.04 | 2.27, 0.08 | 2.28, 0.10 |
+
+- **The wait gives way first.** Three jobs at once finish about 8 different searches a minute here. More than that in a minute, and the queue
+  grows: with 20 visitors a minute half of them wait less than half a minute for the number, with 60 a minute, with 150 two and a half.
+- **Then the queue is full**, at 60 waiting jobs. That was between 60 and 150 visitors in one minute. Who comes then is told so and can
+  try again later. Nothing broke.
+- **The website itself is far from its limit.** 150 visitors with open pages took a tenth of one processor. It is one process, so about
+  ten times as many should be its limit; that was not tried.
+- (With 150, the pictures seem to come before the number. The two rows are not about the same visitors: some leave at the number.)
+
+**The pictures limit it, not the searches.** Processor time of the commands of four jobs, one thread, load 8 to 10:
+
+| Job (first page, 1000 km and 20° unless said) | Searches | Globe, day, maps | Pictures for engineers | All |
+|---|---|---|---|---|
+| Greenland, which the page opens with | 1.8 s | 6.9 s | 4.6 s | 13.3 s |
+| The whole Earth | 6.1 s | 8.1 s | 8.8 s | 23.0 s |
+| Greenland, eight heights | 8.3 s | 7.3 s | 5.0 s | 20.6 s |
+| The whole Earth, 550 km, blocked view: nothing is enough | 20.4 s | 0 | 0 | 20.4 s |
+
+If the pictures for engineers were drawn only for those who open "For engineers", an ordinary job would take a quarter to four tenths less, and the
+same machine would serve 1.3 to 1.6 times as many visitors. That is not built.
+
+**What to expect of a larger machine.** Each job at once needs one processor and adds 3 to 4 searches a minute, if the processors are as
+fast as here and nobody else uses them. With 15 jobs at once that would be about 50 a minute, so 100 visitors in a minute would wait
+about a minute. This is an estimate; jobs that share the memory of one machine slow each other down. The queue may then be longer too: `max_waiting = 300`
+is still about six minutes.
+
+To measure it there, stop the website for the visitors and give the service an empty folder for the time of the test:
+
+```bash
+sudo systemctl stop walkersim-web
+sudo -u walkersim mv /srv/walkersim/data /srv/walkersim/data-of-visitors && sudo -u walkersim mkdir /srv/walkersim/data
+sudo systemctl start walkersim-web
+sleep 5
+sudo -iu walkersim bash -c 'cd app && .venv/bin/python -m tools.load_test https://satellites.example.org --visitors 60'
+```
+
+The visitors of the test connect to this machine, wherever the domain leads. Behind a tunnel, or before step 9, write `http://`. Every run needs an empty
+folder: a question that was answered before is answered at once. Then put the old one back:
+
+```bash
+sudo systemctl stop walkersim-web
+sudo rm -r /srv/walkersim/data && sudo -u walkersim mv /srv/walkersim/data-of-visitors /srv/walkersim/data
+sudo systemctl start walkersim-web
+```
+
+## A GPU
+
+**Today the website gains nothing from one, so leave the setting out.** What a visitor waits for is the search and the pictures. A search
+cannot use a GPU and would not be faster with one (decision D57), and the pictures are drawn by the processor. What a GPU can do is count the
+satellites above each place in a simulation. For the largest simulation that the website accepts (`max_simulation_work`) that is about half
+a second of one processor, going by the time in `docs/gpu.md`.
+
+The setting is there for the day when this changes: `device = "gpu"` for the first GPU, or its name. Then
+
+- the simulations without a link are done by it: the day after each search, and those that a visitor asks for;
+- two diagrams for engineers are missing, the height of the serving satellite and the angle at which it points its beam. A GPU counts
+  satellites, but does not say which one serves;
+- the website does not start if there is no such GPU, and says which there are.
+
+It takes `make gpu` in place of `make` and the driver (`docs/gpu.md`), and the line `PrivateDevices=yes` must go from the service file, because it hides
+the GPU. The user `walkersim` must be in the group `render`: `sudo usermod -aG render walkersim`. This was run with OpenCL on the processor,
+in a job of the website with its public limit of memory. It was not run on a GPU, nor in the service.
 
 ## How it is built
 
@@ -214,13 +546,16 @@ has been written or tried yet.
 `queue_order.py`, `queue_state.py`), the limits (`limits.py`, `search_cost.py`), the worker (`worker.py`) and the folders
 (`storage.py`) are plain Python and know no web framework. The pages are
 templates in `templates/`, with one stylesheet and two short scripts in `static/`. The pages work without the scripts, except
-that a waiting page reloads as a whole and the band on the map does not move.
+that a waiting page reloads as a whole, the strip on the map does not move, and the questions and the text under "Advanced" do not
+follow each other: each of the two buttons sends what belongs to it.
 
-The list of places and the latitudes between which they lie is `data/places.csv`, made from the borders of Natural Earth;
+`docs/conventions.md` says how to add a question to the first page, and a kind of job.
+
+The list of places and the latitudes between which they lie is `data/places.csv`, made from the borders and seas of Natural Earth;
 `places.py` says how, and how to make it again.
 
 The tests are in `tests/web/`. `test_attacks.py` and `test_server.py` hold what a security review did to the
-website. `test_in_browser.py` lets two people use the website in a real browser and is skipped where there is none. It also makes the pictures of this page, which are then cut and made smaller. `website_start_phone.png` is the first page on a phone:
+website. `test_in_browser.py` lets two people use the website in a real browser and is skipped where there is none. It also makes pictures like those of this page. `website_start_phone.png` is the first page on a phone:
 
 ```bash
 WALKERSIM_PICTURES=/tmp uv run pytest tests/web/test_in_browser.py
@@ -228,6 +563,4 @@ WALKERSIM_PICTURES=/tmp uv run pytest tests/web/test_in_browser.py
 
 ## Not built yet
 
-- The service on the tower: a service file or container, the proxy with HTTPS, a load test.
-- Jobs on a GPU. A worker would then offer a device and a job ask for one: a setting of the server and a field of `JobRequest`.
 - Accounts, an interactive 3D view, a message when a job has finished.
