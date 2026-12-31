@@ -19,7 +19,7 @@ from fastapi.testclient import TestClient
 from tests.web.conftest import SMALL_SEARCH, wait_until
 from walkersim.config import SmallestSearchConfig, load_config, preset_path
 from walkersim.config.result_folder import SMALLEST_SEARCH, content_of
-from walkersim.web import job_folder, results, search_words
+from walkersim.web import job_folder, results
 from walkersim.web.app import create_app
 from walkersim.web.choices import EXAMPLES
 from walkersim.web.job_commands import COMMANDS_OF_KIND
@@ -640,12 +640,9 @@ def test_what_is_certain_is_told_apart_from_what_is_too_close_to_call(
     for address in (search, grid):
         assert "too close to call" not in text_of(anna.get(address).text)
     monkeypatch.setattr(results, "_num_undecided", lambda search, smallest: 1)
-    monkeypatch.setattr(search_words, "num_undecided", lambda height: 1)
     assert "certainly enough, and it is just possible that a few fewer are too" in text_of(
         anna.get(grid).text
     )
-    page = text_of(anna.get(search).text)
-    assert "nearly every one has a coverage gap. For 1 it is too close to call" in page
 
 
 def test_a_page_without_scripts_can_send_several_places(idle: TestClient) -> None:

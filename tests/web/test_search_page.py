@@ -24,7 +24,7 @@ from tests.web.test_pages import (
     search,
     text_of,
 )
-from walkersim.synthesis.smallest.found_design import FoundDesign
+from walkersim.synthesis.smallest.found_design import FoundDesign, UndecidedLayout
 from walkersim.synthesis.smallest.result_files import (
     HeightResult,
     KindResult,
@@ -176,6 +176,63 @@ def test_a_search_that_was_stopped_shows_what_is_proven_and_what_to_change(
     text = text_of(said_to_everybody(idle.get(job).text))
     assert "Walker Stars: none with up to 51 satellites is enough." in text
     assert "No answer in" in text or "This did not work" in text
+
+
+@pytest.mark.parametrize("is_finished", [True, False])
+def test_smaller_ones_that_are_too_close_to_call_are_said_in_a_plain_line(
+    idle: TestClient, is_finished: bool
+) -> None:
+    job = idle.post("/searches", data={"use": "answers"}).url.path
+    service = idle.app.state.service
+    service.store.take_next()
+    undecided = dataclasses.replace(
+        kind_result("delta", 90, DELTA, is_finished=is_finished),
+        num_undecided=1,
+        undecided_layouts=(UndecidedLayout(22, 2, 7),),
+    )
+    in_folder_of(service, job, [undecided, kind_result("star", 90, STAR, is_finished=True)])
+    text = text_of(said_to_everybody(idle.get(job).text))
+    if not is_finished:
+        assert "Whether fewer are enough is too close to call." in text and "Fewer are not enough" not in text
+    service.store.finish(job.rpartition("/")[2], "done")
+    page = idle.get(job).text
+    text = text_of(said_to_everybody(page))
+    assert (
+        "45 satellites are enough. Whether fewer are could not be decided for 1 smaller constellation, too "
+        "close to call. All others with fewer satellites are not enough." in text
+    )
+    assert "Why not fewer?" not in text and "You have found 45 satellites" in text
+    assert "not every one to be the fewest satellites" in text
+    assert ("The search ended after" in text) == (not is_finished)
+    assert idle.get(f"/api{job}").json()["answer_is"] == "enough, fewer undecided"
+    check_words_of_the_field(page)
+
+    nothing = dataclasses.replace(undecided, designs=(), is_finished=True)
+    in_folder_of(service, job, [nothing])
+    text = text_of(said_to_everybody(idle.get(job).text))
+    assert "No constellation was found that is enough Nearly every constellation that was searched" in text
+
+
+def test_the_table_says_what_is_proven_of_its_lines(idle: TestClient) -> None:
+    job = idle.post("/searches", data={"use": "answers"}).url.path
+    service = idle.app.state.service
+    service.store.take_next()
+    in_folder_of(
+        service,
+        job,
+        [
+            kind_result("delta", 90, DELTA, is_finished=True),
+            kind_result("star", 90, STAR, is_finished=True),
+        ],
+    )
+    service.store.finish(job.rpartition("/")[2], "done")
+    text = text_of(said_to_everybody(idle.get(job).text))
+    assert "Each line is proven to be the fewest satellites for its number of orbital planes." in text
+    assert "nothing with up to 90 satellites is enough. More were not searched." in text
+    assert "Every constellation with fewer satellites has a coverage gap." in text
+    in_folder_of(service, job, RUNNING["the smallest number"][0])
+    text = text_of(said_to_everybody(idle.get(job).text))
+    assert "Each line is proven to be enough, but not every one to be the fewest satellites." in text
 
 
 def test_a_large_search_gets_a_limit_of_planes_and_says_so_before_and_after(tmp_path: Path) -> None:

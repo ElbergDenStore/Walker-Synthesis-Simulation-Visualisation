@@ -181,6 +181,7 @@ def _describe(service: Service, job: Job) -> dict[str, Any]:
         "min_satellites_in_view": satellites_needed(job.request) if is_known else None,
         "page": f"/jobs/{job.id}",
         "queue": asdict(service.queue.now().outlook(job)) if job.state == "queued" else None,
+        "answer_is": search.answer_is if isinstance(search, SmallestSearchResult) else None,
         "progress": _progress(search)
         if isinstance(search, SmallestSearchResult | BestElevationResult)
         else None,

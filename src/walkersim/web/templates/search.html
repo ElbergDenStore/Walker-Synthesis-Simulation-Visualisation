@@ -34,9 +34,10 @@ Fewer satellites are enough, and the search is quicker, if they fly higher, with
 <p>{{ what_helps() }}</p>
 
 {% elif smallest is none %}
-<h1>No {{ t.constellation }} is enough</h1>
+{% set is_undecided = search.answer_is == found.NONE_FOUND_SOME_UNDECIDED %}
+<h1>No {{ t.constellation }} {{ "was found that is" if is_undecided else "is" }} enough</h1>
 <p class="lead">
-  Every {{ t.constellation }} that was searched has {{ words.gap_in_words(needed) }} {{ band }}.
+  {{ "Nearly every" if is_undecided else "Every" }} {{ t.constellation }} that was searched has {{ words.gap_in_words(needed) }} {{ band }}.
 </p>
 {% for height in search.heights if found.num_undecided(height) %}
 <p>For {{ found.num_undecided(height) }} of those at {{ "%g" | format(height.orbit_height_km) }} km it is too close to call.</p>
@@ -53,10 +54,13 @@ Fewer satellites are enough, and the search is quicker, if they fly higher, with
 <h1>{{ smallest.num_sats }} satellite{{ "" if smallest.num_sats == 1 else "s" }}</h1>
 <p class="lead">{{ words.planes_in_words(smallest) }}, {{ t.orbit_height }} {{ "%g" | format(smallest.orbit_height_km) }} km.</p>
 
+{% if whether_fewer %}<div class="limit"><p>{{ whether_fewer }}</p></div>{% endif %}
 {% if not search.is_finished %}
 <div class="limit">
   <p>
-    {% if height.may_improve %}
+    {% if height.answer_is == found.FEWER_UNDECIDED %}
+    The search ended after {{ "%g" | format(search_minutes) }} minutes, the longest that one may run here, before it had settled everything:
+    {% elif height.answer_is == found.SMALLEST_SO_FAR %}
     These are enough, but it is open whether fewer are. The search ended after {{ "%g" | format(search_minutes) }} minutes, the longest
     that one may run here:
     {% else %}
@@ -86,7 +90,7 @@ Fewer satellites are enough, and the search is quicker, if they fly higher, with
 {% endif %}
 
 {{ elevation.how_good_are(job, other_question, "%s %s for %s°. With more, they can always stand higher in the sky." | format(
-  "You have found" if height.may_improve else "You need", plain.satellites_in_words(smallest.num_sats), config.min_elevation_deg | angle)) }}
+  "You need" if search.answer_is == found.THE_SMALLEST else "You have found", plain.satellites_in_words(smallest.num_sats), config.min_elevation_deg | angle)) }}
 
 <p data-part="progress" class="progress" {% if is_drawing %}data-live="2"{% else %}hidden{% endif %}>{{ doing if is_drawing }} …</p>
 
@@ -94,10 +98,11 @@ Fewer satellites are enough, and the search is quicker, if they fly higher, with
 {% if designs | length > 1 %}
 <h2>Fewer satellites, or fewer {{ t.orbital_plane }}s?</h2>
 <p>
-  {{ parts.why_fewer_planes() }} Each of these is enough{% if several_heights %} at {{ "%g" | format(height.orbit_height_km) }} km{% endif %}, from the
+  {{ parts.why_fewer_planes() }} This is the choice{% if several_heights %} at {{ "%g" | format(height.orbit_height_km) }} km{% endif %}, from the
   fewest satellites to the fewest {{ t.plane }}s:
 </p>
 {{ parts.designs_table(job, designs, with_height=False, shown=smallest) }}
+<p>{{ found.about_the_choice(height) }}</p>
 {% else %}
 <h2>With fewer {{ t.orbital_plane }}s?</h2>
 <p>{{ parts.why_fewer_planes() }} But here no choice with fewer {{ t.plane }}s was found.</p>
@@ -133,15 +138,11 @@ Fewer satellites are enough, and the search is quicker, if they fly higher, with
 <div data-part="map">{{ parts.picture_or_not_yet(job, by_name, "Satellites in the sky", is_drawing) }}</div>
 {{ parts.empty_between(job, config) }}
 
-{% if not height.may_improve and smallest.num_sats > 1 %}
+{% if height.answer_is == found.THE_SMALLEST and smallest.num_sats > 1 %}
 <h2>Why not fewer?</h2>
 <form method="post" action="/jobs/{{ job.id }}/nearest-miss">
   <p>
-    {% if found.num_undecided(height) %}
-    Of the {{ t.constellation }}s with fewer satellites, nearly every one has {{ words.gap_in_words(needed) | trim(",") }}. For
-    {{ found.num_undecided(height) }} it is too close to call: none was found that is enough, but it is not {{ t.proven }} that
-    there is none.
-    {% elif needed == 1 %}
+    {% if needed == 1 %}
     {{ found.every_smaller(config) }} has a {{ t.coverage_gap }}.
     {% else %}
     {{ found.every_smaller(config) }} has a {{ t.coverage_gap }}: it leaves some place with fewer than {{ needed }} satellites {{ t.in_view }} at some moment.

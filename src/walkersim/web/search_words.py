@@ -10,8 +10,19 @@ from collections.abc import Sequence
 from walkersim.angle_text import full_angle
 from walkersim.config import SmallestSearchConfig
 from walkersim.config.smallest_search import ZoneSearchConfig
-from walkersim.plotting.plain_words import ARRANGEMENTS, TERMS
-from walkersim.synthesis.smallest.result_files import HeightResult, KindResult, SmallestSearchResult
+from walkersim.plotting.plain_words import ARRANGEMENTS, TERMS, satellites_in_words
+from walkersim.synthesis.smallest.search_result import (
+    FEWER_UNDECIDED,
+    NONE_FOUND_SOME_UNDECIDED,
+    SMALLEST_SO_FAR,
+    THE_SMALLEST,
+    HeightResult,
+    KindResult,
+    SmallestSearchResult,
+)
+
+__all__ = ["FEWER_UNDECIDED", "NONE_FOUND_SOME_UNDECIDED", "SMALLEST_SO_FAR", "THE_SMALLEST"]
+"""What a search says of its answer (`answer_is`), which the templates compare."""
 
 
 def comparison(height: HeightResult) -> str:
@@ -45,28 +56,53 @@ def _not_found(kind: KindResult) -> str:
     return f"No {name} with up to {kind.searched_to} satellites is enough."
 
 
+def about_the_choice(height: HeightResult) -> str:
+    """Return what may be said of every line of the table of satellites against orbital planes."""
+    if height.is_finished and not height.undecided and height.answer_is != SMALLEST_SO_FAR:
+        fewest = f"the fewest satellites for its number of {TERMS.orbital_plane}s"
+        return f"Each line is {TERMS.proven} to be {fewest}."
+    return f"Each line is {TERMS.proven} to be enough, but not every one to be the fewest satellites."
+
+
 def fewer_planes(height: HeightResult) -> list[str]:
-    """Return what is known of fewer orbital planes than those of the last design, a sentence each."""
+    """Return what is known of fewer orbital planes than those of the last design, a sentence each. Only for
+    a finished height."""
     said = []
     fewer = range(1, height.designs[-1].num_planes)
-    never = [one for one in fewer if all(one in kind.planes_that_never_cover for kind in height.kinds)]
-    others = [one for one in fewer if one not in never]
-    undecided = [one for one in others if any(one in kind.undecided_planes for kind in height.kinds)]
+    undecided_planes = {layout.num_planes for _, layout in height.undecided}
+    never = [one for one in fewer if all(kind.never_covers_with(one) for kind in height.kinds)]
+    undecided = [one for one in fewer if one not in never and one in undecided_planes]
     if never:
         each = "it holds" if never == [1] else "each holds"
         said.append(f"With {_up_to(never)}, nothing is enough, however many satellites {each}.")
     if undecided:
         said.append(f"With {_up_to(undecided)}, it is too close to call.")
-    if rest := [one for one in others if one not in undecided]:
-        searched_to = min(
-            kind.searched_to for kind in height.kinds if not set(rest) <= set(kind.planes_that_never_cover)
+    rest = [one for one in fewer if one not in never and one not in undecided]
+    if rest and height.complete_up_to >= height.smallest.num_sats:
+        said.append(
+            f"With {_up_to(rest)}, nothing with up to {height.complete_up_to} satellites is enough. More "
+            "were not searched."
         )
-        if searched_to >= height.smallest.num_sats:
-            said.append(
-                f"With {_up_to(rest)}, nothing with up to {searched_to} satellites is enough. More were not "
-                "searched."
-            )
     return said
+
+
+def whether_fewer(search: SmallestSearchResult) -> str:
+    """Return why a search that is over cannot say that fewer satellites are not enough. Empty if it can, or
+    if it was stopped, which `what_is_open` says."""
+    if search.answer_is not in (FEWER_UNDECIDED, SMALLEST_SO_FAR):
+        return ""
+    fewest = search.smallest.num_sats
+    enough = f"{satellites_in_words(fewest)} {'is' if fewest == 1 else 'are'} enough."
+    if search.answer_is == SMALLEST_SO_FAR:
+        not_all = f"Not every smaller {TERMS.constellation} was searched, so fewer may be enough too."
+        return f"{enough} {not_all}" if search.is_finished else ""
+    undecided = [layout for height in search.heights for _, layout in height.undecided]
+    num_smaller = sum(layout.num_sats < fewest for layout in undecided)
+    which = f"{num_smaller} smaller {TERMS.constellation}{'' if num_smaller == 1 else 's'}"
+    return (
+        f"{enough} Whether fewer are could not be decided for {which}, too close to call. All others with "
+        "fewer satellites are not enough."
+    )
 
 
 def _up_to(numbers: Sequence[int]) -> str:
@@ -105,7 +141,7 @@ def what_is_open(height: HeightResult, is_over: bool) -> list[str]:
 
 def num_undecided(height: HeightResult) -> int:
     """Return how many layouts with fewer satellites than the smallest design are too close to call."""
-    return sum(kind.num_undecided for kind in height.kinds)
+    return len(height.undecided_with_fewer_satellites)
 
 
 def at_height(height: HeightResult, search: SmallestSearchResult) -> str:

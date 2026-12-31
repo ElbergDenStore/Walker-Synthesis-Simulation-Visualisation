@@ -17,11 +17,15 @@
 {% import "parts.html" as parts %}
 {% for height in search.heights if not height.is_finished %}
 <div class="limit">
-  {% if height.smallest and height.may_improve %}
+  {% if height.answer_is == found.SMALLEST_SO_FAR %}
   <p>{{ "It is open whether" if is_over else "It is still being searched whether" }} fewer are enough{{ at_height(height) }}:</p>
   {% elif height.smallest %}
   <p>
-    Fewer are not enough{{ at_height(height) }}{% if found.num_undecided(height) %}, except that {{ found.num_undecided(height) }} are too close to call{% endif %}.
+    {% if height.answer_is == found.THE_SMALLEST %}
+    Fewer are not enough{{ at_height(height) }}.
+    {% else %}
+    Whether fewer are enough{{ at_height(height) }} is too close to call.
+    {% endif %}
     {% if not is_over %}The search goes on for {{ t.constellation }}s with fewer {{ t.orbital_plane }}s:{% endif %}
   </p>
   {% elif not is_over %}

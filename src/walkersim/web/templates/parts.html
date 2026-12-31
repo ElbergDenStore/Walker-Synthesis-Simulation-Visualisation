@@ -69,7 +69,7 @@
     <tr>
       <td>{{ "%g" | format(height.orbit_height_km) }} km</td>
       {% if designs %}
-      <td><strong>{{ designs[0].num_sats }}</strong> in {{ designs[0].num_planes }}{{ " …" if height.may_improve }}</td>
+      <td><strong>{{ designs[0].num_sats }}</strong> in {{ designs[0].num_planes }}{{ " …" if height.answer_is == "smallest so far" }}</td>
       <td>{% if designs | length > 1 %}{{ designs[-1].num_sats }} in <strong>{{ designs[-1].num_planes }}</strong>{% else %}the same{% endif %}{{ " …" if not height.is_finished }}</td>
       <td>{% if designs[0] == shown %}on this page{% elif job %}{{ look_at(job, designs[0]) }}{% endif %}</td>
       {% else %}

@@ -36,6 +36,7 @@ def _result_of_search(folder: Path, job: Job, settings: ServerSettings) -> dict[
         "search": search,
         "smallest": smallest,
         "height": height,
+        "whether_fewer": search_words.whether_fewer(search),
         "other_question": suggestion_after(config, smallest and smallest.num_sats, settings),
         "pictures": job_folder.pictures_of(folder, DURATION_S, config.min_satellites_in_view),
     }
