@@ -47,7 +47,10 @@ Last updated: 2026-12-31. Branch: `claude/inspiring-bell-p4sltp`, pull request 1
   another visitor's job; what it found against availability is fixed and tested, each attack as a test, and
   `walkersim serve --public` behind nginx was run here (`docs/server.md`). **Before it faces the internet it
   still needs** HTTPS with the real domain, a service file with its own user and a memory ceiling, and a load
-  test on the tower; and what its first visitor found (#49) should be in.
+  test on the tower (#51 prepares these). What its first visitor found is fixed (task 48): tilted rings and
+  rings over the poles are both searched and the smaller is shown, the page opens as soon as the number is known
+  (Greenland after 1.7 s, the pictures within 12 s), pictures and sentences use plain words, and "Why not
+  fewer?" shows the nearest miss. A second visitor with fresh eyes is trying it now.
 - **A search is 9 to 35 times faster with the same answers** (D57, `docs/performance.md`): one orbit height in
   1.0 to 1.9 s where it took 34 to 43 s, on one process of a busy machine. The gain is the algorithm (the
   candidates of a layout are decided together) and a C++ kernel for the points of the proof; the proof itself is
@@ -55,14 +58,14 @@ Last updated: 2026-12-31. Branch: `claude/inspiring-bell-p4sltp`, pull request 1
   gap in 25 800 recomputed rejections and nine brute-force comparisons; one error in the count of undecided
   designs is fixed (task 49), and a gap on record is now a gap at the time on record. A GPU adds nothing noticeable to such a request; its
   kernel exists and awaits a real GPU.
-- In progress: the smallest Walker Star when it gets the Delta's freedoms (#42); what the website's first
-  visitor found (#49); the preparation for the tower (#51).
+- In progress: the smallest Walker Star when it gets the Delta's freedoms (#42); the preparation for the tower
+  (#51); a second first-use read of the website.
 - Then: the cut-over (D31; prepared and rehearsed, `port/CUTOVER.md`), and a last read of everything by fresh eyes.
 
 ## What works
 
 Commands: `walkersim simulate`, `walkersim synthesize analytical | numerical | table | explain`,
-`walkersim figure`, `walkersim view`, `walkersim atmosphere`, `walkersim certify`. `make check` runs lint, the build and 2086 tests in about six minutes (50 skip:
+`walkersim figure`, `walkersim view`, `walkersim atmosphere`, `walkersim certify`. `make check` runs lint, the build and 2110 tests in about seven minutes (50 skip:
 46 need the GPU build, 4 lack inputs; 6 are expected failures that document decisions D27 and D28). CI runs the
 same on every push, and the GPU build as a second job.
 
@@ -122,7 +125,6 @@ M7, extensions asked for on 30 December (D29)
 - #42 The smallest Walker Star with the Delta's freedoms (task 41)
 
 M8, the website (D56), asked for on 31 December
-- #49 The website as a first visitor met it (task 48)
 - #51 Ready for the tower: a load test, a service, one page to put it online (task 50)
 
 M6, cut-over, last (D31)
