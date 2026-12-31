@@ -1,9 +1,9 @@
 """The questions of the first page, and the configuration that the answers make.
 
-The page asks what a person knows: where, how free the view of the sky is, how many satellites must be there at
-once, how high they fly. The rest has a default that gives a good answer within seconds. What there is to choose from is in choices.py. The
-form and the text under "Advanced" are two views of one search: `configurations_of` goes from the answers to
-the text, `answers_from` the other way.
+The page asks what a person knows: where, how free the view of the sky is, how many satellites must be there
+at once, how high they fly. The rest has a default that gives a good answer within seconds. What there is to
+choose from is in choices.py. The form and the text under "Advanced" are two views of one search:
+`configurations_of` goes from the answers to the text, `answers_from` the other way.
 """
 
 from collections.abc import Mapping

@@ -219,8 +219,8 @@ phasing and with its inclination or spacing to the stored precision."
 
 The requirement can ask for more than one satellite (`min_satellites_in_view`, k below): at every place of the band, at
 every time, at least k satellites stand at or above the minimum elevation. The check above is then made for the k-th
-highest satellite instead of the highest. This section derives why that is a proof. **No referee has examined it yet**;
-the section "Independent check" is about k = 1.
+highest satellite instead of the highest. This section derives why that is a proof. A sixth referee has examined it
+(below); the section "Independent check" is about k = 1.
 
 **1. The margin.** A design has n satellites. At a place and phase p, satellite i stands at the elevation e_i(p) and has
 the margin m_i(p) = psi(limit) - psi(e_i(p)), as before. Let M_k(p) be the k-th largest of the numbers m_1(p) ...
@@ -281,8 +281,10 @@ inclinations, in the simulation. It now asks how high the k-th highest satellite
 limit by more than 1e-6 degrees and the rounding, so are all satellites after it, and at most k - 1 are in view. The
 k-th largest of the computed sines is wrong by no more than a single sine, by step 2 with the rounding as L. Nothing is
 concluded from one design about another, as before. The search over every inclination or plane spacing does conclude
-something: a gap of depth m stays one while no satellite has moved by more than m divided by the rate. That is step 2
-again, so it holds for M_k.
+something: a gap of depth m stays one while no satellite has moved by more than m divided by the rate. By step 2 this is
+true of M_k as well. **That is the mathematics, not what the program did:** `walkersim certify every-layout`, as the
+referee found it, looked at the highest satellite whatever k was, and answered for k = 1. Such an answer for k above 1
+is worthless: it gave 56 satellites where at least two in view take 98.
 
 **What follows at once.** M_k is never above M_(k-1), so a design proven for k covers for k - 1, and the smallest design
 of a family for k has at least as many satellites as that for k - 1. That it has more is seen, not proven: a design for
@@ -298,11 +300,36 @@ search around the worst 80):
   at every gap reported.
 - With the limit 0.001 degrees below that elevation, 480 cover, and the two lowest elevations agree to 0.0009 degrees.
   In 29 the check found a lower place than the brute force, which the simulation confirmed. The other 16 were undecided
-  after 2 million points. In none of these k was 1, and most have one or two planes: with k above 1 the lowest margin is
-  more often the same along a whole curve of places and times. The searches of the paper's grids at 1000 km for k = 1 to
+  after 2 million points. In this campaign none of the 16 had k = 1. That is no rule: some Walker Stars, such as
+  10 x 10 at 90 degrees over the globe, are undecided for k = 1 too. Most of the 16 have one or two planes: with k
+  above 1 the lowest margin is more often the same along a whole curve of places and times. The searches of the paper's grids at 1000 km for k = 1 to
   4, Delta and Star, left no design undecided.
 - For k = 1, 2444 designs (every stored one, and smaller ones with gaps) and four whole searches give the same numbers
   as before the change, to the last bit.
+
+**A sixth referee** (31 December 2026) examined this section and the program with code of its own, and derived the ten
+steps again. No false "covered", no false gap and no lost design came up in the check or in the grid search:
+
+- **Rates:** 9.1 million moves over 63 pairs of zone and height (150 to 35 786 km). The largest change was 0.99900 of the
+  proven bound, which is the bound's built-in allowance.
+- **The k-th largest margin:** 120 000 random boxes on 400 random constellations, k = 1 to 6: at most 0.9989 of the bound.
+- **The kernel:** 200 000 points under 2000 patterns, k from 1 to 20, with ties: at most 4.7e-13 from its own formula.
+- **End to end:** 465 designs (240 Deltas, 225 Stars), k = 1 to 4, with the limit 0.001 and 0.03 degrees to either side
+  of each design's own minimum. No "covered" was refuted, and no reported gap had k satellites in view. 39 were
+  undecided, all with bounds on both sides of 0.
+- **The grid search:** 14 small searches for k = 2 and 3 found the same designs as a check of every candidate. In none of
+  13 964 rejections computed again are k satellites in view.
+- **k = 1:** all 1143 Deltas and 78 Stars of the stored sweeps cover, with the stored margins.
+
+What it found wrong was built around the check and thought of one satellite: `certify every-layout` (step 6), the wait and
+the picture of `synthesize nearest-miss`, the sentences of the website, and `measure_gaps`, which never ended for a design
+that covers once but not twice. The last three carry k now, each with a test that failed before. It did not check the axes
+of the year 2000 or the allowance of a year for k above 1, sweeps over several heights, a Star with free spacing, or k
+above 4 from end to end.
+
+Its sentence was: "You can rely on every 'covers k-fold' and every gap that the exact check and the grid search (`synthesize
+numerical`) report for circular orbits, but not on `certify every-layout`, `nearest-miss` or the website's sentences when more than one
+satellite is required, until these carry k or refuse it."
 
 **What does not carry over, or needs care:**
 

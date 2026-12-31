@@ -59,7 +59,10 @@ def _num_undecided(searches: Sequence[SweepResult], smallest: StatedDesign | Non
 def _result_of_simulation(folder: Path, job: Job) -> dict[str, Any]:
     duration_s = configuration_of(job.request.configuration).duration_s
     details = json.loads((folder / "result/summary.json").read_text(encoding="utf-8"))
-    return {"summary": details["summary"], "pictures": job_folder.pictures_of(folder, duration_s, satellites_needed(job.request))}
+    return {
+        "summary": details["summary"],
+        "pictures": job_folder.pictures_of(folder, duration_s, satellites_needed(job.request)),
+    }
 
 
 def _result_of_figures(folder: Path, job: Job) -> dict[str, Any]:

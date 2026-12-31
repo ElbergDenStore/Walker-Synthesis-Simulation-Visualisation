@@ -64,9 +64,10 @@ def find_nearest_miss(
     """Return the design with fewer than `fewer_than` satellites whose worst moment is the least bad.
 
     One look at any place and time tells how high a design's highest satellite stands at most at its worst
-    moment. If k satellites are needed, the same holds for the k-th highest. So the designs are taken in the order of what they still promise, and each is worked out exactly.
-    When nothing left promises more than the best one found, that one is it. This takes a second or a few,
-    because of many thousands of designs only some dozens have to be worked out.
+    moment. If k satellites are needed, the same holds for the k-th highest. So the designs are taken in the
+    order of what they still promise, and each is worked out exactly. When nothing left promises more than the
+    best one found, that one is it. This takes a second or a few, because of many thousands of designs only
+    some dozens have to be worked out.
     """
     if config.verification != "exact":
         raise ValueError('the nearest miss is known only for a search with verification = "exact"')

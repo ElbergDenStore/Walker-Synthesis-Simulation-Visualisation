@@ -104,9 +104,10 @@ ENTRIES = (
         f"{T.coverage.capitalize()} and {T.coverage_gap}",
         (T.coverage, T.coverage_gap),
         (
-            f"A place is covered while it is in the {T.footprint} of at least one satellite, or of as many as "
-            f"you ask for. On this site the {T.coverage} has to last: before one {T.footprint} has moved on, "
-            f"another one must have arrived. A place and moment with too few is a {T.coverage_gap}.",
+            f"A place is covered while it is in the {T.footprint} of at least one satellite, or of as "
+            f"many as you ask for. On this site the {T.coverage} has to last: before one {T.footprint} has "
+            "moved on, another one must have arrived. A place and moment with too few is a "
+            f"{T.coverage_gap}.",
         ),
     ),
     Entry(
@@ -116,13 +117,13 @@ ENTRIES = (
         (
             f"A satellite is {T.in_view} of a place while it stands there at the {T.minimum_elevation} or "
             f"higher, so while the place is in its {T.footprint}. One is enough for a connection.",
-            f"With two {T.in_view}, one is a reserve if the other fails or something hides it. And a receiver "
-            "can take up the next satellite before it lets go of the last, so that nothing is interrupted. "
-            "This is called a handover.",
-            "To find its position, a receiver needs four. It measures the time that the signals take, and has "
-            "to work out four things: how far north, how far east, how high up it is, and how wrong its own "
-            "clock is. How exact that gets also depends on how the four are spread over the sky, which this "
-            "site does not judge.",
+            f"With two {T.in_view}, one is a reserve if the other fails or something hides it. Changing from "
+            "one satellite to the next is called a handover. With two, a receiver can take up the next one "
+            "before it lets go of the last, so that nothing is interrupted.",
+            "To find its position, a receiver needs four. It measures the time that the signals take, and "
+            "has to work out four things: how far north, how far east, how high up it is, and how wrong "
+            "its own clock is. How exact that gets also depends on how the four are spread over the sky, "
+            "which this site does not judge.",
         ),
     ),
     Entry(

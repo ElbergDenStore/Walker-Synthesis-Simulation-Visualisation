@@ -50,6 +50,7 @@ walkersim view my.toml --users covered --time-s 124 \
 ```
 
 `--plain` writes the title and the legend for people who do not work with satellites, as the website shows them.
+With `--min-satellites-in-view 2`, `--users covered` colours who has at least two satellites in view, and the legend says so.
 
 In Python, `view_constellation` and `render_constellation` do the same, with `ViewOptions` for what is shown and
 `Camera` for the place it is seen from. `--help` lists the options.
@@ -135,6 +136,9 @@ and the command says why. A run with a link always has a service history; one wi
   understands (`src/walkersim/plotting/plain_words.py`). The first of them then has classes in place of an even scale: a
   place with fewer than one satellite on average, which has none at times, is orange, and everything above ten looks much
   the same.
+- **`--min-satellites-in-view K`** is for a design that has to keep K satellites in view of every place. A simulation only
+  counts them, so its configuration does not say K. The maps in plain words and of the minimum then show fewer than K in
+  orange, and the map of the coverage probability shows the share of the time with at least K. That one needs a run with a service history.
 - **`--compare`** draws only the two CDFs and adds `_Comparison` to their names. The legend has the names of the run
   folders and the settings that differ; the title has those that all runs share.
 
@@ -161,7 +165,7 @@ walkersim synthesize nearest-miss runs/delta runs/star --orbit-height-km 1000 --
 
 The last command answers "why not fewer?": of the designs with fewer satellites than `--fewer-than`, it finds the one whose worst
 moment is the least bad. `--output` writes `nearest_miss.json`, with the place, the time and how low the highest satellite
-stood, and `Gap.png`, that moment seen from above (`--plain` for everybody's words). `walkersim synthesize explain` says the
+stood (the k-th highest, if the searches want k in view), and `Gap.png`, that moment seen from above (`--plain` for everybody's words). `walkersim synthesize explain` says the
 same of a design that you name.
 
 ## The pictures in the README

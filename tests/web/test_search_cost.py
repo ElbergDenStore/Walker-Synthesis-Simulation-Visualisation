@@ -6,7 +6,6 @@ import pytest
 from walkersim.web.configuration_text import as_text
 from walkersim.web.form import (
     HEIGHT_CHOICES,
-    IN_VIEW_CHOICES,
     VIEW_CHOICES,
     configurations_of,
     read_answers,

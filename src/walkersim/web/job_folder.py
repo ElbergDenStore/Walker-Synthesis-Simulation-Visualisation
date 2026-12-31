@@ -83,11 +83,12 @@ CAPTIONS = {
     "Gap": (
         "The worst moment",
         f"Seen from above the {TERMS.coverage_gap}, which is in the middle of the purple circle. The orange "
-        f"lines are the edges of the {TERMS.footprint}s. The purple points have {{too_few}} high enough in the sky.",
+        f"lines are the edges of the {TERMS.footprint}s. The purple points have {{too_few}} high enough in "
+        "the sky.",
     ),
 }
-"""By file name, in the order in which a page shows them: title and caption, with `{followed}` for how long the
-satellites were followed, and `{enough}` and `{too_few}` for "at least 2" and "fewer than 2". The same name can be there twice,
+"""By file name, in the order in which a page shows them: title and caption. `pictures_of` fills in the names
+in braces: how long the satellites were followed, and how many are needed. The same name can be there twice,
 for everyone, and with all symbols and settings for engineers."""
 
 

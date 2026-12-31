@@ -4,8 +4,8 @@
     walkersim synthesize nearest-miss runs/delta runs/star --orbit-height-km 1000 --fewer-than 112
 
 It answers "why not fewer?". Every design has a worst moment: the place and time at which its highest
-satellite stands lowest, or the k-th highest, if the search wants k satellites in view. The nearest miss is the design with fewer satellites whose worst moment is the least
-bad. nearest_miss_search.py finds it.
+satellite stands lowest, or the k-th highest, if the search wants k satellites in view. The nearest miss is
+the design with fewer satellites whose worst moment is the least bad. nearest_miss_search.py finds it.
 
 With `--output`, the folder gets
 

@@ -65,9 +65,7 @@ def gap_in_words(needed: int) -> str:
     one satellite is needed."""
     if needed == 1:
         return f"a {TERMS.coverage_gap}"
-    return (
-        f"a {TERMS.coverage_gap}, a place and moment with fewer than {needed} satellites {TERMS.in_view},"
-    )
+    return f"a {TERMS.coverage_gap}, a place and moment with fewer than {needed} satellites {TERMS.in_view},"
 
 
 def about(number: float) -> str:

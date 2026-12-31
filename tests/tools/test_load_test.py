@@ -86,6 +86,7 @@ def test_the_visitors_use_every_choice_of_the_first_page() -> None:
         read_answers(fields)  # which refuses what the page does not offer
     assert {fields["view"] for fields in asked} == {choice.key for choice in VIEW_CHOICES}
     assert {fields["height"] for fields in asked} == {choice.key for choice in HEIGHT_CHOICES}
+    assert 0 < sum(fields["in_view"] == "two" for fields in asked) < 100
     assert any(fields.items() >= HEAVIEST.items() for fields in asked)
 
 

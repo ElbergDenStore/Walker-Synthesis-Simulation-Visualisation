@@ -35,9 +35,9 @@ MAX_USERS_WITH_NUMBERS = 100
 COVERAGE_LIMITS_PCT = (0.0, 50.0, 90.0, 95.0, 99.0, 99.5, 99.9, 100.0)
 COVERAGE_LABELS = ("0–50", "50–90", "90–95", "95–99", "99–99.5", "99.5–99.9", "99.9–100", "100")
 
-# Classes of the mean number of satellites in view, for the map in plain words, as multiples of the number that
-# is needed. They are narrow around that number, which is what counts, and wide above, so that the many over the
-# poles do not flatten the rest.
+# Classes of the mean number of satellites in view, for the map in plain words, as multiples of the number
+# that is needed. They are narrow around that number, which is what counts, and wide above, so that the many
+# over the poles do not flatten the rest.
 MEAN_SATELLITES_LIMITS = (0.0, 1.0, 1.5, 2.0, 3.0, 5.0, 10.0, 20.0)
 
 

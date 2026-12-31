@@ -1,8 +1,8 @@
 """What a job is called in lists and above its result.
 
 A title names the places, the minimum elevation, the number of satellites that must be in view if it is more
-than one, the orbit height, and whatever else differs from the
-first page as it opens. So two results with different answers have different titles.
+than one, the orbit height, and whatever else differs from the first page as it opens. So two results with
+different answers have different titles.
 """
 
 from walkersim.angle_text import full_angle

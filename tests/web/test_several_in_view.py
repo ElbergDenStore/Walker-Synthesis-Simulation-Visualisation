@@ -1,4 +1,4 @@
-"""A visitor asks for at least two satellites in view: every page, command and file of the answer is about two."""
+"""A visitor asks for at least two satellites in view: every page and command of the answer is about two."""
 
 import json
 import re
@@ -16,8 +16,9 @@ from walkersim.web.app import create_app
 ANSWERS = {"use": "answers", "places": "Denmark", "view": "open", "in_view": "two"}
 FEW = {"most_rings": "6", "most_per_ring": "12", "num_tilts": "19"}
 ABOUT_ONE = re.compile(
-    r"\ba satellite (?:that|in view|is high|at the)|without (?:one|a satellite|any)\b|at least one\b|only one\b"
-    r"|no satellite\b|has none|the highest one|always one\b|below 1\b|fewer than one\b|with a satellite",
+    r"\ba satellite (?:that|in view|is high|at the)|without (?:one|a satellite|any)\b"
+    r"|at least one\b|only one\b|no satellite\b|has none|the highest one|always one\b|below 1\b"
+    r"|fewer than one\b|with a satellite",
     re.IGNORECASE,
 )
 """What a page says that thinks of one satellite."""
@@ -34,7 +35,13 @@ def pages(visitor: TestClient) -> dict[str, str]:
     """The addresses of all jobs that come from one search for two satellites at two heights."""
     heights = {"height": "own", "lowest_km": "1000", "highest_km": "1200", "num_heights": "2"}
     search = run(visitor, "/searches", ANSWERS | FEW | heights)
-    small = {"num_planes": "4", "sats_per_plane": "8", "inclination_deg": "65", "phasing": "0", "kind": "delta"}
+    small = {
+        "num_planes": "4",
+        "sats_per_plane": "8",
+        "inclination_deg": "65",
+        "phasing": "0",
+        "kind": "delta",
+    }
     jobs = {
         "search": search,
         "miss": run(visitor, f"{search}/nearest-miss", {}),
@@ -55,7 +62,9 @@ def test_no_page_speaks_of_one_satellite(visitor: TestClient, pages: dict[str, s
         assert "at least 2 satellites in view" in text_of(page), name
         assert "at least 2 satellites in view" in page.partition("<title>")[2].partition("</title>")[0]
         check_words_of_the_field(page) if name != "figures" else None
-    assert "Denmark, minimum elevation 10°, at least 2 satellites in view" in text_of(visitor.get("/queue").text)
+    assert "Denmark, minimum elevation 10°, at least 2 satellites in view" in text_of(
+        visitor.get("/queue").text
+    )
 
 
 def test_the_answer_says_what_was_asked(visitor: TestClient, pages: dict[str, str]) -> None:
@@ -92,9 +101,9 @@ def test_every_picture_is_drawn_for_two(visitor: TestClient, pages: dict[str, st
             if file.endswith(".png"):
                 record = visitor.get(file.replace(".png", ".json")).json()
                 drawn.append(Path(file).stem)
-                is_for_two = "--min-satellites-in-view 2" in record["command"] or '"min_satellites_in_view": 2' in (
-                    json.dumps(record["config"])
-                )
+                is_for_two = "--min-satellites-in-view 2" in record[
+                    "command"
+                ] or '"min_satellites_in_view": 2' in (json.dumps(record["config"]))
                 assert is_for_two or drawn[-1] in SHOW_NO_NUMBER, file
     assert {"Globe", "Gap", "Map_Mean_Sats", "Map_Min_Sats", "Map_Coverage_Prob"} <= set(drawn)
 

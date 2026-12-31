@@ -31,7 +31,7 @@ that are still being sent after 5 seconds are cut off.
 
 ## Use it
 
-1. Choose one place or several, the minimum elevation, the orbit height, and a Walker Delta, a Walker Star or both. Every question has an answer
+1. Choose one place or several, the minimum elevation, how many satellites must always be in view, the orbit height, and a Walker Delta, a Walker Star or both. Every question has an answer
    already, so one click on "Find the smallest number" works.
    Common places are there to tap, a few letters find any other, and each chosen place is a button that takes it away again
    ("Choosing places").
@@ -128,6 +128,13 @@ Visitors see pictures drawn with `--plain`: the same commands and the same drawi
 the satellites in view has colours of its own. They are in the folder `pictures/` of a result. The pictures with all symbols and settings
 are under "For engineers", once somebody has asked for them: a job of its own (`figures`) simulates the day again, with what
 these figures need, and draws them all.
+
+**More than one satellite in view.** With "At least two", the whole answer is about two: its sentences and titles, "Why not fewer?", the
+legends and colours of the pictures, the commands and the table of designs. A configuration of a simulation cannot say how
+many satellites are needed, so a job that follows a design of a search keeps the number in its request
+(`JobRequest.min_satellites_in_view`), and the commands that draw get `--min-satellites-in-view`. The simulated day itself
+counts all satellites in view, whatever is needed; its shares of coverage and its gaps count from one satellite on, so the page of
+such a day speaks of the fewest that were in view instead.
 
 **Choosing places.** Eight common places (`COMMON_PLACES` in `places.py`) are there to tap. The other 356 are shown only when something is typed,
 at most five: names that begin with it, then those in which a later word does, then those that have it inside, then those that begin

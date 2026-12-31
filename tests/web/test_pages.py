@@ -116,9 +116,10 @@ def check_words_of_the_field(page: str) -> None:
 RETIRED = re.compile(r"\brings?\b|tilt|criss|side-by-side|\bstrips?\b|\breach(?:es)?\b", re.IGNORECASE)
 WORDS_OF_THE_FIELD = re.compile(
     r"\b(?:orbit heights?|orbital planes?|orbits?|planes?|inclinations?|minimum elevations?|elevations?"
-    r"|footprints?|in view|coverage gaps?|zonal coverage|coverage|constellations?|shells?|Walker \w+|phasings?"
-    r"|latitude bands?|mirror bands?|bands?|latitudes?|ground tracks?|proven|altitudes?|apogees?|perigees?"
-    r"|eccentricity|ascending nodes?|RAAN|azimuth|nadir|zenith|slant range|beams?|throughput|SINR|PFD"
+    r"|footprints?|in view|coverage gaps?|zonal coverage|coverage|constellations?|shells?|Walker \w+"
+    r"|phasings?|latitude bands?|mirror bands?|bands?|latitudes?|ground tracks?|proven|altitudes?"
+    r"|apogees?|perigees?|eccentricity|ascending nodes?|RAAN|azimuth|nadir|zenith|slant range|beams?"
+    r"|throughput|SINR|PFD"
     r"|geostationary|TOML|UTC|UEs?|margins?|seams?)\b",
     re.IGNORECASE,
 )

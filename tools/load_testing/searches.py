@@ -18,6 +18,8 @@ SHARE_OF_LARGE_AREAS = 0.4
 SHARE_OF_HEAVIEST = 0.05
 """Ask for the whole Earth from 550 km with a blocked view. Of the single heights, that takes the search
 longest."""
+SHARE_WITH_TWO_IN_VIEW = 0.1
+"""Want at least two satellites in view, whatever else they ask."""
 HEAVIEST = {"places": "The whole Earth", "height": "low", "view": "blocked"}
 
 
@@ -36,6 +38,8 @@ def random_answers(chance: random.Random) -> dict[str, str]:
     }
     if chance.random() < SHARE_OF_HEAVIEST:
         chosen |= HEAVIEST
+    if chance.random() < SHARE_WITH_TWO_IN_VIEW:
+        chosen["in_view"] = "two"
     usual = asdict(Answers()) | {"places": "\n".join(Answers().places)}
     return {name: str(value) for name, value in (usual | chosen).items()}
 

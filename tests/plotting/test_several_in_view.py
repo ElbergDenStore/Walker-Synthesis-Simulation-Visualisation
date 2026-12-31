@@ -63,7 +63,9 @@ def day(folder: Path, tmp_path_factory: pytest.TempPathFactory) -> Path:
 
 def too_small(run: SavedRun, num_planes: int, sats_per_plane: int) -> SavedRun:
     """Return a run with a smaller constellation."""
-    orbits = replace(run.config.constellation, num_planes=num_planes, sats_per_plane=sats_per_plane, phasing=0.0)
+    orbits = replace(
+        run.config.constellation, num_planes=num_planes, sats_per_plane=sats_per_plane, phasing=0.0
+    )
     config = replace(run.config, constellation=orbits, duration_s=7200.0)
     return SavedRun(config, simulate(config, store_service=True), run.details)
 
@@ -88,10 +90,14 @@ def test_the_wait_at_a_gap_counts_until_two_satellites_are_back(tmp_path: Path) 
     assert miss["elevation_is_of"] == "the second highest satellite"
 
     grid = candidate_grid(config)
-    same = [grid[name] == miss[name] for name in ("num_planes", "sats_per_plane", "phasing", "inclination_deg")]
+    same = [
+        grid[name] == miss[name] for name in ("num_planes", "sats_per_plane", "phasing", "inclination_deg")
+    ]
     (candidate,) = grid[np.logical_and.reduce(same)]
     zone = zone_of(config)
-    middle_s = (np.datetime64(miss["time_utc"]) - np.datetime64("2025-06-01T00:00:00")) / np.timedelta64(1, "s")
+    middle_s = (np.datetime64(miss["time_utc"]) - np.datetime64("2025-06-01T00:00:00")) / np.timedelta64(
+        1, "s"
+    )
     num_visible = simulate_service(
         kepler_propagator(design_of(config, HEIGHT_m, candidate).orbits(zone), zone.start_time_utc),
         np.array([miss["latitude_deg"]]),

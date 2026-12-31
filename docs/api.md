@@ -209,7 +209,8 @@ From `walkersim.exact_coverage.exact_check`: does one design cover a band of lat
 
 A simulation has no `min_satellites_in_view`. Its coverage stays the share of the time with at least one satellite, because
 one satellite serves the user. How many a user has at the worst moment is in `Coverage.min_visible_satellites`, so whether
-sampled users always have k is `coverage.min_visible_satellites.min() >= k`.
+sampled users always have k is `coverage.min_visible_satellites.min() >= k`. The pictures of a simulation are told k with
+`--min-satellites-in-view K` (`walkersim figure run`, `walkersim view`; in Python, `ViewOptions.min_satellites_in_view`).
 
 From `walkersim.synthesis.gridsearch`.
 
@@ -251,14 +252,14 @@ smallest design of several searches.
 | Name | What it does |
 |---|---|
 | `write_designs(search, side)` | write the design at each height as it is stated: the inclination is rounded only as far as the design still covers. `side` ("south" or "both", optional) says where the users of its simulation stand |
-| `read_stated_designs(folder)` | read them again |
+| `read_stated_designs(folder)` | read them again. A `StatedDesign` also says how many satellites it keeps in view, `min_satellites_in_view` |
 | `smallest_of(designs)` | the one with the fewest satellites |
 
 From `walkersim.plotting.nearest_miss_search`. On the command line: `walkersim synthesize nearest-miss DIR`.
 
 | Name | What it does |
 |---|---|
-| `nearest_miss_of(configs, orbit_height_m, fewer_than)` | of all designs of these searches with fewer satellites, the one whose worst moment is the least bad, and its search |
+| `nearest_miss_of(configs, orbit_height_m, fewer_than)` | of all designs of these searches with fewer satellites, the one whose worst moment is the least bad, and its search. The worst moment is that of the k-th highest satellite, if the searches want k in view |
 
 From `walkersim.synthesis.stored_designs`.
 

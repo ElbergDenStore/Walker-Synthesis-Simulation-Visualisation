@@ -36,8 +36,8 @@ def expected_num_sats(config: SynthesisConfig, orbit_height_km: float) -> float:
     centre. The band from latitude a to b, with b the one nearer a pole, covers (sin b - sin a) / 2. The
     satellites that serve it have an inclination of about b, and are between a and b for the share
     acos(sin a / sin b) / pi of the time. So the number of satellites, times that share, times the area of a
-    footprint, is the area of the band times the mean number in view. This mean grows with the number that must
-    be in view always.
+    footprint, is the area of the band times the mean number in view. This mean grows with the number that
+    must be in view always.
     """
     radius_deg = float(earth_central_angle_deg(orbit_height_km * 1e3, config.min_elevation_deg))
     south_deg, north_deg = config.latitude_range_deg
