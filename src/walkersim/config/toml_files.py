@@ -19,11 +19,17 @@ CONFIG_CLASSES = {"simulate": SimulationConfig, "synthesize": SynthesisConfig}
 
 
 def load_config(path: Path | str) -> SimulationConfig | SynthesisConfig:
-    """Read a configuration. An unknown or missing key or an impossible value raises ValueError naming it."""
-    with open(path, "rb") as file:
-        table = tomllib.load(file)
-    task = table.pop("task", None)
+    """Read a configuration.
+
+    A ValueError names the file and what is wrong in it: the line that is not TOML, the unknown or missing
+    key, or the impossible value.
+    """
+    if not Path(path).is_file():
+        raise FileNotFoundError(f"there is no file {path} (looked in {Path.cwd()})")
     try:
+        with open(path, "rb") as file:
+            table = tomllib.load(file)
+        task = table.pop("task", None)
         if task not in CONFIG_CLASSES:
             raise ValueError(f"task is {task!r}, expected one of {', '.join(map(repr, CONFIG_CLASSES))}")
         return _to_dataclass(table, CONFIG_CLASSES[task], prefix="")
@@ -70,7 +76,10 @@ def _to_type(value: Any, expected: Any, key: str) -> Any:
     """
     if get_origin(expected) is UnionType:
         # "X | None": a TOML file has no None, so the value must be an X.
-        expected = next(option for option in get_args(expected) if option is not NoneType)
+        # "X | tuple[...]": a list is the tuple, and anything else the X.
+        options = [option for option in get_args(expected) if option is not NoneType]
+        is_right_kind = [(get_origin(option) is tuple) == isinstance(value, list) for option in options]
+        expected = options[is_right_kind.index(True)] if any(is_right_kind) else options[0]
     if dataclasses.is_dataclass(expected):
         _require_type(value, dict, "a table", key)
         return _to_dataclass(value, expected, prefix=f"{key}.")

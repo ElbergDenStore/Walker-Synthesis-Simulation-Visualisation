@@ -1,5 +1,4 @@
 {
-  "run_name": "Master_Sweep",
   "kind": "delta",
   "seed": 0,
   "num_altitudes_in_config": 71,

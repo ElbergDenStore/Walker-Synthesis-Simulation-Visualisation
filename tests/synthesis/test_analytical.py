@@ -85,12 +85,12 @@ def test_unsupported_input_is_an_error(arguments):
 
 
 def test_main_prints_one_line_per_height(capsys):
-    assert main(["--heights-km", "1000", "1200"]) == 0
+    assert main(["--orbit-height-km", "1000", "1200"]) == 0
     lines = capsys.readouterr().out.splitlines()
     assert lines[-2].split()[:4] == ["1000", "4", "16", "64"]
     assert lines[-1].split()[:4] == ["1200", "4", "12", "48"]
 
 
 def test_main_says_when_there_is_no_design(capsys):
-    main(["--heights-km", "1000", "--inclination-deg", "50"])
+    main(["--orbit-height-km", "1000", "--inclination-deg", "50"])
     assert "no design" in capsys.readouterr().out

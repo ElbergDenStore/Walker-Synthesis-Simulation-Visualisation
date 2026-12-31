@@ -53,8 +53,8 @@ def beam_signals(
         serving_satellite,
         interference=_core.InterferenceSources[link.interference],
         resource_utilisation=link.resource_utilisation,
+        rx_antenna=_core.RxAntenna[link.rx_antenna],
         rx_gain_dBi=link.rx_gain_dBi,
-        rx_antenna_faces_zenith=link.rx_steering_loss,
         num_threads=(os.cpu_count() or 1) if num_threads is None else num_threads,
     )
     return BeamSignals(**signals)
@@ -90,9 +90,9 @@ def link_budget(
     shape = np.shape(slant_range_m)
     budget = _core.link_budget(
         frequency_Hz=link.frequency_Hz,
+        rx_antenna=_core.RxAntenna[link.rx_antenna],
         rx_gain_dBi=link.rx_gain_dBi,
         noise_figure_dB=link.noise_figure_dB,
-        rx_steering_loss=link.rx_steering_loss,
         carrier_EIRP_density_dBm_Hz=signals.carrier_EIRP_density_dBm_Hz,
         interference_EIRP_density_dBm_Hz=signals.interference_EIRP_density_dBm_Hz,
         slant_range_m=slant_range_m,

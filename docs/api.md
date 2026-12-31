@@ -14,8 +14,9 @@ result.summary["worst_coverage_pct"]
 result.link.budget.SINR_dB  # [ue, time]
 ```
 
-The same from the command line: `walkersim simulate | synthesize analytical | synthesize numerical |
-synthesize table | synthesize explain | figure | view`, each with `--help`.
+The same from the command line (`uv run walkersim ...` in a clone): `walkersim simulate | synthesize analytical | synthesize numerical |
+synthesize table | synthesize explain | figure | view`, each with `--help`. The three commands that take orbit heights
+spell them `--orbit-height-km 1000`, `500 800 1200` or `500:10:1200`.
 
 ## Configuration
 
@@ -25,12 +26,11 @@ same names.
 | Name | What it is |
 |---|---|
 | `SimulationConfig` | one simulation: time, region, constellation, users, optional link, `propagator` (`kepler`, `sgp4`) and `earth_frame` (`equator_of_date`, `iau_2006`) |
-| `ConstellationConfig` | kind (`delta`, `star`), `orbit_height_m`, inclination, `num_planes`, `sats_per_plane`, phasing; `num_sats` follows. A star closes at the region's latitude nearest the equator, unless `seam_latitude_deg` or `seam_ratio` say otherwise |
+| `ConstellationConfig` | kind (`delta`, `star`), `orbit_height_m`, inclination, `num_planes`, `sats_per_plane`, phasing (a delta only); `num_sats` follows. A star closes at the region's latitude nearest the equator, unless `seam_latitude_deg` or `seam_ratio` say otherwise |
 | `UserConfig` | how users are placed: `equal_area`, `random` or `population`, and `excluded_boxes` without users |
 | `ExcludedBox` | a latitude and a longitude range |
-| `LinkConfig` | the downlink: frequency and bandwidth of the system (Hz), PFD target (dBW/m²/MHz), receiver, losses, `interference` (`all_satellites`, `serving_satellite`, `none`), `BeamConfig` |
-| `LinkConfig` | the downlink: frequency and bandwidth of the system (Hz), PFD target (dBW/m²/MHz), receiver, losses, `interference` (`all_satellites`, `serving_satellite`, `none`), `BeamConfig` |
-| `SynthesisConfig` | a search: orbit heights (km), region, ranges of planes, satellites and inclination, `min_num_sats`, stages, number of start times, seed |
+| `LinkConfig` | the downlink: frequency and bandwidth of the system (Hz), PFD target (dBW/m²/MHz), receiver gain and noise, `rx_antenna` (`flat_array` facing the zenith, or a `dish` that turns), losses, `interference` (`all_satellites`, `serving_satellite`, `none`), `BeamConfig` |
+| `SynthesisConfig` | a search: orbit heights (km; an `EvenlySpaced` or a list), region, ranges of planes, satellites and inclination, `min_num_sats`, stages, number of start times, seed |
 | `BackhaulConfig` | how a satellite must reach the ground network to serve, for a simulation or a search: `ground_stations` and, optionally, `inter_satellite_links`. Without one, every satellite serves |
 | `GroundStationConfig` | name, place and minimum elevation (default 10 degrees) of a ground station |
 | `InterSatelliteLinkConfig` | `topology` (`grid`, `grid_and_seam`, `all_in_view`), minimum altitude of the line of sight (default 80 km), optional longest link (m) and number of hops |
@@ -40,6 +40,9 @@ same names.
 | `load_config(path)` | read a TOML file |
 | `save_config(config, path)` | write one |
 | `load_preset(name)` | a configuration that comes with the package; `preset_names()` lists them |
+
+A number outside the plausible range of its field, usually one in the wrong unit, raises a `ValueError` that says how it
+was read and what was probably meant. The ranges are written beside the fields.
 
 ## Orbits and propagation
 
@@ -191,8 +194,8 @@ From `walkersim.synthesis.explain`. On the command line: `walkersim synthesize e
 | Name | What it does |
 |---|---|
 | `find_candidate(config, num_planes, sats_per_plane, inclination_deg, phasing)` | one design of a search |
-| `explain_design(config, orbit_height_m, candidate)` | where and when it leaves a user without a satellite, in words, and as a `Rejection`; or that it passes |
-| `count_start_times_passed(config, orbit_height_m, candidate, num_start_times)` | from how many start times it passes |
+| `explain_design(config, orbit_height_m, candidate)` | where and when it leaves a user without a satellite, in words, and as a `Rejection`; or that no gap was found |
+| `count_start_times_passed(config, orbit_height_m, candidate, num_start_times)` | from how many start times no gap is found |
 | `simulation_of(config, orbit_height_m, candidate, stage, start_time_utc)` | its `SimulationConfig`, to simulate or view it |
 
 From `walkersim.synthesis.sweep`.

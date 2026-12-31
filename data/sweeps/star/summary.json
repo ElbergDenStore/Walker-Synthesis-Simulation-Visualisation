@@ -1,5 +1,4 @@
 {
-  "run_name": "Master_Sweep_WalkerStar",
   "kind": "star",
   "seed": 0,
   "num_altitudes_in_config": 71,

@@ -1,7 +1,6 @@
 # Walker Delta for the band from the equator to 30 degrees north.
 # MATLAB: synthesis_preset("global_delta").
 task = "synthesize"
-run_name = "Master_Sweep_lat0_30"
 kind = "delta"
 orbit_heights_km = { first = 500, last = 1200, count = 8 }  # every 100 km
 latitude_range_deg = [0, 30]

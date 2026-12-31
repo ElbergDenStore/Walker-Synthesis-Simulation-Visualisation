@@ -101,7 +101,6 @@ def test_the_example_file_has_the_thresholds_of_matlab() -> None:
     assert (
         replace(
             config,
-            run_name=preset.run_name,
             num_start_times=preset.num_start_times,
             earth_frame=preset.earth_frame,
             ultrafast=preset.ultrafast,

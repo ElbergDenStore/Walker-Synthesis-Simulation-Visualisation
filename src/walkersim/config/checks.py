@@ -1,7 +1,11 @@
 """Range checks shared by the configuration classes. Messages name the class, the field and its value."""
 
+import math
 from datetime import timedelta
 from typing import Any, Literal, get_args, get_origin, get_type_hints
+
+from walkersim.link.geometry import highest_served_latitude_deg
+from walkersim.synthesis.plane_spacing import latitude_nearest_equator_deg
 
 
 def check(config: Any, field: str, is_valid: bool, expected: str) -> None:
@@ -47,3 +51,30 @@ def check_utc(config: Any, field: str) -> None:
     """Raise ValueError unless the date and time in `field` is marked as UTC."""
     is_utc = getattr(config, field).utcoffset() == timedelta(0)
     check(config, field, is_utc, "a UTC time such as 2025-06-01T12:00:00Z")
+
+
+def check_inclination_is_in_degrees(config: Any, inclination_deg: float, orbit_height_m: float) -> None:
+    """Raise ValueError if an inclination was probably given in radians.
+
+    That is so if it is at most pi and the region of `config` never sees a satellite. Nearer the equator an
+    orbit with so low an inclination makes sense, and is accepted.
+    """
+    reach_deg = highest_served_latitude_deg(orbit_height_m, inclination_deg, config.min_elevation_deg)
+    nearest_deg = latitude_nearest_equator_deg(config.latitude_range_deg)
+    if 0 < inclination_deg <= math.pi and reach_deg < nearest_deg:
+        raise ValueError(
+            f"inclination_deg = {inclination_deg:g} is {inclination_deg:g} degrees. Such an orbit serves "
+            f"latitudes up to {reach_deg:.0f} degrees, and the region starts at {nearest_deg:.1f}. "
+            f"Did you mean {inclination_deg:g} radians, which is {math.degrees(inclination_deg):.4g}?"
+        )
+
+
+def check_links_are_below_orbit(backhaul: Any, orbit_height_m: float) -> None:
+    """Raise ValueError if inter-satellite links must pass above the orbit, so that none can exist."""
+    links = backhaul and backhaul.inter_satellite_links
+    if links and links.min_grazing_altitude_m >= orbit_height_m:
+        raise ValueError(
+            f"min_grazing_altitude_m = {links.min_grazing_altitude_m:_.15g} is "
+            f"{links.min_grazing_altitude_m / 1e3:g} km, which is not below the orbit at "
+            f"{orbit_height_m / 1e3:g} km. No link between satellites could exist"
+        )

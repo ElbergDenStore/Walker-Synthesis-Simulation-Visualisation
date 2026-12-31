@@ -27,6 +27,7 @@ bottom and follow it. The reasons are in `PLAN.md` ("Readable code", D12, D13, D
 | `latitude_range_deg`, `longitude_range_deg` | bounds of a region, `(south, north)` and `(west, east)` |
 | `min_latitude_deg`, `min_elevation_deg` | lowest latitude to cover, lowest elevation that serves; in this order as arguments |
 | `backhaul` | how satellites reach the ground network: ground stations and, optionally, inter-satellite links |
+| `rx_antenna` | the user's antenna: `flat_array` or `dish` |
 | `earth_frame` | the inertial axes in which orbits are given, and how the Earth turns in them |
 | `NO_SATELLITE`, `NO_BEAM` | -1 in an array of satellite or beam numbers |
 
@@ -52,6 +53,8 @@ bottom and follow it. The reasons are in `PLAN.md` ("Readable code", D12, D13, D
   docstring.
 - Configuration is typed and loaded from TOML (D13). Presets are package data in `src/walkersim/presets/`;
   `configs/` holds examples for users.
+- A physical setting has its plausible range beside it: `Annotated[float, Between("30 MHz", "300 GHz")]`
+  (`config/plausible.py`). The range is there to catch a wrong unit, so make it wide.
 - Every random draw takes a seed, and the seed is saved with the result (D11).
 
 ## Python

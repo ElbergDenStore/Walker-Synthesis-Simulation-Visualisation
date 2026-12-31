@@ -14,6 +14,7 @@ import numpy as np
 
 from walkersim._core import CircularOrbit
 from walkersim.propagation import walker_star_orbits_with_seam
+from walkersim.synthesis.height_option import add_orbit_height_option
 from walkersim.synthesis.plane_spacing import (
     PLANE_SPACING_RULES,
     PlaneSpacing,
@@ -205,9 +206,7 @@ def main(arguments: Sequence[str] | None = None) -> int:
         description="Smallest Walker Star by the street-of-coverage method",
         formatter_class=argparse.ArgumentDefaultsHelpFormatter,
     )
-    parser.add_argument(
-        "--heights-km", type=float, nargs="+", default=list(range(500, 1201, 50)), help="orbit heights"
-    )
+    add_orbit_height_option(parser, "orbit heights", default=list(range(500, 1201, 50)))
     parser.add_argument(
         "--min-latitude-deg", type=float, default=54 + 35 / 60, help="lowest latitude to cover"
     )
@@ -224,7 +223,7 @@ def main(arguments: Sequence[str] | None = None) -> int:
     options = parser.parse_args(arguments)
 
     sweep = sweep_walker_star(
-        [height_km * 1000 for height_km in options.heights_km],
+        [height_km * 1000 for height_km in options.orbit_height_km],
         options.min_latitude_deg,
         options.min_elevation_deg,
         options.inclination_deg,

@@ -69,7 +69,10 @@ def test_the_description_has_every_setting_that_changes_the_result() -> None:
         (lambda: replace(STATION, min_elevation_deg=90), "min_elevation_deg is 90"),
         (lambda: InterSatelliteLinkConfig(topology="ring"), "topology is 'ring'"),
         (lambda: InterSatelliteLinkConfig(max_num_hops=0), "max_num_hops is 0"),
-        (lambda: InterSatelliteLinkConfig(min_grazing_altitude_m=-1), "min_grazing_altitude_m is -1"),
+        (
+            lambda: InterSatelliteLinkConfig(min_grazing_altitude_m=-1),
+            "min_grazing_altitude_m = -1 is -1 m, expected 0, or 1 km to",
+        ),
     ],
 )
 def test_impossible_values_are_refused(make, message: str) -> None:

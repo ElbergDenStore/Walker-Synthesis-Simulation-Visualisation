@@ -11,7 +11,8 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from walkersim.config import ExcludedBox, SimulationConfig, UserConfig, load_config, load_preset
+from tests.quick_presets import quick_preset
+from walkersim.config import ExcludedBox, SimulationConfig, UserConfig, load_config
 from walkersim.coverage import NO_SATELLITE, Coverage
 from walkersim.link.setup import link_setup
 from walkersim.propagation import EARTH_FRAMES
@@ -19,8 +20,8 @@ from walkersim.results import SimulationResult
 from walkersim.simulate import orbits_from_config, propagator_from_config, simulate, users_from_config
 
 REPOSITORY_ROOT = Path(__file__).parents[1]
-DELTA = load_preset("default_walker_delta")
-STAR = load_preset("default_walker_star")
+DELTA = quick_preset("default_walker_delta")
+STAR = quick_preset("default_walker_star")
 SPARSE_DELTA = replace(DELTA, constellation=replace(DELTA.constellation, num_planes=3, sats_per_plane=4))
 
 
@@ -56,14 +57,14 @@ def test_without_a_link_only_counts_are_kept() -> None:
 MEASURE_MEMORY = """
 from dataclasses import replace
 from pathlib import Path
-from walkersim.config import load_preset
+from tests.quick_presets import quick_preset
 from walkersim.simulate import simulate
 
 def peak_memory_MB():
     line = next(line for line in Path("/proc/self/status").read_text().splitlines() if "VmHWM" in line)
     return int(line.split()[1]) / 1024
 
-small = replace(load_preset("default_walker_delta"), link=None)
+small = replace(quick_preset("default_walker_delta"), link=None)
 large = replace(small, duration_s=2145 * 60.0, users=replace(small.users, num_ues=2146))
 simulate(small)
 before_MB = peak_memory_MB()

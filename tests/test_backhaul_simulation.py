@@ -7,6 +7,7 @@ from pathlib import Path
 import numpy as np
 import pytest
 
+from tests.quick_presets import quick_preset
 from walkersim import _core
 from walkersim.backhaul import create_backhaul
 from walkersim.config import (
@@ -16,7 +17,6 @@ from walkersim.config import (
     InterSatelliteLinkConfig,
     SimulationConfig,
     UserConfig,
-    load_preset,
 )
 from walkersim.constants import (
     EARTH_GRAVITATIONAL_PARAMETER_m3_s2,
@@ -64,7 +64,7 @@ def equatorial_ring(backhaul: BackhaulConfig | None) -> SimulationConfig:
         min_elevation_deg=20,
         latitude_range_deg=(0, 0),
         constellation=ConstellationConfig(
-            kind="delta", orbit_height_m=1000e3, inclination_deg=0, num_planes=1, sats_per_plane=8
+            kind="delta", orbit_height_m=1000e3, inclination_deg=0, num_planes=1, sats_per_plane=8, phasing=0
         ),
         users=UserConfig(kind="random", num_ues=1, longitude_range_deg=(0, 0)),
         backhaul=backhaul,
@@ -209,7 +209,7 @@ def test_a_gap_says_whether_there_was_a_satellite_in_view() -> None:
 
 
 def test_the_link_budget_follows_the_connected_satellite(tmp_path: Path) -> None:
-    preset = load_preset("default_walker_delta")
+    preset = quick_preset("default_walker_delta")
     config = replace(preset, backhaul=BackhaulConfig(ground_stations=(SVALBARD,)))
     result, without = simulate(config), simulate(preset)
     has_service = result.service.num_visible > 0

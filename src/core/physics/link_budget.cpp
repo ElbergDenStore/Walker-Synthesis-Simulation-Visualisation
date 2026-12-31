@@ -48,13 +48,14 @@ void compute_link_budget(const Receiver& receiver, const LinkInputs& inputs, con
     const double interference_EIRP = inputs.interference_EIRP_density_dBm_Hz[cell];
 
     const double path_loss = free_space_path_loss_dB(distance_m, receiver.frequency_Hz);
-    const double rx_steering_loss =
-        receiver.has_steering_loss ? zenith_array_steering_loss_dB(inputs.elevation_deg[cell]) : 0;
+    const double rx_steering_loss = receiver.antenna.kind == RxAntenna::flat_array
+                                        ? zenith_array_steering_loss_dB(inputs.elevation_deg[cell])
+                                        : 0;
     const double total_loss = path_loss + inputs.atmospheric_loss_dB[cell] + rx_steering_loss;
 
     // The interference is given as if the serving satellite sent it, so it has the losses of the carrier.
-    const double carrier = carrier_EIRP + receiver.gain_dBi - total_loss;
-    const double interference = interference_EIRP + receiver.gain_dBi - total_loss;
+    const double carrier = carrier_EIRP + receiver.antenna.gain_dBi - total_loss;
+    const double interference = interference_EIRP + receiver.antenna.gain_dBi - total_loss;
     const double noise =
         thermal_noise_density_dBm_Hz(inputs.sky_temperature_K[cell], receiver.noise_figure_dB);
 

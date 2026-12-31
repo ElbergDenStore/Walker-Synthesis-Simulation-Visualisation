@@ -1,7 +1,6 @@
 # Walker Delta for 30 to 60 degrees north, at 1200 and 8000 km (IRIS2).
 # MATLAB: synthesis_preset("iris2").
 task = "synthesize"
-run_name = "Iris2"
 kind = "delta"
 orbit_heights_km = { first = 1200, last = 8000, count = 2 }
 latitude_range_deg = [30, 60]

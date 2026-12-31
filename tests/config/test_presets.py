@@ -12,6 +12,7 @@ import pytest
 from walkersim.config import (
     DetailedStageConfig,
     EvenlySpaced,
+    SimulationConfig,
     load_config,
     load_preset,
     preset_names,
@@ -34,6 +35,7 @@ def test_the_named_presets_exist() -> None:
         "regional_delta",
         "star",
     ]
+    assert preset_names(SimulationConfig) == ["default_walker_delta", "default_walker_star"]
     assert len(EXAMPLES) == 6
 
 
@@ -53,7 +55,6 @@ def test_high_precision_is_regional_delta_at_one_height_with_more_samples() -> N
     regional, precise = load_preset("regional_delta"), load_preset("high_precision")
     assert precise == replace(
         regional,
-        run_name="Master_Sweep_precise",
         orbit_heights_km=EvenlySpaced(first=1030, last=1030, count=1),
         fast=replace(regional.fast, num_ues=1600),
         detailed=DetailedStageConfig(
@@ -67,7 +68,6 @@ def test_iris2_differs_from_regional_delta_as_in_synthesis_preset() -> None:
     regional, iris2 = load_preset("regional_delta"), load_preset("iris2")
     assert iris2 == replace(
         regional,
-        run_name="Iris2",
         orbit_heights_km=EvenlySpaced(first=1200, last=8000, count=2),
         latitude_range_deg=(30, 60),
         sats_per_plane_range=(2, 40),
@@ -80,7 +80,6 @@ def test_global_delta_differs_from_regional_delta_as_in_synthesis_preset() -> No
     regional, global_delta = load_preset("regional_delta"), load_preset("global_delta")
     assert global_delta == replace(
         regional,
-        run_name="Master_Sweep_lat0_30",
         orbit_heights_km=EvenlySpaced(first=500, last=1200, count=8),
         latitude_range_deg=(0, 30),
         num_planes_range=(1, 25),
@@ -96,7 +95,6 @@ def test_single_altitude_search_differs_from_regional_delta_as_in_run_single_gri
     single = load_config(next(path for path in EXAMPLES if path.stem == "single_altitude_search"))
     assert single == replace(
         load_preset("regional_delta"),
-        run_name="single_altitude_search",
         orbit_heights_km=EvenlySpaced(first=1000, last=1000, count=1),
         sats_per_plane_range=(2, 35),
         target_num_candidates=3,
@@ -120,7 +118,7 @@ def test_link_examples_are_link_presets_with_other_users_and_bands() -> None:
         assert example == replace(
             preset,
             duration_s=duration_s,
-            users=replace(preset.users, num_ues=69),
+            users=replace(preset.users, num_ues=69, longitude_range_deg=(-60, 30)),
             link=replace(
                 preset.link,
                 frequency_Hz=example.link.frequency_Hz,

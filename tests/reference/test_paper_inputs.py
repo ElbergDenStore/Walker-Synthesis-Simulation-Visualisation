@@ -21,7 +21,7 @@ def test_the_paper_sweep_equals_the_file_in_git_history() -> None:
 
 
 def test_the_paper_sweep_has_the_analytical_stars_of_the_port() -> None:
-    stored = read_designs(PAPER_SWEEP, "walker_star")
+    stored = read_designs(PAPER_SWEEP, "walker_star_analytical")
     computed = [walker_star_design(star.orbit_height_km * 1000, 54 + 35 / 60, 20) for star in stored]
     assert len(stored) == 71
     assert [(star.num_planes, star.sats_per_plane) for star in stored] == [

@@ -43,10 +43,10 @@ plotting call returned. `src/walkersim/plotting/sample.py` is a complete figure 
 It takes a preset or a simulation configuration file.
 
 ```bash
-python -m walkersim.plotting.viewer default_walker_delta                     # window with a time slider
-python -m walkersim.plotting.viewer default_walker_star --pole --directions --output runs/star.png
-python -m walkersim.plotting.viewer my.toml --users covered --time-s 124 \
-    --camera 56 0 --distance-km 7200 --map 50m --output runs/gap.png         # close view of a coverage gap
+walkersim view default_walker_delta                                          # window with a time slider
+walkersim view default_walker_star --pole --directions --output runs/star.png
+walkersim view my.toml --users covered --time-s 124 \
+    --camera 56 0 --distance-km 7200 --map 50m --output runs/gap.png             # close view of a coverage gap
 ```
 
 In Python, `view_constellation` and `render_constellation` do the same, with `ViewOptions` for what is shown and

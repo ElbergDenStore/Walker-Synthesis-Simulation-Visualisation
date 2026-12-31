@@ -6,7 +6,7 @@
 
 From the command line, with a preset or a configuration file:
 
-    python -m walkersim.plotting.viewer default_walker_star --pole --output runs/star.png
+    walkersim view default_walker_star --pole --output runs/star.png
 
 Port of show_constellation.m. viewer_scene.py holds what is drawn, `ViewOptions` and `Camera`.
 """
@@ -28,7 +28,7 @@ from matplotlib.colors import Normalize
 from matplotlib.figure import Figure
 from matplotlib.lines import Line2D
 
-from walkersim.config import SimulationConfig, load_config, load_preset, preset_names
+from walkersim.config import SimulationConfig, load_config_or_preset
 from walkersim.config.backhaul import describe_backhaul
 from walkersim.plotting.save import save_figure
 from walkersim.plotting.style import (
@@ -141,17 +141,20 @@ def view_constellation(
 
 def add_window_controls(scene: Scene, config: SimulationConfig, options: ViewOptions) -> None:
     """Add the title, the legend and the time slider to an interactive scene."""
-    entries = [{"label": label, "color": color} for label, color, _ in scene.legend_entries()]
-    if options.users == "visible_count":
-        colormap = visible_count_colormap(scene.max_visible_count)
-        entries += [
-            {"label": f"User Seeing {count}", "color": colormap(count)[:3]}
-            for count in range(scene.max_visible_count + 1)
-        ]
-    scene.plotter.add_legend(entries, bcolor="white", face="circle", loc="upper left")
+
+    def show_legend() -> None:
+        entries = [{"label": label, "color": color} for label, color, _ in scene.legend_entries()]
+        if options.users == "visible_count":
+            colormap = visible_count_colormap(scene.max_visible_count)
+            entries += [
+                {"label": f"User Seeing {count}", "color": colormap(count)[:3]}
+                for count in range(scene.max_visible_count + 1)
+            ]
+        scene.plotter.add_legend(entries, bcolor="white", face="circle", loc="upper left")
 
     def show_time(time_s: float) -> None:
         scene.draw(time_s)
+        show_legend()
         title = _title(config, dataclasses.replace(options, time_s=time_s))
         title = title.replace(" | ", "    ")  # VTK would start a new column at "|"
         scene.plotter.add_text(title, name="title", position="upper_right", font_size=10, color="black")
@@ -173,10 +176,15 @@ def main(arguments: Sequence[str] | None = None) -> int:
     """Show the constellation of a configuration file or a preset, in a window or as a PNG."""
     arguments = sys.argv[1:] if arguments is None else list(arguments)
     parsed = _parse_arguments(arguments)
-    is_preset = parsed.config in preset_names()
-    config = load_preset(parsed.config) if is_preset else load_config(parsed.config)
-    if not isinstance(config, SimulationConfig):
-        raise SystemExit(f"{parsed.config} describes a synthesis; the viewer needs a simulation")
+    try:
+        config = load_config_or_preset(parsed.config, SimulationConfig)
+        if parsed.output is None and not _has_display():
+            raise ValueError(
+                "there is no display to open a window on; add --output FILE.png to write an image"
+            )
+    except (ValueError, OSError) as error:
+        print(f"walkersim view: {error}", file=sys.stderr)
+        return 1
 
     camera = Camera.over_pole() if parsed.pole else Camera.over_region(config)
     if parsed.camera:
@@ -195,7 +203,7 @@ def main(arguments: Sequence[str] | None = None) -> int:
     if parsed.output is None:
         view_constellation(config, options=options, camera=camera)
     else:
-        command = shlex.join(["python", "-m", "walkersim.plotting.viewer", *arguments])
+        command = shlex.join(["walkersim", "view", *arguments])
         print(render_constellation(config, parsed.output, command=command, options=options, camera=camera))
     return 0
 

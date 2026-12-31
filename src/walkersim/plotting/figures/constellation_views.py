@@ -33,7 +33,7 @@ def view_config(kind: str, orbit_height_km: float, sweep: Path = DELTA_SWEEP) ->
         inclination_deg=design.inclination_deg,
         num_planes=design.num_planes,
         sats_per_plane=design.sats_per_plane,
-        phasing=design.phasing,
+        phasing=design.phasing if kind == "delta" else None,
     )
     return dataclasses.replace(preset, constellation=constellation)
 

@@ -52,6 +52,20 @@ def earth_central_angle_deg(
     return 90 - np.asarray(elevation_deg) - nadir_angle_deg(orbit_height_m, elevation_deg, earth_radius_m)
 
 
+def highest_served_latitude_deg(
+    orbit_height_m: float, inclination_deg: float, min_elevation_deg: float
+) -> float:
+    """Return the latitude, north or south, up to which satellites of an orbit are ever high enough.
+
+    Satellites reach the latitude of the inclination, or of 180 degrees minus it for a retrograde orbit. The
+    footprint reaches further by the Earth central angle.
+    """
+    highest_satellite_deg = min(inclination_deg, 180 - inclination_deg)
+    return min(
+        highest_satellite_deg + float(earth_central_angle_deg(orbit_height_m, min_elevation_deg)), 90.0
+    )
+
+
 def slant_range_in_direction_m(
     orbit_height_m: float, sin_nadir_angle: ArrayLike, earth_radius_m: float = EARTH_RADIUS_EQUATOR_m
 ) -> np.ndarray:

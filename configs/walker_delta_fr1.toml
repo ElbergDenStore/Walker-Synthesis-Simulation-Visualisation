@@ -1,5 +1,5 @@
 # A narrow-band downlink below 6 GHz (FR1), for handheld users.
-# The preset default_walker_delta with 69 users and another band.
+# The constellation of the preset default_walker_delta with fewer users, one hour, and another band.
 task = "simulate"
 start_time_utc = 2025-06-01T12:00:00Z
 duration_s = 3599  # 1 hour less a second: 60 time steps
@@ -28,7 +28,7 @@ bandwidth_Hz = 180e3
 target_PFD_dBW_m2_MHz = -116
 rx_gain_dBi = 3
 noise_figure_dB = 7
-rx_steering_loss = true
+rx_antenna = "flat_array"
 resource_utilisation = 1
 share_bandwidth = true
 use_modified_shannon = true

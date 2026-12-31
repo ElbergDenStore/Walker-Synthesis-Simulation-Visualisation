@@ -76,7 +76,7 @@ def test_optimal_constellations_equal_the_export(matlab_reference):
         star, delta = csv.DictReader(file)
 
     assert (star["constellation_type"], delta["constellation_type"]) == (
-        "walker_star",
+        "walker_star_analytical",
         "walker_delta",
     )
     assert float(star["orbit_height_km"]) == exported.star_sats.Orbit_height == exported.heights_km

@@ -1,5 +1,5 @@
 # A Ka-band downlink over 12 hours.
-# The preset default_walker_star with 69 users, another band and a longer run.
+# The constellation of the preset default_walker_star with fewer users, another band, and a longer run.
 task = "simulate"
 start_time_utc = 2025-06-01T12:00:00Z
 duration_s = 43199  # 12 hours less a second: 720 time steps
@@ -15,7 +15,6 @@ orbit_height_m = 1_000_000
 inclination_deg = 90
 num_planes = 4
 sats_per_plane = 16
-phasing = 2
 
 [users]
 kind = "equal_area"
@@ -28,7 +27,7 @@ bandwidth_Hz = 50e6
 target_PFD_dBW_m2_MHz = -115
 rx_gain_dBi = 36
 noise_figure_dB = 5
-rx_steering_loss = true
+rx_antenna = "flat_array"
 resource_utilisation = 1
 share_bandwidth = true
 use_modified_shannon = true
