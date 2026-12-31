@@ -37,8 +37,6 @@ and `ElbergDenStore/Optimal-Regional-LEO-Walker-NTN-Constellation-Synthesis---IE
 | `python3 tools/tasks.py release 12` | Gives issue 12 back, unfinished |
 | `python3 tools/tasks.py close 12 "comment"` | Closes issue 12, saying what was done |
 
-The `make` commands exist once issue 3 (build skeleton) is closed.
-
 Use `gh api` for anything else on GitHub. Cloud sessions refuse `gh issue`, `gh pr` and GraphQL.
 
 ## Rules
