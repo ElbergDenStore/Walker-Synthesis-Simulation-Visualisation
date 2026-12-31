@@ -162,11 +162,11 @@ void register_kernels(py::module_& module) {
          double min_elevation_deg) {
         const SatelliteCoordinates coordinates(satellites_m);
         const SatellitePositions satellites = coordinates.positions();
-        const GroundUser user = ground_user(latitude_deg, longitude_deg);
-        const ServingSatellite serving = find_serving_satellite(satellites, user, min_elevation_deg);
-        return py::make_tuple(count_visible(satellites, user, min_elevation_deg), serving.num_visible,
-                              serving.satellite, serving.slant_range_m, serving.elevation_deg,
-                              serving.azimuth_deg);
+        const std::vector<GroundUser> users = {ground_user(latitude_deg, longitude_deg)};
+        const int num_visible = count_visible(satellites, users, min_elevation_deg)[0];
+        const ServingSatellite serving = find_serving_satellites(satellites, users, min_elevation_deg)[0];
+        return py::make_tuple(num_visible, serving.num_visible, serving.satellite, serving.slant_range_m,
+                              serving.elevation_deg, serving.azimuth_deg);
       },
       "satellites_m"_a, "latitude_deg"_a, "longitude_deg"_a, "min_elevation_deg"_a,
       "For satellites [satellite, xyz]: the result of count_visible, then the fields of ServingSatellite.");

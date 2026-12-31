@@ -52,8 +52,9 @@ struct SatellitePositions {
 std::vector<std::uint8_t> satellites_seen_by_stations(const SatellitePositions& satellites,
                                                       std::span<const GroundStation> stations);
 
-/// How many satellites the user sees.
-int count_visible(const SatellitePositions& satellites, const GroundUser& user, double min_elevation_deg);
+/// How many satellites each of the users sees.
+std::vector<int> count_visible(const SatellitePositions& satellites, std::span<const GroundUser> users,
+                               double min_elevation_deg);
 
 /// A user who sees no usable satellite at one moment. The other two fields say why, and are about all
 /// satellites, usable or not.
@@ -84,8 +85,10 @@ struct ServingSatellite {
   double azimuth_deg = std::numeric_limits<double>::quiet_NaN();  ///< from north over east, 0 to 360
 };
 
-/// The number of visible satellites, and where the nearest of them stands. Of equally near ones, the first.
-ServingSatellite find_serving_satellite(const SatellitePositions& satellites, const GroundUser& user,
-                                        double min_elevation_deg);
+/// For each of the users: the number of visible satellites, and where the nearest of them stands. Of equally
+/// near ones, the first.
+std::vector<ServingSatellite> find_serving_satellites(const SatellitePositions& satellites,
+                                                      std::span<const GroundUser> users,
+                                                      double min_elevation_deg);
 
 }  // namespace walkersim

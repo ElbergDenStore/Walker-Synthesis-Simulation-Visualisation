@@ -21,11 +21,12 @@ constexpr std::size_t USERS_PER_GROUP = 16;
 void add_visible_satellites(const Simulation& simulation, const UsableSatellites& usable,
                             const IndexRange& user_group, CoverageCounts& counts,
                             std::vector<std::int64_t>& current_gap_steps) {
+  const auto users = simulation.users.subspan(user_group.begin, user_group.size());
   for (std::size_t step = usable.steps.begin; step < usable.steps.end; ++step) {
-    const SatellitePositions satellites = usable.at(step);
+    const std::vector<int> num_visible_of_group =
+        count_visible(usable.at(step), users, simulation.min_elevation_deg);
     for (std::size_t ue = user_group.begin; ue < user_group.end; ++ue) {
-      const std::int64_t num_visible =
-          count_visible(satellites, simulation.users[ue], simulation.min_elevation_deg);
+      const std::int64_t num_visible = num_visible_of_group[ue - user_group.begin];
       if (num_visible > 0) {
         counts.num_covered_steps[ue] += 1;
         current_gap_steps[ue] = 0;
@@ -44,11 +45,12 @@ void add_visible_satellites(const Simulation& simulation, const UsableSatellites
 void record_serving_satellites(const Simulation& simulation, const UsableSatellites& usable,
                                const IndexRange& user_group, ServiceHistory& history) {
   const std::size_t num_times = simulation.seconds_since_epoch.size();
+  const auto users = simulation.users.subspan(user_group.begin, user_group.size());
   for (std::size_t step = usable.steps.begin; step < usable.steps.end; ++step) {
-    const SatellitePositions satellites = usable.at(step);
+    const std::vector<ServingSatellite> serving_group =
+        find_serving_satellites(usable.at(step), users, simulation.min_elevation_deg);
     for (std::size_t ue = user_group.begin; ue < user_group.end; ++ue) {
-      const ServingSatellite serving =
-          find_serving_satellite(satellites, simulation.users[ue], simulation.min_elevation_deg);
+      const ServingSatellite& serving = serving_group[ue - user_group.begin];
       const std::size_t cell = ue * num_times + step;
       history.num_visible[cell] = serving.num_visible;
       history.serving_satellite[cell] = usable.number_at(step, serving.satellite);
