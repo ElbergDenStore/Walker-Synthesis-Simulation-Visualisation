@@ -46,7 +46,7 @@ STEPS_PER_FRAME = 4
 """Between two frames the satellite moves by 22 degrees, too far for a smooth line."""
 FADING_SHARE = 0.06
 """The band and the track of the day before are gone after this share of the loop."""
-STILL_AT = 0.96
+STILL_AT = 0.943
 """The still picture shows the finished band, with the satellite in front of the Earth."""
 
 LOOP_QUALITY, STILL_QUALITY = 42, 85
@@ -158,12 +158,12 @@ def numbers() -> dict[str, Any]:
 
 
 def make(output_dir: Path, frames_per_turn: int = FRAMES_PER_TURN) -> list[Path]:
-    """Write `earth-turns.avif`, the still picture `earth-turns-still.webp`, and the numbers."""
+    """Write `earth-turns.avif`, the still picture `earth-turns-still.jpg`, and the numbers."""
     if not features.check("avif"):
         raise SystemExit("earth-turns needs Pillow 11.3 or newer, which writes AVIF")
     output_dir.mkdir(parents=True, exist_ok=True)
     first, *others = images = frames(frames_per_turn)
-    loop_path, still_path = output_dir / "earth-turns.avif", output_dir / "earth-turns-still.webp"
+    loop_path, still_path = output_dir / "earth-turns.avif", output_dir / "earth-turns-still.jpg"
     first.save(
         loop_path,
         save_all=True,
@@ -171,7 +171,7 @@ def make(output_dir: Path, frames_per_turn: int = FRAMES_PER_TURN) -> list[Path]
         duration=FRAME_DURATION_MS * FRAMES_PER_TURN // frames_per_turn,
         quality=LOOP_QUALITY,
     )
-    images[int(STILL_AT * len(images))].save(still_path, quality=STILL_QUALITY)
+    images[int(STILL_AT * len(images))].save(still_path, quality=STILL_QUALITY, subsampling=0)
     options = {} if frames_per_turn == FRAMES_PER_TURN else {"frames_per_turn": frames_per_turn}
     command = figure_command("earth-turns", **options)
     numbers_path = write_numbers(output_dir / "earth-turns.json", command=command, numbers=numbers())

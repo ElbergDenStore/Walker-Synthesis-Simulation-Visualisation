@@ -177,7 +177,7 @@ done
 
 | Name | Shows | One loop | Files |
 |---|---|---|---|
-| `earth-turns` | the Earth turning under one low orbit, and the band of latitudes that the satellite passes over | 12 s: 15 turns of the satellite, 23.6 hours, 7100 times as fast | `.avif`, 0.45 MB; still: `.webp` |
+| `earth-turns` | the Earth turning under one low orbit, and the band of latitudes that the satellite passes over | 12 s: 15 turns of the satellite, 23.6 hours, 7100 times as fast | `.avif`, 0.45 MB; still: `.jpg` |
 | `geostationary` | how low a geostationary satellite stands in the north, to scale | a still picture | `.svg`, 1 kB |
 | `planes-drift` | two equal orbital planes that turn together, and two unequal ones that drift apart | 10 s: 40 days, 5 days a second | `.svg`, 11 kB; still: `.svg` |
 | `apogee-stays` | the apogee of an ellipse at 45 degrees, which wanders, and at 63.4 degrees, where it stays | 12 s: 4 years, 4 months a second | `.svg`, 9 kB; still: `.svg` |
@@ -196,9 +196,9 @@ done
 
 ```html
 <picture>
-  <source media="(prefers-reduced-motion: reduce), (scripting: none)" srcset="/static/loops/earth-turns-still.webp">
+  <source media="(prefers-reduced-motion: reduce), (scripting: none)" srcset="/static/loops/earth-turns-still.jpg">
   <source type="image/avif" srcset="/static/loops/earth-turns.avif">
-  <img src="/static/loops/earth-turns-still.webp" width="800" height="600" loading="lazy" alt="...">
+  <img src="/static/loops/earth-turns-still.jpg" width="800" height="600" loading="lazy" alt="...">
 </picture>
 ```
 

@@ -42,8 +42,8 @@ OTHER_INCLINATION_deg = 45.0
 DURATION_S = 12.0
 """In this time the ellipse at the other inclination turns around once, so the loop closes by itself."""
 NUM_LABELS = 16
-STILL_AT = 0.36
-"""The apogee is then over the south, where it helps nobody in the north."""
+STILL_AT = 0.5
+"""The apogee is then as far south as it was north."""
 DAYS_PER_MONTH = 365.25 / 12
 
 HOURS_PER_ORBIT = 12

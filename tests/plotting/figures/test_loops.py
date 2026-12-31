@@ -62,7 +62,7 @@ def test_the_website_has_the_whole_loop_of_the_turning_earth() -> None:
         assert loop.size == (800, 600)
         assert loop.n_frames == earth_turns.TURNS_PER_DAY * earth_turns.FRAMES_PER_TURN
         assert _duration_s(loop) == pytest.approx(earth_turns.numbers()["duration_s"])
-    with Image.open(ON_THE_WEBSITE / "earth-turns-still.webp") as still:
+    with Image.open(ON_THE_WEBSITE / "earth-turns-still.jpg") as still:
         assert still.size == (800, 600)
 
 
@@ -78,7 +78,7 @@ def test_the_command_draws_the_turning_earth(tmp_path: Path) -> None:
         pytest.skip("this Pillow cannot write AVIF")
     assert main(["figure", "earth-turns", "--frames-per-turn", "1", "--output", str(tmp_path)]) == 0
     names = {path.name for path in tmp_path.iterdir()}
-    assert names == {"earth-turns.avif", "earth-turns-still.webp", "earth-turns.json"}
+    assert names == {"earth-turns.avif", "earth-turns-still.jpg", "earth-turns.json"}
     with Image.open(tmp_path / "earth-turns.avif") as loop:
         assert (loop.n_frames, loop.size) == (earth_turns.TURNS_PER_DAY, (800, 600))
         assert _duration_s(loop) == pytest.approx(earth_turns.numbers()["duration_s"])
