@@ -85,7 +85,47 @@ machine, Linux 6.18, GCC 13.3, `-O3`. The JSON file has the rest.
 | `coverage` | 21 460 users, 2146 times, counting all visible satellites | 2788 ms | 3145 ms | 2807 ms | 2903 ms |
 | `link` | coverage and downlink of the preset default_walker_star | 3.29 ms | 3.82 ms | 5.46 ms | 9.48 ms |
 
-## Where the time goes
+## What a search costs
+
+`verification = "exact"`, the default of the website and of every preset. Three requests that a visitor would make:
+
+| Request | Orbit heights | Candidates decided | Smallest |
+|---|---|---|---|
+| `one` | 1000 km, preset `regional_delta` | 97 458 | 56 satellites |
+| `eight` | 500 to 1200 km, every 100 km, preset `regional_delta` | 344 746 | 42 to 161 |
+| `global` | 500 km, preset `global_delta` (0 to 30 degrees, 25 planes of up to 40) | 50 048 | 182 |
+
+### The profile before anything was changed
+
+Commit `cf579fc`, one process, every function wrapped with a timer, so the totals are a little too long and the shares are
+what counts. The machine was busy.
+
+| | `one` | `eight` | `global` |
+|---|---|---|---|
+| Total | 34.7 s | 173 s | 28.4 s |
+| Evaluating points (`Pattern.highest_satellite`) | 28 % | 29 % | 28 % |
+| Confirming the gap in the simulation | 20 % | 18 % | 19 % |
+| Placing the satellites (`orbits`, `Pattern`) | 20 % | 25 % | 28 % |
+| Python between the NumPy calls | 30 % | 26 % | 24 % |
+| Files, summaries, the grid | 1 % | 1 % | 1 % |
+
+The same by what became of the candidate:
+
+| | `one` | `eight` | `global` |
+|---|---|---|---|
+| Rejected at the first look of 64 points | 95 678 candidates, 21.1 s | 331 362, 98 s | 49 083, 17.3 s |
+| Rejected later, by the boxes | 1 768, 2.4 s | 13 291, 21.8 s | 963, 2.1 s |
+| Proven to cover | 12, 0.15 s | 93, 1.2 s | 2, 0.08 s |
+
+(The rest is the confirmation of each gap and the record of each candidate.)
+
+- **The proofs cost nothing: less than 1 %.** Nearly all time goes into 0.35 ms for each of the hundred thousand candidates
+  that are far too small, and only a quarter of that is arithmetic. The rest is Python and small NumPy calls.
+- **So there are two ways to make it fast**: look at fewer candidates one by one, and leave Python out of each. The
+  neighbours in the grid (111 inclinations of one layout) mostly fail for the same reason.
+- Starting the program takes 0.3 s. Files and the start of the processes take less.
+
+## Where the time goes in a simulation and in a sampled search
 
 Sampled with `perf` (a thousand times a second, one thread) on the baseline code. Shares of a busy machine; they
 repeat to a few percent. The coverage and link simulations have changed since: see "After the first round".
@@ -106,12 +146,12 @@ repeat to a few percent. The coverage and link simulations have changed since: s
   candidate and start time again.
 - **The one sine**: `count_visible` computes the sine of the elevation limit again for every user and time step.
 
-The search, by stage (one thread, 5.3 s for 9435 candidates): stage 1 takes 0.59 s (63 µs each), stage 2
+The sampled search (`verification = "sampled"`), by stage (one thread, 5.3 s for 9435 candidates): stage 1 takes 0.59 s (63 µs each), stage 2
 0.49 s (111 enter), stage 3 3.7 s (56 enter, 33 pass). The remaining 0.5 s is Python around the candidates, of
 which 0.07 s builds the grid. Over the whole Delta sweep (`data/sweeps/regional_delta/summary.json`, four
 threads) the stages took 128, 25 and 194 s of thread time.
 
-**Threads do little for the search**: 4.1 s with four threads against 4.4 to 5.3 s with one. Two reasons:
+**Threads do little for the sampled search**: 4.1 s with four threads against 4.4 to 5.3 s with one. Two reasons:
 
 - Candidates are handed out in batches of 32 (`CANDIDATES_PER_BATCH`). The designs that pass are neighbours in
   the grid and each takes 0.1 s, so one thread gets nearly all of them while the others are done. Computed from
