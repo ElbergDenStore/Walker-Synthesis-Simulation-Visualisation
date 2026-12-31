@@ -31,10 +31,10 @@ satellites, with m for the corner of the box. If that is negative, no constellat
 
 import numpy as np
 
-from walkersim.certification.layouts import Layout
 from walkersim.exact_coverage.exact_check import ZoneRequirement, longitudes_to_search
 from walkersim.exact_coverage.margin import ellipsoid_point, margin_geometry
 from walkersim.exact_coverage.worst_point import Pattern, find_worst_point
+from walkersim.synthesis.smallest.layouts import Layout
 
 GAPS_REMEMBERED = 30
 """Numbers from here on affect only the speed. A box is tried against this many gaps before new ones are
@@ -128,6 +128,8 @@ class LastingGaps:
         riding_with_first = np.concatenate([np.zeros((len(places), 1)), places], axis=1)
         margin_deg, moves = self._satellites_seen_from(riding_with_first, middle_deg)
         planes = np.arange(0, self._layout.num_planes - 0.5, 0.5)
+        if not half_widths_deg[:2].any():  # as in a Delta: no plane moves against another
+            planes = planes[:1]
         found = []
         for number, (latitude, longitude, phase) in enumerate(places):
             rises_deg = self._rises_deg(planes, moves[:, [number]], half_widths_deg).sum(axis=0)

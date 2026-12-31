@@ -1,0 +1,7 @@
+# The smallest constellations for the paper's region, without the limits of the paper's grid (the presets
+# regional_delta and star are that grid).
+task = "find_smallest"
+kind = "both"
+orbit_heights_km = { first = 500, last = 1200, count = 8 }  # every 100 km
+latitude_range_deg = [54.583333333333336, 83.66666666666667]  # 54°35' N to 83°40' N
+min_elevation_deg = 20

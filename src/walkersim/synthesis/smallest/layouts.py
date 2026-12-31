@@ -14,20 +14,22 @@ are open too.
 
 A layout is the whole numbers, with a range for each angle; an angle that is not open has a range of width 0.
 T satellites can be split into P planes only if P divides T, and the phasing goes from 0 to P - 1, so all
-layouts of one size can be listed. `every_layout.py` searches them.
+layouts of one size can be listed. `smallest_design.py` searches them.
 """
 
+import math
 from collections.abc import Sequence
 from dataclasses import dataclass
 
 import numpy as np
 
 from walkersim._core import CircularOrbit
-from walkersim.config.synthesis import SynthesisConfig
 from walkersim.exact_coverage.exact_check import Design, ZoneRequirement
 from walkersim.synthesis.analytical import WalkerStarDesign
 
 Range = tuple[float, float]
+"""The least and the greatest value, both included."""
+ANY_NUMBER: Range = (1, math.inf)
 
 
 @dataclass(frozen=True)
@@ -162,13 +164,31 @@ def delta_layout(
 
 
 @dataclass(frozen=True)
+class DeltaFamily:
+    """The Walker Deltas that are searched: every phasing, and every inclination in the range."""
+
+    inclination_range_deg: Range = (0.0, 90.0)
+    num_planes_range: Range = ANY_NUMBER
+    sats_per_plane_range: Range = ANY_NUMBER
+
+    def layouts(self, num_planes: int, sats_per_plane: int) -> list[Layout]:
+        """Return a layout for each phasing."""
+        return [
+            delta_layout(num_planes, sats_per_plane, phasing, self.inclination_range_deg)
+            for phasing in range(num_planes)
+        ]
+
+
+@dataclass(frozen=True)
 class StarFamily:
-    """Which Walker Stars are searched. The spacing is always open: from planes on top of each other to nodes
-    over a full half circle, which closes the seam."""
+    """The Walker Stars that are searched. The spacing is always open: from planes on top of each other to
+    nodes over a full half circle, which closes the seam."""
 
     inclination_range_deg: Range
     shift_range: Range
     """As shares of the distance between two satellites of a plane."""
+    num_planes_range: Range = ANY_NUMBER
+    sats_per_plane_range: Range = ANY_NUMBER
 
     def layout(self, num_planes: int, sats_per_plane: int) -> StarLayout:
         """Return a Star of this family with its angles open."""
@@ -180,6 +200,13 @@ class StarFamily:
             num_planes, sats_per_plane, (0.0, widest_deg), (first, last), self.inclination_range_deg
         )
 
+    def layouts(self, num_planes: int, sats_per_plane: int) -> list[Layout]:
+        """Return the only layout: a Star has its shift among the open angles, not a phasing."""
+        return [self.layout(num_planes, sats_per_plane)]
+
+
+Family = DeltaFamily | StarFamily
+"""What a minimum is the minimum of (decision D54)."""
 
 STAR_FAMILIES = {
     "half-stagger": StarFamily((90.0, 90.0), (0.5, 0.5)),
@@ -194,31 +221,17 @@ half are enough. Why 80 degrees: docs/baseline.md, "What a Walker Star may choos
 """
 
 
-def layouts_of_size(
-    num_sats: int, family: StarFamily | None = None, within: SynthesisConfig | None = None
-) -> list[Layout]:
-    """Return every layout with `num_sats` satellites: of a family of Stars, or else of Walker Deltas.
-
-    `within` leaves out those outside the ranges of planes and satellites per plane of a configuration, and
-    limits the inclination of a Delta to its range.
-    """
+def layouts_of_size(num_sats: int, family: Family, most_planes: float = math.inf) -> list[Layout]:
+    """Return every layout of a family with `num_sats` satellites in at most `most_planes` planes, those with
+    the fewest planes first."""
+    fewest, most = family.num_planes_range
     layouts: list[Layout] = []
-    inclinations_deg = (within.inclination_deg.first, within.inclination_deg.last) if within else (0.0, 90.0)
-    for num_planes in range(1, num_sats + 1):
+    for num_planes in range(int(fewest), int(min(most, most_planes, num_sats)) + 1):
         sats_per_plane, left_over = divmod(num_sats, num_planes)
-        if left_over or not (within is None or _is_in_ranges(within, num_planes, sats_per_plane)):
-            continue
-        if family:
-            layouts.append(family.layout(num_planes, sats_per_plane))
-        else:
-            layouts += [
-                delta_layout(num_planes, sats_per_plane, phasing, inclinations_deg)
-                for phasing in range(num_planes)
-            ]
+        if left_over == 0 and _is_in(family.sats_per_plane_range, sats_per_plane):
+            layouts += family.layouts(num_planes, sats_per_plane)
     return layouts
 
 
-def _is_in_ranges(config: SynthesisConfig, num_planes: int, sats_per_plane: int) -> bool:
-    ranges: Sequence[tuple[int, int]] = (config.num_planes_range, config.sats_per_plane_range)
-    numbers = (num_planes, sats_per_plane)
-    return all(least <= number <= most for number, (least, most) in zip(numbers, ranges, strict=True))
+def _is_in(limits: Range, number: int) -> bool:
+    return limits[0] <= number <= limits[1]

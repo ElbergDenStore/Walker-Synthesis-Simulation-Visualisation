@@ -6,27 +6,29 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from walkersim.certification.best_angles import best_design
 from walkersim.certification.every_layout import _columns, search_every_layout
 from walkersim.certification.exact_search import read_rows
-from walkersim.certification.lasting_gaps import LastingGaps
-from walkersim.certification.layouts import (
+from walkersim.config import load_preset
+from walkersim.exact_coverage.exact_check import ZoneRequirement, check_exactly
+from walkersim.propagation import walker_star_orbits_with_seam
+from walkersim.synthesis.gridsearch import gridsearch
+from walkersim.synthesis.smallest.best_angles import best_design
+from walkersim.synthesis.smallest.lasting_gaps import LastingGaps
+from walkersim.synthesis.smallest.layouts import (
     STAR_FAMILIES,
+    DeltaFamily,
     DeltaLayout,
     Layout,
     StarLayout,
     delta_layout,
     layouts_of_size,
 )
-from walkersim.config import load_preset
-from walkersim.exact_coverage.exact_check import ZoneRequirement, check_exactly
-from walkersim.propagation import walker_star_orbits_with_seam
-from walkersim.synthesis.gridsearch import gridsearch
 
 DELTA_SEARCH = load_preset("regional_delta")
 STAR_SEARCH = load_preset("star")
 ZONE = ZoneRequirement(DELTA_SEARCH.latitude_range_deg, DELTA_SEARCH.min_elevation_deg)
 HALF_STAGGER, POLAR, NEAR_POLAR = (STAR_FAMILIES[name] for name in ("half-stagger", "polar", "near-polar"))
+IN_THE_PAPER_RANGES = DeltaFamily((70.0, 80.0), num_planes_range=(2, 25), sats_per_plane_range=(2, 25))
 TOLERANCE_deg = 1.1e-3
 """`check_exactly` stops within 0.001 degrees of the lowest margin."""
 
@@ -115,9 +117,9 @@ def test_the_southern_hemisphere_is_covered_like_the_northern(
 
 
 def test_all_layouts_of_a_size_are_listed() -> None:
-    assert [one.num_planes for one in layouts_of_size(6)] == [1] + [2] * 2 + [3] * 3 + [6] * 6
+    assert [one.num_planes for one in layouts_of_size(6, DeltaFamily())] == [1] + [2] * 2 + [3] * 3 + [6] * 6
     assert [one.num_planes for one in layouts_of_size(6, POLAR)] == [1, 2, 3, 6]
-    planes_in_the_paper_ranges = {one.num_planes for one in layouts_of_size(42, within=DELTA_SEARCH)}
+    planes_in_the_paper_ranges = {one.num_planes for one in layouts_of_size(42, IN_THE_PAPER_RANGES)}
     assert planes_in_the_paper_ranges == {2, 3, 6, 7, 14, 21}
 
 

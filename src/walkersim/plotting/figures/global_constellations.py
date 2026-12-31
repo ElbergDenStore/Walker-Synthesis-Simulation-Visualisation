@@ -22,7 +22,6 @@ from functools import cached_property
 from pathlib import Path
 from typing import Literal, get_args
 
-from walkersim.certification.layouts import star_to_check
 from walkersim.exact_coverage.exact_check import ZoneRequirement
 from walkersim.plotting.figures.designs import WalkerDesign, design_at, read_best_designs, read_designs
 from walkersim.plotting.figures.output import figure_command, write_table
@@ -34,6 +33,7 @@ from walkersim.plotting.stated_design import (
     latitude_in_latex,
 )
 from walkersim.synthesis.analytical import WalkerStarDesign, design_walker_star
+from walkersim.synthesis.smallest.layouts import star_to_check
 
 DesignSet = Literal["corrected", "any-planes", "paper"]
 PAPER_DELTAS = Path(__file__).parent / "data" / "global_constellations.csv"
