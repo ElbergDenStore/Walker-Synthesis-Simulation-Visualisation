@@ -319,6 +319,7 @@ run in parallel.
 | 45 | A website for orbital synthesis: configurations in, figures out, with a queue (D56; issue 46) | M8 | 40, 42 | a search queued from a browser shows its result; fair order; a restart loses nothing; refusals tested |
 | 46 | What a search costs and how to make it fast: a better algorithm, then C++, then a GPU, with identical verdicts (issue 47) | M8 | 34, 41 | each idea with its numbers; a processor kernel in and faster, a GPU kernel right under PoCL |
 | 47 | The website withstands what the security review did to it: no range built before its size is known, results not pushed out by jobs that never ran, the request size, the disk, public settings with a limit per address (issue 48) | M8 | 45 | each attack of the review is a test that fails before and passes after |
+| 48 | The website as a first visitor met it: both arrangements searched by default, a near miss under "Why not fewer?", an honest wait, plain words, guides for adding a question and a kind of job (issue 49) | M8 | 47 | each finding of the first-use read fixed or answered; a fresh reader tries it again |
 | 24 | README, `docs/deviations.md`, remove MATLAB (reference data kept as fixtures, D30), final report | M6 | all, last (D31) | M6's pass line |
 
 ## Working unattended

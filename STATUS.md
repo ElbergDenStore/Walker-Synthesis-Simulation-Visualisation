@@ -116,6 +116,7 @@ M8, the website (D56), asked for on 31 December
 - #46 A website for orbital synthesis: configurations in, figures out, with a queue (task 45)
 - #47 What a search costs and how to make it fast: algorithm, C++, GPU (task 46)
 - #48 The website withstands what the security review did to it (task 47)
+- #49 The website as a first visitor met it (task 48); starts when #48 is merged
 
 M6, cut-over, last (D31)
 - #25 README, deviations, remove MATLAB, final report (task 24)
