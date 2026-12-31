@@ -52,6 +52,30 @@ UncoveredUser describe_gap(const SatellitePositions& satellites, std::size_t ue,
   return {ue, elevation_from_sine_deg(highest_sine), num_in_view};
 }
 
+/// What one user sees.
+ServingSatellite find_serving_satellite(const SatellitePositions& satellites, const GroundUser& user,
+                                        double squared_sine_limit) {
+  ServingSatellite serving;
+  double smallest_range_squared = std::numeric_limits<double>::infinity();
+  for (std::size_t sat = 0; sat < satellites.x_m.size(); ++sat) {
+    const Vector3 sight_m = line_of_sight(satellites, sat, user);
+    if (!is_visible(sight_m, user, squared_sine_limit)) continue;
+    ++serving.num_visible;
+    if (dot(sight_m, sight_m) < smallest_range_squared) {
+      smallest_range_squared = dot(sight_m, sight_m);
+      serving.satellite = static_cast<int>(sat);
+    }
+  }
+  if (serving.num_visible == 0) return serving;
+
+  const Vector3 sight_m = line_of_sight(satellites, serving.satellite, user);
+  serving.slant_range_m = std::sqrt(smallest_range_squared);
+  serving.elevation_deg = elevation_from_sine_deg(dot(sight_m, user.up) / serving.slant_range_m);
+  serving.azimuth_deg = std::atan2(dot(sight_m, user.east), dot(sight_m, user.north)) / RADIANS_PER_DEGREE;
+  if (serving.azimuth_deg < 0) serving.azimuth_deg += 360;
+  return serving;
+}
+
 }  // namespace
 
 GroundUser ground_user(double latitude_deg, double longitude_deg, double height_m) {
@@ -80,11 +104,17 @@ std::vector<std::uint8_t> satellites_seen_by_stations(const SatellitePositions& 
   return is_seen;
 }
 
-int count_visible(const SatellitePositions& satellites, const GroundUser& user, double min_elevation_deg) {
+std::vector<int> count_visible(const SatellitePositions& satellites, std::span<const GroundUser> users,
+                               double min_elevation_deg) {
   const double squared_sine_limit = signed_square_of_sine(min_elevation_deg);
-  int num_visible = 0;
-  for (std::size_t sat = 0; sat < satellites.x_m.size(); ++sat) {
-    num_visible += is_visible(line_of_sight(satellites, sat, user), user, squared_sine_limit);
+  std::vector<int> num_visible;
+  num_visible.reserve(users.size());
+  for (const GroundUser& user : users) {
+    int count = 0;
+    for (std::size_t sat = 0; sat < satellites.x_m.size(); ++sat) {
+      count += is_visible(line_of_sight(satellites, sat, user), user, squared_sine_limit);
+    }
+    num_visible.push_back(count);
   }
   return num_visible;
 }
@@ -116,27 +146,15 @@ std::optional<UncoveredUser> find_deepest_gap(const SatellitePositions& satellit
   return deepest;
 }
 
-ServingSatellite find_serving_satellite(const SatellitePositions& satellites, const GroundUser& user,
-                                        double min_elevation_deg) {
+std::vector<ServingSatellite> find_serving_satellites(const SatellitePositions& satellites,
+                                                      std::span<const GroundUser> users,
+                                                      double min_elevation_deg) {
   const double squared_sine_limit = signed_square_of_sine(min_elevation_deg);
-  ServingSatellite serving;
-  double smallest_range_squared = std::numeric_limits<double>::infinity();
-  for (std::size_t sat = 0; sat < satellites.x_m.size(); ++sat) {
-    const Vector3 sight_m = line_of_sight(satellites, sat, user);
-    if (!is_visible(sight_m, user, squared_sine_limit)) continue;
-    ++serving.num_visible;
-    if (dot(sight_m, sight_m) < smallest_range_squared) {
-      smallest_range_squared = dot(sight_m, sight_m);
-      serving.satellite = static_cast<int>(sat);
-    }
+  std::vector<ServingSatellite> serving;
+  serving.reserve(users.size());
+  for (const GroundUser& user : users) {
+    serving.push_back(find_serving_satellite(satellites, user, squared_sine_limit));
   }
-  if (serving.num_visible == 0) return serving;
-
-  const Vector3 sight_m = line_of_sight(satellites, serving.satellite, user);
-  serving.slant_range_m = std::sqrt(smallest_range_squared);
-  serving.elevation_deg = elevation_from_sine_deg(dot(sight_m, user.up) / serving.slant_range_m);
-  serving.azimuth_deg = std::atan2(dot(sight_m, user.east), dot(sight_m, user.north)) / RADIANS_PER_DEGREE;
-  if (serving.azimuth_deg < 0) serving.azimuth_deg += 360;
   return serving;
 }
 

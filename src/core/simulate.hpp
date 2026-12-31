@@ -15,7 +15,8 @@
 /// The time steps are handled in blocks: first the positions of all satellites for one block, then which of
 /// them can serve, then what each user sees during it. A satellite can serve while it has backhaul; without a
 /// `backhaul` every satellite can. "Visible" means visible and able to serve from here on. The work inside a
-/// block is shared between threads.
+/// block is shared between threads: each takes a group of users, and asks only about the satellites that this
+/// group can see at all. That pays if users who follow each other in the list also stand near each other.
 ///
 /// Neither the number of threads nor the block size changes any result, not even in the last bit.
 namespace walkersim {

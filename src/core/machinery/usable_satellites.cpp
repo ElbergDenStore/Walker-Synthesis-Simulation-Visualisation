@@ -1,5 +1,9 @@
 #include "machinery/usable_satellites.hpp"
 
+#include <algorithm>
+#include <cmath>
+#include <limits>
+
 namespace walkersim {
 
 namespace {
@@ -24,6 +28,17 @@ void list_usable(const SatellitePositions& satellites, const Backhaul* backhaul,
   usable.num_usable[row] = place - row * usable.num_sats;
 }
 
+DistanceRange distance_range(const PositionBlock& positions) {
+  double smallest_squared = std::numeric_limits<double>::infinity();
+  double largest_squared = 0;
+  for (std::size_t i = 0; i < positions.x_m.size(); ++i) {
+    const Vector3 position_m = {positions.x_m[i], positions.y_m[i], positions.z_m[i]};
+    smallest_squared = std::min(smallest_squared, dot(position_m, position_m));
+    largest_squared = std::max(largest_squared, dot(position_m, position_m));
+  }
+  return {std::sqrt(smallest_squared), std::sqrt(largest_squared)};
+}
+
 }  // namespace
 
 SatellitePositions UsableSatellites::at(std::size_t step) const {
@@ -44,6 +59,7 @@ UsableSatellites usable_satellites(const PositionBlock& positions, const Backhau
   UsableSatellites usable{
       .steps = positions.steps,
       .num_sats = positions.num_sats,
+      .distance_from_center = distance_range(positions),
       .num_usable = std::vector<std::size_t>(num_steps),
       .x_m = zeros,
       .y_m = zeros,

@@ -5,6 +5,7 @@
 #include <pybind11/functional.h>
 #include <pybind11/native_enum.h>
 #include <pybind11/pybind11.h>
+#include <pybind11/stl.h>
 
 #include <memory>
 #include <optional>
@@ -14,6 +15,7 @@
 #include "bindings_numpy.hpp"
 #include "first_gap.hpp"
 #include "machinery/thread_pool.hpp"
+#include "physics/visible_region.hpp"
 #include "simulate.hpp"
 #include "simulate_link.hpp"
 
@@ -157,14 +159,25 @@ void register_kernels(py::module_& module) {
          double min_elevation_deg) {
         const SatelliteCoordinates coordinates(satellites_m);
         const SatellitePositions satellites = coordinates.positions();
-        const GroundUser user = ground_user(latitude_deg, longitude_deg);
-        const ServingSatellite serving = find_serving_satellite(satellites, user, min_elevation_deg);
-        return py::make_tuple(count_visible(satellites, user, min_elevation_deg), serving.num_visible,
-                              serving.satellite, serving.slant_range_m, serving.elevation_deg,
-                              serving.azimuth_deg);
+        const std::vector<GroundUser> users = {ground_user(latitude_deg, longitude_deg)};
+        const int num_visible = count_visible(satellites, users, min_elevation_deg)[0];
+        const ServingSatellite serving = find_serving_satellites(satellites, users, min_elevation_deg)[0];
+        return py::make_tuple(num_visible, serving.num_visible, serving.satellite, serving.slant_range_m,
+                              serving.elevation_deg, serving.azimuth_deg);
       },
       "satellites_m"_a, "latitude_deg"_a, "longitude_deg"_a, "min_elevation_deg"_a,
       "For satellites [satellite, xyz]: the result of count_visible, then the fields of ServingSatellite.");
+  module.def(
+      "space_visible_from",
+      [](const DoubleArray& latitude_deg, const DoubleArray& longitude_deg, double min_elevation_deg,
+         double smallest_distance_m, double largest_distance_m) {
+        const SpaceAbovePlane space =
+            space_visible_from(ground_users(latitude_deg, longitude_deg), min_elevation_deg,
+                               {smallest_distance_m, largest_distance_m});
+        return py::make_tuple(space.up, space.height_m);
+      },
+      "latitude_deg"_a, "longitude_deg"_a, "min_elevation_deg"_a, "smallest_distance_m"_a,
+      "largest_distance_m"_a, "The unit vector and the height of the plane (visible_region.hpp).");
   module.def(
       "parallel_for",
       [](std::size_t num_items, const std::function<void(std::size_t)>& function, int num_threads) {
