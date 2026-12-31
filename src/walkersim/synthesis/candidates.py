@@ -21,6 +21,7 @@ CANDIDATE_DTYPE = np.dtype(
 """One candidate. `index` is its place in the full grid and stays the same when candidates are left out."""
 
 
+@lru_cache(maxsize=1)
 def candidate_grid(config: SynthesisConfig) -> np.ndarray:
     """Return every candidate of a configuration, `[candidate]` of `CANDIDATE_DTYPE`, fewest satellites first.
 
@@ -29,6 +30,8 @@ def candidate_grid(config: SynthesisConfig) -> np.ndarray:
 
     Candidates with equally many satellites are ordered by number of planes, then
     phasing, then inclination. `config.min_num_sats` is not applied here.
+
+    The grid is the same at every orbit height, so it is kept for the next one and cannot be written to.
     """
     first_planes, last_planes = config.num_planes_range
     grid = np.concatenate(
@@ -36,6 +39,7 @@ def candidate_grid(config: SynthesisConfig) -> np.ndarray:
     )
     grid = grid[np.argsort(grid["num_sats"], kind="stable")]
     grid["index"] = np.arange(len(grid))
+    grid.flags.writeable = False
     return grid
 
 

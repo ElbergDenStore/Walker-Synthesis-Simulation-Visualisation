@@ -120,6 +120,11 @@ def search_one_height(sweep: SynthesisConfig) -> Callable[[], Callable[[int], Gr
     return prepare
 
 
+def search_global_band() -> Callable[[int], GridsearchResult]:
+    """The whole grid of the preset `global_delta` at 500 km: a request of the expensive kind."""
+    return lambda num_threads: gridsearch(load_preset("global_delta"), 500e3, num_threads=num_threads)
+
+
 def describe_search(result: GridsearchResult) -> Description:
     rejections = result.rejections
     designs = result.passing[["num_planes", "sats_per_plane", "inclination_deg", "phasing"]]
@@ -268,6 +273,12 @@ CASES = (
         "search-1040km-exact",
         "the same candidates, decided exactly",
         search_one_height(EXACT_SWEEP),
+        describe_exact_search,
+    ),
+    Case(
+        "search-global-exact",
+        "every Delta of the preset global_delta up to 182 satellites, 500 km",
+        search_global_band,
         describe_exact_search,
     ),
     Case(

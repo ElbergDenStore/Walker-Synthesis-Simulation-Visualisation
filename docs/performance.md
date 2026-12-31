@@ -85,7 +85,87 @@ machine, Linux 6.18, GCC 13.3, `-O3`. The JSON file has the rest.
 | `coverage` | 21 460 users, 2146 times, counting all visible satellites | 2788 ms | 3145 ms | 2807 ms | 2903 ms |
 | `link` | coverage and downlink of the preset default_walker_star | 3.29 ms | 3.82 ms | 5.46 ms | 9.48 ms |
 
-## Where the time goes
+## What a search costs
+
+`verification = "exact"`, the default of the website and of every preset. Three requests that a visitor would make, on one
+process of a busy machine, without the 0.3 s in which the program starts:
+
+| Request | Orbit heights | Candidates decided | Smallest | Before | Now |
+|---|---|---|---|---|---|
+| `one` | 1000 km, preset `regional_delta` | 97 458 | 56 satellites | 34 to 43 s | 1.0 to 1.9 s |
+| `eight` | 500 to 1200 km, every 100 km, preset `regional_delta` | 344 746 | 42 to 161 | 173 to 271 s | 6.5 to 12.8 s |
+| `global` | 500 km, preset `global_delta` (0 to 30 degrees, 25 planes of up to 40) | 50 048 | 182 | 27 to 38 s | 2.9 to 4.4 s |
+
+The ranges are from runs that took turns, before and after, while other work came and went; the quietest pairs give 26 to 35
+times for `one` and `eight` and 9 times for `global`. The 71 heights of the paper take 20 s for the Deltas and 14 s for the Stars on
+one process; they took 88 and 35 s on three.
+Two processes instead of one save a visitor little (`eight`: 5 to 10 s, `one`: nothing), so a server does better to
+answer several visitors side by side with one process each.
+
+The answers are the same: both stored sweeps (`data/sweeps/`) and the stored grid search (`data/gridsearch/`) come out with the
+same designs, 78, 1143 and 513, margins within 1e-13 degrees, and `optimal_constellations.csv` byte for byte. What differs is
+which gap of a rejected candidate is on record, and so the `sizes` in `altitudes/*.json` and the table of candidates.
+
+### How it is done now
+
+1. The candidates of one size are cut into layouts: equal planes, satellites and phasing, a hundred inclinations
+   (`synthesis/layout_evaluation.py`).
+2. The middle inclination goes through the exact check (`exact_coverage/worst_point.py`), which has not changed. Its points are
+   evaluated in C++ (`src/core/physics/highest_satellite.cpp`): 2 to 3 ns per point and satellite; NumPy took 10 to 16.
+3. If it has a gap, the simulation looks at the same place and time under all other inclinations (`src/core/one_place.cpp`), in
+   about 4 µs each. Whoever has no satellite there is rejected, for that reason. The others go back to step 2.
+
+So `one` takes 1189 exact checks instead of 97 458, `eight` 5 694 instead of 344 746, `global` 4 537 instead of 50 048.
+
+Where the time goes now (`cProfile`, shares of `eight`): looking at one place under many inclinations 21 %, evaluating points
+7 %, and the rest is spread thinly over Python: no function has more than 5 %. For `one`, evaluating points takes 0.06 s of 1.0 s.
+
+### The profile before anything was changed
+
+Commit `cf579fc`, one process, every function wrapped with a timer, so the totals are a little too long and the shares are
+what counts. The machine was busy.
+
+| | `one` | `eight` | `global` |
+|---|---|---|---|
+| Total | 34.7 s | 173 s | 28.4 s |
+| Evaluating points (`Pattern.highest_satellite`) | 28 % | 29 % | 28 % |
+| Confirming the gap in the simulation | 20 % | 18 % | 19 % |
+| Placing the satellites (`orbits`, `Pattern`) | 20 % | 25 % | 28 % |
+| Python between the NumPy calls | 30 % | 26 % | 24 % |
+| Files, summaries, the grid | 1 % | 1 % | 1 % |
+
+The same by what became of the candidate:
+
+| | `one` | `eight` | `global` |
+|---|---|---|---|
+| Rejected at the first look of 64 points | 95 678 candidates, 21.1 s | 331 362, 98 s | 49 083, 17.3 s |
+| Rejected later, by the boxes | 1 768, 2.4 s | 13 291, 21.8 s | 963, 2.1 s |
+| Proven to cover | 12, 0.15 s | 93, 1.2 s | 2, 0.08 s |
+
+(The rest is the confirmation of each gap and the record of each candidate.)
+
+- **The proofs cost nothing: less than 1 %.** Nearly all time goes into 0.35 ms for each of the hundred thousand candidates
+  that are far too small, and only a quarter of that is arithmetic. The rest is Python and small NumPy calls.
+- **So there are two ways to make it fast**: look at fewer candidates one by one, and leave Python out of each. The
+  neighbours in the grid (111 inclinations of one layout) mostly fail for the same reason.
+- Starting the program takes 0.3 s. Files and the start of the processes take less.
+
+### What the search should become
+
+`walkersim certify every-layout` settles all inclinations of a layout, not only those of the grid. One process, with the
+evaluation in C++:
+
+| Request | The grid | Every inclination in the same range |
+|---|---|---|
+| `one` | 1.0 s, 56 satellites | 1.1 s, 56 satellites (1.8 s with NumPy) |
+| `global` | 3.0 s, 182 satellites | 6.7 s, **175 satellites** (13 s with NumPy) |
+| `eight` | 6.5 s | 10.1 s, the same sizes |
+
+The steps of the grid no longer save time worth having, and in the band around the equator, where the grid has steps of a whole
+degree, they cost seven satellites. So the search of the website should be this one, and "how fine is the grid" should no longer
+be a question for the visitor.
+
+## Where the time goes in a simulation and in a sampled search
 
 Sampled with `perf` (a thousand times a second, one thread) on the baseline code. Shares of a busy machine; they
 repeat to a few percent. The coverage and link simulations have changed since: see "After the first round".
@@ -106,19 +186,12 @@ repeat to a few percent. The coverage and link simulations have changed since: s
   candidate and start time again.
 - **The one sine**: `count_visible` computes the sine of the elevation limit again for every user and time step.
 
-The search, by stage (one thread, 5.3 s for 9435 candidates): stage 1 takes 0.59 s (63 µs each), stage 2
-0.49 s (111 enter), stage 3 3.7 s (56 enter, 33 pass). The remaining 0.5 s is Python around the candidates, of
+The sampled search (`verification = "sampled"`), by stage (one thread, 5.3 s for 9435 candidates): stage 1
+takes 0.59 s (63 µs each), stage 2 0.49 s (111 enter), stage 3 3.7 s (56 enter, 33 pass). The remaining 0.5 s is Python around the candidates, of
 which 0.07 s builds the grid. Over the whole Delta sweep (`data/sweeps/regional_delta/summary.json`, four
 threads) the stages took 128, 25 and 194 s of thread time.
 
-**Threads do little for the search**: 4.1 s with four threads against 4.4 to 5.3 s with one. Two reasons:
-
-- Candidates are handed out in batches of 32 (`CANDIDATES_PER_BATCH`). The designs that pass are neighbours in
-  the grid and each takes 0.1 s, so one thread gets nearly all of them while the others are done. Computed from
-  the measured time of each candidate: at best 4.4 s with batches of 32, 2.1 s with 8, 1.9 s with 1.
-- Stage 1 is mostly Python, which runs one thread at a time. With four threads a candidate takes 0.29 to 0.37 ms
-  of a thread's time instead of 0.06 ms, so stage 1 gains nothing from them. (Measured on the busy machine; the
-  stored sweep has the same 0.37 ms.)
+(Since then the search uses processes instead of threads, and hands out small batches that take every n-th candidate.)
 
 **Elevation test, in detail.** For a design that passes, the search does 6.4 tests per user and time step in
 stage 1, 3.8 in stage 2 and 2.7 in stage 3. The satellite that covered the previous user covers this one in 77,
@@ -207,20 +280,43 @@ about 15 %. "Same" means that the check against the stored results passed; "-" t
 | Link: the dot product of each row with `std::transform_reduce`, without the list of partial sums | - | link 1188 → 1575, 1326 → 1577 ms | - | no: shorter to read, but slower |
 | GPU loop: one list of satellites for all users at each time step, instead of all 60 | `1e5118c` | the large case of `tools/gpu_benchmark.py` on PoCL, which runs on the processor, four threads: 21.0 → 6.5 s. The processor kernel takes 4.1 s | same counts as the processor kernel | yes. No real GPU was measured |
 | GPU loop: a list for each group of 64 neighbouring users | - | 2000 time steps on PoCL, against one list: the device's part 0.6 → 0.31 s, but 0.11 s more on one processor thread to make the lists. Groups of 32: 0.24 and 0.20 s; of 256 and more: little or no gain | same totals | not now: on a device ten times faster than this processor it would save 0.03 s, about what the lists cost even if four threads share them, and the kernel needs a second index. Decide after the run on a real GPU |
+| Exact search: the place where the middle inclination of a layout has its gap, looked up for all other inclinations in the simulation | - | one process: `one` 34.4, 35.4 → 1.4, 1.4 s; `global` 26.5, 27.3 → 4.5, 4.2 s; `eight` 173 → 10.3 s | same designs and margins | **yes, this is the gain.** No proof is involved: each rejection is a user seen without a satellite |
+| Exact search: evaluate the points in C++ instead of NumPy | - | alone: `one` 34.4, 35.4 → 26.2, 25.1 s; `global` 26.5, 27.3 → 20.1, 19.6 s. On top of the row above: `one` 1.4 → 1.0 s; `global` 4.4 → 3.0 s; `eight` 10.3 → 6.8 s. The kernel itself is 5 to 7 times faster | same; the kernel against its twin | yes |
+| Let the compiler compute several satellites at once in that kernel, by keeping one maximum per place in a group | - | 1000 satellites: 2.4 → 1.65 ns each; 56: 3.5 → 3.05 ns | same | yes, it is no longer code |
+| If the first gap met is shallower than 0.02 degrees, look for the deepest one, which more inclinations share | - | prototype: `one` 0.98 → 1.07 s, `global` 3.45 → 3.65, `eight` 7.5 → 8.5; as many checks as before (5694 and 5709) | same sizes | no: finding the deepest gap costs more than it saves |
+| Try the last places where other layouts had their gaps first, on the next layout | - | with the last three places 65 to 80 % of the candidates need nothing else; `one` 1.3 → 1.5 s, `global` 3.05 → 2.3 s | same sizes | no: a quarter in one case, nothing in the other, and the gap on record would depend on the number of processes |
+| Do not try sizes whose footprints together are too small for the band | - | an upper limit of the gain, starting at half of the smallest size: `one` 0.95 → 0.8 s, `global` 3.2 → 2.4 s | - | no: it needs a proof of its own for at most a quarter |
+| What a gap says about another phasing or number of planes | - | reasoned: one step of phasing moves the satellites of the outer planes by several degrees, a gap is 0.01 to a few degrees deep. The proven rate (1 degree per degree) settles nothing | - | no. The row on the last places is what is left of it. A gap at one height is used for all lower ones already |
+| No branch and bound: at one phase, a band is covered if finitely many points are, those where the edges of footprints cross each other or the edge of the band | - | reasoned, below | - | no |
+| Turn longitude into intervals: on one parallel at one phase each satellite covers one interval, exactly, on the ellipsoid too. The boxes are then only latitude and phase | - | reasoned: some 500 boxes instead of 8000 points, each with 56 intervals to compute and sort, about 1 µs per interval end: 0.5 ms against 1.3 ms for a proof. All proofs together are 1 % of a request | - | no: too little to gain for a new proof |
+| Keep the grid of candidates and the formula Stars of the overview for the next orbit height | - | 71 heights, one process, processor time: Delta 28.9, 27.4 → 19.5, 23.8 s; Star 15.4, 15.4 → 15.4, 15.2 s | same | yes, two lines: the grid of the Deltas has 863 136 rows |
+| At least four batches per process | - | not measurable on the busy machine: `global` with two processes 3.0 → 2.4 to 3.0 s | same | yes: a size with 20 layouts went to one process before |
+| The exact check on a device, a wave of many constellations at once (`docs/gpu.md`) | - | PoCL, 512 000 points under 56 satellites: 305 ms on the processor, 316 ms; 131 072 points under 1600: 324, 552 ms | same, to the last bit | as a tested part, not used by a search: evaluating points is 6 to 8 % of a request |
+
+**Why crossing points do not replace the branch and bound.** At one phase the argument is right: an uncovered patch has a corner,
+and the corners are crossings of footprint edges, with each other or with the edge of the band (a few hundred for 56 satellites),
+or a footprint or a parallel has no crossing at all. But coverage is asked for every phase, and the crossings move.
+The deepest gap over place and phase is where up to four satellites are equally far away. For a Walker
+constellation one of them can be fixed; the other three come from the ten or fifteen in reach, so there are 100 to 500 systems of
+three equations. On a sphere they are trigonometric; on the ellipsoid a footprint is no circle, so each needs an iteration, and a
+proof that the iteration missed no solution. Solving them on a sphere and allowing for the difference leaves everything open whose
+margin is below about 0.2 degrees, which is most of what the paper reports. Against that stands a branch and bound that proves a
+design in 8000 points, 1.3 ms of arithmetic. There are 12 such proofs in a request of one second.
 
 ## Ideas worth trying
 
-The gains are estimates from the profile.
+The gains are estimates from the profile. The first two are what is left for the exact search.
 
 | Idea | Why | Expected gain | Likely to pay? |
 |---|---|---|---|
+| Make the search over every inclination the search of `synthesize numerical` | see "What the search should become" | none in time; fewer satellites where the grid is coarse | yes |
+| Place the satellites of a candidate once, not four times (check, simulation twice, neighbours), and write the overview from what is in memory instead of reading all files again | 10 to 15 % of a request | 1.1 times | yes, when somebody edits these files anyway |
 | Sort the users by place before they are cut into groups, and give the results back in the old order | users in random order gain little or nothing from the short lists of satellites | random users: up to 4 times in coverage; no effect on users that come in rows | only if such runs become long; it belongs in `machinery/` |
 | Add up the counts on the GPU | with a GPU, the processor still computes positions, reads back every cell and adds up: 1.7 s of the large case, against 4.1 s for the whole case without a GPU | a GPU can be at most 2.4 times faster than this processor until then | only if the run on a real GPU shows that this part is what is left. The cells that the processor recounts must then be sent back separately |
 | Leave out interfering satellites whose signal cannot matter | the link simulation spends 0.75 µs on each of 8 satellites per user and time step | unknown: nobody has looked at how many are negligible | first the user must decide what may be neglected: it changes results |
 | Link simulation on the GPU | the sum over the beams is long, regular and the same for every user | large, but needs double precision or a tolerance | see `docs/gpu.md` |
-| Smaller batches of candidates in the search | one thread gets nearly all expensive candidates | search with four threads: about 2 times | yes, and it is one number |
-| Test a whole parallel at once: a satellite covers one interval of longitudes on each parallel. If the intervals close the circle, no user on it has a gap. Only the others are tested user by user | stage 3 has 2146 users but only 22 parallels | stages 2 and 3 when a design passes: 3 to 10 times | yes, the largest gain, and the most work. Users near the end of an interval must be tested the old way, so that rounding changes nothing |
-| Run stage 1 for a batch of candidates in C++ | 62 % of a rejected candidate is Python, and Python threads wait for each other | stage 1: 2 to 3 times with one thread, up to 10 with four; the sweep: up to a third less time | yes, but it moves the start times or the order of evaluation into C++ |
+| Sampled search only. Test a whole parallel at once: a satellite covers one interval of longitudes on each parallel. If the intervals close the circle, no user on it has a gap. Only the others are tested user by user | stage 3 has 2146 users but only 22 parallels | stages 2 and 3 when a design passes: 3 to 10 times | yes, the largest gain, and the most work. Users near the end of an interval must be tested the old way, so that rounding changes nothing |
+| Sampled search only. Run stage 1 for a batch of candidates in C++ | 62 % of a rejected candidate is Python, and Python threads wait for each other | stage 1: 2 to 3 times with one thread, up to 10 with four; the sweep: up to a third less time | yes, but it moves the start times or the order of evaluation into C++ |
 | Place the users of a stage once and keep them | half of the time of a candidate that fails in stage 2 or 3, a quarter in stage 1 | those cases: 1.3 to 2 times. Search: 2 % | small, but simple; it matters more once the rest is faster |
 | Test several users, or several satellites, per instruction in `find_deepest_gap` | it is scalar | uncertain: it needs only 2.7 tests per user now, and a wide test does more of them | only together with leaving out satellites |
 | Single precision with a second look near the limit | twice as many numbers per instruction | little on the processor since the lists of satellites are short. The GPU does this | no: the second look complicates the one rule that must stay readable |

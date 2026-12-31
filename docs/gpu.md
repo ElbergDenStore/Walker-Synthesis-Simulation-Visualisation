@@ -21,7 +21,8 @@ make gpu && uv run --no-sync python -m tools.gpu_benchmark
 ```
 
 It lists every device found, times the large case three times on each and on the processor, and prints a table: the
-times, whether all counts are identical, and the share of cells that the device left to the processor. Expect less than
+times, whether all counts are identical, and the share of cells that the device left to the processor. Two more tables do the
+same for the exact check ("The search for a constellation", below). Expect less than
 a minute after the build; in the cloud container it took 35 s. The tests are `uv run --no-sync pytest tests/test_gpu.py`.
 
 If it finds no GPU, it says whether the driver is missing. If the driver is there: `ls -l /dev/dri` must show a
@@ -57,7 +58,7 @@ rough):
 | Counting for 21 460 users, 21 460 time steps, 60 satellites | 4.1 s | **yes** |
 | of which positions, Kepler | 0.03 s | no: 1 % of the time |
 | of which positions, SGP4 | 0.4 s | no: 10 % of the time |
-| Search for the first gap, same size, limit 10 degrees, no gap found | 1.3 s | no: a user is done at the first satellite in view, and most designs fail within a few hundred time steps |
+| Sampled search for the first gap, same size, limit 10 degrees, no gap found | 1.3 s | no: a user is done at the first satellite in view, and most designs fail within a few hundred time steps |
 | Link simulation, 2146 users, 1441 time steps, 64 satellites | 27 s, against 0.4 s for its visibility | not yet, see below |
 
 The first row is the shortest of three runs of `tools/gpu_benchmark.py`; the others are from when the GPU part was
@@ -110,6 +111,73 @@ The argument relies on the accuracy that the OpenCL standard demands of every fu
 ULPs"): sums and products correctly rounded, roots to 3 units in the last place. Compiler options that relax this, such
 as `-cl-fast-relaxed-math`, would break it.
 
+## The search for a constellation
+
+The exact check (`src/walkersim/exact_coverage/`) can have its points evaluated on a device. It is built, tested and measured by
+`tools/gpu_benchmark.py`, but **no search uses it, because it would not be faster.** A search of one orbit height takes 1.0 s,
+and 0.06 s of that is the arithmetic a device could take over (`docs/performance.md`, "What a search costs").
+
+### The design: waves
+
+A device is quick when it does one thing for very many points. The check of one constellation is the opposite: rounds of
+some hundred to some thousand boxes, each round depending on the one before, and handing one round to a GPU takes in the order of
+0.1 ms, in which the processor has done it. So the unit is a wave:
+
+1. The processor keeps the open boxes of all open constellations.
+2. The middles of all of them go to the device in one call, each with the number of its constellation.
+3. The device says for each which satellite is highest.
+4. The processor drops, halves and decides, by the rules of `worst_point.py`, and goes back to 2.
+
+Steps 2 and 3 exist: `DeviceWaves.highest_satellites` in `src/walkersim/exact_coverage/device_waves.py`. For one constellation,
+`find_worst_point` takes `DeviceWaves.pattern(pattern)` in place of a pattern; the logic of the proof stays where it is. That
+is how it is tested, not a fast way to use it. Steps 1 and 4 for many constellations at once are not written.
+
+### Why no verdict can depend on the device
+
+The device computes in single precision and returns no elevation, only the number of a satellite. The processor computes the
+elevation of that satellite in double precision.
+
+- **"Covered" stays proven whatever the device says.** Any satellite, also a wrong one, stands at most as high as the highest. So
+  the margin computed from it is at most the true one, and a proof with margins that are too small is still a proof.
+- **"Gap" is not believed without a second look.** A wrong satellite could make a gap where there is none. As for every gap,
+  the search asks the simulation, which looks at all satellites in double precision.
+
+This holds for a faulty driver too. The error bound is only there to make the results *equal*: if the second highest satellite is
+closer to the highest than single precision can tell, the device says so, and the processor looks at all satellites. The bound is
+17 x 2^-24 x (1 + 1 / (1 - p)) for the sine of an elevation, with p the Earth's radius over the orbit's: 1.5e-5 at 500 km.
+`single_precision.hpp` adds it up. It counts on a quotient good to 2.5 units in the last place, besides what is listed under the
+visible satellites above. This number is from memory of the OpenCL standard, which could not be reached from the container.
+
+What was measured, on PoCL:
+
+- 250 000 random points under 100 constellations (200 to 36 000 km): every sine equals the processor's, to the last bit.
+- All 1143 Deltas and 78 Stars of `data/sweeps/`, and 320 slightly smaller designs with a gap: the same verdict, margin, bounds,
+  place and number of points, to the last bit.
+- The device leaves 7e-5 of the points to the processor under 56 satellites, 1e-3 under 1600.
+- With the bound set to 0, two of the tests fail. So they do contain points that single precision gets wrong.
+
+### What to expect from a real GPU
+
+| Wave (`tools/gpu_benchmark.py`) | Processor here, 4 threads | PoCL, whole | PoCL, device's part |
+|---|---|---|---|
+| 512 000 points, 56 satellites each | 305 ms | 316 ms | 273 ms |
+| 131 072 points, 1600 satellites each | 324 ms | 552 ms | 520 ms |
+
+(A busy machine: the same row has taken twice as long.)
+
+- **Small constellations: little.** Of the 160 ns that the processor needs per point under 56 satellites, 80 are sines
+  and cosines of the point itself. With a device the processor still does those, for the one satellite named, and places the
+  points before that. So a device of any speed gains less than about 2 times on this part.
+- **Large ones: a lot, probably.** Under 1600 satellites the processor needs 2500 ns per point and 80 of them stay. The rest
+  is about 2 x 10^8 pairs of a point and a satellite in this wave, some 30 operations each: 6 x 10^9 in all. A GPU that
+  sustains 10^12 a second needs some 10 ms for it. That is an estimate, not a measurement.
+- **For a search, nothing yet.** It becomes worth it when constellations have a thousand satellites or more, so low orbits
+  with a high minimum elevation. Then steps 1 and 4 above are the next thing to write. If the table shows less than 3 times for
+  the large wave on the tower, do not write them.
+
+To measure it on the ThinkPad and on the tower: the two lines under "On the ThinkPad" (on the tower with the driver of its
+GPU). Read `speed-up` in the last two tables, and check that `results` says `identical`.
+
 ## Why OpenCL
 
 The driver for Intel GPUs and the build files are in Ubuntu's own repositories, in one `apt` line. The same program
@@ -125,8 +193,12 @@ compiler of its own.
 | `src/core/gpu/single_precision.hpp` | the error bound |
 | `src/core/gpu/simulate_coverage.*` | the simulation loop: positions, counts from the device, recount, sum up |
 | `src/core/gpu/visibility_counter.*` | memory and queue of the device |
+| `src/core/gpu/highest_satellite.cl` | which satellite stands highest above a point, for the exact check |
+| `src/core/gpu/highest_satellite_finder.*` | hands a wave to it, and computes the elevations in double precision |
+| `src/core/gpu/program.*` | compiling a kernel, and memory of the device |
 | `src/core/gpu/devices.*`, `opencl.hpp` | finding devices; the OpenCL headers |
-| `src/core/gpu/bindings_gpu.cpp` | the Python module `walkersim._gpu`, which only `make gpu` builds |
+| `src/core/gpu/bindings_gpu.cpp`, `bindings_highest_satellite.cpp` | the Python module `walkersim._gpu`, which only `make gpu` builds |
+| `src/walkersim/exact_coverage/device_waves.py` | the exact check's points on a device |
 | `src/walkersim/gpu.py` | device names |
 
 To test without a GPU: `sudo apt install pocl-opencl-icd ocl-icd-opencl-dev`, then `make check PRESET=gpu`.

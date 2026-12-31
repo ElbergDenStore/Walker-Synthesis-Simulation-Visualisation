@@ -100,13 +100,17 @@ def test_the_simulation_sees_every_gap_on_record() -> None:
 
 @pytest.fixture(scope="module")
 def without_margin() -> SynthesisConfig:
-    """A search of 4 x 14 at 1000 km whose minimum elevation leaves one of its designs a margin of 0."""
+    """A search of 4 x 14 at 1000 km whose minimum elevation leaves one of its designs a margin of 0.
+
+    More exactly 1e-8 to 5e-8 degrees: less than the search resolves (1e-7), and more than rounding could turn
+    into a gap."""
     candidate = find_candidate(PRESET, 4, 14, 76.91, 2)
     config = PRESET
     for _ in range(4):
-        # The lowest elevation of the highest satellite is itself the limit at which nothing is left.
+        # The lowest elevation of the highest satellite is itself the limit at which nothing is left. Each
+        # round knows it to about 1e-8 degrees.
         verdict = check_exactly(design_of(config, 1000e3, candidate), zone_of(config), tolerance_deg=1e-9)
-        config = replace(config, min_elevation_deg=verdict.best_elevation_deg)
+        config = replace(config, min_elevation_deg=verdict.best_elevation_deg - 4e-8)
     inclination_deg = float(candidate["inclination_deg"])
     return replace(
         config,
