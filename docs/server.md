@@ -256,10 +256,15 @@ sudo apt install -y git make g++ curl pipx nginx certbot python3-certbot-nginx u
 sudo adduser --system --group --home /srv/walkersim --shell /bin/bash walkersim
 ```
 
-**3. The program.** The first line makes you the user `walkersim`, and `exit` makes you yourself again.
+**3. The program.** This makes you the user `walkersim`. Enter it alone, because it may ask for your password:
 
 ```bash
 sudo -iu walkersim
+```
+
+Then, as that user (`exit` at the end makes you yourself again):
+
+```bash
 pipx install uv
 echo 'export PATH="$HOME/.local/bin:$PATH"' >> ~/.profile
 . ~/.profile
@@ -294,6 +299,7 @@ END
 sudo cp /srv/walkersim/app/deploy/walkersim-web.service /etc/systemd/system/
 sudo systemctl daemon-reload
 sudo systemctl enable --now walkersim-web
+sleep 5
 curl http://127.0.0.1:8000/health
 ```
 
@@ -428,7 +434,7 @@ internet once the website ran:
 
 | Step | Run? |
 |---|---|
-| 1 to 3 | yes; the repository came from a local copy instead of GitHub |
+| 1 to 3 | yes, in 3 minutes; the version with the website came from a local copy, because it was not on GitHub yet |
 | 4 to 6, `deploy/walkersim-web.service`, a start of the system without anybody | yes. `systemd-analyze verify` has nothing to say about the file, and `systemd-analyze security` rates it 1.4 (0 is best, 10 worst) |
 | What the service may write, read and connect to | yes: only `data` can be written, homes cannot be read, other addresses cannot be reached |
 | The service restarted with 3 jobs running and 2 waiting; the website killed with the same | yes: all 5 were finished afterwards |
@@ -503,6 +509,7 @@ To measure it there, stop the website for the visitors and give the service an e
 sudo systemctl stop walkersim-web
 sudo -u walkersim mv /srv/walkersim/data /srv/walkersim/data-of-visitors && sudo -u walkersim mkdir /srv/walkersim/data
 sudo systemctl start walkersim-web
+sleep 5
 sudo -iu walkersim bash -c 'cd app && .venv/bin/python -m tools.load_test https://satellites.example.org --visitors 60'
 ```
 
