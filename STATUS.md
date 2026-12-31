@@ -26,7 +26,7 @@ Last updated: 2026-12-30. Branch: `claude/inspiring-bell-p4sltp`, pull request 1
   See "Needs the user", the first two points, and `docs/certificate.md`.
 - In progress: the exact check as the search's acceptance test (task 34, D40), a rewrite of the findings and
   deviations documents with every number traced, and the structure pass (task 36).
-- Next: the second round of speed-ups (the exact search, the GPU loop), the structure pass (task 36), and the cut-over last (D31).
+- Next: the second round of speed-ups (the exact search), the experiments reviewer 3 asked for, the structure pass (task 36), and the cut-over last (D31).
 
 ## What works
 
@@ -156,8 +156,10 @@ Nothing here blocks the work. The first three change what the paper can say.
   `population-density` and `users-population` were drawn there and look right.)
 - **The GPU backend waits for two lines on the ThinkPad** (`docs/gpu.md`):
   `sudo apt install intel-opencl-icd ocl-icd-opencl-dev`, then
-  `make gpu && uv run --no-sync python -m tools.gpu_benchmark`. The benchmark checks that the counts equal the
-  processor's and prints the times. Whether the integrated GPU is faster than the 12 threads is not known.
+  `make gpu && uv run --no-sync python -m tools.gpu_benchmark`. The benchmark lists the devices, checks that
+  the counts equal the processor's and prints the times. Expect little: the processor kernel became about 6
+  times faster after the backend was written (the large case takes 4.1 s on four threads here), and 1.7 s of
+  that stays on the processor with a GPU too, so the most a GPU can gain is about 2.4 times.
 - **SGP4 for circular designs agrees with the toolbox to 30 m, not the planned 10 m** (decision D27). The
   toolbox's perigee position for a circular orbit is rounding noise and cannot be followed. Coverage results
   are not affected. Say if you want this looked at further.
