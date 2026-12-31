@@ -1,8 +1,10 @@
 """`walkersim synthesize best-elevation`: its files, what it prints, and what it refuses."""
 
 import csv
+import time
 from dataclasses import replace
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
@@ -10,10 +12,11 @@ from walkersim.cli import main as walkersim_main
 from walkersim.config import BestElevationConfig, SmallestSearchConfig, load_config, load_preset, save_config
 from walkersim.exact_coverage.exact_check import ZoneRequirement, check_exactly
 from walkersim.simulate import simulate
+from walkersim.synthesis.best_elevation import progress
 from walkersim.synthesis.best_elevation.command import find_best_elevation
 from walkersim.synthesis.best_elevation.report import answer, meaning, question, tables
 from walkersim.synthesis.best_elevation.result_files import KindResult, read_search
-from walkersim.synthesis.best_elevation.search import ElevationAnswer, PlaneLimit
+from walkersim.synthesis.best_elevation.search import ElevationAnswer, HIGHEST_deg, PlaneLimit
 from walkersim.synthesis.smallest.found_design import FoundDesign
 from walkersim.synthesis.sweep import OtherSearchError
 
@@ -184,3 +187,71 @@ def test_the_other_question_keeps_every_setting() -> None:
         min_satellites_in_view=2,
         max_num_planes=7,
     )
+
+
+def without_times(folder: Path) -> list:
+    """Return what a search has found, without how long that took."""
+    return [
+        replace(
+            height,
+            kinds=tuple(replace(kind, search_time_s=0.0) for kind in height.kinds),
+            uses_all_time_s=0.0,
+            made_with={},
+        )
+        for height in read_search(folder).heights
+    ]
+
+
+@pytest.mark.parametrize("layouts_until_the_end", [0, 40, 300])
+def test_a_search_whose_time_is_over_says_what_is_proven_and_goes_on_from_there(
+    norway: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, layouts_until_the_end: int
+) -> None:
+    looks = iter(range(10**9))
+    clock = SimpleNamespace(
+        monotonic=lambda: 1e9 if next(looks) > layouts_until_the_end else 0.0, perf_counter=time.perf_counter
+    )
+    with monkeypatch.context() as patched:
+        patched.setattr(progress, "time", clock)
+        stopped = find_best_elevation(NORWAY, tmp_path, num_threads=1, max_minutes=1)
+    assert not stopped.is_finished and stopped.num_heights_finished == 0
+    (height,) = stopped.heights  # the greatest, from which satellites stand highest
+    assert height.orbit_height_km == 1200
+    settled = height.planes_settled
+    finished = read_search(norway).heights[1]
+    assert height.none_reaches_deg() == HIGHEST_deg  # nothing is said of all numbers of planes
+    if settled:
+        assert height.none_reaches_deg(settled) == finished.none_reaches_deg(settled)
+    said = answer(NORWAY, height)
+    assert "The search was stopped" in said and "No constellation of those searched" not in said
+    if stopped.best is not None:
+        assert (tmp_path / "best_design.toml").is_file()
+        assert len(list((tmp_path / "designs").glob("*.toml"))) == len(height.designs)
+        assert "90.00" not in said + tables(stopped)
+        assert "goes on from here" in meaning(stopped)
+
+    find_best_elevation(NORWAY, tmp_path, num_threads=1)
+    assert without_times(tmp_path) == without_times(norway)
+    assert len(list((tmp_path / "designs").glob("*.toml"))) == len(list((norway / "designs").glob("*.toml")))
+
+
+def test_what_is_proven_is_on_disk_while_the_search_runs(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    known = []
+    monkeypatch.setattr(progress, "SECONDS_BETWEEN_WRITING", -1.0)  # after every number of planes
+    monkeypatch.setattr(progress, "write_designs", lambda search, side: known.append(search))
+    config = replace(NORWAY, orbit_heights_km=(1200.0,))
+    find_best_elevation(config, tmp_path, num_threads=1)
+    best = [search.best.min_elevation_deg for search in known if search.best is not None]
+    assert best == sorted(best) and len(set(best)) > 2
+    assert [search.is_finished for search in known].count(True) == 1 and known[-1].is_finished
+    kinds = [[kind.is_finished for kind in search.heights[0].kinds] for search in known]
+    assert [False, True] in kinds and [True, False] not in kinds  # the Stars come first
+
+
+def test_the_users_of_the_designs_can_stand_in_the_south(tmp_path: Path) -> None:
+    options = ["--num-sats", "20", "--kind", "star", "--max-planes", "2", "--threads", "1"]
+    options += ["--side", "south", "--max-minutes", "5", "--output", str(tmp_path)]
+    assert run("greenland", *options) == 0
+    assert load_config(tmp_path / "best_design.toml").latitude_range_deg == (-83.6, -59.8)
+    assert load_config(tmp_path / "config.toml").latitude_range_deg == (59.8, 83.6)

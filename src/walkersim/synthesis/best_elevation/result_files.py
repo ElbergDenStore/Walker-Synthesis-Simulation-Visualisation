@@ -1,14 +1,16 @@
 """The folder of a search for the best elevation.
 
     config.toml            the configuration
-    heights/1000km.json    one per finished orbit height: the designs of each kind, and what is proven
+    heights/1000km.json    one per orbit height: the designs of each kind, and what is proven
     designs.csv            the designs of the printed table, lowest orbit first: the elevation that each
                            guarantees, and then the columns of the main search's designs.csv
     designs/...toml        each of them as a configuration for `walkersim simulate` and `walkersim view`, in
                            which a user is served from the guaranteed elevation upwards
     best_design.toml       a copy of the one with the highest elevation of all; of several, the lowest orbit
 
-The JSON files are the result. The others are made from them, again after each orbit height.
+The JSON files are the result, and the others are made from them. The file of an orbit height is there as soon
+as its search begins and is written again while it runs (`progress.py`), so whoever reads the folder of a
+running or a stopped search learns what is proven so far.
 """
 
 import csv
@@ -23,6 +25,7 @@ from walkersim.config.simulation import SimulationConfig
 from walkersim.config.smallest_search import BestElevationConfig
 from walkersim.config.toml_files import load_config, save_config
 from walkersim.synthesis.best_elevation.search import ElevationAnswer, PlaneLimit, RatedDesign
+from walkersim.synthesis.sides import Side
 from walkersim.synthesis.smallest.found_design import FoundDesign
 from walkersim.synthesis.smallest.result_files import file_name, height_path
 from walkersim.synthesis.smallest.result_files import simulation_of as simulation_at_elevation
@@ -41,6 +44,17 @@ class KindResult:
     enough. A bound: more may be needed."""
     search_time_s: float
 
+    @property
+    def is_finished(self) -> bool:
+        """False while it is searched, and if the search was stopped: see `ElevationAnswer.planes_settled`."""
+        return self.answer.is_finished
+
+
+def not_searched_yet(kind: str, lowest_deg: float, fewest_at_horizon: int | None) -> KindResult:
+    """Return the result of a kind before its search begins at the elevation `lowest_deg`."""
+    nothing = ElevationAnswer((), (PlaneLimit(0, lowest_deg),), planes_settled=0)
+    return KindResult(kind, nothing, fewest_at_horizon, 0.0)
+
 
 @dataclass(frozen=True)
 class HeightResult:
@@ -49,13 +63,16 @@ class HeightResult:
     orbit_height_km: float
     kinds: tuple[KindResult, ...]
     uses_all: RatedDesign | None
-    """The best design of all kinds with exactly the number of satellites asked for, None if there is none."""
+    """The best design of all kinds with exactly the number of satellites asked for, None if there is none.
+    It is looked for last, so nothing is known of it before the search is finished."""
     none_that_uses_all_reaches_deg: float
     """The other side of that."""
     uses_all_time_s: float
     """How long it took to look for that design, if the best one has fewer satellites."""
     made_with: dict[str, Any]
     """Commit, package versions and number of processors."""
+    is_finished: bool = True
+    """False while it is searched, and if the search was stopped. All designs are proven all the same."""
 
     @property
     def designs(self) -> list[RatedDesign]:
@@ -73,19 +90,36 @@ class HeightResult:
         """The design with the highest elevation, or None if there is none."""
         return self.designs[-1] if self.designs else None
 
+    @property
+    def planes_settled(self) -> int | None:
+        """Every layout of every kind with so many planes or fewer is settled; None if all are."""
+        settled = [kind.answer.planes_settled for kind in self.kinds if not kind.is_finished]
+        return min(settled, default=None)
+
     def none_reaches_deg(self, num_planes: float = math.inf) -> float:
-        """Return an elevation that no design of any kind reaches with up to `num_planes` planes."""
+        """Return an elevation that no design of any kind reaches with up to `num_planes` planes. It is 90
+        degrees where not all of them are settled, because the search is not finished."""
         return max(kind.answer.none_reaches_deg(num_planes) for kind in self.kinds)
 
 
 @dataclass(frozen=True)
 class BestElevationResult:
-    """A search as read from its folder; unfinished if it has fewer heights than the configuration."""
+    """A search as read from its folder, whether it is over or not."""
 
     folder: Path
     config: BestElevationConfig
     heights: tuple[HeightResult, ...]
-    """The finished orbit heights, lowest first."""
+    """The orbit heights whose search has begun, lowest first."""
+
+    @property
+    def is_finished(self) -> bool:
+        """Whether every orbit height was searched to its end."""
+        return self.num_heights_finished == len(set(self.config.orbit_height_values_km()))
+
+    @property
+    def num_heights_finished(self) -> int:
+        """How many orbit heights were searched to their end."""
+        return sum(height.is_finished for height in self.heights)
 
     @property
     def best(self) -> RatedDesign | None:
@@ -95,29 +129,30 @@ class BestElevationResult:
 
 
 def write_height(folder: Path, height: HeightResult) -> None:
-    """Write the file that marks an orbit height as finished, and what follows from all of them."""
+    """Write the file of an orbit height."""
     text = json.dumps(asdict(height), indent=2, allow_nan=False) + "\n"
     write_atomically(
         height_path(folder, height.orbit_height_km), lambda path: path.write_text(text, encoding="utf-8")
     )
-    write_designs(read_search(folder))
 
 
 def read_search(folder: Path | str) -> BestElevationResult:
     """Read a search, finished or not."""
     folder = Path(folder)
-    heights = [_read_height(path) for path in (folder / "heights").glob("*.json")]
+    heights = [read_height(path) for path in (folder / "heights").glob("*.json")]
     heights.sort(key=lambda height: height.orbit_height_km)
     return BestElevationResult(folder, load_config(folder / "config.toml"), tuple(heights))
 
 
-def _read_height(path: Path) -> HeightResult:
+def read_height(path: Path) -> HeightResult:
+    """Read what `write_height` wrote."""
     values = json.loads(path.read_text(encoding="utf-8"))
     kinds = []
     for kind in values["kinds"]:
         designs = tuple(_as_rated(rated) for rated in kind["answer"]["designs"])
         limits = tuple(PlaneLimit(**limit) for limit in kind["answer"]["limits"])
-        kinds.append(KindResult(**kind | {"answer": ElevationAnswer(designs, limits)}))
+        answer = ElevationAnswer(designs, limits, kind["answer"].get("planes_settled"))
+        kinds.append(KindResult(**kind | {"answer": answer}))
     uses_all = values["uses_all"] and _as_rated(values["uses_all"])
     return HeightResult(**values | {"kinds": tuple(kinds), "uses_all": uses_all})
 
@@ -126,16 +161,22 @@ def _as_rated(values: dict[str, Any]) -> RatedDesign:
     return RatedDesign(values["min_elevation_deg"], FoundDesign(**values["design"]))
 
 
-def write_designs(search: BestElevationResult) -> None:
-    """Write designs.csv, the configurations in designs/, and best_design.toml."""
+def write_designs(search: BestElevationResult, side: Side | None = None) -> None:
+    """Write designs.csv, the configurations in designs/, and best_design.toml. With a `side` of the equator,
+    the users of the simulations stand there."""
     if search.best is None:
         return
     rows = [rated for height in search.heights for rated in height.designs]
     write_atomically(search.folder / "designs.csv", lambda path: _write_table(path, rows))
-    (search.folder / "designs").mkdir(exist_ok=True)
+    folder = search.folder / "designs"
+    folder.mkdir(exist_ok=True)
     for rated in rows:
-        save_config(simulation_of(search.config, rated), search.folder / "designs" / file_name(rated.design))
-    best = simulation_of(search.config, search.best)
+        save_config(simulation_of(search.config, rated, side), folder / file_name(rated.design))
+    names = {file_name(rated.design) for rated in rows}
+    for path in folder.glob("*km_*.toml"):  # while a search runs, a better design takes the place of another
+        if path.name not in names:
+            path.unlink()
+    best = simulation_of(search.config, search.best, side)
     write_atomically(search.folder / "best_design.toml", lambda path: save_config(best, path))
 
 
@@ -149,7 +190,9 @@ def _write_table(path: Path, designs: Iterable[RatedDesign]) -> None:
         )
 
 
-def simulation_of(config: BestElevationConfig, rated: RatedDesign) -> SimulationConfig:
-    """Return a day with a design, seen by users all over the region who are served from its guaranteed
-    elevation upwards."""
-    return simulation_at_elevation(config.at_elevation(rated.min_elevation_deg), rated.design)
+def simulation_of(
+    config: BestElevationConfig, rated: RatedDesign, side: Side | None = None
+) -> SimulationConfig:
+    """Return a day with a design, seen by users all over the region, or the same region on another `side` of
+    the equator, who are served from its guaranteed elevation upwards."""
+    return simulation_at_elevation(config.at_elevation(rated.min_elevation_deg), rated.design, side)

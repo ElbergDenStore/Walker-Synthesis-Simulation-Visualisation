@@ -40,12 +40,33 @@ def answer(config: BestElevationConfig, height: HeightResult) -> str:
         f"{at_height}: {_elevation(best)} degrees, with {count_text(best.design.num_sats, 'satellite')}. "
         f"Every place always has {_in_view(config)} at least that high.",
         f"  {_in_words(best)}.",
-        f"  No constellation of those searched reaches {height.none_reaches_deg():.2f} degrees."
-        f"{_doubt(best, height.none_reaches_deg())}",
     ]
+    if not height.is_finished:
+        return "\n".join([*lines, *_what_is_open(height)])
+    lines.append(
+        f"  No constellation of those searched reaches {height.none_reaches_deg():.2f} degrees."
+        f"{_doubt(best, height.none_reaches_deg())}"
+    )
     if best.design.num_sats < config.num_sats:
         lines.append(f"  {_with_all(config, height)}")
     return "\n".join(lines)
+
+
+def _what_is_open(height: HeightResult) -> list[str]:
+    """Return how far the search of each kind has come, if it was stopped."""
+    lines = ["  The search was stopped, so a higher elevation may be possible:"]
+    for kind in height.kinds:
+        settled, name = kind.answer.planes_settled, NAMES[kind.kind]
+        if kind.is_finished:
+            lines.append(f"  - no {name} reaches {kind.answer.none_reaches_deg():.2f} degrees;")
+        elif settled == 0:
+            lines.append(f"  - {name}s were not searched;")
+        else:
+            lines.append(
+                f"  - no {name} with up to {count_text(settled, 'plane')} reaches "
+                f"{kind.answer.none_reaches_deg(settled):.2f} degrees, and more planes were not settled;"
+            )
+    return [*lines[:-1], f"{lines[-1][:-1]}."]
 
 
 def _doubt(rated: RatedDesign, none_reaches_deg: float) -> str:
@@ -89,6 +110,8 @@ def _with_all(config: BestElevationConfig, height: HeightResult) -> str:
 
 def _no_answer(config: BestElevationConfig, height: HeightResult) -> str:
     """Return why there is no elevation to tell."""
+    if not height.is_finished:
+        return "\n".join(["no design was found.", *_what_is_open(height)])
     bounds = [kind.fewest_at_horizon for kind in height.kinds]
     if bounds == [None] * len(bounds):
         return "no number of satellites is enough: no orbit searched comes near enough to every latitude."
@@ -119,12 +142,15 @@ def _table(config: BestElevationConfig, height: HeightResult) -> str:
         *(f"  {_columns(rated)}" for rated in reversed(height.designs)),
     ]
     fewer = height.designs[0].design.num_planes - 1
-    if fewer:
+    settled = height.planes_settled
+    if fewer and (settled is None or fewer <= settled):
         planes = "1 plane" if fewer == 1 else f"{fewer} planes or fewer"
         limit_deg = height.none_reaches_deg(fewer)
         where = "above the horizon" if limit_deg == 0 else f"at {limit_deg:.2f} degrees"
         lines += ["", f"With {planes}, none keeps {_in_view(config)} {where} everywhere."]
     for rated in height.designs:
+        if settled is not None and rated.design.num_planes > settled:
+            continue
         none_reaches_deg = height.none_reaches_deg(rated.design.num_planes)
         if none_reaches_deg > one_step_above(rated.min_elevation_deg):
             lines.append(
@@ -158,6 +184,11 @@ def meaning(search: BestElevationResult) -> str:
         "Real orbits rise and fall by some km, which can take 0.1 to 0.3 degrees off. Fewer satellites may "
         "reach almost\nthe same: walkersim synthesize numerical finds the fewest for an elevation.",
     ]
+    if not search.is_finished:
+        sentences.append(
+            "The search was stopped. Of numbers of planes that were not settled, only the first of the two "
+            "is proven.\nThe same command goes on from here."
+        )
     if config.max_num_planes is not None:
         limit = count_text(config.max_num_planes, "plane")
         sentences.append(f"With more than the {limit} that you allowed, a higher elevation may be possible.")

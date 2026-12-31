@@ -45,11 +45,15 @@ one hundredth above the best so far are too small above that. What the main sear
 height to a lower one, or from planes of ever more satellites, is not used. The search for the best angles of
 a layout proves nothing and does not need to: if it misses them, the next question is answered with yes once
 more.
+
+**While it runs.** An `ElevationAnswer` that is not finished says up to which number of planes all layouts are
+settled. For these its two sides hold as above. Of more planes it holds the designs found so far, and no
+second side.
 """
 
 import logging
 import math
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass, replace
 from functools import partial
 
@@ -106,7 +110,14 @@ class ElevationAnswer:
     none guarantees the elevation where the search began."""
     limits: tuple[PlaneLimit, ...]
     """The other side, the fewest planes first. Each holds for all numbers of planes below that of the next
-    one, the last for any number."""
+    one, the last for any number that is settled."""
+    planes_settled: int | None = None
+    """Every layout with so many planes or fewer is settled; None if all are, so if the search is finished."""
+
+    @property
+    def is_finished(self) -> bool:
+        """Whether no layout is left to settle."""
+        return self.planes_settled is None
 
     @property
     def best(self) -> RatedDesign | None:
@@ -115,7 +126,10 @@ class ElevationAnswer:
 
     def none_reaches_deg(self, num_planes: float = math.inf) -> float:
         """Return an elevation that is proven to be out of reach with up to `num_planes` planes: `STEP_deg`
-        above the best design, or a little more where a question could not be decided."""
+        above the best design, or a little more where a question could not be decided. Where not all of them
+        are settled, it is `HIGHEST_deg`, which nothing reaches."""
+        if self.planes_settled is not None and num_planes > self.planes_settled:
+            return HIGHEST_deg
         return [limit.elevation_deg for limit in self.limits if limit.num_planes <= num_planes][-1]
 
 
@@ -131,20 +145,29 @@ def best_elevations(
     num_sats: int,
     map_in_order: MapInOrder = lambda function, items: [function(item) for item in items],
     uses_all: bool = False,
+    known: ElevationAnswer | None = None,
+    follow: Callable[[ElevationAnswer], None] = lambda answer: None,
 ) -> ElevationAnswer:
     """Return the best designs of a family with at most `num_sats` satellites, or with exactly so many if it
     `uses_all`.
 
     Designs that do not guarantee the minimum elevation of `zone`, a whole hundredth, are of no interest.
-    `map_in_order` may share out the work over several processors; the result does not depend on it.
+    `map_in_order` may share out the work over several processors; the result does not depend on it. `follow`
+    is told what is proven, after each number of planes and each better design. If the search is stopped there
+    with an exception, it goes on later from what it said last, given as `known`.
     """
-    search = _Search(zone, orbit_height_m, family, map_in_order)
+    search = _Search(zone, orbit_height_m, family, map_in_order, known)
     fewest_planes, most_planes = family.num_planes_range
+    if known is not None and known.planes_settled is not None:
+        fewest_planes = max(fewest_planes, known.planes_settled + 1)
     for num_planes in range(int(fewest_planes), int(min(most_planes, num_sats)) + 1):
         for sats_per_plane in _sats_per_plane(num_sats, num_planes, family, uses_all):
-            if num_planes * sats_per_plane >= search.fewest_satellites:
-                search.settle(num_planes, family.layouts(num_planes, sats_per_plane))
-    return ElevationAnswer(tuple(search.designs), tuple(search.limits))
+            if num_planes * sats_per_plane < search.fewest_satellites:
+                continue
+            if search.settle(num_planes, family.layouts(num_planes, sats_per_plane)):
+                follow(search.answer(planes_settled=num_planes - 1))
+        follow(search.answer(planes_settled=num_planes))
+    return search.answer(planes_settled=None)
 
 
 def _sats_per_plane(num_sats: int, num_planes: int, family: Family, uses_all: bool) -> range:
@@ -162,12 +185,25 @@ class _Search:
     """The best designs so far, the fewest planes first, and what is asked of the next layouts."""
 
     def __init__(
-        self, zone: ZoneRequirement, orbit_height_m: float, family: Family, map_in_order: MapInOrder
+        self,
+        zone: ZoneRequirement,
+        orbit_height_m: float,
+        family: Family,
+        map_in_order: MapInOrder,
+        known: ElevationAnswer | None,
     ) -> None:
         self._orbit_height_m, self._family, self._map_in_order = orbit_height_m, family, map_in_order
         self.designs: list[RatedDesign] = []
         self.limits: list[PlaneLimit] = []
         self._ask(zone, num_planes=0)
+        if known is not None:
+            self.designs, self.limits = list(known.designs), list(known.limits)
+            last = self.limits[-1]
+            self._ask(_at(zone, last.elevation_deg), last.num_planes)
+
+    def answer(self, planes_settled: int | None) -> ElevationAnswer:
+        """Return what is proven, given up to how many planes all layouts are settled; None if all are."""
+        return ElevationAnswer(tuple(self.designs), tuple(self.limits), planes_settled)
 
     def _ask(self, zone: ZoneRequirement, num_planes: int) -> None:
         """Ask for more from now on: no design so far, with up to `num_planes` planes, covers `zone`."""
@@ -180,8 +216,9 @@ class _Search:
         )
         """No smaller constellation does what is asked now, nor anything higher."""
 
-    def settle(self, num_planes: int, layouts: Sequence[Layout]) -> None:
-        """Look for a better design among layouts of one number of planes, not smaller than before."""
+    def settle(self, num_planes: int, layouts: Sequence[Layout]) -> bool:
+        """Look for a better design among layouts of one number of planes, not smaller than before. Return
+        whether there is one."""
         settled = self._map_in_order(partial(_settle, self._asked, self._orbit_height_m), layouts)
         better = [layout.best for layout in settled if layout.best is not None]
         if better:
@@ -199,6 +236,7 @@ class _Search:
         none_reaches_deg = max(layout.none_reaches_deg for layout in settled)
         if none_reaches_deg > self._asked.min_elevation_deg:
             self._ask(_at(self._asked, none_reaches_deg), num_planes)
+        return bool(better)
 
 
 @dataclass(frozen=True)
