@@ -31,6 +31,9 @@ class Rejection:
     longitude_deg: float
     best_elevation_deg: float
     """Elevation of the satellite that stood highest for the user."""
+    num_in_view: int
+    """Satellites above the minimum elevation, none of which reached a ground station as `config.backhaul`
+    requires. 0 if the user saw no satellite at all, which is the only reason without a backhaul."""
 
 
 @dataclass(frozen=True)
@@ -97,6 +100,7 @@ def evaluate_from(
                 latitude_deg=float(users.latitude_deg[gap.ue]),
                 longitude_deg=float(users.longitude_deg[gap.ue]),
                 best_elevation_deg=gap.best_elevation_deg,
+                num_in_view=gap.num_in_view,
             )
             break
     return Evaluation(rejection, coverage_pct, num_samples, evaluation_time_s)

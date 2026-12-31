@@ -11,12 +11,16 @@ from walkersim.reference.geodesy import geodetic_to_ecef
 
 
 def look_angles(
-    satellites_m: np.ndarray, latitude_deg: np.ndarray, longitude_deg: np.ndarray
+    satellites_m: np.ndarray,
+    latitude_deg: np.ndarray,
+    longitude_deg: np.ndarray,
+    height_m: np.ndarray | float = 0.0,
 ) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
     """Return elevation (degrees), azimuth (degrees) and slant range (m), each `[ue, time, satellite]`.
 
-    `satellites_m` are Earth-fixed positions `[time, satellite, xyz]`. The users stand at height 0 on the
-    WGS84 ellipsoid. The line of sight is split into its parts along the user's east, north and up:
+    `satellites_m` are Earth-fixed positions `[time, satellite, xyz]`. The users stand on the WGS84
+    ellipsoid, or `height_m` above it. The line of sight is split into its parts along the user's east, north
+    and up:
 
         elevation = arcsin(up / range)        azimuth = arctan2(east, north), from 0 to 360 degrees
 
@@ -31,7 +35,7 @@ def look_angles(
     )
     up_axis = np.stack([cos_latitude * cos_longitude, cos_latitude * sin_longitude, sin_latitude], axis=-1)
 
-    users_m = geodetic_to_ecef(latitude_deg, longitude_deg, np.zeros_like(latitude_deg))
+    users_m = geodetic_to_ecef(latitude_deg, longitude_deg, height_m)
     line_of_sight_m = satellites_m[None, :, :, :] - users_m[:, None, None, :]
     # Dot product (over x) of the line of sight at user u, time t, satellite s with each axis of that user.
     east_m = np.einsum("utsx,ux->uts", line_of_sight_m, east_axis)
@@ -46,15 +50,20 @@ def look_angles(
 
 
 def service_history(
-    satellites_m: np.ndarray, latitude_deg: np.ndarray, longitude_deg: np.ndarray, min_elevation_deg: float
+    satellites_m: np.ndarray,
+    latitude_deg: np.ndarray,
+    longitude_deg: np.ndarray,
+    min_elevation_deg: float,
+    is_usable: np.ndarray | bool = True,
 ) -> ServiceHistory:
     """Return which satellite serves each user, from Earth-fixed positions `[time, satellite, xyz]`.
 
     A satellite is visible at or above the minimum elevation. The nearest visible one serves the user.
+    `is_usable`, `[time, satellite]`, says which satellites can serve; the others count as not visible.
     """
     elevation_deg, azimuth_deg, slant_range_m = look_angles(satellites_m, latitude_deg, longitude_deg)
     # The visibility rule. The kernel has it in `is_visible` in physics/visibility.cpp.
-    is_visible = elevation_deg >= min_elevation_deg
+    is_visible = (elevation_deg >= min_elevation_deg) & is_usable
     has_service = is_visible.any(axis=-1)
     nearest = np.where(is_visible, slant_range_m, np.inf).argmin(axis=-1)
 
@@ -73,18 +82,27 @@ def service_history(
 
 
 def first_gap(
-    satellites_m: np.ndarray, latitude_deg: np.ndarray, longitude_deg: np.ndarray, min_elevation_deg: float
+    satellites_m: np.ndarray,
+    latitude_deg: np.ndarray,
+    longitude_deg: np.ndarray,
+    min_elevation_deg: float,
+    is_usable: np.ndarray | bool = True,
 ) -> CoverageGap | None:
     """Return the first gap in coverage, the twin of `find_first_gap` in src/core/first_gap.cpp.
 
-    A user is uncovered if even the highest satellite stands below the limit. The first gap is at the earliest
-    time step with an uncovered user; of several users at that time, it is the one deepest below the limit.
+    A user is uncovered if no usable satellite stands at or above the limit; `is_usable` is `[time,
+    satellite]`. The first gap is at the earliest time step with an uncovered user. Of several users at that
+    time, it is the one whose highest satellite, usable or not, stands lowest.
     """
     elevation_deg, _, _ = look_angles(satellites_m, latitude_deg, longitude_deg)
     best_elevation_deg = elevation_deg.max(axis=-1)
-    has_gap = (best_elevation_deg < min_elevation_deg).any(axis=0)
+    is_in_view = elevation_deg >= min_elevation_deg
+    is_uncovered = ~(is_in_view & is_usable).any(axis=-1)
+    has_gap = is_uncovered.any(axis=0)
     if not has_gap.any():
         return None
     time_step = int(has_gap.argmax())
-    ue = int(best_elevation_deg[:, time_step].argmin())
-    return CoverageGap(time_step, ue, float(best_elevation_deg[ue, time_step]))
+    ue = int(np.where(is_uncovered, best_elevation_deg, np.inf)[:, time_step].argmin())
+    return CoverageGap(
+        time_step, ue, float(best_elevation_deg[ue, time_step]), int(is_in_view[ue, time_step].sum())
+    )

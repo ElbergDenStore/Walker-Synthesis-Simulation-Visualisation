@@ -17,12 +17,14 @@ from pathlib import Path
 
 import numpy as np
 
+from walkersim.config.backhaul import describe_backhaul, service_requirement
 from walkersim.config.simulation import ConstellationConfig, SimulationConfig, UserConfig
 from walkersim.config.synthesis import SynthesisConfig
 from walkersim.config.toml_files import load_config
 from walkersim.synthesis.candidates import candidate_grid
 from walkersim.synthesis.evaluation import Rejection, evaluate_candidate, evaluate_from
 from walkersim.synthesis.stages import Stage, draw_start_times, stage_samples, stages_of
+from walkersim.synthesis.sweep_files import SAMPLED_EVIDENCE
 
 CAMERA_DISTANCE_M = 9_500e3
 """From the Earth's centre: near enough to see the footprints around a gap."""
@@ -67,11 +69,12 @@ def explain_design(
     found = "No user was ever without a satellite"
     if not all(stage.allows_no_gap for stage in stages):
         found = "The worst-covered user met the threshold of every stage"
-    return (
-        f"{name}\nPasses. {found}: {sum(evaluation.num_samples):,} samples (users times time steps) "
-        f"over {config.num_start_times} start time(s).",
-        None,
-    )
+    text = f"{name}\nPasses. {found}: {sum(evaluation.num_samples):,} samples (users times time steps) "
+    text += f"over {config.num_start_times} start time(s)."
+    if config.backhaul is not None:
+        text += f"\nThe requirement was {service_requirement(config.backhaul)}: "
+        text += f"{describe_backhaul(config.backhaul)}. {SAMPLED_EVIDENCE}"
+    return text, None
 
 
 def count_start_times_passed(
@@ -100,16 +103,33 @@ def describe_design(config: SynthesisConfig, orbit_height_m: float, candidate: n
 def describe_rejection(config: SynthesisConfig, stages: Sequence[Stage], rejection: Rejection) -> str:
     """Return the reason of a rejection in plain words."""
     stage = stages[rejection.stage]
-    missing_deg = config.min_elevation_deg - rejection.best_elevation_deg
     reason = "" if stage.allows_no_gap else f" The coverage was below {stage.min_coverage_pct:g} %."
     return (
         f"Fails.{reason} On {rejection.time_utc:%Y-%m-%d at %H:%M:%S} UTC a user at latitude "
-        f"{rejection.latitude_deg:.2f}, longitude {rejection.longitude_deg:.2f} had no satellite: "
-        f"the highest stood at {rejection.best_elevation_deg:.4f} degrees, {missing_deg:.2g} below "
-        f"the limit of {config.min_elevation_deg:g}.\n"
+        f"{rejection.latitude_deg:.2f}, longitude {rejection.longitude_deg:.2f} had "
+        f"{_describe_view(config, rejection)}.\n"
         f"Found in stage {rejection.stage + 1} of {len(stages)} ({stage.name}: {stage.num_ues} users over "
         f"{stage.duration_s / 3600:.0f} h), from start time {rejection.start_time + 1} of "
         f"{config.num_start_times}, after {rejection.num_samples:,} samples (users times time steps)."
+    )
+
+
+def _describe_view(config: SynthesisConfig, rejection: Rejection) -> str:
+    """Return which requirement failed: a satellite that is high enough, or one that is connected."""
+    best_deg, limit_deg = rejection.best_elevation_deg, config.min_elevation_deg
+    if rejection.num_in_view == 0:
+        return (
+            f"no satellite: the highest stood at {best_deg:.4f} degrees, {limit_deg - best_deg:.2g} below "
+            f"the limit of {limit_deg:g}"
+        )
+    failure = {
+        "ground_station_in_view": "none of them in view of a ground station",
+        "ground_station_through_links": "none of them connected to a ground station",
+    }[service_requirement(config.backhaul)]
+    return (
+        f"no satellite that could serve: {rejection.num_in_view} stood at or above the limit of "
+        f"{limit_deg:g} degrees, the highest at {best_deg:.4f}, but {failure} "
+        f"({describe_backhaul(config.backhaul)})"
     )
 
 
@@ -169,6 +189,7 @@ def simulation_of(
         propagator=config.propagator,
         earth_frame=stage.earth_frame,
         include_stop_time=stage.include_stop_time,
+        backhaul=config.backhaul,
     )
 
 

@@ -39,29 +39,45 @@ double signed_square_of_sine(double angle_deg) {
 /// than 1.
 double elevation_from_sine_deg(double sine) { return std::asin(std::min(sine, 1.0)) / RADIANS_PER_DEGREE; }
 
-/// Elevation of the satellite that stands highest above the user's horizon, visible or not.
-double highest_elevation_deg(const SatellitePositions& satellites, const GroundUser& user) {
+/// Why a user has no satellite, from all satellites, usable or not.
+UncoveredUser describe_gap(const SatellitePositions& satellites, std::size_t ue, const GroundUser& user,
+                           double squared_sine_limit) {
   double highest_sine = -1;
+  int num_in_view = 0;
   for (std::size_t sat = 0; sat < satellites.x_m.size(); ++sat) {
     const Vector3 sight_m = line_of_sight(satellites, sat, user);
     highest_sine = std::max(highest_sine, dot(sight_m, user.up) / std::sqrt(dot(sight_m, sight_m)));
+    num_in_view += is_visible(sight_m, user, squared_sine_limit);
   }
-  return elevation_from_sine_deg(highest_sine);
+  return {ue, elevation_from_sine_deg(highest_sine), num_in_view};
 }
 
 }  // namespace
 
-GroundUser ground_user(double latitude_deg, double longitude_deg) {
+GroundUser ground_user(double latitude_deg, double longitude_deg, double height_m) {
   const double sin_latitude = std::sin(latitude_deg * RADIANS_PER_DEGREE);
   const double cos_latitude = std::cos(latitude_deg * RADIANS_PER_DEGREE);
   const double sin_longitude = std::sin(longitude_deg * RADIANS_PER_DEGREE);
   const double cos_longitude = std::cos(longitude_deg * RADIANS_PER_DEGREE);
   return {
-      .position_m = geodetic_to_ecef({latitude_deg, longitude_deg, 0}),
+      .position_m = geodetic_to_ecef({latitude_deg, longitude_deg, height_m}),
       .east = {-sin_longitude, cos_longitude, 0},
       .north = {-sin_latitude * cos_longitude, -sin_latitude * sin_longitude, cos_latitude},
       .up = {cos_latitude * cos_longitude, cos_latitude * sin_longitude, sin_latitude},
   };
+}
+
+std::vector<std::uint8_t> satellites_seen_by_stations(const SatellitePositions& satellites,
+                                                      std::span<const GroundStation> stations) {
+  std::vector<std::uint8_t> is_seen(satellites.x_m.size(), 0);
+  for (const GroundStation& station : stations) {
+    const double squared_sine_limit = signed_square_of_sine(station.min_elevation_deg);
+    for (std::size_t sat = 0; sat < is_seen.size(); ++sat) {
+      const Vector3 sight_m = line_of_sight(satellites, sat, station.place);
+      if (is_visible(sight_m, station.place, squared_sine_limit)) is_seen[sat] = 1;
+    }
+  }
+  return is_seen;
 }
 
 int count_visible(const SatellitePositions& satellites, const GroundUser& user, double min_elevation_deg) {
@@ -74,27 +90,28 @@ int count_visible(const SatellitePositions& satellites, const GroundUser& user, 
 }
 
 std::optional<UncoveredUser> find_deepest_gap(const SatellitePositions& satellites,
+                                              const SatellitePositions& usable,
                                               std::span<const GroundUser> users, double min_elevation_deg) {
   const double squared_sine_limit = signed_square_of_sine(min_elevation_deg);
   const auto sees = [&](const GroundUser& user, std::size_t sat) {
-    return is_visible(line_of_sight(satellites, sat, user), user, squared_sine_limit);
+    return is_visible(line_of_sight(usable, sat, user), user, squared_sine_limit);
   };
 
-  const std::size_t num_sats = satellites.x_m.size();
+  const std::size_t num_usable = usable.x_m.size();
   std::optional<UncoveredUser> deepest;
-  // One visible satellite is enough. Neighbours mostly see the same one, so the satellite that covered the
-  // previous user is tried first.
+  // One usable satellite in view is enough. Neighbours mostly see the same one, so the satellite that covered
+  // the previous user is tried first.
   std::size_t last_seen = 0;
   for (std::size_t ue = 0; ue < users.size(); ++ue) {
-    if (last_seen < num_sats && sees(users[ue], last_seen)) continue;
+    if (last_seen < num_usable && sees(users[ue], last_seen)) continue;
     std::size_t sat = 0;
-    while (sat < num_sats && !sees(users[ue], sat)) ++sat;
-    if (sat < num_sats) {
+    while (sat < num_usable && !sees(users[ue], sat)) ++sat;
+    if (sat < num_usable) {
       last_seen = sat;
       continue;
     }
-    const double best_elevation_deg = highest_elevation_deg(satellites, users[ue]);
-    if (!deepest || best_elevation_deg < deepest->best_elevation_deg) deepest = {ue, best_elevation_deg};
+    const UncoveredUser gap = describe_gap(satellites, ue, users[ue], squared_sine_limit);
+    if (!deepest || gap.best_elevation_deg < deepest->best_elevation_deg) deepest = gap;
   }
   return deepest;
 }

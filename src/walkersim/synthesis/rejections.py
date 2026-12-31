@@ -26,6 +26,7 @@ REJECTION_DTYPE = np.dtype(
         ("latitude_deg", np.float64),
         ("longitude_deg", np.float64),
         ("best_elevation_deg", np.float64),
+        ("num_in_view", np.int16),
     ]
 )
 """The fields of `evaluation.Rejection` as columns."""
@@ -49,6 +50,8 @@ class ClosestCandidate:
     latitude_deg: float
     longitude_deg: float
     best_elevation_deg: float
+    num_in_view: int = 0
+    """Satellites that the user saw at the gap, none of them connected to a ground station."""
 
 
 @dataclass(frozen=True)
@@ -65,6 +68,9 @@ class SizeSummary:
     width in latitude, not equal area."""
     closest: ClosestCandidate | None
     """None, like the median, if nothing was rejected."""
+    num_without_backhaul: int = 0
+    """Of the candidates rejected, how many because of a user who saw satellites, but none that was connected
+    to a ground station. The first gaps of the others were of users who saw no satellite."""
 
 
 def size_from_json(values: dict[str, Any]) -> SizeSummary:
@@ -96,6 +102,7 @@ def summarise_size(
         median_samples_to_rejection=float(np.median(rejected["num_samples"])) if len(rejected) else None,
         gaps_per_latitude_band=tuple(gaps_per_band.tolist()),
         closest=_closest_candidate(candidates[is_rejected], rejected, stages) if len(rejected) else None,
+        num_without_backhaul=int(np.count_nonzero(rejected["num_in_view"])),
     )
 
 
@@ -116,6 +123,7 @@ def _closest_candidate(
         latitude_deg=float(rejection["latitude_deg"]),
         longitude_deg=float(rejection["longitude_deg"]),
         best_elevation_deg=float(rejection["best_elevation_deg"]),
+        num_in_view=int(rejection["num_in_view"]),
     )
 
 
@@ -131,13 +139,21 @@ def describe_size(summary: SizeSummary, latitude_range_deg: tuple[float, float])
     band = int(np.argmax(summary.gaps_per_latitude_band))
     share_pct = 100 * summary.gaps_per_latitude_band[band] / num_rejected
     closest = summary.closest
+    reasons = closest_reason = ""
+    if summary.num_without_backhaul:
+        num_nothing_in_view = num_rejected - summary.num_without_backhaul
+        reasons = f"{num_nothing_in_view} for a user with no satellite in view, "
+        reasons += f"{summary.num_without_backhaul} for one with only unconnected satellites in view; "
+    if closest.num_in_view:
+        closest_reason = f", {closest.num_in_view} in view but none connected to a ground station"
     return (
         f"{text}; rejected per stage: {' / '.join(map(str, summary.num_rejected))}, "
-        f"half of them within {summary.median_samples_to_rejection:.0f} samples; "
+        f"half of them within {summary.median_samples_to_rejection:.0f} samples; {reasons}"
         f"most gaps at latitude {edges_deg[band]:.1f} to {edges_deg[band + 1]:.1f} ({share_pct:.0f} %); "
         f"closest: {closest.num_planes} x {closest.sats_per_plane}, phasing {closest.phasing:g}, "
         f"{closest.inclination_deg:.2f} degrees, a gap after {closest.num_samples:,} samples "
         f"at latitude {closest.latitude_deg:.1f}, best elevation {closest.best_elevation_deg:.4f} degrees"
+        f"{closest_reason}"
     )
 
 

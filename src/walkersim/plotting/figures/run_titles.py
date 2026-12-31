@@ -1,6 +1,7 @@
 """What the title of a figure of a simulation run says about the run."""
 
 from walkersim.config import SimulationConfig
+from walkersim.config.backhaul import describe_backhaul
 from walkersim.results import SavedRun
 
 
@@ -23,7 +24,14 @@ def geometry_parameters(config: SimulationConfig) -> dict[str, str]:
     }
     if config.constellation.kind == "star" and config.constellation.seam_latitude_deg is not None:
         parameters["seam latitude"] = f"{config.constellation.seam_latitude_deg:.3g}°"
+    if config.backhaul is not None:
+        parameters["backhaul"] = describe_backhaul(config.backhaul)
     return parameters
+
+
+def satellites_in_view(config: SimulationConfig) -> str:
+    """Return what the counts of visible satellites count: only those that can serve."""
+    return "satellites in view" if config.backhaul is None else "connected satellites in view"
 
 
 def region_parameters(config: SimulationConfig) -> dict[str, str]:

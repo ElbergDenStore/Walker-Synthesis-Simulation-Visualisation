@@ -31,6 +31,9 @@ same names.
 | `LinkConfig` | the downlink: frequency and bandwidth of the system (Hz), PFD target (dBW/m²/MHz), receiver, losses, `interference` (`all_satellites`, `serving_satellite`, `none`), `BeamConfig` |
 | `LinkConfig` | the downlink: frequency and bandwidth of the system (Hz), PFD target (dBW/m²/MHz), receiver, losses, `interference` (`all_satellites`, `serving_satellite`, `none`), `BeamConfig` |
 | `SynthesisConfig` | a search: orbit heights (km), region, ranges of planes, satellites and inclination, `min_num_sats`, stages, number of start times, seed |
+| `BackhaulConfig` | how a satellite must reach the ground network to serve, for a simulation or a search: `ground_stations` and, optionally, `inter_satellite_links`. Without one, every satellite serves |
+| `GroundStationConfig` | name, place and minimum elevation (default 10 degrees) of a ground station |
+| `InterSatelliteLinkConfig` | `topology` (`grid`, `grid_and_seam`, `all_in_view`), minimum altitude of the line of sight (default 80 km), optional longest link (m) and number of hops |
 | `StageConfig` | one stage of a search: users, duration, and the coverage it asks for (%); 100, the default, allows no gap |
 | `DetailedStageConfig` | the last stage, sized by the certainty it must give |
 | `EvenlySpaced` | `count` values from `first` to `last` |
@@ -91,12 +94,23 @@ From `walkersim.coverage`.
 | Name | What it does |
 |---|---|
 | `time_grid(duration_s, sample_time_s, include_stop_time)` | the time steps, in s |
-| `simulate_coverage(propagator, latitude_deg, longitude_deg, seconds_since_epoch, min_elevation_deg, num_threads)` | `Coverage`: only counts, so any size fits in memory |
-| `find_first_gap(propagator, latitude_deg, longitude_deg, seconds_since_epoch, min_elevation_deg, num_threads)` | the first `CoverageGap`, or None if every user is always covered; stops as soon as it has one |
-| `simulate_service(propagator, latitude_deg, longitude_deg, seconds_since_epoch, min_elevation_deg, num_threads)` | `ServiceHistory`: the serving satellite at every time |
+| `simulate_coverage(propagator, latitude_deg, longitude_deg, seconds_since_epoch, min_elevation_deg, num_threads, backhaul)` | `Coverage`: only counts, so any size fits in memory |
+| `find_first_gap(propagator, latitude_deg, longitude_deg, seconds_since_epoch, min_elevation_deg, num_threads, backhaul)` | the first `CoverageGap`, or None if every user is always covered; stops as soon as it has one |
+| `simulate_service(propagator, latitude_deg, longitude_deg, seconds_since_epoch, min_elevation_deg, num_threads, backhaul)` | `ServiceHistory`: the serving satellite at every time |
 | `Coverage` | coverage probability (%), smallest and mean number of visible satellites, uncovered time steps, number of gaps and time steps of the longest, all `[ue]`; `worst_coverage_pct` |
-| `CoverageGap` | time step, ue, and the elevation (degrees) of the satellite that stood highest there |
+| `CoverageGap` | time step, ue, the elevation (degrees) of the satellite that stood highest there, and `num_in_view`: 0 if the user saw no satellite, else how many it saw, none of them with backhaul |
 | `ServiceHistory` | `num_visible`, `serving_satellite` (or `NO_SATELLITE`), slant range (m), elevation and azimuth, all `[ue, time]` |
+
+With a `backhaul`, only satellites that reach a ground station at that time can serve, and only they count as visible.
+
+From `walkersim.backhaul`.
+
+| Name | What it does |
+|---|---|
+| `create_backhaul(config, kind, orbits, num_planes)` | the `Backhaul` that the functions above take, from a `BackhaulConfig` |
+| `possible_links(topology, kind, orbits, num_planes)` | the pairs of satellites that a topology lets link, `[link, 2]` |
+| `existing_links(satellites_m, backhaul)` | those that exist at one moment, from Earth-fixed positions `[satellite, xyz]` in m |
+| `satellites_with_backhaul(satellites_m, backhaul)` | whether each satellite reaches a ground station at that moment, `[satellite]` |
 
 ## Simulation
 
@@ -107,6 +121,7 @@ From `walkersim.simulate`.
 | `simulate(config, link_setup, store_service, num_threads)` | run a `SimulationConfig`, return a `SimulationResult` |
 | `orbits_from_config(config)` | the orbits it uses |
 | `propagator_from_config(config)` | the propagator it uses |
+| `backhaul_from_config(config)` | the backhaul it uses, or None |
 | `users_from_config(config)` | the users it uses |
 
 ## Results

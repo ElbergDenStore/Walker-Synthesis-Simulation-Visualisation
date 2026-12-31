@@ -26,6 +26,7 @@ bottom and follow it. The reasons are in `PLAN.md` ("Readable code", D12, D13, D
 | `num_sats` | satellites in a whole constellation |
 | `latitude_range_deg`, `longitude_range_deg` | bounds of a region, `(south, north)` and `(west, east)` |
 | `min_latitude_deg`, `min_elevation_deg` | lowest latitude to cover, lowest elevation that serves; in this order as arguments |
+| `backhaul` | how satellites reach the ground network: ground stations and, optionally, inter-satellite links |
 | `earth_frame` | the inertial axes in which orbits are given, and how the Earth turns in them |
 | `NO_SATELLITE`, `NO_BEAM` | -1 in an array of satellite or beam numbers |
 
