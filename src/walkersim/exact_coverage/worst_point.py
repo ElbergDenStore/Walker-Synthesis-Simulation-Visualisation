@@ -71,6 +71,11 @@ class Pattern:
         self._now = inertial_to_earth @ now
         self._quarter_orbit_later = inertial_to_earth @ quarter_orbit_later
 
+    @property
+    def directions(self) -> np.ndarray:
+        """The satellites at phase 0 and a quarter of an orbit later, `[(xyz, xyz later), satellite]`."""
+        return np.concatenate([self._now, self._quarter_orbit_later])
+
     def highest_satellite(self, points: np.ndarray) -> np.ndarray:
         """Return the sine of the elevation of the highest satellite, `[point]`.
 

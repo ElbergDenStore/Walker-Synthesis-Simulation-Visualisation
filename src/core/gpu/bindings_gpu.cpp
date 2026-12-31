@@ -18,6 +18,8 @@ using namespace pybind11::literals;
 
 namespace walkersim::gpu {
 
+void register_highest_satellite(py::module_& module);  // bindings_highest_satellite.cpp
+
 namespace {
 
 /// Positions are held in memory for at most this many time steps at a time.
@@ -99,6 +101,7 @@ PYBIND11_MODULE(_gpu, module) {
   module.def("visible_on_device", &visible_on_device, "device"_a, "propagator"_a, "latitude_deg"_a,
              "longitude_deg"_a, "seconds_since_epoch"_a, "min_elevation_deg"_a,
              "What the device alone says, [time, ue]: visible satellites, or UNDECIDED.");
+  register_highest_satellite(module);
 }
 
 }  // namespace walkersim::gpu

@@ -1,0 +1,10 @@
+// CMake puts the texts of the .cl files here. The device's driver compiles them when they are first needed.
+#include "gpu/highest_satellite_finder.hpp"
+#include "gpu/visibility_counter.hpp"
+
+namespace walkersim::gpu {
+
+const char* const VISIBILITY_SOURCE = R"opencl(@visibility_source@)opencl";
+const char* const HIGHEST_SATELLITE_SOURCE = R"opencl(@highest_satellite_source@)opencl";
+
+}  // namespace walkersim::gpu

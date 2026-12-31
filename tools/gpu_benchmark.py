@@ -1,4 +1,5 @@
-"""Time the coverage simulation on the processor and on every OpenCL device, and compare the counts.
+"""Time the coverage simulation and the exact check on the processor and on every OpenCL device, and compare
+the results.
 
 Run from the repository root, after `make gpu` (docs/gpu.md):
 
@@ -10,6 +11,9 @@ is no device or no GPU, it says what is missing.
 
 The case is the largest one that the paper's reviewers ask for: 21 460 users at 21 460 time steps, under 60
 satellites. `--time-steps 1000` makes it shorter.
+
+Two more tables are about the exact check: waves of points under many constellations, small ones as in the
+search of the paper and large ones (tools/benchmarking/exact_waves.py).
 """
 
 import argparse
@@ -23,6 +27,7 @@ from pathlib import Path
 
 import numpy as np
 
+from tools.benchmarking.exact_waves import LARGE_CONSTELLATIONS, SMALL_CONSTELLATIONS, print_wave_times
 from walkersim import _core, gpu
 from walkersim.propagation import kepler_propagator, walker_delta_orbits
 from walkersim.users import equal_area_users
@@ -53,6 +58,8 @@ def main(arguments: list[str] | None = None) -> int:
     if not devices:
         return 1
     all_equal = print_times(devices, large_case(options.time_steps), options.repeats)
+    for case in (SMALL_CONSTELLATIONS, LARGE_CONSTELLATIONS):
+        all_equal = print_wave_times(devices, case, options.repeats) and all_equal
     if not any(device.is_gpu for device in devices):
         print("This says nothing about the speed of a GPU, because none was found.")
     return 0 if all_equal else 1

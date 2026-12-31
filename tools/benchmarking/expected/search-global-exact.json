@@ -1,0 +1,7 @@
+{
+  "num_decided": 50048,
+  "passing": [[13, 14, 28.0, 11.0], [14, 13, 28.0, 0.0]],
+  "margin_deg_exists": {"shape": [2], "sum": 2, "sha256": "814dd7b9784d57c1"},
+  "margin_deg_samples": [0.07548265616648224, 0.05906219358265139],
+  "margin_deg_signed_mean": [0.06727242487456682]
+}
