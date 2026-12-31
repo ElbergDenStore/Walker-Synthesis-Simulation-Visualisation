@@ -158,6 +158,9 @@ It found four faults in the program. None changed a number here. All are correct
   million points (an ordinary design takes about 10 000) with the verdict "undecided" and the two bounds of the margin. An
   undecided design does not count as covering. No design in these files is undecided.
 
+A second referee found that input that is not a number, such as an unknown inclination, was certified as covered. It is
+refused now, by the types and by the search itself.
+
 Not checked again: the sampled runs, the planted gaps, and the smallest Star of `docs/baseline.md`.
 
 **The sentence to rely on:** for circular two-body orbits of equal height about the Earth's own axis, the full latitude band

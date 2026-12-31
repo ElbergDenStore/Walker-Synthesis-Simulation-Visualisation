@@ -14,6 +14,10 @@ whole box. Boxes that cannot hold the worst point are dropped, the others are ha
 lowest margin to within a tolerance, for every point and every phase, not only for the ones evaluated. A
 gap, once met, needs no proof, so a search that only asks whether there is one ends there. The only thing the
 proof leaves out is the rounding of double precision, about 1e-14 against margins of 1e-5 and more.
+
+**A failed computation proves nothing.** Every comparison with a NaN is false, so a box whose bound is NaN
+would be dropped like one that is covered. A margin or a bound that is not a finite number is therefore an
+error, whatever its cause.
 """
 
 from collections.abc import Sequence
@@ -133,8 +137,13 @@ def find_worst_point(
 
     A search that would take more than `MAX_POINTS` ends early. What it returns is as true, but the lower
     bound is then further below the margin than asked for.
+
+    A range that does not ascend is a ValueError, a margin or a bound that is not a finite number an
+    ArithmeticError.
     """
     ranges = np.array([latitude_range, longitude_range, phase_range])
+    if not (ranges[:, 0] <= ranges[:, 1]).all():
+        raise ValueError(f"a range of latitude, longitude or phase does not ascend: {ranges.tolist()}")
     lowest = _LowestSoFar(pattern, geometry, stop_at_gap)
     lowest.look_at(first_look(tuple(ranges.ravel())))
     if lowest.is_the_answer:
@@ -153,6 +162,7 @@ def find_worst_point(
 
             change = largest_change(middles[batch], half_widths[batch], geometry)
             box_bound = margin - np.hypot(change[:, 0], change[:, 1]) - change[:, 2]
+            require_finite("the lower bound of a box", box_bound)
             drop_above = lowest.margin - tolerance
             if stop_at_gap:
                 drop_above = min(max(drop_above, 0.0), lowest.margin - RESOLUTION)
@@ -164,6 +174,12 @@ def find_worst_point(
             kept_widths.append(halves[1])
         middles, half_widths = np.concatenate(kept_middles), np.concatenate(kept_widths)
     return lowest.as_worst_point(lower_bound)
+
+
+def require_finite(name: str, numbers: np.ndarray | float) -> None:
+    """Raise ArithmeticError if one of the numbers is infinite or NaN."""
+    if not np.isfinite(numbers).all():
+        raise ArithmeticError(f"{name} is not a finite number, so nothing is proven about coverage")
 
 
 class _LowestSoFar:
@@ -180,6 +196,7 @@ class _LowestSoFar:
         """Return the margin of every point, and remember the lowest one."""
         sin_elevation = self._pattern.highest_satellite(points)
         margin = self._geometry.margin(sin_elevation)
+        require_finite("the margin of a point", margin)
         self.num_points += len(points)
         worst = sin_elevation.argmin()
         if sin_elevation[worst] < self._sin_elevation:
@@ -194,6 +211,7 @@ class _LowestSoFar:
 
     def as_worst_point(self, lower_bound: float) -> WorstPoint:
         """Return the point with what the search has proven."""
+        require_finite("the lower bound of all margins", lower_bound)
         elevation = float(np.arcsin(np.clip(self._sin_elevation, -1, 1)))
         return WorstPoint(self.margin, lower_bound, *self._point.tolist(), elevation, self.num_points)
 

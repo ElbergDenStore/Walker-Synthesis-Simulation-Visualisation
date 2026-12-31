@@ -8,6 +8,7 @@ from walkersim.certification.brute_force import (
     worst_elevation_by_grid_deg,
     worst_elevation_deg,
 )
+from walkersim.exact_coverage import worst_point
 from walkersim.exact_coverage.exact_check import ZoneRequirement
 from walkersim.exact_coverage.margin import MarginGeometry
 from walkersim.exact_coverage.worst_point import Pattern, find_worst_point
@@ -86,3 +87,58 @@ def test_a_zone_without_any_satellite_in_view_has_a_gap_as_deep_as_the_way_to_th
     worst = find_worst_point(pattern, geometry, tuple(np.radians([70.0, 85.0])), (0.0, 1.0), (0.0, 1.0))
     assert worst.margin < -np.radians(30)
     assert worst.lower_bound >= worst.margin - np.radians(1.01e-3)
+
+
+@pytest.mark.filterwarnings("ignore:invalid value encountered:RuntimeWarning")
+@pytest.mark.parametrize("stop_at_gap", [False, True])
+@pytest.mark.parametrize(
+    ("orbit_height_m", "inclination_deg", "min_elevation_deg", "latitude_range_deg"),
+    [
+        (np.nan, 65.0, 0.0, (-10.0, 10.0)),
+        (-100e3, 65.0, 0.0, (-10.0, 10.0)),
+        (1200e3, np.nan, 0.0, (-10.0, 10.0)),
+        (1200e3, 65.0, np.nan, (-10.0, 10.0)),
+        (1200e3, 65.0, 0.0, (-10.0, np.nan)),
+    ],
+    ids=["height", "height below the ground", "inclination", "minimum elevation", "latitude of the rates"],
+)
+def test_a_margin_or_a_bound_that_is_not_a_number_is_an_error_and_not_a_proof(
+    orbit_height_m, inclination_deg, min_elevation_deg, latitude_range_deg, stop_at_gap
+):
+    pattern = Pattern(walker_delta_orbits(orbit_height_m, inclination_deg, 1, 1, 0), np.eye(3))
+    geometry = MarginGeometry(pattern.orbit_radius_m, min_elevation_deg, latitude_range_deg)
+    everywhere = ((-0.1, 0.1), (0.0, 2 * np.pi), (0.0, 2 * np.pi))
+    with pytest.raises(ArithmeticError, match="not a finite number"):
+        find_worst_point(pattern, geometry, *everywhere, stop_at_gap=stop_at_gap)
+
+
+def test_rates_that_are_not_a_number_are_an_error_even_if_every_margin_is_one():
+    pattern, geometry, ranges = small_case(20.0)
+    geometry.rate_per_orbit_angle = np.nan
+    with pytest.raises(ArithmeticError, match="not a finite number"):
+        find_worst_point(pattern, geometry, *ranges)
+
+
+@pytest.mark.parametrize("which", [0, 1, 2], ids=["latitude", "longitude", "phase"])
+@pytest.mark.parametrize("wrong", ["reversed", "not a number"])
+def test_a_range_that_does_not_ascend_is_refused(which, wrong):
+    pattern, geometry, ranges = small_case(20.0)
+    first, last = ranges[which]
+    ranges = list(ranges)
+    ranges[which] = (last, first) if wrong == "reversed" else (first, np.nan)
+    with pytest.raises(ValueError, match="does not ascend"):
+        find_worst_point(pattern, geometry, *ranges)
+
+
+def test_a_search_that_gives_up_before_its_first_box_has_no_proof(monkeypatch):
+    pattern, geometry, ranges = small_case(20.0)
+    monkeypatch.setattr(worst_point, "MAX_POINTS", 100)  # the first look takes 64, the first boxes more
+    with pytest.raises(ArithmeticError, match="not a finite number"):
+        find_worst_point(pattern, geometry, *ranges)
+
+
+def test_a_single_phase_is_a_range():
+    pattern, geometry, (latitudes, longitudes, _) = small_case(20.0)
+    worst = find_worst_point(pattern, geometry, latitudes, longitudes, (0.05, 0.05))
+    assert worst.phase == 0.05
+    assert 0 <= worst.margin - worst.lower_bound <= np.radians(1e-3) * (1 + 1e-9)
