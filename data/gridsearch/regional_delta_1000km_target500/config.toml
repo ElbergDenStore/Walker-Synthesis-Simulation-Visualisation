@@ -1,5 +1,6 @@
 task = "synthesize"
 kind = "delta"
+verification = "exact"
 latitude_range_deg = [
     54.583333333333336,
     83.66666666666667,
@@ -14,18 +15,19 @@ sats_per_plane_range = [
     25,
 ]
 target_num_candidates = 500
-sample_time_s = 660.0
 min_num_sats = 54
 longitude_range_deg = [
     -180.0,
     180.0,
 ]
 start_time_utc = 2025-06-01 00:00:00+00:00
-start_time_window_s = 172800.0
-num_start_times = 3
-seed = 0
 propagator = "kepler"
 earth_frame = "equator_of_date"
+user_layout = "spiral"
+num_start_times = 3
+start_time_window_s = 172800.0
+seed = 0
+sample_time_s = 660.0
 
 [orbit_heights_km]
 first = 500.0
