@@ -24,14 +24,14 @@ Last updated: 2026-12-30. Branch: `claude/inspiring-bell-p4sltp`, pull request 1
 - **The main result of the review work:** the sampled coverage test cannot see gaps between its rows of users.
   An exact check finds gaps in 38 of the paper's 71 Walker Deltas, and the saving of Delta over Star shrinks.
   See "Needs the user", the first two points, and `docs/certificate.md`.
-- In progress: the exact check as the search's acceptance test (task 34, D40), an independent check of its
-  proof, and the first round of speed-ups, on the simulation kernels (task 30).
-- Next: speed-ups of the search, the structure pass (task 36), and the cut-over last (D31).
+- In progress: the exact check as the search's acceptance test (task 34, D40) and an independent check of its
+  proof.
+- Next: the second round of speed-ups (the exact search, the GPU loop), the structure pass (task 36), and the cut-over last (D31).
 
 ## What works
 
 Commands: `walkersim simulate`, `walkersim synthesize analytical | numerical | table | explain`,
-`walkersim figure`, `walkersim view`. `make check` runs lint, the build and 1412 tests in three minutes (24 skip:
+`walkersim figure`, `walkersim view`. `make check` runs lint, the build and 1439 tests in three minutes (24 skip:
 19 need the GPU build, 5 lack inputs; 6 are expected failures that document decisions D27 and D28). CI runs the
 same on every push, and the GPU build as a second job.
 
@@ -60,6 +60,10 @@ reproduce it.
   and optional optical links between satellites (line of sight at least 80 km above the ellipsoid) decides
   which satellites can serve. `configs/arctic_ground_stations.toml` is an example; the viewer draws stations
   and links, the search honours them and says which requirement a rejected design failed.
+- **Speed, first round (task 30):** the coverage simulation is about 6 times faster with identical counts
+  (each group of 32 neighbouring users is tested only against the satellites that can be above their common
+  horizon). The link simulation is not faster: 97 % of it is interference. Twelve attempts with their numbers
+  are in `docs/performance.md`, the ones that did not pay included.
 - **Benchmark:** `make benchmark` times twelve fixed cases and checks each result before it counts
   (`docs/performance.md`, with a profile and the list of attempts). The stored baseline was taken on a busy
   machine and is provisional.
