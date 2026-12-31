@@ -31,8 +31,10 @@ SECONDS_PER_DELTA, SECONDS_PER_STAR = 0.0018, 0.010
 """For one layout of a small constellation."""
 SATS_THAT_DOUBLE_IT = 300
 """A layout with so many satellites takes twice as long as a small one."""
-SECONDS_PER_HEIGHT = 2.0
-"""For each kind of constellation: the proofs of those that cover, and the search for larger margins."""
+SECONDS_PER_HEIGHT = 0.8
+SATS_THAT_ADD_A_SECOND = 75
+"""For each kind of constellation at each height: the proofs of the designs that cover or nearly do, and the
+search for larger margins. This grows with the square of the number of satellites."""
 
 SECONDS_PER_GRID_LAYOUT = 0.0004
 SATS_OF_ONE_GRID_LAYOUT = 3000
@@ -84,7 +86,8 @@ def expected_seconds(config: SmallestSearchConfig | SynthesisConfig) -> float:
             seconds += SECONDS_PER_DELTA * per_layout * _num_deltas(*sizes, config.max_num_planes)
         if "star" in config.kinds:
             seconds += SECONDS_PER_STAR * per_layout * _num_stars(*sizes)
-        seconds += len(config.kinds) * SECONDS_PER_HEIGHT
+        proofs = SECONDS_PER_HEIGHT + (num_sats / SATS_THAT_ADD_A_SECOND) ** 2
+        seconds += len(config.kinds) * proofs
     return seconds
 
 

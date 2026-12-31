@@ -177,7 +177,10 @@ class Service:
 
     def figures_of(self, shown: Job) -> Job | None:
         """Return the job with the engineers' figures of a search or a simulation, if there is one."""
-        request = self._figures_request(shown)
+        try:
+            request = self._figures_request(shown)
+        except Refusal:  # too large for this server, which it says to whoever asks for them
+            return None
         return self.store.find(request) if request else None
 
     def _figures_request(self, shown: Job) -> JobRequest | None:

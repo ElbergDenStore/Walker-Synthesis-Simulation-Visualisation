@@ -29,6 +29,8 @@ from walkersim.synthesis.smallest.result_files import (
     HeightResult,
     KindResult,
     not_searched_yet,
+    read_search,
+    write_designs,
     write_height,
 )
 from walkersim.web.app import create_app
@@ -198,6 +200,21 @@ def test_a_large_search_gets_a_limit_of_planes_and_says_so_before_and_after(tmp_
 
     small = visitor.post("/two-views", data={"places": "Denmark"}).json()
     assert small["limit"] == ""
+
+
+def test_a_design_that_is_too_large_to_simulate_again_has_a_page(tmp_path: Path) -> None:
+    visitor = TestClient(create_app(tmp_path, dataclasses.replace(SETTINGS, max_simulation_work=1000)))
+    job = visitor.post("/searches", data={"use": "answers"}).url.path
+    service = visitor.app.state.service
+    service.store.take_next()
+    in_folder_of(service, job, RUNNING["the smallest number"][0])
+    result = service.storage.folder_of(job.rpartition("/")[2]) / "result"
+    write_designs(read_search(result))
+    (result.parent / "printed-2.txt").touch()
+    service.store.finish(job.rpartition("/")[2], "done")
+    assert "45 satellites" in text_of(visitor.get(job).text)
+    refused = visitor.post(f"{job}/figures")
+    assert refused.status_code == 422 and "This server takes at most" in text_of(refused.text)
 
 
 def test_a_result_of_an_older_version_is_not_shown_but_its_files_are(idle: TestClient) -> None:
