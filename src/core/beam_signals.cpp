@@ -1,4 +1,4 @@
-#include "physics/beam_signals.hpp"
+#include "beam_signals.hpp"
 
 #include <algorithm>
 #include <cstddef>

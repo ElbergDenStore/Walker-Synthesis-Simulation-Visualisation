@@ -15,8 +15,7 @@ struct AtmosphereTable {
   std::span<const double> sky_temperature_K;
 };
 
-/// Interpolates the table for every UE and time, linearly along each of the three axes (trilinear), as
-/// `interpolate_p618_lut_simple` in MATLAB's link_calc_matrix.m does.
+/// Interpolates the table for every UE and time, linearly along each of the three axes (trilinear).
 ///
 /// Outside the table a coordinate is moved to the nearest end of its axis, without extrapolation: an
 /// elevation of 5 degrees gets the value at 10 degrees if the table starts there. A NaN coordinate is moved

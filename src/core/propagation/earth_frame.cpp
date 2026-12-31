@@ -28,7 +28,7 @@ Matrix3 inertial_to_ecef(const UniformRotation& earth, double seconds_since_epoc
 /// The IAU 2006/2000A transformation from GCRS to ITRS, based on the celestial intermediate origin, as in the
 /// IERS Conventions (2010), chapter 5. The series are ERFA's (third_party/erfa).
 ///
-/// It uses no measured Earth orientation data, like the toolbox: UT1 is taken equal to UTC, and polar motion
+/// It uses no measured Earth orientation data: UT1 is taken equal to UTC, and polar motion
 /// (the 10 m or so that the Earth's crust wanders about the axis) is zero.
 Matrix3 inertial_to_ecef(const Iau2006& earth, double seconds_since_epoch) {
   constexpr double SECONDS_PER_DAY = 86400;

@@ -3,15 +3,16 @@
 #include <cstdint>
 #include <span>
 
-#include "physics/beam_gain.hpp"
+#include "machinery/beam_pattern.hpp"
 #include "physics/receive_antenna.hpp"
 #include "physics/satellite_frame.hpp"
 #include "physics/visibility.hpp"
 
 /// The wanted signal of one user at one time, and everything on the same channel that disturbs it.
 ///
-/// Every satellite carries the same beams, and all of them transmit. src/walkersim/reference/beam_signals.py
-/// writes the model out.
+/// Every satellite carries the same beams, and all of them transmit. This puts together the beams
+/// (physics/beam_gain.hpp), the user's antenna (physics/receive_antenna.hpp) and the distances.
+/// src/walkersim/reference/beam_signals.py writes the model out.
 namespace walkersim {
 
 enum class InterferenceSources {
