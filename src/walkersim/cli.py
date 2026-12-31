@@ -31,6 +31,10 @@ COMMANDS = {
         "find the smallest constellation that covers a region, and what fewer planes cost",
         "walkersim.synthesis.smallest.command:main",
     ),
+    "synthesize best-elevation": Command(
+        "find how high above the horizon so many satellites can always keep one",
+        "walkersim.synthesis.best_elevation.command:main",
+    ),
     "synthesize grid": Command(
         "search a grid of constellations, as the paper did; also with sampled users and ground stations",
         "walkersim.synthesis.sweep:main",
@@ -133,7 +137,7 @@ def usage(group: str = "") -> str:
             "",
             "Walker satellite constellations",
             "",
-            *(f"  {name:24} {COMMANDS[name].summary}" for name in names),
+            *(f"  {name:26} {COMMANDS[name].summary}" for name in names),
             "",
             f"{program} COMMAND --help shows the options of a command.",
         ]
