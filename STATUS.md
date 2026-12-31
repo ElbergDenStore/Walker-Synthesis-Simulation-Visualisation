@@ -50,7 +50,9 @@ Last updated: 2026-12-31. Branch: `claude/inspiring-bell-p4sltp`, pull request 1
   test on the tower (#51 prepares these). What its first visitor found is fixed (task 48): tilted rings and
   rings over the poles are both searched and the smaller is shown, the page opens as soon as the number is known
   (Greenland after 1.7 s, the pictures within 12 s), pictures and sentences use plain words, and "Why not
-  fewer?" shows the nearest miss. A second visitor with fresh eyes is trying it now.
+  fewer?" shows the nearest miss. A second reader tried it as a teacher, a journalist and an engineer: the
+  teacher got her answer; the journalist was told "None was enough" for the whole Earth at 550 km with a
+  blocked view, where 510 satellites are enough, because the first page allows 12 rings without saying so (#52).
 - **A search is 9 to 35 times faster with the same answers** (D57, `docs/performance.md`): one orbit height in
   1.0 to 1.9 s where it took 34 to 43 s, on one process of a busy machine. The gain is the algorithm (the
   candidates of a layout are decided together) and a C++ kernel for the points of the proof; the proof itself is
@@ -59,7 +61,7 @@ Last updated: 2026-12-31. Branch: `claude/inspiring-bell-p4sltp`, pull request 1
   designs is fixed (task 49), and a gap on record is now a gap at the time on record. A GPU adds nothing noticeable to such a request; its
   kernel exists and awaits a real GPU.
 - In progress: the smallest Walker Star when it gets the Delta's freedoms (#42); the preparation for the tower
-  (#51); a second first-use read of the website.
+  (#51); what the website's second visitors found (#52).
 - Then: the cut-over (D31; prepared and rehearsed, `port/CUTOVER.md`), and a last read of everything by fresh eyes.
 
 ## What works
@@ -126,6 +128,8 @@ M7, extensions asked for on 30 December (D29)
 
 M8, the website (D56), asked for on 31 December
 - #51 Ready for the tower: a load test, a service, one page to put it online (task 50)
+- #52 The website as its second visitors met it (task 51)
+- then: the main search without a grid, smallest size first (task 52; waits for #42)
 
 M6, cut-over, last (D31)
 - #25 README, deviations, remove MATLAB, final report (task 24)
