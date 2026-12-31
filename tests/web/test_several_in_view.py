@@ -61,10 +61,14 @@ def test_no_page_speaks_of_one_satellite(visitor: TestClient, pages: dict[str, s
         assert not ABOUT_ONE.search(main), (name, ABOUT_ONE.search(main))
         assert "at least 2 satellites in view" in text_of(page), name
         assert "at least 2 satellites in view" in page.partition("<title>")[2].partition("</title>")[0]
-        check_words_of_the_field(page) if name != "figures" else None
     assert "Denmark, minimum elevation 10°, at least 2 satellites in view" in text_of(
         visitor.get("/queue").text
     )
+
+
+def test_every_word_of_the_field_leads_to_its_entry(visitor: TestClient, pages: dict[str, str]) -> None:
+    for name in ("search", "miss", "simulation"):  # the others print what the program says to engineers
+        check_words_of_the_field(visitor.get(pages[name]).text)
 
 
 def test_the_answer_says_what_was_asked(visitor: TestClient, pages: dict[str, str]) -> None:

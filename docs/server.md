@@ -7,7 +7,7 @@ The website is the command line with a queue in front (decision D56). A job is o
 own, or two searches to compare, followed by the commands that draw the result. The page of a result shows an ordinary result folder, which can be
 downloaded and opened with the command line. The website itself computes, searches and plots nothing.
 
-![The first page: a place, a map with the latitude band that is covered and its mirror band, and pictures of 10, 20 and 30 degrees](images/website_start.png)
+![The first page: a place, a map with the latitude band that is covered and its mirror band, pictures of 10, 20 and 30 degrees, and the number of satellites that must be in view](images/website_start.png)
 
 ## Start it
 
@@ -178,7 +178,7 @@ file given with `--settings` goes before both.
 | `max_text_bytes` | 20_000 |  | The longest configuration. A request may have four times as much |
 | `max_orbit_heights` | 100 |  | Orbit heights in one search |
 | `max_designs_per_height` | 5_000_000 |  | Combinations of planes, satellites per plane, phasing and inclination. All are in memory at once: 0.9 GB for 4.5 million |
-| `max_search_work` | 3_000_000 | 800_000 | Layouts that a search will probably try, large ones counted several times (below) |
+| `max_search_work` | 3_000_000 | 2_000_000 | Layouts that a search will probably try, large ones counted several times (below) |
 | `max_satellites` | 5_000 | 2_500 | In the largest constellation that is searched or simulated |
 | `max_users_times_steps` | 5_000_000 |  | Users times time steps of a simulation, or of one stage of a sampled search |
 | `max_simulation_work` | 2_000_000_000 | 1_000_000_000 | Time steps times satellites times what each is compared with: users, ground stations, satellites it may link to |
@@ -189,9 +189,14 @@ decision D57.
 - *One processor per job, three jobs at once.* The search itself is a small part of most jobs; the rest is a simulated day and
   the pictures. A job for Greenland took 12.6 s with one processor and 11.9 s with three, when it searched one arrangement only. With more
   processors, raise `--workers`, one less than there are.
-- *10 minutes, 2 GB.* The most that the first page's choices ask for takes three and a half minutes and 0.5 GB here, and the same with 40
-  planes four and a half minutes and 0.9 GB. A slower machine, or one that others use, may need twice that. 800 000 layouts are about
-  six minutes. The largest simulation with a link takes about two and a half minutes.
+- *10 minutes, 2 GB.* The most that the first page's choices ask for with one satellite in view takes three and a half minutes and
+  0.5 GB here, and the same with 40 planes four and a half minutes and 0.9 GB. With four in view at once, the search of the Walker
+  Deltas alone (the whole Earth, eight heights, blocked view) takes four minutes of one processor, which were six minutes while
+  others used the machine. A slower machine may need twice that, and then the time limit stops it.
+- *2 000 000 layouts* let through every choice of the first page, of which that search has the largest estimate, 1 800 000. Its
+  estimate is three times too high, because a size that fails at one height is not tried again at a lower one. Another search of so
+  much work, at a single height, could take 13 minutes: then the time limit stops it, as it does everything else. The largest
+  simulation with a link takes about two and a half minutes.
 - *The queue.* 60 jobs of at most 10 minutes, three at a time, are at most 200 minutes; ordinary ones are done in five. One address has
   at most 10 of them. 30 requests an hour are many for a person and few for a script, but an office or a mobile network behind one
   address shares them: raise that first if visitors complain.
@@ -222,6 +227,21 @@ unless said:
 | Kenya, up to 25 planes | 13 | 13 | 0.2 s | 16 to 24 s |
 | The whole Earth, 550 km, 30°, up to 25 planes | 569 | 646 | 42 s | 66 s |
 | The whole Earth, Walker Star, 550 km | 284 | 252 | 0.2 s | 1.7 s |
+
+For more than one satellite in view, each further one adds 80 % of the number for the first: 1.8, 2.6 and 3.4 times as many. Found with at most 25 planes, for 1, 2, 3
+and 4 in view, and how many times the first number that is:
+
+| Search (1000 km and 20° unless said) | Found | Times the first |
+|---|---|---|
+| Greenland | 46, 81, 112, 150 | 1.8, 2.4, 3.3 |
+| Denmark | 39, 72, 104, 140 | 1.8, 2.7, 3.6 |
+| The tropics | 48, 78, 125, 154 | 1.6, 2.6, 3.2 |
+| Netherlands, 30° | 63, 120, 176, 224 | 1.9, 2.8, 3.6 |
+| The whole Earth | 135, 200, 315, 400 | 1.5, 2.3, 3.0 |
+| The whole Earth, 1200 km, 10° | 55, 80, 135, 160 | 1.5, 2.5, 2.9 |
+| Greenland, 550 km | 120, 216, 323, 410 | 1.8, 2.7, 3.4 |
+| Greenland, Walker Star | 56, 104, 152, 198 | 1.9, 2.7, 3.5 |
+| The whole Earth, Walker Star | 112, 224, 312, 416 | 2.0, 2.8, 3.7 |
 
 It is right to a factor of two for a Walker Delta, over a range of 200. Two kinds do not fit. At the equator some designs take far
 longer to decide; Walker Stars are few, and proving the last one is most of their time. Both are quick enough not to

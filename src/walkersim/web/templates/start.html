@@ -134,7 +134,10 @@
 
   <fieldset>
     <legend>How many satellites must always be in view?</legend>
-    <p>More of them {{ t.in_view }} at the same time takes a larger {{ t.constellation }}: two need nearly twice as many satellites as one.</p>
+    <p>
+      More of them {{ t.in_view }} at the same time takes a larger {{ t.constellation }}: for two, mostly one and a half to two times as
+      large as for one.
+    </p>
     <div class="choices">
       {% for choice in in_view_choices %}
       <label class="choice">

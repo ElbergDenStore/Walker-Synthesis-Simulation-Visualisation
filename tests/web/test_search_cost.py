@@ -1,15 +1,13 @@
 """The estimate of a search's work against searches that were run."""
 
+from itertools import product
+
 import numpy as np
 import pytest
 
+from walkersim.web.choices import HEIGHT_CHOICES, IN_VIEW_CHOICES, VIEW_CHOICES
 from walkersim.web.configuration_text import as_text
-from walkersim.web.form import (
-    HEIGHT_CHOICES,
-    VIEW_CHOICES,
-    configurations_of,
-    read_answers,
-)
+from walkersim.web.form import configurations_of, read_answers
 from walkersim.web.limits import check_configuration, num_designs_per_height
 from walkersim.web.search_cost import expected_num_sats, expected_work
 from walkersim.web.settings import load_settings
@@ -98,13 +96,13 @@ def test_the_edges_of_what_can_be_asked_have_an_estimate(fields: dict[str, str])
 
 def test_the_public_limits_allow_every_choice_on_the_first_page() -> None:
     public = load_settings(is_public=True)
-    for view in VIEW_CHOICES:
-        for height in HEIGHT_CHOICES:
-            fields = {
-                "places": "The whole Earth",
-                "view": view.key,
-                "height": height.key,
-                "arrangement": "both",
-            }
-            for config in configurations_of(read_answers(fields)):
-                assert check_configuration(as_text(config), public).work > 0
+    for view, in_view, height in product(VIEW_CHOICES, IN_VIEW_CHOICES, HEIGHT_CHOICES):
+        fields = {
+            "places": "The whole Earth",
+            "view": view.key,
+            "in_view": in_view.key,
+            "height": height.key,
+            "arrangement": "both",
+        }
+        for config in configurations_of(read_answers(fields)):
+            assert check_configuration(as_text(config), public).work > 0
