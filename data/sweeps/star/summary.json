@@ -1,6 +1,7 @@
 {
   "kind": "star",
-  "seed": 0,
+  "verification": "exact",
+  "seed": null,
   "num_altitudes_in_config": 71,
   "filter_performance": {
     "num_altitudes": 71,
@@ -8,34 +9,20 @@
     "reduced_grid_size": 30814,
     "stages": [
       {
-        "name": "ultrafast",
-        "num_entered": 9204,
-        "num_passed": 133,
-        "num_samples": 3802200,
-        "evaluation_time_s": 1.4563577890585293
-      },
-      {
-        "name": "fast",
-        "num_entered": 133,
-        "num_passed": 86,
-        "num_samples": 59323200,
-        "evaluation_time_s": 1.0991513629833207
-      },
-      {
-        "name": "detailed",
-        "num_entered": 86,
+        "name": "exact",
+        "num_entered": 9213,
         "num_passed": 78,
-        "num_samples": 1109278130,
-        "evaluation_time_s": 11.703921717000412
+        "num_samples": 8475026,
+        "evaluation_time_s": 24.054403030742833
       }
     ],
-    "wall_time_s": 16.092187221998756,
+    "wall_time_s": 29.59930287199677,
     "num_valid_designs": 78
   },
   "made_with": [
     {
       "git": {
-        "commit": "7f9dfb403e1d6f4fc75e4e560ec52c27bec98dc5",
+        "commit": "a1999882f906618d8d45c3c7e2ca11478c420d4b",
         "dirty": false
       },
       "versions": {

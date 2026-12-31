@@ -1,50 +1,29 @@
 {
   "orbit_height_km": 1130.0,
   "full_grid_size": 863136,
-  "reduced_grid_size": 784681,
+  "reduced_grid_size": 784676,
   "stages": [
     {
-      "name": "ultrafast",
-      "num_entered": 22,
-      "num_passed": 21,
-      "num_samples": 227400,
-      "evaluation_time_s": 0.007106541002940503
-    },
-    {
-      "name": "fast",
-      "num_entered": 21,
-      "num_passed": 13,
-      "num_samples": 10435200,
-      "evaluation_time_s": 0.10171857900240866
-    },
-    {
-      "name": "detailed",
-      "num_entered": 13,
-      "num_passed": 9,
-      "num_samples": 136942698,
-      "evaluation_time_s": 0.8173242489956465
+      "name": "exact",
+      "num_entered": 17,
+      "num_passed": 5,
+      "num_samples": 118210,
+      "evaluation_time_s": 0.15986842399797752
     }
   ],
   "sizes": [
-    {"num_sats": 48, "num_passed": 9, "num_rejected": [1, 8, 4], "median_samples_to_rejection": 394000.0, "gaps_per_latitude_band": [9, 2, 0, 0, 0, 2], "closest": {"num_planes": 16, "sats_per_plane": 3, "inclination_deg": 78.63636363636364, "phasing": 6.0, "stage": "detailed", "start_time": 1, "num_samples": 6820982, "time_utc": "2025-06-07T11:30:35.353Z", "latitude_deg": 54.583333333333336, "longitude_deg": -168.8198757763975, "best_elevation_deg": 19.992981314774102}}
+    {"num_sats": 48, "num_passed": 5, "num_rejected": [12], "median_samples_to_rejection": 5642.0, "gaps_per_latitude_band": [6, 4, 0, 0, 0, 2], "closest": {"num_planes": 12, "sats_per_plane": 4, "inclination_deg": 72.54545454545455, "phasing": 3.0, "stage": "exact", "start_time": 0, "num_samples": 9286, "time_utc": "2025-06-01T00:21:53.877Z", "latitude_deg": 54.628776041666676, "longitude_deg": 0.27614761715565805, "best_elevation_deg": 19.989479826143704, "num_in_view": 0}, "num_without_backhaul": 0}
   ],
-  "wall_time_s": 1.0263898500015785,
+  "wall_time_s": 0.25499856599708437,
   "passing": [
-    {
-      "index": 71120,
-      "num_planes": 4,
-      "sats_per_plane": 12,
-      "num_sats": 48,
-      "inclination_deg": 77.27272727272727,
-      "phasing": 3.0
-    },
     {
       "index": 71121,
       "num_planes": 4,
       "sats_per_plane": 12,
       "num_sats": 48,
       "inclination_deg": 77.36363636363636,
-      "phasing": 3.0
+      "phasing": 3.0,
+      "margin_deg": 0.04487624552157626
     },
     {
       "index": 71122,
@@ -52,7 +31,8 @@
       "sats_per_plane": 12,
       "num_sats": 48,
       "inclination_deg": 77.45454545454545,
-      "phasing": 3.0
+      "phasing": 3.0,
+      "margin_deg": 0.060078100113708115
     },
     {
       "index": 71123,
@@ -60,7 +40,8 @@
       "sats_per_plane": 12,
       "num_sats": 48,
       "inclination_deg": 77.54545454545455,
-      "phasing": 3.0
+      "phasing": 3.0,
+      "margin_deg": 0.005518367998617151
     },
     {
       "index": 74799,
@@ -68,7 +49,8 @@
       "sats_per_plane": 3,
       "num_sats": 48,
       "inclination_deg": 78.72727272727272,
-      "phasing": 6.0
+      "phasing": 6.0,
+      "margin_deg": 0.005017474512932312
     },
     {
       "index": 74800,
@@ -76,37 +58,14 @@
       "sats_per_plane": 3,
       "num_sats": 48,
       "inclination_deg": 78.81818181818181,
-      "phasing": 6.0
-    },
-    {
-      "index": 74801,
-      "num_planes": 16,
-      "sats_per_plane": 3,
-      "num_sats": 48,
-      "inclination_deg": 78.9090909090909,
-      "phasing": 6.0
-    },
-    {
-      "index": 74802,
-      "num_planes": 16,
-      "sats_per_plane": 3,
-      "num_sats": 48,
-      "inclination_deg": 79.0,
-      "phasing": 6.0
-    },
-    {
-      "index": 74803,
-      "num_planes": 16,
-      "sats_per_plane": 3,
-      "num_sats": 48,
-      "inclination_deg": 79.0909090909091,
-      "phasing": 6.0
+      "phasing": 6.0,
+      "margin_deg": 0.01295630164711285
     }
   ],
-  "num_passed_in_total": 9,
+  "num_passed_in_total": 5,
   "made_with": {
     "git": {
-      "commit": "7f9dfb403e1d6f4fc75e4e560ec52c27bec98dc5",
+      "commit": "a1999882f906618d8d45c3c7e2ca11478c420d4b",
       "dirty": false
     },
     "versions": {
