@@ -7,6 +7,7 @@
 | `/queue` | the visitor's own jobs, and the queue without anybody's configuration | job_pages.py |
 | `/settings` | what every setting of a configuration means | here |
 | `/scripts`, `/api/...` | the JSON interface and how to use it | here, api.py |
+| `/health` | whether the website works, for a program that watches it | health.py |
 """
 
 from collections.abc import AsyncIterator
@@ -20,7 +21,7 @@ from fastapi.staticfiles import StaticFiles
 from starlette.exceptions import HTTPException
 from uvicorn.middleware.proxy_headers import ProxyHeadersMiddleware
 
-from walkersim.web import api, field_notes, job_pages, start_page
+from walkersim.web import api, field_notes, health, job_pages, start_page
 from walkersim.web.limits import Refusal, TooBusy
 from walkersim.web.page_setup import FORM_OVERHEAD, HERE, BodyLimit, make_guard, make_templates, page
 from walkersim.web.service import Service
@@ -49,7 +50,7 @@ def create_app(data_folder: Path, settings: ServerSettings) -> FastAPI:
         # Then a visitor's address, and whether they speak HTTPS, are what the proxy says, if it is the proxy.
         app.add_middleware(ProxyHeadersMiddleware, trusted_hosts=[settings.proxy_address])
     app.mount("/static", StaticFiles(directory=HERE / "static"), name="static")
-    for part in (start_page.router, job_pages.router, api.router, router):
+    for part in (start_page.router, job_pages.router, api.router, health.router, router):
         app.include_router(part)
     app.add_exception_handler(Refusal, _refused)
     app.add_exception_handler(RequestValidationError, _not_understood)
