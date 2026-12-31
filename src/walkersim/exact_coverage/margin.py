@@ -25,8 +25,9 @@ has the components K du along the two principal directions of the ellipsoid: K =
 along the parallel, with the radii of curvature M <= N. Both du and dx lie in the horizontal plane. The line
 of sight turns by dl = -(dx - (dx . l) l) / d, and because u . dx = 0,
 
-    d(sin e) = du . l + u . dl = du . l + (dx . l) sin e / d = sum over both directions of l_i du_i (1 + K_i
-    sin e / d).
+    d(sin e) = du . l + u . dl
+             = du . l + (dx . l) sin e / d
+             = l_1 du_1 (1 + M sin e / d) + l_2 du_2 (1 + N sin e / d).
 
 The horizontal part of l has the length cos e, and d(sin e) = cos e de, so
 
@@ -61,9 +62,8 @@ This falls with a. As a function of |x| it is concave, so its smallest value is 
 *From elevation to margin.* The margin changes by |d psi / d e| = 1 - (R / r) sin e / sqrt(1 - (R / r)^2 cos^2
 e) per radian of elevation. This is above 1 below the horizon, and positive everywhere, as R < r. The two
 rates below are the products with the two bounds, at the worst d, |x| and K of the zone for each elevation,
-and then the maximum over all elevations. On a sphere both products are 1 or less at every elevation; on the
-ellipsoid the rates are 1.01 to
-1.02 for the zone and the heights of the paper.
+and then the maximum over all elevations. On a sphere both products are exactly 1 at every elevation; on the
+ellipsoid the rates are 1.01 to 1.02 for the zone and the heights of the paper.
 
 At e = +-90 degrees cos e is 0 and the division above fails, but the margin is continuous there, so the bound
 on its change along a path holds across such a point. The bound holds for each satellite, so it also holds for
@@ -78,7 +78,8 @@ from walkersim.constants import EARTH_FLATTENING, EARTH_RADIUS_EQUATOR_m
 
 ECCENTRICITY_SQUARED = EARTH_FLATTENING * (2 - EARTH_FLATTENING)
 
-# The maximum over elevation is taken on a grid of 0.01 degrees; this covers what lies between grid points.
+# The maximum over elevation is taken on a grid of 0.01 degrees; this covers what lies between grid points. A
+# grid a hundred times finer raises the rates by 2e-8 at most (heights from 5 to 1200 km).
 RATE_ALLOWANCE = 1.001
 
 

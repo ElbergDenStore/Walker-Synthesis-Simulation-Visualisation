@@ -39,7 +39,9 @@ def test_the_seed_is_recorded_only_if_something_is_drawn() -> None:
 
 
 def test_an_unknown_kind_lists_the_known_ones() -> None:
-    with pytest.raises(ValueError, match="UserConfig.kind is 'grid', expected one of 'equal_area', 'spiral', 'random'"):
+    with pytest.raises(
+        ValueError, match="UserConfig.kind is 'grid', expected one of 'equal_area', 'spiral', 'random'"
+    ):
         UserConfig(kind="grid", longitude_range_deg=LONGITUDE_RANGE_DEG, num_ues=5)
 
 
