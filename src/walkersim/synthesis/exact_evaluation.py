@@ -8,7 +8,6 @@ milliseconds. How a search spares most candidates a check of their own is in lay
 
 import logging
 import time
-from datetime import timedelta
 
 import numpy as np
 
@@ -62,7 +61,8 @@ def rejection_of(config: SynthesisConfig, design: Design, verdict: ExactVerdict)
         stage=0 if is_gap else UNDECIDED,
         start_time=0,
         num_samples=verdict.num_points,
-        time_utc=config.start_time_utc + timedelta(seconds=verdict.seconds_since_start),
+        start_time_utc=config.start_time_utc,
+        seconds_since_start=verdict.seconds_since_start,
         latitude_deg=verdict.latitude_deg,
         longitude_deg=verdict.longitude_deg,
         best_elevation_deg=verdict.best_elevation_deg,

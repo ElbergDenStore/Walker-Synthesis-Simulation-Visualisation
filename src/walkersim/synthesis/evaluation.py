@@ -7,7 +7,7 @@ There are two ways to find out, and both return an `Evaluation`: `exact_evaluati
 
 import math
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import datetime, timedelta
 
 UNDECIDED = -2
 """In `Rejection.stage`: the exact check found neither a proof nor a gap that the simulation confirms. The
@@ -25,7 +25,11 @@ class Rejection:
     """Index of the start time from which it was found; 0 for the exact way, which has only one."""
     num_samples: int
     """Samples that were looked at until then, over all stages and start times."""
-    time_utc: datetime
+    start_time_utc: datetime
+    """That start time itself. The orbits are given for this moment."""
+    seconds_since_start: float
+    """When the user had no satellite. Not rounded: with the place and the design, it shows the gap again in a
+    simulation, however shallow the gap is."""
     latitude_deg: float
     longitude_deg: float
     best_elevation_deg: float
@@ -33,6 +37,12 @@ class Rejection:
     num_in_view: int
     """Satellites above the minimum elevation, none of which reached a ground station as `config.backhaul`
     requires. 0 if the user saw no satellite at all, which is the only reason without a backhaul."""
+
+    @property
+    def time_utc(self) -> datetime:
+        """The time of the gap for a reader, to the microsecond. A satellite moves 7 mm in one, which can
+        close a gap of 1e-7 degrees."""
+        return self.start_time_utc + timedelta(seconds=self.seconds_since_start)
 
 
 @dataclass(frozen=True)
