@@ -24,6 +24,7 @@ import os
 import sys
 from collections.abc import Callable, Sequence
 from dataclasses import asdict, dataclass
+from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
@@ -248,10 +249,12 @@ def _optimal_constellations(sweep: SweepResult) -> str:
     return file.getvalue()
 
 
+@lru_cache(maxsize=1024)
 def _analytical_star(config: SynthesisConfig, orbit_height_km: float) -> Any:
     """Return the polar Star of the street-of-coverage formula, or None where the formula does not apply.
 
-    It needs a region north of the equator, and knows nothing about ground stations.
+    It needs a region north of the equator, and knows nothing about ground stations. The result is
+    kept, because the overview is written again after every orbit height.
     """
     southern_edge_deg = config.latitude_range_deg[0]
     if southern_edge_deg < 0 or config.backhaul is not None:

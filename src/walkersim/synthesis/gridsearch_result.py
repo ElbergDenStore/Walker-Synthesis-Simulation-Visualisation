@@ -1,18 +1,16 @@
 """What a grid search evaluated and found, as one table with a row per candidate."""
 
 import csv
-from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
 import numpy as np
 
 from walkersim.config.synthesis import SynthesisConfig
-from walkersim.synthesis.evaluation import UNDECIDED, Evaluation, margin_text
+from walkersim.synthesis.evaluation import UNDECIDED, margin_text
 from walkersim.synthesis.rejections import (
     NOT_REJECTED,
     SizeSummary,
-    rejection_table,
     write_candidate_table,
 )
 
@@ -98,17 +96,3 @@ class GridsearchResult:
                 writer.writerow(
                     [*self.candidates[row].item(), *result, *self.evaluation_time_s[row].tolist()]
                 )
-
-
-def columns_of(evaluations: Sequence[Evaluation], num_stages: int) -> dict[str, np.ndarray]:
-    """Return the columns of `GridsearchResult` that hold what was learned about each candidate."""
-    per_stage = (len(evaluations), num_stages)
-    return {
-        "rejections": rejection_table(evaluations),
-        "margin_deg": np.array([np.nan if e.margin_deg is None else e.margin_deg for e in evaluations]),
-        "coverage_pct": np.array([e.coverage_pct for e in evaluations], dtype=float).reshape(per_stage),
-        "num_samples": np.array([e.num_samples for e in evaluations], dtype=np.int64).reshape(per_stage),
-        "evaluation_time_s": np.array([e.evaluation_time_s for e in evaluations], dtype=float).reshape(
-            per_stage
-        ),
-    }

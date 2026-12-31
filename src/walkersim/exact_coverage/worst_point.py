@@ -27,8 +27,9 @@ from itertools import pairwise
 
 import numpy as np
 
+from walkersim import _core
 from walkersim._core import CircularOrbit
-from walkersim.exact_coverage.margin import MarginGeometry, ellipsoid_point, require_finite
+from walkersim.exact_coverage.margin import MarginGeometry, require_finite
 
 FIRST_BOX_WIDTH = np.radians([3.0, 6.0, 3.0])
 """Latitude, longitude and phase; affects only the speed."""
@@ -41,9 +42,6 @@ RESOLUTION = np.radians(1e-7)
 MAX_POINTS = 2_000_000
 """Where a search gives up. An ordinary design takes about 10 000 points. Many more are needed only if the
 margin is the same along a whole curve of places and times, as under a single plane above the equator."""
-PAIRS_PER_BLOCK = 65_536
-"""Points times satellites that are computed at once. They fit in the processor's cache, and NumPy's matrix
-product uses one thread for so few, so designs can be checked side by side."""
 
 
 class Pattern:
@@ -76,36 +74,10 @@ class Pattern:
     def highest_satellite(self, points: np.ndarray) -> np.ndarray:
         """Return the sine of the elevation of the highest satellite, `[point]`.
 
-        `points` are `[point, (latitude, longitude, phase)]` in radians.
+        `points` are `[point, (latitude, longitude, phase)]` in radians. The formula is written out in
+        `walkersim.reference.highest_satellite`.
         """
-        points_per_block = max(PAIRS_PER_BLOCK // self._now.shape[1], 1)
-        blocks = [points[i : i + points_per_block] for i in range(0, len(points), points_per_block)]
-        return np.concatenate([self._sin_elevations(block).max(axis=1) for block in blocks])
-
-    def _sin_elevations(self, points: np.ndarray) -> np.ndarray:
-        """Return the sine of the elevation of every satellite, `[point, satellite]`."""
-        latitude, longitude, phase = points.T
-        axis_distance_m, height_m, _ = ellipsoid_point(latitude)
-        cos_longitude, sin_longitude = np.cos(longitude), np.sin(longitude)
-        cos_latitude, sin_latitude = np.cos(latitude), np.sin(latitude)
-        up = np.stack([cos_latitude * cos_longitude, cos_latitude * sin_longitude, sin_latitude], axis=1)
-        user_m = np.stack(
-            [axis_distance_m * cos_longitude, axis_distance_m * sin_longitude, height_m], axis=1
-        )
-
-        orbit_m = self.orbit_radius_m
-        up_to_satellite_m = orbit_m * self._dot(up, phase)
-        user_to_satellite_m2 = orbit_m * self._dot(user_m, phase)
-        user_up_m = np.sum(up * user_m, axis=1)[:, None]
-        user_squared_m2 = np.sum(user_m**2, axis=1)[:, None]
-        slant_range_m = np.sqrt(orbit_m**2 + user_squared_m2 - 2 * user_to_satellite_m2)
-        return (up_to_satellite_m - user_up_m) / slant_range_m
-
-    def _dot(self, vectors: np.ndarray, phase: np.ndarray) -> np.ndarray:
-        """Return each vector times each satellite's direction at that phase, `[point, satellite]`."""
-        # The phase turns the satellites; it can be put on the vectors instead, which are far fewer numbers.
-        now = (np.cos(phase)[:, None] * vectors) @ self._now
-        return now + (np.sin(phase)[:, None] * vectors) @ self._quarter_orbit_later
+        return _core.highest_satellite(self.orbit_radius_m, self._now, self._quarter_orbit_later, points)
 
 
 @dataclass(frozen=True)
