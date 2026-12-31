@@ -65,6 +65,10 @@ Last updated: 2026-12-31. Branch: `claude/inspiring-bell-p4sltp`, pull request 1
   the two arrangements named and drawn (criss-cross and side-by-side rings), the examples load, and the
   engineers' figures are drawn when asked for, which takes a third off an ordinary job. The limit itself goes
   with #53.
+  Several places can be chosen at once (task 53): they are combined by their distance from the equator, because
+  the same satellites serve a strip north and south alike (Denmark with New Zealand: 34.4 to 57.8 degrees, 63
+  satellites); every map shows the mirror strip and says what it holds; "The Nordic countries up to the North
+  Pole" is a place.
 - **A search is 9 to 35 times faster with the same answers** (D57, `docs/performance.md`): one orbit height in
   1.0 to 1.9 s where it took 34 to 43 s, on one process of a busy machine. The gain is the algorithm (the
   candidates of a layout are decided together) and a C++ kernel for the points of the proof; the proof itself is
@@ -72,15 +76,15 @@ Last updated: 2026-12-31. Branch: `claude/inspiring-bell-p4sltp`, pull request 1
   gap in 25 800 recomputed rejections and nine brute-force comparisons; one error in the count of undecided
   designs is fixed (task 49), and a gap on record is now a gap at the time on record. A GPU adds nothing noticeable to such a request; its
   kernel exists and awaits a real GPU.
-- In progress: the main search without a grid (#53), which also ends the website's limit of rings; several
-  places at once on the website (#54); at least k satellites at once, proven (#55); a fifth referee on the Star
+- In progress: the main search without a grid (#53), which also ends the website's limit of rings; at least k
+  satellites at once, proven (#55); a fifth referee on the Star
   search over three angles.
 - Then: the cut-over (D31; prepared and rehearsed, `port/CUTOVER.md`), and a last read of everything by fresh eyes.
 
 ## What works
 
 Commands: `walkersim simulate`, `walkersim synthesize analytical | numerical | table | explain`,
-`walkersim figure`, `walkersim view`, `walkersim atmosphere`, `walkersim certify`. `make check` runs lint, the build and 2174 tests in about eight minutes (51 skip:
+`walkersim figure`, `walkersim view`, `walkersim atmosphere`, `walkersim certify`. `make check` runs lint, the build and 2211 tests in eight to twelve minutes, depending on what else runs (51 skip:
 47 need the GPU build, 4 lack inputs; 6 are expected failures that document decisions D27 and D28). CI runs the
 same on every push, and the GPU build as a second job.
 
@@ -139,7 +143,6 @@ M7, extensions asked for on 30 December (D29)
   the stale parts of `docs/performance.md` are left
 
 M8, the website (D56), asked for on 31 December
-- #54 Several places at once on the website (task 53)
 - #55 At least k satellites at once, proven (task 54)
 - #56 The best a given number of satellites can do (task 55; waits for #53 and #55)
 - #53 The main search without a grid: smallest size first, and the trade of planes against satellites (task 52)
