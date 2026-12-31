@@ -45,8 +45,9 @@ class JobRequest:
     """How much there is to do, see `limits.CheckedConfiguration`."""
     family: str = ""
     """Jobs of one family take about as long if their work is about the same, for example "search delta"."""
-    place: str | None = None
-    """The name of the place that was chosen from the list, for titles and for the view of the globe."""
+    places: tuple[str, ...] = ()
+    """The names of the places that were chosen from the list, for titles and for the pictures. The strip that
+    they need is in the configuration."""
     design: DesignChoice | None = None
     """For an explanation, the one to explain. For a nearest miss, the smallest one that is enough."""
     second_configuration: str | None = None

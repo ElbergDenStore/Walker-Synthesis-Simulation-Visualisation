@@ -25,6 +25,7 @@ from walkersim.web.choices import EXAMPLES
 from walkersim.web.job_commands import COMMANDS_OF_KIND
 from walkersim.web.job_types import JobKind
 from walkersim.web.limits import check_configuration
+from walkersim.web.places import all_places
 from walkersim.web.results import RESULTS
 from walkersim.web.settings import ServerSettings, load_settings
 
@@ -66,10 +67,10 @@ def search(anna: TestClient) -> str:
 def both(anna: TestClient) -> str:
     """The address of a finished search for both arrangements of the rings, asked for with the questions."""
     few = {"most_rings": "4", "most_per_ring": "12", "num_tilts": "19"}
-    return run(anna, "/searches", {"use": "answers", "place": "Denmark", "view": "open"} | few)
+    return run(anna, "/searches", {"use": "answers", "places": "Denmark", "view": "open"} | few)
 
 
-def run(client: TestClient, address: str, form: dict[str, str]) -> str:
+def run(client: TestClient, address: str, form: dict[str, str | list[str]]) -> str:
     """Send a form, wait for its job, and return the address of the job."""
     page = client.post(address, data=form)
     assert page.status_code == 200, page.text
@@ -103,7 +104,7 @@ def test_the_first_page_needs_no_word_of_the_trade(idle: TestClient) -> None:
 
 
 def test_one_click_queues_the_example(idle: TestClient) -> None:
-    page = idle.post("/searches", data={"use": "answers", "place": "Greenland"})
+    page = idle.post("/searches", data={"use": "answers", "places": "Greenland"})
     assert page.url.path.startswith("/jobs/")
     assert "You are next" in text_of(page.text)
     assert "Greenland, normal view (20°), 1000 km up" in text_of(page.text)
@@ -137,7 +138,7 @@ def test_both_arrangements_are_searched_and_the_smaller_is_the_answer(anna: Test
 
 def test_rings_over_the_poles_alone_have_a_result_page_too(anna: TestClient) -> None:
     only_star = {"arrangement": "star", "most_rings": "4", "most_per_ring": "12"}
-    job = run(anna, "/searches", {"use": "answers", "place": "Denmark", "view": "open"} | only_star)
+    job = run(anna, "/searches", {"use": "answers", "places": "Denmark", "view": "open"} | only_star)
     page = text_of(anna.get(job).text)
     assert re.search(r"\d+ satellites \d rings of \d+", page)
     assert "cannot be shown" not in page
@@ -290,7 +291,7 @@ def test_a_search_without_a_result_says_what_to_change(anna: TestClient) -> None
 
 def test_an_answer_at_the_limit_of_rings_says_so_and_one_click_raises_it(anna: TestClient) -> None:
     few = {"most_rings": "2", "most_per_ring": "20", "num_tilts": "19", "arrangement": "delta"}
-    first = run(anna, "/searches", {"use": "answers", "place": "Denmark", "view": "open"} | few)
+    first = run(anna, "/searches", {"use": "answers", "places": "Denmark", "view": "open"} | few)
     page = text_of(anna.get(first).text)
     assert "2 rings are the most that this search could use" in page
     assert "Search again with up to 25 rings" in page
@@ -347,7 +348,7 @@ def test_only_who_asked_can_cancel_and_strangers_see_no_configuration(idle: Test
 def test_what_a_visitor_types_is_escaped(idle: TestClient) -> None:
     script = "<script>alert(1)</script>"
     page = idle.post(
-        "/searches", data={"use": "text", "text": f'"{script}" = 1\n{SMALL_SEARCH}', "place": script}
+        "/searches", data={"use": "text", "text": f'"{script}" = 1\n{SMALL_SEARCH}', "places": script}
     )
     assert page.status_code == 422
     assert "unknown key" in page.text and script not in page.text
@@ -404,9 +405,9 @@ def test_browsers_are_told_to_load_nothing_from_elsewhere(idle: TestClient) -> N
 
 
 def test_there_is_no_cookie_until_a_job_is_queued(idle: TestClient) -> None:
-    assert "set-cookie" not in idle.post("/two-views", data={"place": "Denmark"}).headers
+    assert "set-cookie" not in idle.post("/two-views", data={"places": "Denmark"}).headers
     assert "set-cookie" not in idle.post("/searches", data={"most_rings": "1"}).headers
-    queued = idle.post("/searches", data={"place": "Denmark"}, follow_redirects=False)
+    queued = idle.post("/searches", data={"places": "Denmark"}, follow_redirects=False)
     assert "set-cookie" in queued.headers
 
 
@@ -417,8 +418,8 @@ def test_the_cookie_is_random_and_a_strange_one_is_replaced(idle: TestClient) ->
 
 def test_the_queue_of_one_visitor_is_limited(tmp_path: Path) -> None:
     client = TestClient(create_app(tmp_path, ServerSettings(max_waiting_per_visitor=1)))
-    assert client.post("/searches", data={"use": "answers", "place": "Denmark"}).status_code == 200
-    refused = client.post("/searches", data={"use": "answers", "place": "Norway"})
+    assert client.post("/searches", data={"use": "answers", "places": "Denmark"}).status_code == 200
+    refused = client.post("/searches", data={"use": "answers", "places": "Norway"})
     assert refused.status_code == 429
     assert "You have 1 jobs waiting" in refused.text
 
@@ -429,11 +430,11 @@ def test_a_full_disk_takes_no_jobs(tmp_path: Path) -> None:
 
 
 def test_the_form_and_the_text_follow_each_other(idle: TestClient) -> None:
-    made = idle.post("/two-views", data={"place": "Denmark", "view": "blocked"}).json()
+    made = idle.post("/two-views", data={"places": "Denmark", "view": "blocked"}).json()
     assert tomllib.loads(made["text"])["min_elevation_deg"] == 30
-    back = idle.post("/two-views", data={"changed": "text", "text": made["text"], "place": "Denmark"}).json()
+    back = idle.post("/two-views", data={"changed": "text", "text": made["text"], "places": "Denmark"}).json()
     assert back["answers"] == made["answers"] | {"arrangement": "delta"}
-    kept = {"changed": "text", "text": made["text"], "place": "Denmark", "arrangement": "both"}
+    kept = {"changed": "text", "text": made["text"], "places": "Denmark", "arrangement": "both"}
     assert idle.post("/two-views", data=kept).json()["answers"] == made["answers"]
     assert (
         "cannot say what this text says"
@@ -452,7 +453,7 @@ def test_every_example_is_a_starting_point_that_a_public_server_takes(idle: Test
 
 
 def test_one_arrangement_can_be_asked_for(idle: TestClient) -> None:
-    page = idle.post("/searches", data={"use": "answers", "place": "Denmark", "arrangement": "star"})
+    page = idle.post("/searches", data={"use": "answers", "places": "Denmark", "arrangement": "star"})
     assert "Denmark, normal view (20°), 1000 km up, side-by-side rings only" in text_of(page.text)
 
 
@@ -491,17 +492,23 @@ def test_an_impossible_explanation_is_refused(anna: TestClient, search: str) -> 
 
 
 def test_a_refused_form_comes_back_as_it_was_sent(idle: TestClient) -> None:
-    sent = {"place": "Kenya", "view": "open", "height": "own", "lowest_km": "700", "highest_km": ""}
+    sent = {
+        "places": ["", "Kenya", "Norway"],
+        "view": "open",
+        "height": "own",
+        "lowest_km": "700",
+        "highest_km": "",
+    }
     page = idle.post("/searches", data=sent | {"use": "answers", "arrangement": "star", "num_tilts": "7.5"})
     assert page.status_code == 422
     assert "greatest height" in text_of(page.text)
-    assert re.search(r"<option selected [^>]*>Kenya<", page.text)
+    assert re.findall(r"<option selected [^>]*>([^<]*)<", page.text) == ["Kenya", "Norway"]
     checked = re.findall(r'name="(\w+)" value="(\w+)" checked', page.text)
     assert checked == [("view", "open"), ("height", "own"), ("arrangement", "star")]
     values = dict(re.findall(r'<input name="(\w+)" type="number" [^>]*value="([^"]*)"', page.text))
     assert (values["lowest_km"], values["highest_km"], values["num_tilts"]) == ("700", "", "7.5")
 
-    band = {"place": "", "south_deg": "60", "north_deg": "50"}
+    band = {"places": "", "south_deg": "60", "north_deg": "50"}
     page = idle.post("/searches", data=band | {"use": "answers"})
     values = dict(re.findall(r'<input name="(\w+)" type="number" [^>]*value="([^"]*)"', page.text))
     assert (values["south_deg"], values["north_deg"]) == ("60", "50")
@@ -510,7 +517,7 @@ def test_a_refused_form_comes_back_as_it_was_sent(idle: TestClient) -> None:
 
 def test_a_number_that_the_page_hides_is_not_looked_at(idle: TestClient) -> None:
     hidden = {"min_elevation_deg": "95", "lowest_km": "", "south_deg": "x"}
-    assert "text" in idle.post("/two-views", data=hidden | {"place": "Kenya"}).json()
+    assert "text" in idle.post("/two-views", data=hidden | {"places": "Kenya"}).json()
 
 
 def test_nobody_is_ahead_of_a_job_that_has_just_started(idle: TestClient) -> None:
@@ -556,6 +563,64 @@ def test_what_is_certain_is_told_apart_from_what_is_too_close_to_call(
     assert "24 satellites are certainly enough, and it is just possible that a few fewer are too" in page
 
 
+def test_a_page_without_scripts_can_send_several_places(idle: TestClient) -> None:
+    page = idle.post("/searches", data={"use": "answers", "places": ["", "Denmark", "New Zealand"]})
+    assert "Denmark and New Zealand, normal view (20°), 1000 km up" in text_of(page.text)
+    job = idle.get(f"/api{page.url.path}").json()
+    assert "latitude_range_deg = [34.4, 57.8]" in job["configuration"]
+    again = idle.get(f"/?job={job['id']}").text
+    assert re.findall(r"<option selected [^>]*>([^<]*)<", again) == ["Denmark", "New Zealand"]
+    assert "The same satellites serve both strips" in text_of(again)
+    assert "is only an example" not in re.sub(r'<p id="place-example".*?</p>', "", again)
+
+
+def test_all_places_at_once_are_not_too_many(idle: TestClient) -> None:
+    page = idle.post("/searches", data={"use": "answers", "places": list(all_places())})
+    assert re.search(r"The whole Earth, .* and \d+ more, from the South Pole to the North Pole", page.text)
+
+
+def test_the_first_page_talks_about_the_places(idle: TestClient) -> None:
+    def said(*places: str, **fields: str) -> str:
+        answer = idle.post("/two-views", data={"places": ["", *places]} | fields).json()
+        return " ".join(answer["about_strip"])
+
+    assert "half a turn later" in said("Greenland")
+    assert "Denmark, Norway, Sweden, Finland and Iceland" in said("The Nordic countries up to the North Pole")
+    near = said("Denmark", "Norway", "Iceland")
+    assert "from 54.6° north to 71.2° north. That is 7 % of the Earth" in near
+    assert "Greenland (Denmark); Svalbard (Norway)" in near and "separate searches" not in near
+    assert "Svalbard" not in said("Denmark", "Norway", "Greenland")
+    far = said("Kenya", "Norway")
+    assert "95 % of the Earth" in far and "one for Kenya and one for Norway" in far
+    mirrored = said("Denmark", "New Zealand")
+    assert "between 34.4° and 57.8° from the equator, north and south" in mirrored
+    assert "separate searches" not in mirrored
+
+
+def test_a_result_shows_the_strip_and_its_mirror_image(anna: TestClient, both: str) -> None:
+    page = anna.get(both).text
+    assert re.findall(r'class="strip ([a-z ]*?) ?" x="-181" width="362" y="([^"]*)"', page) == [
+        ("mirrored", "54.6"),
+        ("asked", "-57.8"),
+    ]
+    assert "In the south it takes in all or part of" in text_of(page)
+
+
+def test_a_place_in_the_south_is_served_and_shown_there(anna: TestClient, data: Path) -> None:
+    fields = {"use": "answers", "places": ["Denmark", "New Zealand"], "view": "open", "arrangement": "star"}
+    job = run(anna, "/searches", fields | {"most_rings": "6", "most_per_ring": "12"})
+    page = text_of(anna.get(job).text)
+    assert "at every place between 34.4° and 57.8° from the equator, north and south" in page
+    assert "The same satellites serve both strips" in page
+    assert "The map is empty between the two strips" in page
+    folder = data / "jobs" / job.rpartition("/")[2]
+    design = load_config(folder / "smallest_design.toml")
+    assert design.latitude_range_deg == (-57.8, 57.8)
+    assert design.constellation.seam_latitude_deg == 34.4  # the planes are where the search had them
+    summary = json.loads((folder / "simulation/summary.json").read_text(encoding="utf-8"))["summary"]
+    assert summary["worst_coverage_pct"] == 100
+
+
 def test_the_same_as_json(idle: TestClient) -> None:
     new = idle.post("/api/jobs", json={"configuration": SMALL_SEARCH})
     assert new.status_code == 201
@@ -568,3 +633,16 @@ def test_the_same_as_json(idle: TestClient) -> None:
     refused = idle.post("/api/jobs", json={"configuration": "task = 1"})
     assert (refused.status_code, "task is 1" in json.dumps(refused.json())) == (422, True)
     assert "POST /api/jobs" in text_of(idle.get("/scripts").text)
+
+
+def test_a_script_can_name_places(idle: TestClient) -> None:
+    listed = {place["name"]: place for place in idle.get("/api/places").json()}
+    assert listed["Denmark"] == {"name": "Denmark", "south_deg": 54.6, "north_deg": 57.8}
+    wanted = {"configuration": SMALL_SEARCH, "places": ["New Zealand", "Denmark"]}
+    new = idle.post("/api/jobs", json=wanted).json()
+    assert new["places"] == ["Denmark", "New Zealand"]
+    assert tomllib.loads(new["configuration"])["latitude_range_deg"] == [34.4, 57.8]
+    refused = idle.post("/api/jobs", json=wanted | {"places": ["Atlantis"]})
+    assert refused.status_code == 422 and "Atlantis" in refused.json()["error"]
+    simulation = (REPOSITORY / "configs/arctic_ground_stations.toml").read_text(encoding="utf-8")
+    assert idle.post("/api/jobs", json=wanted | {"configuration": simulation}).status_code == 422

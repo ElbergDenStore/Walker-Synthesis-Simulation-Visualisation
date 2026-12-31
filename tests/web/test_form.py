@@ -17,7 +17,7 @@ from walkersim.web.form import (
     read_answers,
 )
 from walkersim.web.limits import Refusal, check_configuration
-from walkersim.web.places import all_places, places_by_group
+from walkersim.web.places import OTHER_NAMES, all_places, places_by_group
 from walkersim.web.settings import ServerSettings
 from walkersim.web.world_map import land_path
 
@@ -29,7 +29,7 @@ def test_the_page_opens_with_a_search_that_this_server_accepts() -> None:
 
 
 def test_every_place_view_and_height_makes_an_accepted_search_and_comes_back() -> None:
-    fields = [{"place": name} for name in all_places()]
+    fields = [{"places": name} for name in all_places()]
     fields += [{"view": choice.key} for choice in VIEW_CHOICES]
     fields += [{"height": choice.key} for choice in HEIGHT_CHOICES]
     fields += [{"arrangement": choice.key} for choice in ARRANGEMENT_CHOICES]
@@ -37,21 +37,21 @@ def test_every_place_view_and_height_makes_an_accepted_search_and_comes_back() -
         answers = read_answers(entered)
         first = configurations_of(answers)[0]
         checked = check_configuration(as_text(first), ServerSettings())
-        assert answers_from(checked.config, answers.place, answers.arrangement) == answers, entered
+        assert answers_from(checked.config, answers.places, answers.arrangement) == answers, entered
 
 
 def test_every_answer_can_be_checked_and_has_a_field_on_the_page() -> None:
     names = [field.name for field in dataclasses.fields(Answers)]
-    assert sorted(names) == sorted(["place", *CHOICES, *NUMBERS])
+    assert sorted(names) == sorted(["places", *CHOICES, *NUMBERS])
     page = (Path(form.__file__).parent / "templates/start.html").read_text(encoding="utf-8")
     assert [name for name in names if f'name="{name}"' not in page and f'number("{name}"' not in page] == []
 
 
 def test_a_changed_text_keeps_the_wish_for_both_arrangements_if_there_are_both() -> None:
     delta, star = configurations_of(Answers())
-    assert answers_from(delta, "Greenland", "both").arrangement == "both"
-    assert answers_from(delta, "Greenland").arrangement == "delta"
-    assert answers_from(star, "Greenland", "both").arrangement == "star"
+    assert answers_from(delta, ("Greenland",), "both").arrangement == "both"
+    assert answers_from(delta, ("Greenland",)).arrangement == "delta"
+    assert answers_from(star, ("Greenland",), "both").arrangement == "star"
 
 
 def test_a_range_of_heights_has_its_two_ends_and_a_single_height_is_one() -> None:
@@ -65,11 +65,38 @@ def test_a_range_of_heights_has_its_two_ends_and_a_single_height_is_one() -> Non
 
 
 def test_the_place_decides_the_strip() -> None:
-    answers = read_answers({"place": "Denmark", "south_deg": "0", "north_deg": "1"})
+    answers = read_answers({"places": "Denmark", "south_deg": "0", "north_deg": "1"})
     assert (answers.south_deg, answers.north_deg) == (54.6, 57.8)
-    own = read_answers({"place": "", "south_deg": "-10,5", "north_deg": "1"})
-    assert (own.place, own.south_deg) == ("", -10.5)
-    assert read_answers({"place": "<b>Nowhere</b>"}).place == ""
+    own = read_answers({"places": "", "south_deg": "-10,5", "north_deg": "1"})
+    assert (own.places, own.south_deg) == ((), -10.5)
+
+
+@pytest.mark.parametrize(
+    ("places", "searched", "shown"),
+    [
+        (["Norway", "Denmark", "Iceland"], (54.6, 71.2), (54.6, 71.2)),
+        (["Denmark", "New Zealand"], (34.4, 57.8), (34.4, 57.8)),
+        (["New Zealand"], (34.4, 52.6), (-52.6, -34.4)),
+        (["Kenya"], (0, 5.5), (0, 5.5)),
+        (["Kenya", "Norway"], (0, 71.2), (0, 71.2)),
+        (["The whole Earth"], (0, 90), (0, 90)),
+    ],
+)
+def test_several_places_are_one_search_that_comes_back_with_them(
+    places: list[str], searched: tuple[float, float], shown: tuple[float, float]
+) -> None:
+    answers = read_answers({"places": "\n".join(places)})
+    config = configurations_of(answers)[0]
+    assert sorted(answers.places) == sorted(places)
+    assert (answers.south_deg, answers.north_deg) == shown
+    assert config.latitude_range_deg == searched
+    assert answers_from(config, answers.places, "both") == answers
+    other_strip = dataclasses.replace(config, latitude_range_deg=(10.0, 20.0))
+    assert answers_from(other_strip, answers.places).places == ()
+
+
+def test_the_order_in_which_places_are_chosen_makes_no_difference() -> None:
+    assert read_answers({"places": "Norway\nDenmark"}) == read_answers({"places": "\nDenmark\nNorway\n"})
 
 
 def test_both_arrangements_are_two_searches() -> None:
@@ -81,9 +108,10 @@ def test_both_arrangements_are_two_searches() -> None:
 @pytest.mark.parametrize(
     ("fields", "message"),
     [
-        ({"place": "", "south_deg": "80", "north_deg": "60"}, "south of the northern"),
-        ({"place": "", "south_deg": "x"}, "southern edge must be a number"),
-        ({"place": "", "south_deg": "nan"}, "southern edge must be a number"),
+        ({"places": "Denmark\n<b>Nowhere</b>"}, "no place called “<b>Nowhere</b>”"),
+        ({"places": "", "south_deg": "80", "north_deg": "60"}, "south of the northern"),
+        ({"places": "", "south_deg": "x"}, "southern edge must be a number"),
+        ({"places": "", "south_deg": "nan"}, "southern edge must be a number"),
         ({"view": "own", "min_elevation_deg": "95"}, "between 0 and 80"),
         ({"view": "<script>"}, "one of the views"),
         ({"height": "own", "lowest_km": "10", "highest_km": "10"}, "between 100 and 50,000"),
@@ -118,6 +146,11 @@ def test_the_places_lie_where_they_should() -> None:
     assert places["Northern Norway"].south_deg == 64.9  # Nordland begins at 64° 56'
     assert places["Northern Norway"].north_deg == places["Norway"].north_deg
     assert places["Scotland"].north_deg == places["United Kingdom"].north_deg
+    nordic = places["The Nordic countries up to the North Pole"]
+    assert (nordic.south_deg, nordic.north_deg) == (places["Denmark"].south_deg, 90)
+    assert all(part in places for place in places.values() for part in place.far_parts)
+    assert "Greenland" in places["Denmark"].far_parts and "Macquarie Island" in places["Australia"].far_parts
+    assert set(OTHER_NAMES) <= set(places)
     grouped = [place for group in places_by_group().values() for place in group]
     assert sorted(place.name for place in grouped) == sorted(places)
 

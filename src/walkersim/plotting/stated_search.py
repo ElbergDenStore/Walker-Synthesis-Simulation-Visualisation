@@ -13,6 +13,10 @@ A search stores its designs to many decimals. This command writes them so that a
 
 The files go into the folder of the search. An orbit height at which nothing covers has no row and no file.
 With `--smallest FILE`, the smallest design of all the searches given is written there as well.
+
+A constellation serves a strip south of the equator exactly as the same strip north of it
+(`geometry/northern_image.py`). With `--side south` or `--side both`, that is where the users of the
+simulations stand.
 """
 
 import argparse
@@ -21,11 +25,14 @@ import sys
 from collections.abc import Iterable, Sequence
 from dataclasses import asdict, dataclass
 from pathlib import Path
+from typing import Literal, get_args
 
 from walkersim.angle_text import full_angle
 from walkersim.config import SimulationConfig, SynthesisConfig, UserConfig, save_config
 from walkersim.config.result_folder import SEARCH, OtherContentError, check_folder
+from walkersim.config.simulation import ExcludedBox
 from walkersim.exact_coverage.exact_check import Design
+from walkersim.geometry.northern_image import northern_image_deg
 from walkersim.plotting.stated_design import as_printed
 from walkersim.synthesis.candidates import zone_of
 from walkersim.synthesis.explain import constellation_of
@@ -36,6 +43,8 @@ NUM_USERS = 600
 DURATION_S = 86_400.0
 """One day, in which every place meets very nearly every arrangement of the satellites."""
 SAMPLE_TIME_S = 60.0
+Side = Literal["south", "both"]
+"""Where users stand if not in the strip that was searched."""
 
 
 @dataclass(frozen=True)
@@ -83,24 +92,41 @@ def state_design(config: SynthesisConfig, altitude: AltitudeResult) -> StatedDes
     )
 
 
-def simulation_of_design(config: SynthesisConfig, stated: StatedDesign) -> SimulationConfig:
-    """Return a day with a stated design, seen by users all over the region of the search."""
+def simulation_of_design(
+    config: SynthesisConfig, stated: StatedDesign, side: Side | None = None
+) -> SimulationConfig:
+    """Return a day with a stated design, seen by users all over the region of the search, or of the same
+    region on another `side` of the equator."""
     design = asdict(stated) | {"inclination_deg": float(stated.inclination_deg)}
+    latitude_range_deg, without_users = config.latitude_range_deg, ()
+    if side is not None:
+        nearest_deg, farthest_deg = northern_image_deg(config.latitude_range_deg)
+        latitude_range_deg = (-farthest_deg, 0.0 - nearest_deg if side == "south" else farthest_deg)
+        if side == "both" and nearest_deg > 0:
+            between = ExcludedBox(
+                latitude_range_deg=(-nearest_deg, nearest_deg), longitude_range_deg=(-180.0, 180.0)
+            )
+            without_users = (between,)
     return SimulationConfig(
         start_time_utc=config.start_time_utc,
         duration_s=DURATION_S,
         sample_time_s=SAMPLE_TIME_S,
         min_elevation_deg=config.min_elevation_deg,
-        latitude_range_deg=config.latitude_range_deg,
+        latitude_range_deg=latitude_range_deg,
         constellation=constellation_of(config, stated.orbit_height_km * 1e3, design),
-        users=UserConfig(kind="spiral", num_ues=NUM_USERS, longitude_range_deg=config.longitude_range_deg),
+        users=UserConfig(
+            kind="spiral",
+            num_ues=NUM_USERS,
+            longitude_range_deg=config.longitude_range_deg,
+            excluded_boxes=without_users,
+        ),
         propagator=config.propagator,
         earth_frame=config.earth_frame,
         backhaul=config.backhaul,
     )
 
 
-def write_designs(search: SweepResult) -> list[StatedDesign]:
+def write_designs(search: SweepResult, side: Side | None = None) -> list[StatedDesign]:
     """Write the files described above into the folder of a search. Return the designs, lowest orbit first."""
     stated = [state_design(search.config, altitude) for altitude in reversed(search.altitudes)]
     designs = [design for design in stated if design is not None]
@@ -113,9 +139,9 @@ def write_designs(search: SweepResult) -> list[StatedDesign]:
 
     (search.folder / "designs").mkdir(exist_ok=True)
     for design in designs:
-        simulation = simulation_of_design(search.config, design)
+        simulation = simulation_of_design(search.config, design, side)
         save_config(simulation, search.folder / "designs" / f"{design.orbit_height_km:g}km.toml")
-    smallest = simulation_of_design(search.config, smallest_of(designs))
+    smallest = simulation_of_design(search.config, smallest_of(designs), side)
     save_config(smallest, search.folder / "smallest_design.toml")
     return designs
 
@@ -162,14 +188,22 @@ def main(arguments: Sequence[str] | None = None) -> int:
         metavar="FILE",
         help="also write the smallest design of all these searches, as a configuration",
     )
+    parser.add_argument(
+        "--side",
+        choices=get_args(Side),
+        help="put the users of the simulations into the same strip south of the equator, or on both sides of "
+        "it, where the constellation serves them just as well (default: the region of the search)",
+    )
     options = parser.parse_args(arguments)
     try:
         for folder in options.folders:
             check_folder(folder, SEARCH)
         searches = [read_sweep(folder) for folder in options.folders]
-        designs_of = [write_designs(search) for search in searches]
+        if options.side and any(search.config.backhaul for search in searches):
+            raise ValueError("--side does not go with ground stations, which are not the same on both sides")
+        designs_of = [write_designs(search, options.side) for search in searches]
         if options.smallest and any(designs_of):
-            _write_smallest(options.smallest, searches, designs_of)
+            _write_smallest(options.smallest, searches, designs_of, options.side)
     except OtherContentError as error:
         print(
             f"walkersim synthesize designs: {error}. Give the folder of a search, which "
@@ -186,12 +220,15 @@ def main(arguments: Sequence[str] | None = None) -> int:
 
 
 def _write_smallest(
-    path: Path, searches: Sequence[SweepResult], designs_of: Sequence[Sequence[StatedDesign]]
+    path: Path,
+    searches: Sequence[SweepResult],
+    designs_of: Sequence[Sequence[StatedDesign]],
+    side: Side | None,
 ) -> None:
     """Write the smallest design of several searches. Of equally small ones, that of the first search."""
     smallest = smallest_of(design for designs in designs_of for design in designs)
     search = next(search for search, own in zip(searches, designs_of, strict=True) if smallest in own)
-    simulation = simulation_of_design(search.config, smallest)
+    simulation = simulation_of_design(search.config, smallest, side)
     write_atomically(path, lambda temporary: save_config(simulation, temporary))
 
 

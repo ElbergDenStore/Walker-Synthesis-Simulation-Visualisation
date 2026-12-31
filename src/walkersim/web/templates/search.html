@@ -10,7 +10,8 @@
 {% block main %}
 {% import "parts.html" as parts %}
 {% set is_proven = config.verification == "exact" %}
-{% set strip = words.strip_in_words(config.latitude_range_deg) %}
+{% set side = strips.side_of(job.request.places) %}
+{% set strip = strips.served_in_words(job.request.places, config.latitude_range_deg) %}
 {% set by_name = {} %}
 {% for shown in pictures if shown.is_for_everyone %}{% set _ = by_name.update({shown.title: shown}) %}{% endfor %}
 {% macro picture_or_not_yet(title) %}
@@ -80,6 +81,15 @@
   The tilt says how a ring leans: at 0° it lies above the equator, at 90° it passes over the poles.
   {% endif %}
 </p>
+{% if job.request.places | length > strips.MOST_NAMES + 1 %}
+<p>The same satellites serve all of these: {{ strips.names_in_words(job.request.places) }}.</p>
+{% endif %}
+{% if config.backhaul is none and config.propagator == "kepler" %}{# or the two sides are not alike #}
+{% set strip_on_map = strips.strip_to_show(job.request.places) or config.latitude_range_deg %}
+{{ parts.strip_map(strip_on_map, job.request.places) }}
+{% for text in about_other_side(job.request.places, strip_on_map) %}<p>{{ text }}</p>{% endfor %}
+
+{% endif %}
 
 <p data-part="progress" class="progress" {% if is_drawing %}data-live="2"{% else %}hidden{% endif %}>{{ doing if is_drawing }} …</p>
 
@@ -110,6 +120,12 @@
 {% endif %}
 
 <div data-part="map">{{ picture_or_not_yet("Satellites in the sky") }}</div>
+{% if side == "both" and config.latitude_range_deg[0] > 0 %}
+<p>
+  The map is empty between the two strips, because none of your places is there. Satellites pass over it too, but not
+  always often enough.
+</p>
+{% endif %}
 
 {% if is_proven %}
 <h2>Why not fewer?</h2>

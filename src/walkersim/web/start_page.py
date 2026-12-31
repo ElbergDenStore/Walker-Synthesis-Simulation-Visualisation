@@ -10,6 +10,7 @@ from fastapi.responses import JSONResponse, RedirectResponse, Response
 from walkersim.config import SimulationConfig, SynthesisConfig, preset_names, preset_path
 from walkersim.plotting.stated_search import smallest_of
 from walkersim.web import job_folder
+from walkersim.web.about_strip import about_strip
 from walkersim.web.choices import ARRANGEMENT_CHOICES, EXAMPLES, HEIGHT_CHOICES, OWN, VIEW_CHOICES
 from walkersim.web.configuration_text import as_text, configuration_of
 from walkersim.web.form import (
@@ -17,14 +18,14 @@ from walkersim.web.form import (
     answers_as_sent,
     answers_from,
     configurations_of,
+    places_in,
     read_answers,
 )
 from walkersim.web.job_types import Job
 from walkersim.web.limits import WORDS_OF_THE_FORM, Refusal, TooBusy, check_configuration
 from walkersim.web.page_setup import Form, TheService, TheVisitor, job_of, page
-from walkersim.web.places import all_places, places_by_group
+from walkersim.web.places import OTHER_NAMES, places_by_group
 from walkersim.web.service import Service
-from walkersim.web.world_map import land_path
 
 router = APIRouter(include_in_schema=False)
 
@@ -47,19 +48,24 @@ def start(
     With `design_km`, the text is the simulation of the smallest design that the job found at this orbit
     height.
     """
-    place = arrangement = ""
+    places, arrangement = (), ""
     if preset in preset_names():
         text = preset_path(preset).read_text(encoding="utf-8")
     elif job:
         earlier = job_of(request, job)
-        text, place = _text_of_design(service, earlier, design_km), earlier.request.place or ""
+        text, places = _text_of_design(service, earlier, design_km), earlier.request.places
         arrangement = "both" if earlier.request.second_configuration else ""
     else:
-        text, place = as_text(configurations_of(Answers())[0]), Answers().place
+        text, places = as_text(configurations_of(Answers())[0]), Answers().places
         arrangement = Answers().arrangement
-    shown = _answers_in(configuration_of(text), place, arrangement)
+    shown = _answers_in(configuration_of(text), places, arrangement)
     return _start_page(
-        request, shown or Answers(), text, note=_note_on(shown), is_text_open=shown is None or bool(preset)
+        request,
+        shown or Answers(),
+        text,
+        note=_note_on(shown),
+        is_text_open=shown is None or bool(preset),
+        is_example=not job,
     )
 
 
@@ -70,8 +76,8 @@ def ask(request: Request, form: Form, visitor: TheVisitor, service: TheService) 
     try:
         if form.get("use") == "text":
             config = check_configuration(text, service.settings).config
-            shown = _answers_in(config, form.get("place", ""))
-            job = service.ask_with_text(text, visitor, shown.place or None if shown else None)
+            shown = _answers_in(config, places_in(form.get("places", "")))
+            job = service.ask_with_text(text, visitor, shown.places if shown else ())
         else:
             answers = read_answers(form)
             text = as_text(configurations_of(answers)[0])
@@ -95,19 +101,35 @@ def ask(request: Request, form: Form, visitor: TheVisitor, service: TheService) 
 def two_views(form: Form, service: TheService) -> JSONResponse:
     """Return the answers and the text so that they say the same. `changed` tells which was edited."""
     try:
+        places = places_in(form.get("places", ""))
         if form.get("changed") == "text":
             config = check_configuration(form.get("text", ""), service.settings).config
-            shown = _answers_in(config, form.get("place", ""), form.get("arrangement", ""))
+            shown = _answers_in(config, places, form.get("arrangement", ""))
             note = _note_on(shown)
-            return JSONResponse({"answers": asdict(shown), "note": note} if shown else {"note": note})
+            if shown is None:
+                return JSONResponse({"note": note})
+            return JSONResponse({"answers": asdict(shown), "note": note, "about_strip": _about(shown)})
         answers = read_answers(form)
+        configs = configurations_of(answers)
         texts = [
             check_configuration(as_text(config), service.settings, WORDS_OF_THE_FORM).text
-            for config in configurations_of(answers)
+            for config in configs
         ]
-        return JSONResponse({"answers": asdict(answers), "text": texts[0], "note": _note_on(answers)})
+        return JSONResponse(
+            {
+                "answers": asdict(answers),
+                "text": texts[0],
+                "note": _note_on(answers),
+                "about_strip": _about(answers),
+            }
+        )
     except Refusal as refusal:
         return JSONResponse({"problem": str(refusal)})
+
+
+def _about(answers: Answers) -> list[str]:
+    """Return what is said below the map."""
+    return about_strip(answers.places, (answers.south_deg, answers.north_deg), configurations_of(answers)[0])
 
 
 def _start_page(
@@ -120,10 +142,12 @@ def _start_page(
     is_text_open: bool = False,
     status: int = 200,
     sent: Mapping[str, str] = MappingProxyType({}),
+    is_example: bool = False,
 ) -> Response:
     """Return the first page. `problem` is why the last request was refused, `note` is said about the text.
 
-    After a refusal, `sent` holds the fields as they came, so that a wrong one is shown as it was typed.
+    After a refusal, `sent` holds the fields as they came, so that a wrong one is shown as it was typed. With
+    `is_example`, nobody has chosen the place that is shown, and the first one that is chosen replaces it.
     """
     return page(
         request,
@@ -131,13 +155,14 @@ def _start_page(
         status,
         answers=answers,
         sent=sent,
+        about_strip=about_strip(answers.places, (answers.south_deg, answers.north_deg)),
+        is_example=is_example,
         text=text,
         problem=problem,
         note=note,
         is_text_open=is_text_open,
-        places=all_places(),
         place_groups=places_by_group(),
-        land=land_path(),
+        other_names=OTHER_NAMES,
         view_choices=VIEW_CHOICES,
         height_choices=HEIGHT_CHOICES,
         arrangement_choices=ARRANGEMENT_CHOICES,
@@ -158,11 +183,11 @@ def _text_of_design(service: Service, job: Job, design_km: str) -> str:
 
 
 def _answers_in(
-    config: SynthesisConfig | SimulationConfig, place: str, arrangement: str = ""
+    config: SynthesisConfig | SimulationConfig, places: tuple[str, ...], arrangement: str = ""
 ) -> Answers | None:
     """Return the answers that say the same as a configuration, or None if the questions cannot. With
     `arrangement` "both" they also ask for the other arrangement of the rings, if they can."""
-    return answers_from(config, place, arrangement) if isinstance(config, SynthesisConfig) else None
+    return answers_from(config, places, arrangement) if isinstance(config, SynthesisConfig) else None
 
 
 def _note_on(shown: Answers | None) -> str:

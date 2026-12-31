@@ -8,8 +8,8 @@ import json
 import sqlite3
 from collections.abc import Iterator
 from contextlib import contextmanager
-from dataclasses import replace
 from pathlib import Path
+from typing import Any
 
 from walkersim.web.job_types import DesignChoice, Job, JobRequest
 from walkersim.web.queue_order import History, WaitingRequest, service_order
@@ -86,10 +86,17 @@ def transaction(path: Path, *, changes: bool) -> Iterator[sqlite3.Connection]:
 def job_from(row: sqlite3.Row) -> Job:
     """Return the job in a row of `jobs`."""
     values = {name: row[name] for name in row.keys() if name not in NOT_IN_JOB}
-    request = JobRequest(**json.loads(values["request"]))
-    if request.design is not None:
-        request = replace(request, design=DesignChoice(**request.design))
+    request = _request_from(json.loads(values["request"]))
     return Job(**{**values, "request": request})
+
+
+def _request_from(values: dict[str, Any]) -> JobRequest:
+    """Return a request as it was stored. An older version of the program stored one place, or None."""
+    if "place" in values:
+        place = values.pop("place")
+        values["places"] = [place] if place else []
+    design = values["design"] and DesignChoice(**values["design"])
+    return JobRequest(**{**values, "places": tuple(values["places"]), "design": design})
 
 
 def waiting_in_order(database: sqlite3.Connection) -> list[str]:

@@ -9,6 +9,7 @@ from pydantic import BaseModel
 from walkersim.web import job_folder
 from walkersim.web.job_types import DesignChoice, Job
 from walkersim.web.page_setup import TheJob, TheService, TheVisitor
+from walkersim.web.places import all_places
 from walkersim.web.service import Service, phasing_of
 
 router = APIRouter(prefix="/api")
@@ -19,6 +20,8 @@ class NewJob(BaseModel):
 
     configuration: str
     """The text of a configuration file."""
+    places: list[str] = []
+    """For a search, names as `/api/places` lists them. Their strip goes before `latitude_range_deg`."""
 
 
 class NewSimulation(BaseModel):
@@ -41,8 +44,22 @@ class NewExplanation(BaseModel):
 
 @router.post("/jobs", status_code=201)
 def queue_a_job(new: NewJob, visitor: TheVisitor, service: TheService) -> dict[str, Any]:
-    """Queue a search or a simulation. An equal job that exists already is returned instead."""
-    return _describe(service, service.ask_with_text(new.configuration, visitor))
+    """Queue a search or a simulation, a search also for a list of places. An equal job that exists already is
+    returned instead."""
+    if new.places:
+        job = service.ask_with_places(new.configuration, "\n".join(new.places), visitor)
+    else:
+        job = service.ask_with_text(new.configuration, visitor)
+    return _describe(service, job)
+
+
+@router.get("/places")
+def list_the_places() -> list[dict[str, Any]]:
+    """Return the places that a search can name, each with its southern and its northern edge."""
+    return [
+        {"name": place.name, "south_deg": place.south_deg, "north_deg": place.north_deg}
+        for place in all_places().values()
+    ]
 
 
 @router.get("/jobs/{job_id}")
@@ -113,6 +130,7 @@ def _describe(service: Service, job: Job) -> dict[str, Any]:
         "state": job.state,
         "message": job.message,
         "configuration": job.request.configuration,
+        "places": job.request.places,
         "second_configuration": job.request.second_configuration,
         "page": f"/jobs/{job.id}",
         "queue": asdict(service.queue.now().outlook(job)) if job.state == "queued" else None,

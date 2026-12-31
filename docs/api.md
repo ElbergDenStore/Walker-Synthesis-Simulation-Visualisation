@@ -246,7 +246,7 @@ smallest design of several searches.
 
 | Name | What it does |
 |---|---|
-| `write_designs(search)` | write the design at each height as it is stated: the inclination is rounded only as far as the design still covers |
+| `write_designs(search, side)` | write the design at each height as it is stated: the inclination is rounded only as far as the design still covers. `side` ("south" or "both", optional) says where the users of its simulation stand |
 | `read_stated_designs(folder)` | read them again |
 | `smallest_of(designs)` | the one with the fewest satellites |
 
