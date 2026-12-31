@@ -38,7 +38,7 @@ class AtmosphereTable:
     exceedance_pct: float
     station_height_m: float
     source: str
-    """Where the numbers come from: the file it was converted from, or ITU-Rpy with its version and assumptions."""
+    """Where the numbers come from: a file it was converted from, or ITU-Rpy, its version and assumptions."""
 
     def __post_init__(self) -> None:
         axes = (self.latitude_deg, self.longitude_deg, self.elevation_deg)
@@ -126,8 +126,8 @@ def check_users_in_region(
 
     Up to one step of the table's grid, a user gets the value at the nearest edge. That is about as accurate
     as the table itself, and it is needed: the tables in `data/p618/` stop up to one step short of the region
-    they were made for (at 32.83 instead of 33.5 degrees east). Further out the edge says nothing about the user, and
-    the table is the wrong one.
+    they were made for (at 32.83 instead of 33.5 degrees east). Further out the edge says nothing about the
+    user, and the table is the wrong one.
     """
     outside_deg = np.maximum(
         _distance_outside(table.latitude_deg, ue_latitude_deg),
