@@ -41,7 +41,7 @@ Last updated: 2026-12-31. Branch: `claude/inspiring-bell-p4sltp`, pull request 1
 
 Commands: `walkersim simulate`, `walkersim synthesize analytical | numerical | table | explain`,
 `walkersim figure`, `walkersim view`, `walkersim atmosphere`, `walkersim certify`. `make check` runs lint, the build and 1763 tests in about four minutes (38 skip:
-34 need the GPU build, 5 lack inputs; 6 are expected failures that document decisions D27 and D28). CI runs the
+34 need the GPU build, 4 lack inputs; 6 are expected failures that document decisions D27 and D28). CI runs the
 same on every push, and the GPU build as a second job.
 
 | Part | Against MATLAB |
