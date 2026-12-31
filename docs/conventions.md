@@ -192,6 +192,10 @@ To give the file to others:
 
 ## Adding a question to the first page of the website
 
+The page has one form for its two main questions, "How many satellites does it take?" and "How good can N satellites be?" (`question` in
+`Answers`). They share every field except the one that each looks for. What belongs to one of them only has the class `if-satellites` or
+`if-elevation` in `start.html`, and its field is set to its default for the other in `read_answers`. A new field for both needs none of that.
+
 The questions and the text under "Advanced" say the same search, so a question is translated both ways. An example is
 `min_elevation_deg`. To offer another answer to a question that exists, such as another height, add it to its list in
 `choices.py`; nothing else is needed.
@@ -226,7 +230,7 @@ field that leads nowhere.
 ## Adding a kind of job to the website
 
 A job is one or more commands of `walkersim`, so the command comes first and is tested without the website (D56). An example is
-`nearest_miss`.
+`nearest_miss`; `best_elevation` is one that is asked for with the form and can take minutes.
 
 1. `src/walkersim/web/job_types.py`: its name in `JobKind`, and a field in `JobRequest` if it needs more than a configuration.
 2. `src/walkersim/web/job_commands.py`: a function that returns its commands, and a line in `COMMANDS_OF_KIND`. A command that can
@@ -241,6 +245,10 @@ A job is one or more commands of `walkersim`, so the command comes first and is 
 5. `src/walkersim/web/service.py`: `ask_...`, which checks the request and queues it; the route in `job_pages.py` and one in
    `api.py`, for scripts, call it.
 6. `src/walkersim/web/titles.py`: what the job is called in lists, in `title_of`.
+
+A new kind of search also needs its estimate in `search_cost.py`, measured, and what it says while it runs: a file of words such as
+`elevation_words.py`, named in `words_of` in `results.py`, and its part of `templates/job.html`. The file with the design that its page shows goes into `DESIGN_OF_SEARCH`
+in `job_commands.py`; then "Look at it", the engineers' figures and "more planes" work for it.
 
 `tests/web/test_pages.py` fails if steps 2 to 4 are missing. Waiting, stopping, limits, downloads and the queue are the same for every kind.
 

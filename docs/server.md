@@ -1,13 +1,13 @@
 # The website
 
-`walkersim serve` runs a website, "Optimal Walker Constellation Synthesis", on which anybody can ask how many satellites it takes to cover a part of the Earth, and
-gets the smallest constellation with its pictures. When several people ask at once, they wait in a queue.
+`walkersim serve` runs a website, "Optimal Walker Constellation Synthesis", on which anybody can ask two questions about a part of the Earth: how many satellites it takes to cover it, and
+how high so many satellites can always stand above it. The answer is a constellation with its pictures. When several people ask at once, they wait in a queue.
 
 The website is the command line with a queue in front (decision D56). A job is one `walkersim` command in a process of its
-own, `walkersim synthesize numerical` for a search (decision D60), followed by the commands that draw the result. The page of a result shows an ordinary result folder, which can be
+own, `walkersim synthesize numerical` or `best-elevation` for a search (decision D60), followed by the commands that draw the result. The page of a result shows an ordinary result folder, which can be
 downloaded and opened with the command line. The website itself computes, searches and plots nothing.
 
-![The first page: a place, a map with the latitude band that is covered and its mirror band, pictures of 10, 20 and 30 degrees, and the number of satellites that must be in view](images/website_start.png)
+![The first page: the two questions, a place, a map with the latitude band that is covered and its mirror band, pictures of 10, 20 and 30 degrees, and the number of satellites that must be in view](images/website_start.png)
 
 ## Start it
 
@@ -51,6 +51,19 @@ that are still being sent after 5 seconds are cut off.
 
 ![The result for Greenland: 45 satellites in 9 orbital planes, the choice down to 68 satellites in 2 planes, a picture of them around the Earth, and the latitude bands that they cover](images/website_result.png)
 
+**The second question.** "How good can N satellites be?" is a tab above the first page and a link above every page. Both questions are one
+form (`question` in `form.py`): the number of satellites takes the place of the minimum elevation, everything else stays as it was answered. From
+the result of each question the other is one tap away, with everything carried over and a round number filled in
+(`other_question.py`): 45 satellites for 20° over Greenland, "How good can 60 be?", 24.99°, "How many satellites does it take for 30°?".
+
+- The answer has two sides, both from the search itself: the elevation that the constellation guarantees, and one that is proven to be out of
+  reach (`none_reaches_deg`), mostly a hundredth of a degree above. If fewer satellites do better than all, it also says what exactly so many do.
+- The table shows what fewer orbital planes cost. The pictures take the guaranteed elevation for the minimum elevation.
+- Too few satellites are an answer: "5 satellites are not enough", and how many it takes at least.
+- While the search runs, the page says what is guaranteed so far, and up to how many planes nothing does better.
+
+![The result on a phone: 24.99 degrees above the horizon with at most 60 satellites, the way back to the first question, a drawing of the angle, and what fewer orbital planes cost](images/website_best_elevation_phone.png)
+
 "My searches" lists what was asked for from the same browser. Everybody who has the address of a result can open it; the
 addresses cannot be guessed. A script uses the same jobs as JSON: the page `/scripts` has an example.
 It names places with `"places": ["Denmark", "Norway"]` beside the `configuration`, whose `latitude_range_deg` they replace; `/api/places` lists the names.
@@ -64,7 +77,7 @@ point of the Earth (`src/walkersim/geometry/northern_image.py`). So:
   "Change the search". A band that a visitor sets by hand is searched as it is, in the south or across the equator too.
 - The map shows the band that was asked for, and lighter its mirror image. The page says what lies there, from the list of places and
   the map's own share of land.
-- The pictures show the side where the places are: the simulated day has its users in the south, or in both bands (the option `--side` of the search). The globe is seen from above the middle of the places, or from above the first if they are far apart.
+- The pictures show the side where the places are: the simulated day has its users in the south, or in both bands (the option `--side` of both searches). The globe is seen from above the middle of the places, or from above the first if they are far apart.
 - What lies between the places is served as well. If two searches would probably need fewer satellites in all, the page says so. It compares
   the numbers that `search_cost.py` expects and speaks up below 80 %. Checked at 20°, one height at a time:
 
@@ -96,14 +109,34 @@ has four processors and had six to seven programs to run, so on one of its own e
 The first number comes so soon because the search looks for the smallest Walker Star first. A size has one layout of a Star for each number of planes, and
 many of a Delta. Then follows the smallest Delta, and only then what fewer planes cost. The first number can therefore be larger than the final one: with
 both kinds, the Delta can still be smaller. For one kind alone it cannot, because sizes are settled in their order. So the page says "are enough", and
-"fewer are not enough" only once no kind is left that could be smaller (`HeightResult.may_improve`). At a lower orbit height nothing smaller can come.
+"fewer are not enough" only once no kind is left that could be smaller. At a lower orbit height nothing smaller can come. The pages do not work
+this out: the search says it in `answer_is` (`docs/api.md`). If some smaller constellation is too close to call, the result says so in a line of
+its own.
+
+The same for the second question, with 60 satellites from 1000 km unless said. The machine had about five programs to run:
+
+| How good can they be? | Guaranteed | First design | Both sides of the answer | With all pictures |
+|---|---|---|---|---|
+| The paper's region (54.58° to 83.67° north), 56 satellites | 20.39° in 4 planes | 2 s | 9 s | 15 s |
+| Greenland | 24.99° in 10 | 1 s | 10 s | 15 s |
+| Greenland, 61 satellites, which is a prime number | 24.99° with 60 | 1 s | 18 s | 23 s |
+| Greenland, two in view | 16.83° in 60 | 1 s | 7 s | 13 s |
+| Greenland, eight heights | 29.36° in 10, from 1200 km | 1 s | 72 s | 78 s |
+| Greenland, 200 satellites | 42.34° in 8 | 2 s | 102 s | 108 s |
+| Denmark | 31.36° in 15 | 1 s | 8 s | 13 s |
+| Kenya, 20 satellites | 33.02° in 1 | 7 s | 7 s | 12 s |
+| The whole Earth, 66 satellites | 12.54° in 6 | 3 s | 21 s | 27 s |
+| The whole Earth, 150 satellites | 25.52° in 10 | 9 s | 135 s | 143 s |
+| The whole Earth, 240 satellites, 550 km (up to 25 planes) | 19.39° in 12 | 17 s | 243 s | 250 s |
+
+The first design here is only the first: with one or two planes it guarantees little, and the number rises while the search goes on.
 
 An open page looks again after a tenth of the time that it has waited, so a number is seen up to that much later than it is there. The
 pictures take about six seconds for every search. Every command starts Python and its libraries anew, about 1 s; the globe is about
 0.5 s of drawing and 1.5 s of preparing the scene and writing the file; a map is projected and laid out in 1 to 2 s.
 
 **When the time is over.** A job may take 10 minutes on a public website. A search is told to end after 85 % of that (`--max-minutes`), so that there is
-time for the pictures. It writes what is proven as it goes (`src/walkersim/synthesis/smallest/progress.py`), so it always leaves a result: the page shows
+time for the pictures. It writes what is proven as it goes (`progress.py` in `src/walkersim/synthesis/smallest/` and `best_elevation/`), so it always leaves a result: the page shows
 the number that is enough, whether fewer may be, up to which size nothing is, how many heights were finished, and what makes a search
 quicker. If nothing was found, it says up to which size nothing is enough. A search that is stopped with the server continues where it was.
 
@@ -123,6 +156,29 @@ minimum elevations, one, two and four in view, and the five answers about the he
 
 The 25 are enough for an answer everywhere: with 12 planes nothing covers the whole Earth from 550 km with a blocked view. For Greenland or
 Norway no choice comes near that limit.
+
+**The limit of satellites.** The second question is refused if the search would not finish from a single orbit height even with the 25 planes, and the page
+says so at once, with the number that this website can do for the region (`most_satellites` in `plane_limit.py`). A stopped search is no answer here: it has come to a few planes only, and
+after 8.5 minutes knew 13° for 500 satellites over the whole Earth from 550 km, where a finished one has 19.5° for 250. If only several heights together take too long,
+the search runs, begins with the greatest height, and the page says before that the lower ones may be missing.
+
+| Region, both kinds of constellation, 10 minutes | Satellites at most |
+|---|---|
+| Denmark, Norway | 430, 400 |
+| Greenland, the Nordic countries up to the North Pole | 390, 370 |
+| Europe without Russia, India, Australia, Africa, United States of America | 320, 300, 290, 280, 280 |
+| Kenya, the whole Earth, the tropics | 260, 240, 200 |
+
+For Greenland and the eight common places, at the five answers about the height and one, two or four in view, 135 searches for each number:
+
+| Satellites | Finish | Finish with the 25 planes of the website | Eight heights that are stopped | Refused |
+|---|---|---|---|---|
+| 24 | 135 | | | |
+| 60 | 132 | | 3 | |
+| 100 | 114 | 3 | 18 | |
+| 150 | 108 | | 27 | |
+| 200 | 96 | 12 | 27 | |
+| 250 | 48 | 36 | 21 | 30 |
 
 **The words.** The pages use the words of the field, such as orbital plane and inclination, and explain them in one place:
 "Orbital mechanics 101", below every page and closed until somebody opens it or follows one of the words, which are links. Each word is
@@ -237,7 +293,27 @@ most of the time. That is the last thing a search does, so one that is stopped t
 table. More planes than 25 rarely save much: the whole Earth from 1000 km takes 112 satellites either way, and the smallest Delta 131 in 131 planes in place of
 135 in 5.
 
-For more than one satellite in view, each further one adds 80 % of the number for the first: 1.8, 2.6 and 3.4 times as many. A grid search, which only
+For more than one satellite in view, each further one adds 80 % of the number for the first: 1.8, 2.6 and 3.4 times as many.
+
+**How long the second question takes** depends on the number of satellites, which is given, and not on the orbit height. The layouts of the Deltas grow with satellites times
+planes; the proofs of the better designs, and the Stars, with the square and more. Both kinds of constellation, processor time on the same busy machine
+(`tests/web/test_search_cost.py` has all 21):
+
+| Search | Seconds, expected | measured |
+|---|---|---|
+| Greenland, 60 satellites | 15 | 10 |
+| Greenland, 100 | 34 | 21 |
+| Greenland, 200, up to 25 planes | 79 | 52 |
+| Greenland, 200 | 133 | 107 |
+| Greenland, 300 | 325 | 324 |
+| Africa, 100 | 54 | 35 |
+| The tropics, 100 | 113 | 108 |
+| Kenya, 200, up to 25 planes | 184 | 308 |
+| The whole Earth, 60 | 29 | 46 |
+| The whole Earth, 150 | 151 | 135 |
+| The whole Earth, 250, 550 km, up to 25 planes | 330 | 249 |
+
+A grid search, which only
 the text under "Advanced" can ask for, has an estimate of its own in the same file, and is refused if it is not expected to finish, because it says
 nothing when it is stopped. A sampled one takes far longer than its estimate; the time limit stops it.
 
@@ -541,7 +617,7 @@ running Docker, so no image could be built, and an untested recipe would help no
 
 `tools/load_test.py` lets visitors come within a minute. Each opens the first page, chooses for 5 to 20 seconds, asks for a search,
 waits as a browser does until the page says the number, and four of five also wait for the last picture. Half of the answers are those
-that the first page opens with; one visitor in twenty asks for the whole Earth from 550 km with a blocked view, which takes the
+that the first page opens with; since the second question came, one visitor in five asks it (not yet in the run below); one visitor in twenty asks for the whole Earth from 550 km with a blocked view, which takes the
 search longest. All go through nginx, each from an address of their own (every address that begins with 127 is this machine), so
 all limits are those of the real website.
 
@@ -628,7 +704,7 @@ The list of places and the latitudes between which they lie is `data/places.csv`
 `make_places.py` says how, and makes it again. What else people may type for a place is in `places.py`.
 
 The tests are in `tests/web/`. `test_attacks.py` and `test_server.py` hold what a security review did to the
-website. `test_in_browser.py` lets two people use the website in a real browser and is skipped where there is none. It also makes pictures like those of this page. `website_start_phone.png` is the first page on a phone, with three places:
+website. `test_in_browser.py` lets two people use the website in a real browser and is skipped where there is none. It also makes pictures like those of this page. `website_start_phone.png` is the first page on a phone, with three places, and `website_best_elevation_phone.png` the second question's result:
 
 ```bash
 WALKERSIM_PICTURES=/tmp uv run pytest tests/web/test_in_browser.py

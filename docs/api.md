@@ -290,13 +290,13 @@ From `walkersim.synthesis.best_elevation.command`. On the command line: `walkers
 
 | Name | What it does |
 |---|---|
-| `find_best_elevation(config, folder, num_threads, resume)` | search every height of a `BestElevationConfig`; returns a `BestElevationResult` with `best` and, per height, `designs` (the best for each number of planes that raises the elevation), `none_reaches_deg(num_planes)` (the other side: proven to be out of reach) and `uses_all` (the best with exactly so many satellites) |
+| `find_best_elevation(config, folder, num_threads, resume, max_minutes, side)` | search every height of a `BestElevationConfig`, the greatest first; returns a `BestElevationResult` with `best` and, per height, `designs` (the best for each number of planes that raises the elevation), `none_reaches_deg(num_planes)` (the other side: proven to be out of reach) and `uses_all` (the best with exactly so many satellites). `max_minutes` and `side` are as for `find_smallest`; of a stopped search, `is_finished` is False and `planes_settled` says up to how many planes the other side is proven |
 
 From `walkersim.synthesis.best_elevation.search`: the pieces.
 
 | Name | What it does |
 |---|---|
-| `best_elevations(zone, orbit_height_m, family, num_sats, map_in_order, uses_all)` | the same for one family and one height, as an `ElevationAnswer`. The search begins at the minimum elevation of `zone` |
+| `best_elevations(zone, orbit_height_m, family, num_sats, map_in_order, uses_all, known, follow)` | the same for one family and one height, as an `ElevationAnswer`. The search begins at the minimum elevation of `zone`. `follow` is told what is proven as it goes, and `known` is such an answer to go on from |
 | `rated(design, zone, margin_deg)` | the highest hundredth of a degree that one design guarantees, as a `RatedDesign` |
 
 From `walkersim.synthesis.best_elevation.result_files`: `read_search(folder)` and `simulation_of(config, rated)`, as for the main search.
