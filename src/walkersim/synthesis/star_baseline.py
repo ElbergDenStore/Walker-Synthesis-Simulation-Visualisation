@@ -26,7 +26,7 @@ from walkersim._core import CircularOrbit
 from walkersim.config import load_preset
 from walkersim.exact_coverage.exact_check import ZoneRequirement
 from walkersim.exact_coverage.margin import MarginGeometry
-from walkersim.exact_coverage.worst_point import Pattern, find_worst_point
+from walkersim.exact_coverage.worst_point import Pattern, WorstPoint, find_worst_point
 from walkersim.propagation import walker_star_orbits_with_seam
 from walkersim.synthesis.analytical import MAX_SATS_PER_PLANE, design_walker_star
 from walkersim.synthesis.plane_spacing import (
@@ -58,16 +58,22 @@ class PolarStar:
         return walker_star_orbits_with_seam(orbit_height_m, 90.0, self.num_planes, self.sats_per_plane, ratio)
 
 
-def lowest_margin_deg(
-    orbits: Sequence[CircularOrbit], sats_per_plane: int, zone: ZoneRequirement, stop_at_gap: bool = False
-) -> float:
-    """Return the lowest coverage margin over the zone and over all time, to within 0.001 degrees.
+def lowest_margin_deg(orbits: Sequence[CircularOrbit], sats_per_plane: int, zone: ZoneRequirement) -> float:
+    """Return the lowest coverage margin over the zone and over all time, to within 0.001 degrees."""
+    return math.degrees(_worst_point(orbits, sats_per_plane, zone, stop_at_gap=False).margin)
 
-    With `stop_at_gap`, the first negative margin met is returned, or a positive one if there is no gap.
-    """
+
+def is_covered(orbits: Sequence[CircularOrbit], sats_per_plane: int, zone: ZoneRequirement) -> bool:
+    """Return whether every place of the zone is proven to have a satellite at all times."""
+    return _worst_point(orbits, sats_per_plane, zone, stop_at_gap=True).lower_bound >= 0
+
+
+def _worst_point(
+    orbits: Sequence[CircularOrbit], sats_per_plane: int, zone: ZoneRequirement, stop_at_gap: bool
+) -> WorstPoint:
     pattern = Pattern(orbits, zone.inertial_to_earth)
     south, north = np.radians(zone.latitude_range_deg).tolist()
-    worst = find_worst_point(
+    return find_worst_point(
         pattern,
         MarginGeometry(pattern.orbit_radius_m, zone.min_elevation_deg, zone.latitude_range_deg),
         latitude_range=(south, north),
@@ -75,7 +81,6 @@ def lowest_margin_deg(
         phase_range=(0, 2 * math.pi / sats_per_plane),
         stop_at_gap=stop_at_gap,
     )
-    return math.degrees(worst.margin)
 
 
 def smallest_polar_star(orbit_height_m: float, zone: ZoneRequirement) -> PolarStar:
@@ -111,8 +116,7 @@ def smallest_polar_star(orbit_height_m: float, zone: ZoneRequirement) -> PolarSt
             candidates.append(PolarStar(num_planes, sats_per_plane, fitting_deg))
     candidates.sort(key=lambda star: (star.num_planes * star.sats_per_plane, star.num_planes))
     for star in candidates:
-        orbits = star.orbits(orbit_height_m)
-        if lowest_margin_deg(orbits, star.sats_per_plane, zone, stop_at_gap=True) >= 0:
+        if is_covered(star.orbits(orbit_height_m), star.sats_per_plane, zone):
             return with_largest_margin(star, orbit_height_m, zone)
     raise ValueError(f"no polar Star covers the zone at {orbit_height_m / 1000:g} km")
 

@@ -1,5 +1,10 @@
-"""One table of satellite counts per orbit height: the paper's, the sampled sweep's and the exact ones."""
+"""One table of satellite counts per orbit height: the paper's, the sampled sweep's and the exact ones.
 
+The sampled sweeps are no longer in `data/sweeps/`, where the exact search took their place. They are in the git
+history; `SampledSweepMissing` says how to get them.
+"""
+
+import json
 from pathlib import Path
 
 from walkersim.certification.exact_search import write_rows
@@ -10,8 +15,16 @@ EARTH_AXIS = "earth_axis"
 """How the files of the exact search are named, see data/certificate/README.md."""
 
 
+LAST_COMMIT_WITH_SAMPLED_SWEEPS = "a1999882"
+
+
+class SampledSweepMissing(ValueError):
+    """The folder holds exact sweeps, whose counts must not appear as those of the sampled ones."""
+
+
 def write_corrected_counts(data_folder: Path, path: Path) -> None:
-    """Join the stored tables by orbit height, lowest first."""
+    """Join the stored tables by orbit height, lowest first. The sweeps in the folder must be sampled ones."""
+    _check_that_the_sweeps_are_sampled(data_folder / "sweeps")
     certificate = data_folder / "certificate"
     exact = {
         (kind, axes): _counts(certificate / f"exact_{kind}_{axes}.csv", "smallest_num_sats")
@@ -50,6 +63,18 @@ def write_corrected_counts(data_folder: Path, path: Path) -> None:
             }
         )
     write_rows(path, rows)
+
+
+def _check_that_the_sweeps_are_sampled(folder: Path) -> None:
+    for name in ("regional_delta", "star"):
+        summary = json.loads((folder / name / "summary.json").read_text(encoding="utf-8"))
+        # A summary without this entry is older than the exact search.
+        if summary.get("verification", "sampled") != "sampled":
+            raise SampledSweepMissing(
+                f"{folder / name} was decided exactly, and this table compares with the sampled sweeps. They "
+                f"are in commit {LAST_COMMIT_WITH_SAMPLED_SWEEPS}: git worktree add ../sampled "
+                f"{LAST_COMMIT_WITH_SAMPLED_SWEEPS}, then --data ../sampled/data"
+            )
 
 
 def _counts(path: Path, column: str, constellation_type: str | None = None) -> dict[float, int]:

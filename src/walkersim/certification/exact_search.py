@@ -130,8 +130,10 @@ def _search_height(
 def _gap_outcome(zone: ZoneRequirement, design: Design) -> str:
     """Return `covers`, `gap confirmed`, or `gap` if the kernel does not see the gap."""
     verdict = find_gap(design, zone)
-    if not verdict.has_gap:
+    if verdict.is_covered:
         return "covers"
+    if verdict.is_undecided:
+        raise ArithmeticError(f"{design} is undecided, so the smallest design is not known")
     if is_confirmed_by_simulation(design, zone, verdict):
         return "gap confirmed"
     # The first gap met can be too shallow for two programs to agree on; the deepest place decides.

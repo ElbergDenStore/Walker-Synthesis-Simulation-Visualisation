@@ -22,6 +22,7 @@ from walkersim.exact_coverage.exact_check import (
     EARTH_AXIS_FRAME,
     PAPER_FRAME,
     Design,
+    ExactVerdict,
     ZoneRequirement,
     check_exactly,
     is_confirmed_by_simulation,
@@ -112,7 +113,7 @@ def _exact_row(zone: ZoneRequirement, selected: SelectedDesign) -> dict:
         "is_shown": selected.is_shown,
         **design_columns(selected.design),
         "earth_frame": zone.earth_frame,
-        "verdict": verdict_text(verdict.is_covered_for_a_year, verdict.is_covered),
+        "verdict": verdict_text(verdict),
         "lowest_margin_deg": f"{verdict.lowest_margin_deg:.4f}",
         "worst_latitude_deg": f"{verdict.latitude_deg:.4f}",
         "worst_longitude_deg": f"{verdict.longitude_deg:.4f}",
@@ -122,16 +123,18 @@ def _exact_row(zone: ZoneRequirement, selected: SelectedDesign) -> dict:
         "gap_area_time_share": f"{gaps.area_time_share:.3g}",
         "gap_area_share": f"{gaps.area_share:.3g}",
         "gap_time_share": f"{gaps.time_share:.3g}",
-        "verdict_in_other_axes": verdict_text(in_other_axes.is_covered_for_a_year, in_other_axes.is_covered),
+        "verdict_in_other_axes": verdict_text(in_other_axes),
         "lowest_margin_in_other_axes_deg": f"{in_other_axes.lowest_margin_deg:.4f}",
     }
 
 
-def verdict_text(is_covered_for_a_year: bool, is_covered: bool) -> str:
+def verdict_text(verdict: ExactVerdict) -> str:
     """Return the verdict as written in the files."""
-    if is_covered_for_a_year:
+    if verdict.is_covered_for_a_year:
         return "covers"
-    return "covers at start date only" if is_covered else "gap"
+    if verdict.is_covered:
+        return "covers at start date only"
+    return "gap" if verdict.has_gap else "undecided"
 
 
 def check_designs_strictly(

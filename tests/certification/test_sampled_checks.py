@@ -4,6 +4,7 @@ from pathlib import Path
 
 import pytest
 
+from walkersim.certification.corrected_counts import SampledSweepMissing, write_corrected_counts
 from walkersim.certification.planted_gaps import (
     detection_in_stages,
     detection_of_mask,
@@ -65,6 +66,12 @@ def test_a_planted_gap_has_the_wanted_size_and_goes_through_the_stages():
     )
     assert first.num_trials == 5 and 0 <= first.num_detected <= 5
     assert first.predicted_probability == pytest.approx(200 * 18 * 1e-5, rel=0.05)
+
+
+def test_the_table_of_counts_does_not_pass_off_exact_sweeps_as_sampled(tmp_path):
+    with pytest.raises(SampledSweepMissing, match="git worktree add"):
+        write_corrected_counts(Path("data"), tmp_path / "counts.csv")
+    assert not (tmp_path / "counts.csv").exists()
 
 
 def test_all_selected_designs_are_listed():
