@@ -40,15 +40,30 @@ Last updated: 2026-12-31. Branch: `claude/inspiring-bell-p4sltp`, pull request 1
   the grid (`walkersim certify every-layout`).
 - Two readers with fresh eyes went through the C++ core and the Python package on 31 December; what they found
   is fixed (tasks 39, 40 and 42), and so is what the third referee found (task 43).
-- In progress: the smallest Walker Star when it gets the Delta's freedoms (#42); the website (#46, D56); a
-  faster exact search, algorithm first, then C++ and GPU (#47).
+- **The website exists** (D56, `docs/server.md`): `uv run walkersim serve`, then a browser. A visitor says in
+  plain words where coverage is needed, how much of the sky is free and how high the satellites fly, waits in a
+  fair queue that survives a restart, and reads the smallest constellation in words, pictures and, for
+  engineers, numbers. A security review found no way to read files, run commands, inject script or touch
+  another visitor's job; what it found against availability is fixed and tested, each attack as a test, and
+  `walkersim serve --public` behind nginx was run here (`docs/server.md`). **Before it faces the internet it
+  still needs** HTTPS with the real domain, a service file with its own user and a memory ceiling, and a load
+  test on the tower; and what its first visitor found (#49) should be in.
+- **A search is 9 to 35 times faster with the same answers** (D57, `docs/performance.md`): one orbit height in
+  1.0 to 1.9 s where it took 34 to 43 s, on one process of a busy machine. The gain is the algorithm (the
+  candidates of a layout are decided together) and a C++ kernel for the points of the proof; the proof itself is
+  unchanged. A fourth referee attacked the new part and found no wrong "covering", no lost design and no wrong
+  gap in 25 800 recomputed rejections and nine brute-force comparisons; one error in the count of undecided
+  designs is being fixed (#50). A GPU adds nothing noticeable to such a request; its
+  kernel exists and awaits a real GPU.
+- In progress: the smallest Walker Star when it gets the Delta's freedoms (#42); what the website's first
+  visitor found (#49); the fourth referee's findings (#50).
 - Then: the cut-over (D31; prepared and rehearsed, `port/CUTOVER.md`), and a last read of everything by fresh eyes.
 
 ## What works
 
 Commands: `walkersim simulate`, `walkersim synthesize analytical | numerical | table | explain`,
-`walkersim figure`, `walkersim view`, `walkersim atmosphere`, `walkersim certify`. `make check` runs lint, the build and 1813 tests in about five minutes (42 skip:
-38 need the GPU build, 4 lack inputs; 6 are expected failures that document decisions D27 and D28). CI runs the
+`walkersim figure`, `walkersim view`, `walkersim atmosphere`, `walkersim certify`. `make check` runs lint, the build and 2075 tests in about six minutes (50 skip:
+46 need the GPU build, 4 lack inputs; 6 are expected failures that document decisions D27 and D28). CI runs the
 same on every push, and the GPU build as a second job.
 
 | Part | Against MATLAB |
@@ -107,8 +122,8 @@ M7, extensions asked for on 30 December (D29)
 - #42 The smallest Walker Star with the Delta's freedoms (task 41)
 
 M8, the website (D56), asked for on 31 December
-- #46 A website for orbital synthesis: configurations in, figures out, with a queue (task 45)
-- #47 What a search costs and how to make it fast: algorithm, C++, GPU (task 46)
+- #49 The website as a first visitor met it (task 48)
+- #50 What the fourth referee found in the faster search (task 49)
 
 M6, cut-over, last (D31)
 - #25 README, deviations, remove MATLAB, final report (task 24)
@@ -154,7 +169,7 @@ Nothing here blocks the work. The first three change what the paper can say.
   step of inclination costs 2 satellites at 890 and 1040 km and nothing at the paper's four heights; the range
   70 to 80 degrees costs satellites at 660, 840 and 850 km. **Yours to decide:** which limits the paper states
   and why (one satellite per plane may mean one launch per plane).
-- **The proof was attacked by three independent referees and held for everything the paper uses** (D50). The
+- **The proof was attacked by four independent referees and held for everything the paper uses** (D50). The
   first reproduced, with its own code, all 71 verdicts on the paper's designs (38 gaps, 33 covering), found no
   gap in the tightest exact design at any height (284 designs) and no covering design among 64 828 smaller ones.
   It found four faults outside the paper's range; all are fixed. The second attacked what was added after the

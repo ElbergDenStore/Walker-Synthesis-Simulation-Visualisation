@@ -1,8 +1,0 @@
-// CMake puts the text of visibility.cl here. The device's driver compiles it when a simulation starts.
-#include "gpu/visibility_counter.hpp"
-
-namespace walkersim::gpu {
-
-const char* const VISIBILITY_SOURCE = R"opencl(@visibility_source@)opencl";
-
-}  // namespace walkersim::gpu

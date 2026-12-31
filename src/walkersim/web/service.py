@@ -1,0 +1,115 @@
+"""What a visitor can do, whether from a page or from a script: ask for a job, look at it, cancel it.
+
+The pages (start_page.py, job_pages.py) and the JSON interface (api.py) call these functions and add
+nothing of their own.
+"""
+
+from dataclasses import replace
+from pathlib import Path
+
+from walkersim.config import SynthesisConfig
+from walkersim.provenance import git_state, package_versions
+from walkersim.web import job_folder
+from walkersim.web.addresses import AddressNames
+from walkersim.web.configuration_text import as_text
+from walkersim.web.form import Answers, configurations_of
+from walkersim.web.job_types import DesignChoice, Job, JobRequest, Visitor
+from walkersim.web.jobs import JobStore, QueueLimits
+from walkersim.web.limits import Refusal, TooBusy, check_configuration, checked_number
+from walkersim.web.queue_state import QueueWatch
+from walkersim.web.settings import ServerSettings
+from walkersim.web.storage import Storage
+from walkersim.web.wording import configuration_of
+from walkersim.web.worker import Workers
+
+
+class Service:
+    """The website without its pages: the settings, the jobs and their folders."""
+
+    def __init__(self, data_folder: Path, settings: ServerSettings) -> None:
+        self.settings = settings
+        jobs_folder = data_folder / "jobs"
+        jobs_folder.mkdir(parents=True, exist_ok=True)
+        self.store = JobStore(
+            data_folder / "jobs.sqlite",
+            program=git_state()["commit"] or package_versions()["walkersim"],
+            limits=QueueLimits(
+                settings.max_waiting,
+                settings.max_waiting_per_visitor,
+                settings.max_waiting_per_address,
+                settings.max_requests_per_address_per_hour,
+            ),
+        )
+        self.storage = Storage(self.store, jobs_folder, settings)
+        self.workers = Workers(self.store, self.storage, settings)
+        self.queue = QueueWatch(self.store, settings.num_workers)
+        self.address_names = AddressNames()
+
+    def folder_of(self, job: Job) -> Path:
+        """Return the folder of a job. Its name was made by the server, not by a visitor."""
+        return self.storage.folder_of(job.id)
+
+    def ask_with_answers(self, answers: Answers, visitor: Visitor) -> list[Job]:
+        """Queue the search, or the two searches, that the first page describes."""
+        texts = [as_text(config) for config in configurations_of(answers)]
+        for text in texts:  # both are checked before the first is queued
+            check_configuration(text, self.settings)
+        return [self.ask_with_text(text, visitor, answers.place or None) for text in texts]
+
+    def ask_with_text(self, text: str, visitor: Visitor, place: str | None = None) -> Job:
+        """Queue the search or the simulation that a configuration describes."""
+        checked = check_configuration(text, self.settings)
+        config = checked.config
+        if isinstance(config, SynthesisConfig):
+            kind, family = "search", f"search {config.kind} {config.verification}"
+        else:
+            kind, family = "simulation", f"simulation {'with' if config.link else 'without'} link"
+        request = JobRequest(kind, checked.text, checked.work, family, place)
+        return self._queue(request, visitor)
+
+    def ask_simulation(self, search: Job, orbit_height_km: float, visitor: Visitor) -> Job:
+        """Queue a day with the design that a search found at one orbit height."""
+        if search.state != "done":  # its files may be half written
+            raise Refusal("The search has not finished.")
+        for design in job_folder.stated_designs(self.folder_of(search)):
+            if design.orbit_height_km == orbit_height_km:
+                path = self.folder_of(search) / f"result/designs/{design.orbit_height_km:g}km.toml"
+                return self.ask_with_text(path.read_text(encoding="utf-8"), visitor, search.request.place)
+        raise Refusal("This search has no design at that height.")
+
+    def ask_explanation(self, search: Job, design: DesignChoice, visitor: Visitor) -> Job:
+        """Queue the question why a design does not cover the region of a search."""
+        if search.request.kind != "search":
+            raise Refusal("Only the designs of a search can be explained.")
+        config = configuration_of(search.request.configuration)
+        if design.orbit_height_km not in config.orbit_height_values_km():
+            raise Refusal(f"The search has no orbit height of {design.orbit_height_km:g} km.")
+        checked_number(design.num_planes, "num_planes", *config.num_planes_range, is_whole=True)
+        checked_number(design.sats_per_plane, "sats_per_plane", *config.sats_per_plane_range, is_whole=True)
+        checked_number(design.inclination_deg, "inclination_deg", 0, 180)
+        if design.phasing is not None:
+            checked_number(design.phasing, "phasing", 0, design.num_planes - 1)
+        request = JobRequest(
+            "explanation",
+            search.request.configuration,
+            family=f"explanation {config.verification}",
+            place=search.request.place,
+            design=design,
+        )
+        return self._queue(request, visitor)
+
+    def cancel(self, job: Job, visitor: Visitor) -> Job:
+        """Take back a visitor's request, and return what became of the job."""
+        self.store.withdraw(job.id, visitor.cookie)
+        self.queue.has_changed()
+        now = self.store.get(job.id)
+        if now is None:  # it waited and nobody else wanted it; before a restart it may have run for a while
+            self.storage.delete([job.id])
+        return now or replace(job, state="cancelled")
+
+    def _queue(self, request: JobRequest, visitor: Visitor) -> Job:
+        if not self.storage.can_make_room():
+            raise TooBusy("This server has no room for new results at the moment. Please try again later.")
+        job = self.store.ask(request, visitor.cookie, self.address_names.name_of(visitor.address))
+        self.queue.has_changed()
+        return job

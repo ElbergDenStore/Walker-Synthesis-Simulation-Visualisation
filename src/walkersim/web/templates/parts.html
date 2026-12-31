@@ -1,0 +1,40 @@
+{# Pieces that several pages use. #}
+
+{% macro picture(job, shown) %}
+<figure>
+  <a href="/jobs/{{ job.id }}/files/{{ shown.file }}">
+    <img src="/jobs/{{ job.id }}/files/{{ shown.file }}" alt="{{ shown.title }}" width="1800" height="1200">
+  </a>
+  <figcaption><strong>{{ shown.title }}.</strong> {{ shown.caption }}</figcaption>
+</figure>
+{% endmacro %}
+
+{% macro behind_the_result(job, commands, printed, files) %}
+<h3>The configuration</h3>
+<pre>{{ job.request.configuration }}</pre>
+<p><a href="/?job={{ job.id }}">Change it and run it again</a></p>
+
+<h3>The same on your own computer</h3>
+<p>
+  Save the text above as <code>{{ "search/config.toml" if job.request.kind == "explanation" else "configuration.toml" }}</code>
+  and run these commands of the program <code>walkersim</code>, on which this website is built:
+</p>
+<pre class="wrapped">{% for command in commands %}{{ command.as_typed() }}
+{% endfor %}</pre>
+
+{% if printed %}
+<h3>What the program printed</h3>
+<pre>{{ printed }}</pre>
+{% endif %}
+
+<h3>Files</h3>
+<p><a class="button quiet" href="/jobs/{{ job.id }}/files/everything.zip">Download everything</a></p>
+<details>
+  <summary>One by one ({{ files | length }})</summary>
+  <ul class="files">
+    {% for file in files %}
+    <li><a href="/jobs/{{ job.id }}/files/{{ file }}">{{ file }}</a></li>
+    {% endfor %}
+  </ul>
+</details>
+{% endmacro %}

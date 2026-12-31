@@ -122,6 +122,7 @@ new module is missing here.
 | `certification` | experiments with its designs and with the ways to test them |
 | `plotting` | figures and the 3D view |
 | `simulate_command`, `cli` | the command line |
+| `web` | the website: the command line with a queue in front |
 
 In C++, `physics/` and `propagation/` hold what a kernel computes, `machinery/` how it is made fast, and the files
 directly in `src/core/` (`simulate`, `first_gap`, `beam_signals`, `simulate_link`) put the two together. `physics/` never

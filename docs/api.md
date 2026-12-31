@@ -15,7 +15,7 @@ result.link.budget.SINR_dB  # [ue, time]
 ```
 
 The same from the command line (`uv run walkersim ...` in a clone): `walkersim simulate | synthesize analytical | synthesize numerical |
-synthesize table | synthesize explain | atmosphere | certify | figure | view`, each with `--help`. The three commands that take orbit heights
+synthesize table | synthesize designs | synthesize explain | atmosphere | certify | figure | view | serve`, each with `--help`. The three commands that take orbit heights
 spell them `--orbit-height-km 1000`, `500 800 1200` or `500:10:1200`.
 
 ## Configuration

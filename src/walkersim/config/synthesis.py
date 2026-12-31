@@ -72,6 +72,7 @@ class StageConfig:
 
     def __post_init__(self) -> None:
         check_positive(self, "num_ues", "duration_s")
+        check(self, "duration_s", math.isfinite(self.duration_s), "a time that ends")
         check(self, "min_coverage_pct", 0 <= self.min_coverage_pct <= 100, "a percentage from 0 to 100")
 
 
@@ -113,7 +114,8 @@ class SynthesisConfig:
 
     kind: ConstellationKind
     verification: Verification
-    """See the top of this file. Asking for `exact` where it does not apply is an error."""
+    """`exact` proves for every place and all time that a design covers. `sampled` simulates users at chosen
+    places and times. Asking for `exact` where it does not apply is an error; see the top of this file."""
     orbit_heights_km: Annotated[EvenlySpaced | tuple[float, ...], ORBIT_HEIGHT]
     """In a TOML file `{ first = 500, last = 1200, count = 8 }`, or a list such as `[550, 1200]`."""
     latitude_range_deg: tuple[float, float]
@@ -148,7 +150,7 @@ class SynthesisConfig:
     num_start_times: int = 3
     """A candidate must pass every stage from each of this many random start times. A design at the edge of
     what covers the region has rare, short gaps, which one start time can miss."""
-    start_time_window_s: float = 172_800.0
+    start_time_window_s: Annotated[float, Between("0 s", "3 660 days")] = 172_800.0
     """Length of the window of start times, 48 h; 0 starts every candidate at `start_time_utc`."""
     seed: int = 0
     sample_time_s: Annotated[float, Between("1 ms", "1 days")] = 660.0
@@ -170,8 +172,9 @@ class SynthesisConfig:
             check(self, field, 1 <= smallest <= largest, "[smallest, largest], at least 1")
         check_ranges(self)
         check_positive(self, "target_num_candidates", "num_start_times")
-        check(self, "start_time_window_s", self.start_time_window_s >= 0, "a value of 0 or more")
-        heights_km = self.orbit_height_values_km()
+        heights_km = self.orbit_heights_km
+        if isinstance(heights_km, EvenlySpaced):  # its ends are enough here, however many lie between them
+            heights_km = (heights_km.first, heights_km.last)
         check(self, "orbit_heights_km", len(heights_km) > 0, "at least one orbit height")
         # The range may ascend or descend. If its largest inclination is too low to serve the region, all are.
         largest_deg = max(self.inclination_deg.first, self.inclination_deg.last)

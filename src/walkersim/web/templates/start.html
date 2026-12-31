@@ -1,0 +1,192 @@
+{% extends "base.html" %}
+
+{% block head %}<script src="/static/start.js" defer></script>{% endblock %}
+
+{% macro number(name, label, unit, step="any") %}
+<label class="number">{{ label }}
+  <span><input name="{{ name }}" type="number" step="{{ step }}" value="{{ sent.get(name, answers[name]) }}"> {{ unit }}</span>
+</label>
+{% endmacro %}
+
+{% macro sky(choice) %}
+{% set x, y = choice.satellite_in_picture %}
+<svg class="sky" viewBox="-14 -58 128 66" aria-hidden="true">
+  <line class="sight" x1="0" y1="-4" x2="{{ '%.1f' | format(x) }}" y2="{{ '%.1f' | format(y - 4) }}"/>
+  <circle class="satellite" cx="{{ '%.1f' | format(x) }}" cy="{{ '%.1f' | format(y - 4) }}" r="3.2"/>
+  {% if choice.key == "normal" %}
+  <path class="obstacle" d="M52 0v-6h-4l7-11 7 11h-4v6zM74 0v-9l9-7 9 7v9z"/>
+  {% elif choice.key == "blocked" %}
+  <path class="obstacle" d="M44 0v-20h12v20zM58 0v-28h14v28zM75 0v-23h12v23z"/>
+  {% endif %}
+  <circle class="person" cx="0" cy="-8" r="2.4"/><path class="person" d="M-2.6 0v-5h5.2v5z"/>
+  <line class="ground" x1="-14" y1="0" x2="114" y2="0"/>
+</svg>
+{% endmacro %}
+
+{% block main %}
+<h1>How many satellites does it take?</h1>
+<p class="lead">
+  Choose a place. You get the smallest group of satellites that always keeps at least one of them in the sky above
+  it, day and night, and pictures of how they fly.
+</p>
+
+<form id="search" method="post" action="/searches">
+  {% if problem %}<p class="problem" role="alert">{{ problem }}</p>{% endif %}
+
+  <fieldset>
+    <legend>Where do you need them?</legend>
+    <select name="place" aria-label="Place">
+      <option value="" {{ "selected" if not answers.place }}>My own band, set below the map</option>
+      {% for group in places.values() | groupby("group") | reverse %}
+      <optgroup label="{{ group.grouper }}">
+        {% for place in group.list %}
+        <option {{ "selected" if place.name == answers.place }} data-south="{{ place.south_deg }}"
+          data-north="{{ place.north_deg }}" data-latitude="{{ place.view_latitude_deg }}"
+          data-longitude="{{ place.view_longitude_deg }}">{{ place.name }}</option>
+        {% endfor %}
+      </optgroup>
+      {% endfor %}
+    </select>
+
+    {% set chosen = places.get(answers.place) %}
+    <svg id="map" viewBox="-180 -90 360 180" role="img" aria-label="Map of the world with the band that is covered">
+      <rect class="sea" x="-180" y="-90" width="360" height="180"/>
+      <path class="land" d="{{ land }}"/>
+      <rect class="band" x="-181" width="362" y="{{ -answers.north_deg }}"
+        height="{{ [answers.north_deg - answers.south_deg, 0] | max }}"/>
+      <circle class="place" r="2.5" cx="{{ chosen.view_longitude_deg if chosen else 0 }}"
+        cy="{{ -chosen.view_latitude_deg if chosen else 0 }}" {{ "hidden" if not chosen }}/>
+      <g class="handle" data-edge="north_deg" transform="translate(60 {{ -answers.north_deg }})">
+        <circle class="touch" r="16"/><circle r="5"/><path d="M-2-1l2-2 2 2M-2 1l2 2 2-2"/>
+      </g>
+      <g class="handle" data-edge="south_deg" transform="translate(-60 {{ -answers.south_deg }})">
+        <circle class="touch" r="16"/><circle r="5"/><path d="M-2-1l2-2 2 2M-2 1l2 2 2-2"/>
+      </g>
+    </svg>
+    <p>
+      The satellites will serve the whole coloured band, all the way around the Earth. They have to: the Earth turns
+      below them, so every place at the same distance from the equator passes under the same satellites. A small
+      country does not need fewer than a wide one.
+    </p>
+    <details {{ "open" if not answers.place }}>
+      <summary>Set the band yourself</summary>
+      <p>Drag the two round handles on the map, or type how far from the equator the edges are, in degrees. The
+        equator is 0, the North Pole 90 and the South Pole −90.</p>
+      <div class="numbers">
+        {{ number("south_deg", "Southern edge", "°") }}
+        {{ number("north_deg", "Northern edge", "°") }}
+      </div>
+    </details>
+  </fieldset>
+
+  <fieldset>
+    <legend>How much of the sky can you see from there?</legend>
+    <p>
+      A satellite near the horizon is hidden by trees and houses, and its signal has more air to cross. So one counts
+      only if it stands high enough. Your fist, at the end of a stretched arm, is about 10 degrees high.
+    </p>
+    <div class="choices">
+      {% for choice in view_choices %}
+      <label class="choice">
+        <input type="radio" name="view" value="{{ choice.key }}" {{ "checked" if choice.key == answers.view }}>
+        {{ sky(choice) }}
+        <strong>{{ choice.name }}: {{ "%g" | format(choice.angle_deg) }}°</strong> <span>{{ choice.explanation }}</span>
+      </label>
+      {% endfor %}
+      <label class="choice small">
+        <input type="radio" name="view" value="{{ own }}" {{ "checked" if answers.view == own }}>
+        <strong>Another angle</strong>
+      </label>
+    </div>
+    <div class="own numbers">{{ number("min_elevation_deg", "Degrees above the horizon", "°") }}</div>
+  </fieldset>
+
+  <fieldset>
+    <legend>How high do the satellites fly?</legend>
+    <p>
+      A higher satellite sees more of the Earth, so it takes fewer of them. A lower one is nearer to you, so its signal
+      is stronger and arrives sooner.
+    </p>
+    <div class="choices">
+      {% for choice in height_choices %}
+      <label class="choice">
+        <input type="radio" name="height" value="{{ choice.key }}" {{ "checked" if choice.key == answers.height }}>
+        <strong>{{ choice.name }}</strong> {{ choice.explanation }}
+      </label>
+      {% endfor %}
+      <label class="choice small">
+        <input type="radio" name="height" value="{{ own }}" {{ "checked" if answers.height == own }}>
+        <strong>Other heights</strong>
+      </label>
+    </div>
+    <div class="own numbers">
+      {{ number("lowest_km", "Lowest", "km") }}
+      {{ number("highest_km", "Greatest", "km") }}
+      {{ number("num_heights", "How many heights", "", 1) }}
+    </div>
+  </fieldset>
+
+  <details class="more">
+    <summary>More choices</summary>
+    <p>
+      Satellites fly in rings around the Earth, several behind each other in each ring. Every ring usually takes a
+      rocket launch of its own, so many rings with few satellites are hard to put up.
+    </p>
+    <div class="numbers">
+      {{ number("most_rings", "At most this many rings", "", 1) }}
+      {{ number("most_per_ring", "At most this many in a ring", "", 1) }}
+    </div>
+    <p>How the rings are arranged:</p>
+    <div class="choices">
+      {% for key, name, explanation in [
+        ("delta", "Tilted rings", "Spread evenly around the Earth. Engineers call this a Walker Delta."),
+        ("star", "Rings over the poles", "They cross at the poles like the segments of an orange: a Walker Star."),
+        ("both", "Try both", "Two searches, to compare."),
+      ] %}
+      <label class="choice">
+        <input type="radio" name="arrangement" value="{{ key }}" {{ "checked" if key == answers.arrangement }}>
+        <strong>{{ name }}</strong> {{ explanation }}
+      </label>
+      {% endfor %}
+    </div>
+    <p>
+      How far tilted rings may lean against the equator. At 0° a satellite stays above the equator, at 90° it passes
+      over the poles.
+    </p>
+    <div class="numbers">
+      {{ number("first_tilt_deg", "Smallest tilt", "°") }}
+      {{ number("last_tilt_deg", "Largest tilt", "°") }}
+      {{ number("num_tilts", "How many tilts to try", "", 1) }}
+    </div>
+  </details>
+
+  <p class="go"><button name="use" value="answers">Find the smallest constellation</button>
+    <span>Mostly a minute or two. Low satellites and wide bands take longer.</span></p>
+  <p id="form-problem" class="problem" role="status" hidden></p>
+
+  <section class="meaning">
+    <h2>What the answer means</h2>
+    <ul>
+      <li>The answer is proven: at every place in the band, at every moment, a satellite is high enough.</li>
+      <li>“Smallest” means of all the combinations that were searched. The result says which these were.</li>
+      <li>The rings are perfect circles and no satellite ever fails. A real system needs some more.</li>
+      <li>It is about seeing a satellite, not about how fast the internet from it is.</li>
+    </ul>
+  </section>
+
+  <details class="advanced" id="advanced" {{ "open" if note }}>
+    <summary>Advanced: the search as text</summary>
+    <p>
+      The same search as the program reads it. The questions and this text follow each other: change one and the other
+      changes. The text can say more, for example ground stations or a simulation of one constellation.
+      <a href="/settings">What every setting means</a>.
+    </p>
+    <p>Start from an example:
+      {% for preset in presets %}<a href="/?preset={{ preset }}">{{ preset }}</a>{{ ", " if not loop.last }}{% endfor %}</p>
+    <textarea name="text" rows="22" spellcheck="false" autocapitalize="off" autocomplete="off"
+      aria-label="The configuration">{{ text }}</textarea>
+    <p id="text-note" role="status">{{ note }}</p>
+    <p><button class="quiet" name="use" value="text">Run this text</button></p>
+  </details>
+</form>
+{% endblock %}

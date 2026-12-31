@@ -18,20 +18,22 @@ dependencies = [
 plotting = ["cartopy>=0.23", "pyvista>=0.44"]
 population = ["rasterio>=1.3"]
 p618 = ["itur>=0.4"]
+web = ["fastapi>=0.115", "jinja2>=3.1", "uvicorn>=0.30", "walkersim[plotting]"]
 
 [project.scripts]
 walkersim = "walkersim.cli:main"
 
 [dependency-groups]
 dev = [
-    "walkersim[plotting,population,p618]",
+    "walkersim[plotting,population,p618,web]",
     # build and lint tools, so that every machine uses the versions in uv.lock
     "clang-format>=18",
     "cmake>=3.28",
     "ninja>=1.11",
     "pybind11>=2.13",
     "ruff>=0.8",
-    # tests; sgp4 and pyerfa are independent implementations to compare against
+    # tests; sgp4 and pyerfa are independent implementations to compare against, httpx drives the web pages
+    "httpx>=0.27",
     "pyerfa>=2.0",
     "pytest>=8",
     "sgp4>=2.23",

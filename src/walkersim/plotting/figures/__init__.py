@@ -273,6 +273,9 @@ FIGURES = {
     "payload-power": FigureEntry(
         "Report fig:power_budget", "payload power against array size", "payload_power.make"
     ),
+    "search": FigureEntry(
+        "Any search", "smallest constellations against orbit height, from its folder", "search_figures.make"
+    ),
     "run": FigureEntry("Any run", "maps and statistics of a simulation, from its folder", "run_figures.make"),
 }
 

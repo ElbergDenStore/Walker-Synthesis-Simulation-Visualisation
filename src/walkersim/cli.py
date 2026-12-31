@@ -34,6 +34,10 @@ COMMANDS = {
         "write the table of a finished search again, without searching",
         "walkersim.synthesis.sweep_files:main",
     ),
+    "synthesize designs": Command(
+        "state the designs that a search found, each also as a configuration to simulate",
+        "walkersim.plotting.stated_search:main",
+    ),
     "synthesize explain": Command(
         "say why one design of a search does or does not cover the region",
         "walkersim.synthesis.explain:main",
@@ -51,6 +55,7 @@ COMMANDS = {
         "walkersim.plotting.figures.command:main",
     ),
     "view": Command("show a constellation in 3D", "walkersim.plotting.viewer:main"),
+    "serve": Command("run the website: searches from a browser, with a queue", "walkersim.web.command:main"),
 }
 
 

@@ -1,0 +1,99 @@
+// Visits the website in a real browser, as two people would, and takes pictures of the pages.
+//
+//     node tests/web/visit.js http://127.0.0.1:8000 FOLDER
+//
+// It prints one JSON object with what it saw. tests/web/test_in_browser.py starts it and checks that; the
+// pictures are also those of docs/server.md, which says how to make them again.
+
+const { chromium } = require("playwright");
+const { existsSync } = require("fs");
+
+const [address, folder] = process.argv.slice(2);
+const DESKTOP = { width: 1000, height: 900 };
+const PHONE = { width: 390, height: 844 };
+const INSTALLED = "/opt/pw-browsers/chromium";
+
+async function main() {
+  const browser = await chromium.launch(existsSync(INSTALLED) ? { executablePath: INSTALLED } : {});
+  const seen = { errors: [], otherHosts: [] };
+  const open = async (viewport, colorScheme = "light") => {
+    const context = await browser.newContext({ viewport, colorScheme, deviceScaleFactor: 2 });
+    const page = await context.newPage();
+    page.on("pageerror", (error) => seen.errors.push(String(error)));
+    page.on("console", (message) => message.type() === "error" && seen.errors.push(message.text()));
+    page.on("request", (request) => {
+      if (!request.url().startsWith(address)) seen.otherHosts.push(request.url());
+    });
+    return page;
+  };
+  const picture = (page, name) => page.screenshot({ path: `${folder}/${name}.png`, fullPage: true });
+  const isWiderThanScreen = (page) =>
+    page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth);
+
+  // The first person chooses a place, and the map and the text follow.
+  const first = await open(DESKTOP);
+  await first.goto(address);
+  await picture(first, "start");
+  await first.selectOption("[name=place]", "Denmark");
+  await first.waitForFunction(() => document.querySelector("[name=text]").value.includes("54.6"));
+  seen.bandTop = await first.getAttribute("#map .band", "y");
+
+  // They edit the text, and the questions follow.
+  await first.click("#advanced > summary");
+  const text = await first.inputValue("[name=text]");
+  await first.fill("[name=text]", text.replace("min_elevation_deg = 20.0", "min_elevation_deg = 10.0"));
+  await first.locator("[name=text]").blur();
+  await first.waitForFunction(() => document.querySelector("[name=view][value=open]").checked);
+  seen.placeAfterEdit = await first.inputValue("[name=place]");
+
+  // Fewer combinations, so that this takes seconds.
+  await first.click(".more > summary");
+  await first.fill("[name=most_rings]", "4");
+  await first.fill("[name=most_per_ring]", "12");
+  await first.fill("[name=num_tilts]", "19");
+  await first.click("button[value=answers]");
+  await first.waitForURL("**/jobs/*");
+
+  // A second person arrives on a phone while the first search runs, and waits.
+  const second = await open(PHONE, "dark");
+  await second.goto(address);
+  seen.phoneIsTooWide = await isWiderThanScreen(second);
+  await picture(second, "start-phone");
+  await second.click(".more > summary");
+  await second.fill("[name=most_rings]", "5");
+  await second.fill("[name=num_tilts]", "19");
+  await second.click("button[value=answers]");
+  await second.waitForURL("**/jobs/*");
+  await picture(second, "waiting-phone");
+  await second.goto(`${address}/queue`);
+  seen.queue = await second.innerText("main");
+  await picture(second, "queue-phone");
+
+  // The page of the first person turns into the result by itself.
+  await first.waitForSelector(".engineers", { timeout: 120000 });
+  seen.result = await first.innerText("h1");
+  seen.words = await first.innerText(".lead");
+  await first.waitForFunction(() => [...document.images].every((image) => image.naturalWidth > 0));
+  seen.numPictures = await first.locator("figure img:visible").count();
+  await picture(first, "result");
+  await first.click(".engineers > summary");
+  await picture(first, "result-engineers");
+  await first.setViewportSize(PHONE);
+  seen.phoneIsTooWide ||= await isWiderThanScreen(first);
+  await first.setViewportSize(DESKTOP);
+
+  // They ask why fewer satellites are not enough.
+  await first.getByText("are not enough", { exact: false }).last().click();
+  await first.waitForSelector("blockquote", { timeout: 120000 });
+  seen.explanation = await first.innerText("blockquote");
+  await first.waitForFunction(() => [...document.images].every((image) => image.naturalWidth > 0));
+  await picture(first, "explanation");
+
+  console.log(JSON.stringify(seen));
+  await browser.close();
+}
+
+main().catch((error) => {
+  console.error(error);
+  process.exit(1);
+});

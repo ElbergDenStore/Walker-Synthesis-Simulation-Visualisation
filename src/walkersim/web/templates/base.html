@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}How many satellites?{% endblock %}</title>
+  <link rel="stylesheet" href="/static/style.css">
+  <link rel="icon" href="/static/icon.svg">
+  {% block head %}{% endblock %}
+</head>
+<body>
+  <header>
+    <a class="name" href="/">How many satellites?</a>
+    <nav>
+      <a href="/">New search</a>
+      <a href="/queue">My searches</a>
+    </nav>
+  </header>
+  <main>
+    {% block main %}{% endblock %}
+  </main>
+  <footer>
+    <p>
+      One cookie remembers which searches are yours. Whoever has the address of a result can open it.
+      <a href="/scripts">Use this from a script</a> · <a href="/settings">All settings</a>
+    </p>
+  </footer>
+</body>
+</html>

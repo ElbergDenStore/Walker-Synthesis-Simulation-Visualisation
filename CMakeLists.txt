@@ -49,15 +49,17 @@ option(WALKERSIM_GPU "Also build walkersim._gpu, which needs OpenCL" OFF)
 if(WALKERSIM_GPU)
   find_package(OpenCL REQUIRED)
 
-  # The kernel stays a file of its own; its text becomes a string in the module.
-  set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS src/core/gpu/visibility.cl)
+  # The kernels stay files of their own; their texts become strings in the module.
+  set(kernel_files src/core/gpu/visibility.cl src/core/gpu/highest_satellite.cl)
+  set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${kernel_files})
   file(READ src/core/gpu/visibility.cl visibility_source)
-  configure_file(src/core/gpu/visibility_source.cpp.in gpu/visibility_source.cpp @ONLY)
+  file(READ src/core/gpu/highest_satellite.cl highest_satellite_source)
+  configure_file(src/core/gpu/kernel_sources.cpp.in gpu/kernel_sources.cpp @ONLY)
 
   file(GLOB gpu_sources CONFIGURE_DEPENDS src/core/gpu/*.cpp)
   set(shared_sources ${core_sources})
   list(FILTER shared_sources EXCLUDE REGEX "/bindings.cpp$") # the start of the module _core
-  pybind11_add_module(_gpu ${shared_sources} ${gpu_sources} "${CMAKE_CURRENT_BINARY_DIR}/gpu/visibility_source.cpp")
+  pybind11_add_module(_gpu ${shared_sources} ${gpu_sources} "${CMAKE_CURRENT_BINARY_DIR}/gpu/kernel_sources.cpp")
   target_include_directories(_gpu PRIVATE src/core)
   target_compile_options(_gpu PRIVATE -Wall -Wextra)
   target_link_libraries(_gpu PRIVATE Threads::Threads erfa sgp4 OpenCL::OpenCL)

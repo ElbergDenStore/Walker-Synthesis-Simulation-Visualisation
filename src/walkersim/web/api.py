@@ -1,0 +1,94 @@
+"""The website for scripts: the same jobs as JSON. The page /scripts shows how to use it."""
+
+from dataclasses import asdict
+from typing import Any
+
+from fastapi import APIRouter
+from pydantic import BaseModel
+
+from walkersim.web import job_folder
+from walkersim.web.job_types import DesignChoice, Job
+from walkersim.web.page_setup import TheJob, TheService, TheVisitor
+from walkersim.web.service import Service
+
+router = APIRouter(prefix="/api")
+
+
+class NewJob(BaseModel):
+    """A search or a simulation."""
+
+    configuration: str
+    """The text of a configuration file."""
+
+
+class NewSimulation(BaseModel):
+    """A day with the design that a search found at one orbit height."""
+
+    orbit_height_km: float
+
+
+class NewExplanation(BaseModel):
+    """A design of a search, to learn why it does not cover the region."""
+
+    orbit_height_km: float
+    num_planes: int
+    sats_per_plane: int
+    inclination_deg: float
+    phasing: float | None = None
+
+
+@router.post("/jobs", status_code=201)
+def queue_a_job(new: NewJob, visitor: TheVisitor, service: TheService) -> dict[str, Any]:
+    """Queue a search or a simulation. An equal job that exists already is returned instead."""
+    return _describe(service, service.ask_with_text(new.configuration, visitor))
+
+
+@router.get("/jobs/{job_id}")
+def look_at_a_job(job: TheJob, service: TheService) -> dict[str, Any]:
+    """Return the state of a job, its designs and the addresses of its files."""
+    return _describe(service, job)
+
+
+@router.delete("/jobs/{job_id}")
+def cancel_a_job(job: TheJob, visitor: TheVisitor, service: TheService) -> dict[str, Any]:
+    """Cancel a job of your own that has not finished."""
+    return _describe(service, service.cancel(job, visitor))
+
+
+@router.post("/jobs/{job_id}/simulations", status_code=201)
+def simulate_a_design(
+    job: TheJob, new: NewSimulation, visitor: TheVisitor, service: TheService
+) -> dict[str, Any]:
+    """Queue a simulation of the design that a finished search found at one orbit height."""
+    return _describe(service, service.ask_simulation(job, new.orbit_height_km, visitor))
+
+
+@router.post("/jobs/{job_id}/explanations", status_code=201)
+def explain_a_design(
+    job: TheJob, new: NewExplanation, visitor: TheVisitor, service: TheService
+) -> dict[str, Any]:
+    """Queue the question why a design does not cover the region of a search."""
+    return _describe(service, service.ask_explanation(job, DesignChoice(**dict(new)), visitor))
+
+
+@router.get("/queue")
+def look_at_the_queue(service: TheService) -> dict[str, Any]:
+    """Return how many jobs run and wait, without saying whose they are."""
+    queue = service.queue.now()
+    return {"num_running": len(queue.running), "num_waiting": len(queue.waiting)}
+
+
+def _describe(service: Service, job: Job) -> dict[str, Any]:
+    folder = service.folder_of(job)
+    return {
+        "id": job.id,
+        "kind": job.request.kind,
+        "state": job.state,
+        "message": job.message,
+        "configuration": job.request.configuration,
+        "page": f"/jobs/{job.id}",
+        "queue": asdict(service.queue.now().outlook(job)) if job.state == "queued" else None,
+        "num_heights_done": len(job_folder.heights_done(folder)),
+        "designs": [asdict(one) for one in job_folder.stated_designs(folder)] if job.state == "done" else [],
+        "files": [f"/jobs/{job.id}/files/{name}" for name in job_folder.files_of(folder)],
+    }

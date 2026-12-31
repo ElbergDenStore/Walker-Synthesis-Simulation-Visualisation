@@ -105,12 +105,11 @@ def draw_gap(
             f"\nThe last user stands at that place. The {NUM_USERS_AROUND_GAP} others are spread over the "
             "region to show what is covered; the search did not use them."
         )
-    time_s = (rejection.time_utc - simulation.start_time_utc).total_seconds()
     render_constellation(
         simulation,
         path,
         command=command,
-        options=ViewOptions(time_s=time_s, users="covered"),
+        options=ViewOptions(time_s=rejection.seconds_since_start, users="covered"),
         camera=Camera(
             latitude_deg=rejection.latitude_deg,
             longitude_deg=rejection.longitude_deg,
@@ -134,7 +133,7 @@ def simulation_of(
         start_time_utc = config.start_time_utc
         # A configuration takes no step below 1 ms. A gap before that is then met to within half of it, in
         # which a satellite moves by 4 m.
-        duration_s = max((rejection.time_utc - start_time_utc).total_seconds(), 1e-3)
+        duration_s = max(rejection.seconds_since_start, 1e-3)
         sample_time_s = duration_s
         latitude_range_deg = (rejection.latitude_deg, rejection.latitude_deg)
         # One random place in a region that is a single point is that point.

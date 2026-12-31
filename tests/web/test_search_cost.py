@@ -1,0 +1,82 @@
+"""The estimate of a search's work against searches that were run."""
+
+import pytest
+
+from walkersim.web.configuration_text import as_text
+from walkersim.web.form import HEIGHT_CHOICES, VIEW_CHOICES, configurations_of, read_answers
+from walkersim.web.limits import check_configuration, num_designs_per_height
+from walkersim.web.search_cost import expected_num_sats, expected_work
+from walkersim.web.settings import load_settings
+
+FOUND = [
+    ({"place": "Greenland"}, 48),
+    ({"place": "Denmark"}, 39),
+    ({"place": "The tropics"}, 48),
+    ({"place": "Netherlands", "view": "blocked"}, 63),
+    ({"place": "Greenland", "height": "low"}, 132),
+    ({"place": "The whole Earth", "height": "higher", "view": "open"}, 55),
+    ({"place": "The whole Earth"}, 135),
+    ({"place": "The whole Earth", "arrangement": "star", "height": "low"}, 252),
+    ({"place": "Greenland", "arrangement": "star"}, 56),
+]
+"""Answers on the first page, and the number of satellites that the search found."""
+
+
+@pytest.mark.parametrize(("fields", "num_sats"), FOUND)
+def test_the_expected_size_is_near_what_was_found(fields: dict[str, str], num_sats: int) -> None:
+    (config,) = configurations_of(read_answers(fields))
+    (orbit_height_km,) = config.orbit_height_values_km()
+    assert expected_num_sats(config, orbit_height_km) == pytest.approx(num_sats, rel=0.15)
+
+
+def test_a_search_is_more_work_from_a_lower_orbit_and_for_a_wider_band() -> None:
+    def work(**fields: str) -> float:
+        (config,) = configurations_of(read_answers(fields))
+        return expected_work(config)
+
+    assert (
+        work(place="Greenland") < work(place="The whole Earth") < work(place="The whole Earth", height="low")
+    )
+    assert work(place="Greenland") < work(place="Greenland", view="blocked")
+
+
+def test_no_more_layouts_are_expected_than_there_are() -> None:
+    fields = {
+        "height": "own",
+        "lowest_km": "150",
+        "highest_km": "150",
+        "most_rings": "4",
+        "most_per_ring": "9",
+    }
+    (config,) = configurations_of(read_answers(fields))
+    num_layouts = num_designs_per_height(config) / 91
+    assert num_layouts <= expected_work(config) <= num_layouts * (1 + 91 * 4 * 9 / 3000)
+
+
+@pytest.mark.parametrize(
+    "fields",
+    [
+        {"view": "own", "min_elevation_deg": "80", "height": "own", "lowest_km": "100", "highest_km": "100"},
+        {"place": "", "south_deg": "0", "north_deg": "0"},
+        {"place": "", "south_deg": "90", "north_deg": "90"},
+        {"place": "", "south_deg": "-90", "north_deg": "-90"},
+        {"height": "own", "lowest_km": "50000", "highest_km": "50000"},
+    ],
+)
+def test_the_edges_of_what_can_be_asked_have_an_estimate(fields: dict[str, str]) -> None:
+    (config,) = configurations_of(read_answers(fields))
+    assert 0 < expected_work(config) <= num_designs_per_height(config)
+
+
+def test_the_public_limits_allow_every_choice_on_the_first_page() -> None:
+    public = load_settings(is_public=True)
+    for view in VIEW_CHOICES:
+        for height in HEIGHT_CHOICES:
+            fields = {
+                "place": "The whole Earth",
+                "view": view.key,
+                "height": height.key,
+                "arrangement": "both",
+            }
+            for config in configurations_of(read_answers(fields)):
+                assert check_configuration(as_text(config), public).work > 0

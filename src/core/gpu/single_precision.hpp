@@ -42,4 +42,27 @@ constexpr double largest_error_m(double satellite_distance_m, double user_distan
   return 20 * SINGLE_PRECISION_ROUNDING * (satellite_distance_m + user_distance_m);
 }
 
+/// The largest error of the sine of an elevation in highest_satellite.cl.
+///
+/// Lengths are in units of the orbit radius: the satellite is a unit vector, the point has a length p < 1,
+/// and the slant range d is at least 1 - p and at most 1 + p. With e as above:
+///
+///   what is rounded                                                             error, in units of e
+///   satellite = cos t now + sin t later: each number three times, and the sum    3 sqrt(2) + 1 = 5.25
+///   the point, before it reaches the device, and the difference of the two       p + d <= 3
+///                                                     so the sight is wrong by   8.25
+///   sight . up: 4 roundings, as above                                            8.25 + 4 d
+///   |sight|: as above                                                            8.25 + 7.5 d
+///   their quotient, good to 2.5 units in the last place                          5
+///
+/// A sine is at most 1, so its error is at most (8.25 + 4 d) / d + (8.25 + 7.5 d) / d + 5 = 16.5 / d + 16.5.
+/// The bound has 17 instead of 16.5 and the smallest d. The rest covers products of two errors and the
+/// rounding of the double precision kernel. At 500 km it is 1.5e-5, which is 0.001 degrees at the horizon.
+///
+/// No verdict on a constellation depends on this bound, see docs/gpu.md. It only makes the results equal
+/// those of the processor.
+constexpr double largest_error_of_sine(double point_distance_in_orbit_radii) {
+  return 17 * SINGLE_PRECISION_ROUNDING * (1 + 1 / (1 - point_distance_in_orbit_radii));
+}
+
 }  // namespace walkersim::gpu
