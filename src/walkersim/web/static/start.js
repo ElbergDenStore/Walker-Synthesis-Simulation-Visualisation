@@ -1,7 +1,7 @@
 // The first page: the map, and the form and the text that follow each other. Without this script the page still
 // works: places are chosen from a plain list, and each of the two buttons sends what stands above it.
 
-import { choosePlaces, dropPlaces, pointsOfPlaces, showChosen, stripOfPlaces } from "./places.js";
+import { choosePlaces, dropPlaces, pointsOfPlaces, showChosen, bandOfPlaces } from "./places.js";
 
 const form = document.getElementById("search");
 const map = document.getElementById("map");
@@ -15,16 +15,16 @@ const choose = (name, value) => {
 const latitudeText = (latitude) =>
   `${Math.abs(Math.round(latitude * 10) / 10)}° ${latitude > 0 ? "N" : latitude < 0 ? "S" : ""}`.trim();
 
-function drawStrip() {
+function drawBand() {
   const edges = [field("south_deg").value, field("north_deg").value];
   const [south, north] = edges.map(Number);
-  // While a field is empty or not finished, the strip stays where it was.
+  // While a field is empty or not finished, the band stays where it was.
   if (edges.every((edge) => edge.trim() !== "") && Math.abs(south) <= 90 && Math.abs(north) <= 90) {
-    const [mirrored, strip] = map.querySelectorAll(".strip");
-    strip.setAttribute("y", -north);
+    const [mirrored, band] = map.querySelectorAll(".band");
+    band.setAttribute("y", -north);
     mirrored.setAttribute("y", south);
-    for (const drawn of [strip, mirrored]) drawn.setAttribute("height", Math.max(north - south, 0));
-    mirrored.classList.toggle("asked", Boolean(stripOfPlaces()?.isOnBothSides));
+    for (const drawn of [band, mirrored]) drawn.setAttribute("height", Math.max(north - south, 0));
+    mirrored.classList.toggle("asked", Boolean(bandOfPlaces()?.isOnBothSides));
     for (const handle of map.querySelectorAll(".handle")) {
       const [x, latitude] = handle.dataset.edge === "north_deg" ? [60, north] : [-60, south];
       handle.setAttribute("transform", `translate(${x} ${-latitude})`);
@@ -38,11 +38,11 @@ function drawStrip() {
   }));
 }
 
-function useStripOfPlaces() {
-  const strip = stripOfPlaces();
-  if (!strip) return;
-  field("south_deg").value = strip.south;
-  field("north_deg").value = strip.north;
+function useBandOfPlaces() {
+  const band = bandOfPlaces();
+  if (!band) return;
+  field("south_deg").value = band.south;
+  field("north_deg").value = band.north;
 }
 
 function latitudeAt(event) {
@@ -64,7 +64,7 @@ for (const handle of map.querySelectorAll(".handle")) {
       ? Math.min(Math.max(latitude, south), 90)
       : Math.max(Math.min(latitude, north), -90);
     dropPlaces();
-    drawStrip();
+    drawBand();
   });
   handle.addEventListener("pointerup", () => follow("answers"));
 }
@@ -86,9 +86,9 @@ async function follow(changed) {
   formProblem.textContent = formProblem.hidden ? "" : now.problem;
   document.getElementById("text-note").textContent = (changed === "text" && now.problem) || now.note || "";
   if (now.problem) return;
-  document.getElementById("about-strip").replaceChildren(...(now.about_strip || []).map((text) => {
+  document.getElementById("about-band").replaceChildren(...(now.about_band || []).map((text) => {
     const said = document.createElement("p");
-    said.textContent = text;
+    said.append(...new DOMParser().parseFromString(text, "text/html").body.childNodes); // with links to the words
     return said;
   }));
   if (changed === "answers") field("text").value = now.text;
@@ -101,16 +101,16 @@ function showAnswers(answers) {
     else if (field(name) instanceof RadioNodeList) choose(name, value);
     else field(name).value = value;
   }
-  drawStrip();
+  drawBand();
 }
 
 form.addEventListener("change", (event) => {
   const name = event.target.name;
   if (name === "text") return follow("text");
   if (!name) return; // the field in which one searches for a place
-  if (name === "places") useStripOfPlaces();
+  if (name === "places") useBandOfPlaces();
   if (name === "south_deg" || name === "north_deg") dropPlaces();
-  drawStrip();
+  drawBand();
   follow("answers");
 });
 
@@ -125,7 +125,7 @@ window.addEventListener("pageshow", () => {
   const isTextChanged = !isAsItCame(field("text"));
   const areAnswersChanged = [...form.querySelectorAll("input[name], select[name]")].some((input) => !isAsItCame(input));
   showChosen();
-  if (areAnswersChanged) useStripOfPlaces();
-  drawStrip();
+  if (areAnswersChanged) useBandOfPlaces();
+  drawBand();
   if (areAnswersChanged && !isTextChanged && !document.querySelector(".problem[role=alert]")) follow("answers");
 });

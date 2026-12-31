@@ -17,12 +17,14 @@ from walkersim import plotting
 LAND_FILE = Path(plotting.__file__).parent / "data/natural_earth/ne_110m_land.shp"
 
 
-@lru_cache(maxsize=1)
-def land_path() -> str:
-    """Return the outline of all land as the `d` of an SVG path, to a tenth of a degree."""
+@lru_cache(maxsize=2)
+def land_path(coarseness_deg: float = 0.0) -> str:
+    """Return the outline of all land as the `d` of an SVG path, to a tenth of a degree. A small drawing needs
+    fewer points: it may be off by `coarseness_deg`."""
     outlines = []
     for geometry in shapereader.Reader(LAND_FILE).geometries():
-        for polygon in getattr(geometry, "geoms", [geometry]):
+        simple = geometry.simplify(coarseness_deg)
+        for polygon in getattr(simple, "geoms", [simple]):
             points = [f"{longitude:.1f} {-latitude:.1f}" for longitude, latitude in polygon.exterior.coords]
             outlines.append(f"M{'L'.join(points)}Z")
     return "".join(outlines)
@@ -30,7 +32,7 @@ def land_path() -> str:
 
 @lru_cache(maxsize=256)
 def share_of_land(latitude_range_deg: tuple[float, float]) -> float:
-    """Return how much of a strip around the Earth is land, from 0 to 1. Small islands are not on this map."""
+    """Return how much of a band around the Earth is land, from 0 to 1. Small islands are not on this map."""
     south, north = (math.sin(math.radians(edge_deg)) for edge_deg in latitude_range_deg)
     if south == north:
         return 0.0

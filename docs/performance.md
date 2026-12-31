@@ -219,7 +219,7 @@ their margin is the same along whole curves of places.
 | `delta_in_ranges_10deg`, `20deg`, `30deg` | 71 each | 0 | 11, 24, 100 s |
 | `every_delta_10deg`, `20deg`, `30deg` | 71 each | 0 | 17, 71, 654 s |
 | `smallest_star_10deg`, `20deg`, `30deg` | 71 each | 0 | 4, 8, 22 s |
-| `global/star`, `every_high_latitude`, `every_low_latitude` | 4 each | 0 | 10, 39, 220 s |
+| `global/star`, `every_high_latitude`, `every_low_latitude`, `every_delta` | 4 each | 0 | 10, 39, 220, 280 s |
 
 The grid search is as it was: both sweeps in `data/sweeps/` regenerate with the same `config.toml` and
 `optimal_constellations.csv`, byte for byte, and margins within 1e-13 degrees.

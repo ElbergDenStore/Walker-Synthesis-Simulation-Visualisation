@@ -46,21 +46,31 @@ def test_two_people_search_wait_and_read_their_results(address: str, tmp_path: P
     assert seen["errors"] == []
     assert seen["otherHosts"] == []
     assert not seen["phoneIsTooWide"]
-    assert seen["stripTop"] == "-57.8"  # the map followed the list: the northern edge of Denmark
+    assert seen["bandTop"] == "-57.8"  # the map followed the list: the northern edge of Denmark
     assert seen["placeAfterEdit"] == ["Denmark"]
     assert seen["threePlaces"] == ["Denmark", "New Zealand", "Norway"]
-    assert (seen["marks"], seen["stripsAskedFor"]) == (3, 2)
+    assert (seen["marks"], seen["bandsAskedFor"]) == (3, 2)
     assert "between 34.4° and 71.2° from the equator, north and south" in seen["about"]
     two = ["Denmark", "New Zealand"]
-    assert seen["titleOfPlaces"].startswith("Denmark and New Zealand, normal view")
+    assert seen["titleOfPlaces"].startswith("Denmark and New Zealand, minimum elevation")
     assert seen["placesAfterBack"] == seen["placesOfJob"] == seen["placesBroughtBack"] == two
-    assert seen["placesWithOwnStrip"] == []
+    assert seen["placesWithOwnBand"] == []
     assert seen["example"] == preset_path("iris2").read_text(encoding="utf-8")
     assert "latitude_range_deg = [10.0, 20.0]" in seen["ownText"]
     assert seen["southHandle"] == "59.8° N"
     assert seen["handlesAfterBack"] == ["60.9° N", "54.6° N"]
     assert "Someone else's: running" in seen["queue"] and "Yours: waiting" in seen["queue"]
+    assert seen["matchesAtFirst"] == 0 and seen["mostMatches"] == 5
+    assert seen["nearMiss"][0] == "Denmark"
+    assert seen["whileTyping"] == ["India"]
+    assert seen["chosenTwice"] == ["India", "Denmark"]
+    assert seen["exampleChosen"] == ["India", "Greenland"]
+    assert seen["afterRefusal"] == ["India", "Greenland", "Iceland"]
+    assert seen["phonePlaces"] == ["Denmark", "Iceland", "Norway"]
+    assert not seen["isOpenAtFirst"]
+    assert 0 <= seen["entryTop"] < 200
+    assert seen["scrolledWithoutScripts"]
     assert seen["result"] == "24 satellites"
-    assert seen["words"].startswith("2 rings of 12 satellites, tilted")
+    assert seen["words"].startswith("2 orbital planes of 12 satellites, inclination")
     assert seen["numPictures"] == 2
     assert seen["miss"].endswith("are not enough")

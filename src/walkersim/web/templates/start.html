@@ -25,10 +25,11 @@
 
 {% block main %}
 {% import "parts.html" as parts %}
-<h1>How many satellites does it take?</h1>
+{% import "drawings.html" as drawings %}
+<h1>How many satellites does it take to service YOUR region?</h1>
 <p class="lead">
-  Choose one place or several. You learn how many satellites it takes so that at least one of them is always in the sky
-  above each, day and night, and you see their paths around the Earth.
+  Choose one place or several. You learn how many satellites it takes so that at least one of them is always high enough
+  in the sky above your region, day and night, and you see their {{ t.orbit }}s around the Earth.
 </p>
 
 <form id="search" method="post" action="/searches">
@@ -39,28 +40,29 @@
     {# With scripts, places.js puts the search field in place of the plain list, and the list keeps what is chosen. #}
     <div id="place-picker" hidden>
       <ul id="chosen-places" aria-label="Chosen places"></ul>
-      <p id="own-strip" hidden>No place is chosen. The strip is as you have set it below the map.
+      <p id="own-band" hidden>No place is chosen. The {{ t.latitude_band }} is as you have set it below the map.
         <button type="button" class="link" hidden></button></p>
+      <p id="place-example" class="hint" hidden>This place is only an example. Your first choice replaces it.</p>
+      <ul id="common-places" aria-label="Common choices"></ul>
       <div class="search">
         <input id="place-search" type="text" role="combobox" aria-expanded="false" aria-controls="place-matches"
-          aria-autocomplete="list" aria-label="Add a place" placeholder="Add a place: type its name"
+          aria-autocomplete="list" aria-label="Add a place" placeholder="Or type a country, a region or a sea"
           autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done">
-        <div id="place-matches" role="listbox" aria-label="Places" aria-multiselectable="true" hidden></div>
+        <div id="place-matches" role="listbox" aria-label="The closest places" aria-multiselectable="true" hidden></div>
       </div>
-      <p id="place-example" class="hint" hidden>Greenland is only an example. The first place that you add replaces it.</p>
       <p id="place-news" class="unseen" role="status"></p>
     </div>
     <div id="plain-places">
       <p id="plain-places-help">Choose one place or several. With a mouse, hold the key Ctrl (on a Mac ⌘) while you click on
-        another one. Without any, the strip that you set below the map counts.</p>
+        another one. Without any, what you set below the map counts.</p>
       <input type="hidden" name="places" value="">
       <select id="places" name="places" multiple size="9" aria-label="Places" aria-describedby="plain-places-help"
         {{ "data-example" if is_example and answers.places }}>
         {% for group, members in place_groups.items() %}
         <optgroup label="{{ group }}">
           {% for place in members %}
-          <option {{ "selected" if place.name in answers.places }} data-south="{{ place.south_deg }}"
-            data-north="{{ place.north_deg }}" data-latitude="{{ place.view_latitude_deg }}"
+          <option {{ "selected" if place.name in answers.places }} {{ "data-common" if place.name in common_places }}
+            data-south="{{ place.south_deg }}" data-north="{{ place.north_deg }}" data-latitude="{{ place.view_latitude_deg }}"
             data-longitude="{{ place.view_longitude_deg }}" data-also="{{ other_names.get(place.name, "") }}">{{ place.name }}</option>
           {% endfor %}
         </optgroup>
@@ -68,7 +70,7 @@
       </select>
     </div>
 
-    {% call parts.strip_map((answers.south_deg, answers.north_deg), answers.places, "map") %}
+    {% call parts.band_map((answers.south_deg, answers.north_deg), answers.places, "map") %}
       <g class="handle" data-edge="north_deg" transform="translate(60 {{ -answers.north_deg }})">
         <circle class="touch" r="16"/><circle r="5"/><path d="M-2-1l2-2 2 2M-2 1l2 2 2-2"/>
         <text x="12" y="12">{{ words.latitude_on_map(answers.north_deg) }}</text>
@@ -78,20 +80,19 @@
         <text x="12" y="-4">{{ words.latitude_on_map(answers.south_deg) }}</text>
       </g>
     {% endcall %}
-    <div id="about-strip" role="status">{% for text in about_strip %}<p>{{ text }}</p>{% endfor %}</div>
+    <div id="about-band" role="status">{% for text in about_band %}<p>{{ text }}</p>{% endfor %}</div>
     <p>
-      The satellites serve the whole strip, all the way around the Earth. They have to: they fly around
-      it while it turns below them. So what counts is how far from the equator your places begin and end. How wide they
-      are from west to east makes no difference.
+      Low satellites cannot stay above one country, because the Earth turns below them. So what they give is
+      {{ t.zonal_coverage }}: everything in the {{ t.latitude_band }} on the map is covered, all the way around the Earth.
     </p>
     <p>
-      For a ship or a flight, choose the sea below it, or set the strip yourself. Islands far away from the rest of a
+      For a ship or a flight, choose the sea below it, or set the {{ t.band }} yourself. Islands far away from the rest of a
       country are places of their own in the list.
     </p>
     <details {{ "open" if not answers.places }}>
-      <summary>Set the strip yourself</summary>
-      <p>Drag the two round handles on the map, or type how far from the equator the edges are, in degrees. The
-        equator is 0, the North Pole 90 and the South Pole −90.</p>
+      <summary>Set the {{ t.latitude_band }} yourself</summary>
+      <p>Drag the two round handles on the map, or type the {{ t.latitude }}s of the edges in degrees. The equator is 0, the
+        North Pole 90 and the South Pole −90.</p>
       <div class="numbers">
         {{ number("south_deg", "Southern edge", "°") }}
         {{ number("north_deg", "Northern edge", "°") }}
@@ -102,8 +103,7 @@
   <fieldset>
     <legend>How much of the sky can you see from there?</legend>
     <p>
-      A satellite near the horizon is hidden by trees and houses, and its signal has more air to cross. So one counts
-      only if it stands high enough. Your fist, at the end of a stretched arm, is about 10 degrees high.
+      A satellite counts only if it stands high enough above the horizon. This angle is the {{ t.minimum_elevation }}.
     </p>
     <div class="choices">
       {% for choice in view_choices %}
@@ -115,18 +115,15 @@
       {% endfor %}
       <label class="choice small">
         <input type="radio" name="view" value="{{ own }}" {{ "checked" if answers.view == own }}>
-        <strong>Another angle</strong>
+        <strong>Another {{ t.minimum_elevation }}</strong>
       </label>
     </div>
-    <div class="own numbers">{{ number("min_elevation_deg", "Degrees above the horizon", "°") }}</div>
+    <div class="own numbers">{{ number("min_elevation_deg", t.minimum_elevation | capitalize, "°") }}</div>
   </fieldset>
 
   <fieldset>
     <legend>How high do the satellites fly?</legend>
-    <p>
-      A higher satellite sees more of the Earth, so it takes fewer of them. A lower one is nearer to you, so its signal
-      is stronger and arrives sooner.
-    </p>
+    <p>A greater {{ t.orbit_height }} takes fewer satellites. A smaller one gives a stronger signal.</p>
     <div class="choices">
       {% for choice in height_choices %}
       <label class="choice">
@@ -136,7 +133,7 @@
       {% endfor %}
       <label class="choice small">
         <input type="radio" name="height" value="{{ own }}" {{ "checked" if answers.height == own }}>
-        <strong>Other heights</strong>
+        <strong>Other {{ t.orbit_height }}s</strong>
       </label>
     </div>
     <div class="own numbers">
@@ -146,33 +143,34 @@
     </div>
   </fieldset>
 
-  <details class="more">
-    <summary>More choices</summary>
-    <p>
-      Satellites fly in rings around the Earth, several behind each other in each ring. Every ring usually takes a
-      rocket launch of its own, so many rings with few satellites in each are hard to put up.
-    </p>
-    <div class="numbers">
-      {{ number("most_rings", "At most this many rings", "", 1) }}
-      {{ number("most_per_ring", "At most this many in a ring", "", 1) }}
-    </div>
-    <p>How the rings are arranged:</p>
+  <fieldset>
+    <legend>Which kind of {{ t.constellation }}?</legend>
     <div class="choices">
       {% for choice in arrangement_choices %}
       <label class="choice">
         <input type="radio" name="arrangement" value="{{ choice.key }}" {{ "checked" if choice.key == answers.arrangement }}>
-        {% if choice.kinds | length == 1 %}{{ parts.rings_picture(choice.key) }}{% endif %}
+        <span class="drawings">{% for kind in choice.kinds %}{{ drawings.planes(kind) }}{% endfor %}</span>
         <strong>{{ choice.name }}</strong> {{ choice.explanation }}
       </label>
       {% endfor %}
     </div>
+  </fieldset>
+
+  <details class="more">
+    <summary>More choices</summary>
     <p>
-      How much criss-cross rings may lean. At a tilt of 0° a ring lies above the equator, at 90° it passes over the poles.
+      Every {{ t.orbital_plane }} usually takes a rocket launch of its own, so many {{ t.plane }}s with few satellites in
+      each are costly.
     </p>
     <div class="numbers">
-      {{ number("first_tilt_deg", "Smallest tilt", "°") }}
-      {{ number("last_tilt_deg", "Largest tilt", "°") }}
-      {{ number("num_tilts", "How many tilts to try", "", 1) }}
+      {{ number("most_rings", "At most this many " ~ t.orbital_plane ~ "s", "", 1) }}
+      {{ number("most_per_ring", "At most this many satellites in a " ~ t.plane, "", 1) }}
+    </div>
+    <p>Which {{ t.inclination }}s to try for a {{ t.walker_delta }}, from 0° over the equator to 90° over the poles.</p>
+    <div class="numbers">
+      {{ number("first_tilt_deg", "Smallest " ~ t.inclination, "°") }}
+      {{ number("last_tilt_deg", "Largest " ~ t.inclination, "°") }}
+      {{ number("num_tilts", "How many " ~ t.inclination ~ "s to try", "", 1) }}
     </div>
   </details>
 
@@ -184,11 +182,11 @@
   <section class="meaning">
     <h2>What the answer means</h2>
     <ul>
-      <li>It is certain: at every place in the strip, at every moment, a satellite is high enough. This is calculated
-        for all places and all times, not tried out at some.</li>
-      <li>“Smallest” means the smallest of all the arrangements that were tried. The result says which these were, and
-        offers to try more.</li>
-      <li>The rings are perfect circles and no satellite ever breaks. In reality it takes some more.</li>
+      <li>It is {{ t.proven }}: at every place in the {{ t.latitude_band }}, at every moment, a satellite is high enough.</li>
+      <li>It is one {{ t.shell }}: all satellites have the same {{ t.orbit_height }} and the same {{ t.inclination }}.</li>
+      <li>“Smallest” means the smallest of all the {{ t.constellation }}s that were tried. The result says which these were,
+        and offers to try more.</li>
+      <li>The {{ t.orbit }}s are perfect circles and no satellite ever breaks. In reality it takes some more.</li>
       <li>It is about seeing a satellite, not about how fast the internet from it is.</li>
     </ul>
   </section>

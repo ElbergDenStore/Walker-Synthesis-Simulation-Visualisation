@@ -1,0 +1,136 @@
+{# The little drawings, coloured by static/style.css. Most show a globe from the side; drawings.py has their geometry. #}
+
+{% macro on_globe(size=37) %}
+<svg class="drawing" viewBox="{{ -size }} {{ -size }} {{ 2 * size }} {{ 2 * size }}" aria-hidden="true">{{ caller() }}</svg>
+{% endmacro %}
+
+{% macro planes(kind) %}
+{% call on_globe() %}
+  {% for behind, in_front in geometry.plane_paths(kind) %}<path class="orbit behind" d="{{ behind }}"/>{% endfor %}
+  <circle class="globe" r="30"/>
+  {% for behind, in_front in geometry.plane_paths(kind) %}<path class="orbit" d="{{ in_front }}"/>{% endfor %}
+{% endcall %}
+{% endmacro %}
+{% macro walker_delta() %}{{ planes("delta") }}{% endmacro %}
+{% macro walker_star() %}{{ planes("star") }}{% endmacro %}
+
+{% macro orbit() %}
+{% call on_globe() %}
+  <circle class="globe" r="22"/>
+  <circle class="orbit" r="33"/>
+  <line class="measure" x1="0" y1="-22" x2="0" y2="-33"/>
+  <circle class="satellite" cy="-33" r="2.4"/>
+  <text x="0" y="-13" text-anchor="middle">height</text>
+{% endcall %}
+{% endmacro %}
+
+{% macro orbital_plane() %}
+{% set behind, in_front = geometry.orbit_paths(25, 50) %}
+{% set satellites = geometry.satellites_of(25, 50) %}
+{% call on_globe() %}
+  <path class="orbit behind" d="{{ behind }}"/>
+  {% for x, y in satellites.behind %}<circle class="satellite behind" cx="{{ x }}" cy="{{ y }}" r="2.2"/>{% endfor %}
+  <circle class="globe" r="30"/>
+  <path class="orbit" d="{{ in_front }}"/>
+  {% for x, y in satellites.in_front %}<circle class="satellite" cx="{{ x }}" cy="{{ y }}" r="2.2"/>{% endfor %}
+{% endcall %}
+{% endmacro %}
+
+{% macro inclination() %}
+{# Three orbital planes seen edge on. cos 60° = 0.5, sin 60° = 0.866. #}
+{% call on_globe(42) %}
+  <circle class="globe" r="24"/>
+  <line class="orbit" x1="-32" y1="0" x2="32" y2="0"/>
+  <line class="orbit" x1="-16" y1="27.7" x2="16" y2="-27.7"/>
+  <line class="orbit" x1="0" y1="32" x2="0" y2="-32"/>
+  <path class="measure" d="M13 0A13 13 0 0 0 6.5 -11.3"/>
+  <text x="33" y="2.5">0°</text><text x="17" y="-28">60°</text><text x="0" y="-34" text-anchor="middle">90°</text>
+{% endcall %}
+{% endmacro %}
+
+{% macro elevation() %}
+{# A satellite at 40°: cos = 0.766, sin = 0.643. #}
+<svg class="drawing" viewBox="-14 -58 84 70" aria-hidden="true">
+  <line class="ground" x1="-14" y1="0" x2="70" y2="0"/>
+  <line class="measure" x1="0" y1="-4" x2="70" y2="-4"/>
+  <line class="measure" x1="0" y1="-4" x2="53.6" y2="-49"/>
+  <path class="measure" d="M30 -4A30 30 0 0 0 23 -23.3"/>
+  <circle class="satellite" cx="53.6" cy="-49" r="2.6"/>
+  <circle class="person" cx="0" cy="-8" r="2.4"/><path class="person" d="M-2.6 0v-5h5.2v5z"/>
+  <text x="34" y="-14">angle</text><text x="70" y="9" text-anchor="end">horizon</text>
+</svg>
+{% endmacro %}
+
+{% macro footprint() %}
+{% set f = geometry.footprint() %}
+{% set x, y, top = "%.1f" | format(f.end_x), "%.1f" | format(f.end_y), "%.1f" | format(f.satellite_y) %}
+<svg class="drawing" viewBox="-36 -24 72 60" aria-hidden="true">
+  <circle class="globe" cy="100" r="100"/>
+  <path class="cone" d="M0 {{ top }}L{{ x }} {{ y }}A100 100 0 0 0 -{{ x }} {{ y }}Z"/>
+  <path class="served" d="M-{{ x }} {{ y }}A100 100 0 0 1 {{ x }} {{ y }}"/>
+  <circle class="satellite" cy="{{ top }}" r="2.2"/>
+</svg>
+{% endmacro %}
+
+{% macro phasing() %}
+{# Three orbital planes side by side, laid out flat. Each has its satellites a step further along than the one before. #}
+<svg class="drawing" viewBox="-6 -4 82 76" aria-hidden="true">
+  {% for number in range(3) %}
+  <line class="orbit" x1="{{ 8 + 27 * number }}" y1="0" x2="{{ 8 + 27 * number }}" y2="70"/>
+  {% for satellite in range(3) %}
+  <circle class="satellite" cx="{{ 8 + 27 * number }}" cy="{{ 62 - 24 * satellite - 7 * number }}" r="2.6"/>
+  {% endfor %}
+  {% endfor %}
+  <path class="measure" d="M8 38L62 24"/>
+</svg>
+{% endmacro %}
+
+{% macro latitude_band(has_mirror_band=False) %}
+{% call on_globe() %}
+  <circle class="globe" r="30"/>
+  <line class="measure" x1="-30" y1="0" x2="30" y2="0"/>
+  <path class="band" d="{{ geometry.band_path(35, 58) }}"/>
+  {% if has_mirror_band %}<path class="band mirrored" d="{{ geometry.band_path(-58, -35) }}"/>{% endif %}
+{% endcall %}
+{% endmacro %}
+{% macro mirror_band() %}{{ latitude_band(has_mirror_band=True) }}{% endmacro %}
+
+{% macro earth_turns() %}
+{# Three times around the Earth, one after the other, on a map. #}
+<svg class="drawing" viewBox="-180 -75 360 150" aria-hidden="true">
+  <rect class="sea" x="-180" y="-75" width="360" height="150"/>
+  <path class="land" d="{{ land_path(1.5) }}"/>
+  {% for track in geometry.ground_tracks() %}<path class="track number-{{ loop.index }}" d="{{ track }}"/>{% endfor %}
+  {% for x in (0, -26.35, -52.7) %}<circle class="satellite" cx="{{ x }}" cy="0" r="3"/>
+  <text class="map-number" x="{{ x + 5 }}" y="15">{{ loop.index }}</text>{% endfor %}
+</svg>
+{% endmacro %}
+
+{% macro planes_drift() %}
+{# Two orbital planes, of 53° and of 70°, that crossed the equator at the same place. #}
+<svg class="drawing" viewBox="-42 -38 168 88" aria-hidden="true">
+  {% for x, crossing_deg, when in ((0, 25, "today"), (84, 115, "46 days later")) %}
+  {% set first, second = geometry.orbit_paths(25, 53), geometry.orbit_paths(crossing_deg, 70) %}
+  <g transform="translate({{ x }})">
+    <path class="orbit behind" d="{{ first[0] }}"/><path class="orbit other behind" d="{{ second[0] }}"/>
+    <circle class="globe" r="30"/>
+    <path class="orbit" d="{{ first[1] }}"/><path class="orbit other" d="{{ second[1] }}"/>
+    <text x="0" y="47" text-anchor="middle">{{ when }}</text>
+  </g>
+  {% endfor %}
+</svg>
+{% endmacro %}
+
+{% macro apogee_stays() %}
+{# A Molniya orbit to scale: eccentricity 0.74, so for a half-axis of 30 the Earth is 22.2 from the middle. #}
+{% macro ellipse(turned_deg, is_past) %}
+<ellipse class="orbit {{ "behind" if is_past }}" cy="-22.2" rx="20.2" ry="30" transform="rotate({{ turned_deg }})"/>
+<circle class="satellite {{ "behind" if is_past }}" cy="-52.2" r="2" transform="rotate({{ turned_deg }})"/>
+{% endmacro %}
+<svg class="drawing" viewBox="-46 -58 172 80" aria-hidden="true">
+  <g>{{ ellipse(-30, True) }}{{ ellipse(5, True) }}{{ ellipse(40, False) }}<circle class="globe" r="7.2"/>
+    <text x="0" y="19" text-anchor="middle">wanders</text></g>
+  <g transform="translate(92)">{{ ellipse(0, False) }}<circle class="globe" r="7.2"/>
+    <text x="0" y="19" text-anchor="middle">63.4°: stays</text></g>
+</svg>
+{% endmacro %}

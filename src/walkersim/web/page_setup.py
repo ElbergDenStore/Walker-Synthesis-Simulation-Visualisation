@@ -19,16 +19,17 @@ from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from walkersim.angle_text import full_angle
 from walkersim.plotting import plain_words
-from walkersim.web import strips, wording
-from walkersim.web.about_strip import about_other_side
+from walkersim.web import drawings, latitude_bands, orbital_mechanics, wording
+from walkersim.web.about_band import about_other_side
 from walkersim.web.job_commands import files_to_write
 from walkersim.web.job_types import Job, Visitor
-from walkersim.web.ring_pictures import ring_paths
 from walkersim.web.service import Service
+from walkersim.web.term_links import with_links
 from walkersim.web.titles import title_of
 from walkersim.web.world_map import land_path
 
 HERE = Path(__file__).parent
+SITE_NAME = "Optimal Walker Constellation Synthesis"
 COOKIE = "visitor"
 COOKIE_LIFETIME_S = 365 * 86_400
 COOKIE_PATTERN = re.compile(r"[A-Za-z0-9_-]{22}")
@@ -65,14 +66,18 @@ def make_templates() -> Jinja2Templates:
         lstrip_blocks=True,
     )
     environment.globals["words"] = wording
-    environment.globals["strips"] = strips
+    environment.globals["latitude_bands"] = latitude_bands
     environment.globals["about_other_side"] = about_other_side
     environment.globals["land_path"] = land_path
     environment.globals["title_of"] = title_of
+    environment.globals["site_name"] = SITE_NAME
     environment.globals["plain"] = plain_words
-    environment.globals["ring_paths"] = ring_paths
+    environment.globals["t"] = plain_words.TERMS
+    environment.globals["mechanics"] = orbital_mechanics
+    environment.globals["geometry"] = drawings
     environment.globals["files_to_write"] = files_to_write
     environment.filters["angle"] = full_angle
+    environment.filters["with_links"] = with_links
     return Jinja2Templates(env=environment)
 
 

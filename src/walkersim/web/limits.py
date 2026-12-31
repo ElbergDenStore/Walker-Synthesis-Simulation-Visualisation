@@ -21,6 +21,7 @@ from typing import Any
 
 from walkersim.config import BackhaulConfig, SimulationConfig, SmallestSearchConfig, SynthesisConfig
 from walkersim.config.toml_files import config_from_table
+from walkersim.plotting.plain_words import TERMS
 from walkersim.web.configuration_text import as_text
 from walkersim.web.search_cost import expected_work
 from walkersim.web.settings import ServerSettings
@@ -52,18 +53,20 @@ WORDS_OF_THE_TEXT = {
 }
 """What a refusal calls each limit of a search, and what it advises, to somebody who wrote a configuration."""
 WORDS_OF_THE_FORM = {
-    "heights": ("heights", "Choose fewer"),
+    "heights": (f"{TERMS.orbit_height}s", "Choose fewer"),
     "satellites": (
-        "satellites, with the most rings and the most satellites in each",
-        "Allow fewer rings, or fewer satellites in a ring",
+        f"satellites, with the most {TERMS.orbital_plane}s and the most satellites in each",
+        f"Allow fewer {TERMS.plane}s, or fewer satellites in a {TERMS.plane}",
     ),
     "designs": (
-        "arrangements to try at each height",
-        "Allow fewer rings or fewer satellites in a ring, or try fewer tilts",
+        f"{TERMS.constellation}s to try at each {TERMS.orbit_height}",
+        f"Allow fewer {TERMS.plane}s or fewer satellites in a {TERMS.plane}, or try fewer "
+        f"{TERMS.inclination}s",
     ),
     "work": (
-        "arrangements that would probably have to be tried, large ones counted several times",
-        "Choose greater heights or fewer of them, a smaller strip, or an angle nearer the horizon",
+        f"{TERMS.constellation}s that would probably have to be tried, large ones counted several times",
+        f"Choose greater {TERMS.orbit_height}s or fewer of them, a narrower {TERMS.latitude_band}, or a "
+        f"smaller {TERMS.minimum_elevation}",
     ),
 }
 """The same to somebody who answered the questions of the first page."""

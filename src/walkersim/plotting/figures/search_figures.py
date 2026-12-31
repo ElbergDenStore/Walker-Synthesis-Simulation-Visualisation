@@ -25,7 +25,7 @@ from walkersim.config.result_folder import SEARCH, SMALLEST_SEARCH, content_of
 from walkersim.plotting.figures.designs import WalkerDesign, read_designs
 from walkersim.plotting.figures.output import figure_command
 from walkersim.plotting.figures.stored_sweeps import sweep_origin
-from walkersim.plotting.plain_words import ARRANGEMENTS
+from walkersim.plotting.plain_words import ARRANGEMENTS, TERMS
 from walkersim.plotting.save import save_figure
 from walkersim.plotting.style import BLUE, ORANGE, apply_style, axis_label, figure_title
 from walkersim.synthesis.smallest.result_files import read_search
@@ -133,7 +133,7 @@ def _label(axes: plt.Axes, config: SynthesisConfig | SmallestSearchConfig, is_pl
     axes.set_ylim(0, None)
     axes.legend(loc="upper right")
     if is_plain:
-        axes.set(xlabel="Height of the satellites (km)", ylabel="Satellites needed")
+        axes.set(xlabel=f"{TERMS.orbit_height.capitalize()} (km)", ylabel="Satellites needed")
         axes.set_title("Satellites needed at each height")
         return
     axes.set(xlabel=axis_label("orbit height", "km"), ylabel=axis_label("total satellites", None))

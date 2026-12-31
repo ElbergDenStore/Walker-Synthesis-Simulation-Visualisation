@@ -4,17 +4,17 @@
 {% block main %}
 {% import "parts.html" as parts %}
 {% set enough = job.request.design.num_planes * job.request.design.sats_per_plane %}
-{% set rings = words.rings_of_miss(miss) %}
+{% set planes = words.planes_of_miss(miss) %}
 <p class="over">{{ title_of(job) }}</p>
 <h1>{{ miss.num_sats }} {{ "is" if miss.num_sats == 1 else "are" }} not enough</h1>
 <p class="lead">
-  {{ rings[0] | upper }}{{ rings[1:] }}, {{ "%g" | format(miss.orbit_height_km) }} km up. Of all that was tried with fewer
+  {{ planes }}, {{ t.orbit_height }} {{ "%g" | format(miss.orbit_height_km) }} km. Of all that was tried with fewer
   than {{ enough }} satellites, this comes closest.
 </p>
 <p>
-  But there is a moment at which nobody near {{ words.latitude_in_words(miss.latitude_deg | round(1)) }},
+  But it has a {{ t.coverage_gap }}: at one moment, nobody near {{ words.latitude_in_words(miss.latitude_deg | round(1)) }},
   {{ words.longitude_in_words(miss.longitude_deg | round(1)) }}, has a satellite that is high enough. The highest one is
-  {{ words.not_quite(miss.best_elevation_deg, miss.min_elevation_deg) }}, and it must be at least {{ miss.min_elevation_deg | angle }}°. The gap is
+  {{ words.not_quite(miss.best_elevation_deg, miss.min_elevation_deg) }}, and the {{ t.minimum_elevation }} is {{ miss.min_elevation_deg | angle }}°. The gap is
   then about {{ words.about(2 * miss.gap_radius_km) }} km across. At its middle it
   {% if miss.wait_s is none %}lasts for an hour or more{% else %}is over after {{ words.clock_in_words(miss.wait_s) }}{% endif %},
   but it comes back again and again, there and at other places.

@@ -210,6 +210,19 @@ list; and `showAnswers` in `static/start.js` fills it in. If the answer is not i
 not, it also goes into `JobRequest`, or a job that is changed later has lost it. `tests/web/test_form.py` fails if a step is missing for the
 default; add another value of the new answer to `test_every_place_view_and_height_makes_an_accepted_search_and_comes_back`.
 
+## Adding a word of the field to the website
+
+The pages use the words of the field, and "Orbital mechanics 101" explains each of them. `orbital plane` is an example.
+
+1. `src/walkersim/plotting/plain_words.py`: the word, in `Terms`. Pages write `{{ t.orbital_plane }}`, Python `TERMS.orbital_plane`,
+   never the word itself, so that it can be changed in one line.
+2. `src/walkersim/web/orbital_mechanics.py`: the word in the `terms` of an entry, or a new `Entry` with two or three sentences. Its place
+   is after the entries that it builds on. A drawing is a macro in `templates/drawings.html`.
+
+The links come by themselves (`term_links.py`). Do not explain the word on the page as well. `tests/web/test_orbital_mechanics.py` fails if a word
+of `Terms` has no entry, and is the place to calculate a number that an entry states. `tests/web/test_pages.py` fails if a page uses a word of the
+field that leads nowhere.
+
 ## Adding a kind of job to the website
 
 A job is one or more commands of `walkersim`, so the command comes first and is tested without the website (D56). An example is

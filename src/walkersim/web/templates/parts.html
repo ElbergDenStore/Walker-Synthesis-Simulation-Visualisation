@@ -1,4 +1,5 @@
 {# Pieces that several pages use. #}
+{% import "drawings.html" as drawings %}
 
 {% macro picture(job, shown) %}
 <figure>
@@ -26,10 +27,10 @@
 {% endmacro %}
 
 {% macro counts(table, kinds) %}
-{# The smallest number at each height, a column for each arrangement of the rings. #}
+{# The smallest number at each height, a column for each kind of constellation. #}
 <div class="wide">
 <table>
-  <thead><tr><th>Height</th>{% for kind in kinds %}<th>{{ plain.ARRANGEMENTS[kind] }}</th>{% endfor %}<th></th></tr></thead>
+  <thead><tr><th>{{ t.orbit_height | capitalize }}</th>{% for kind in kinds %}<th>{{ plain.ARRANGEMENTS[kind] }}</th>{% endfor %}<th></th></tr></thead>
   <tbody>
     {% for row in table %}
     <tr>
@@ -46,8 +47,8 @@
 {% endmacro %}
 
 {% macro limits_of(config) -%}
-{# How far a search went, for example "25 rings, with up to 60 satellites in each". #}
-{{ config.num_planes_range[1] }} rings, with up to {{ config.sats_per_plane_range[1] }} satellites in each
+{# How far a search went, for example "25 orbital planes, with up to 60 satellites in each". #}
+{{ config.num_planes_range[1] }} {{ t.orbital_plane }}s, with up to {{ config.sats_per_plane_range[1] }} satellites in each
 {%- endmacro %}
 
 {% macro notes_on_counts(table, kinds, config) %}
@@ -58,36 +59,28 @@
 {% if row.at_limit %}{% set _ = is_at_limit.append(1) %}{% endif %}
 {% endfor %}
 {% if is_missing %}
-<p>“Not found”: at this height nothing was enough, but only up to {{ limits_of(config) }}, was tried.</p>
+<p>“Not found”: at this {{ t.orbit_height }}, nothing with up to {{ limits_of(config) }}, was enough.</p>
 {% endif %}
 {% if is_at_limit %}
-<p>* These have {{ config.num_planes_range[1] }} rings, the most that this search could use. With more rings, fewer
+<p>* These have {{ config.num_planes_range[1] }} {{ t.orbital_plane }}s, the most that this search could use. With more, fewer
   satellites may be enough.</p>
 {% endif %}
 {% endmacro %}
 
-{% macro more_rings(job, next_most_rings, is_quiet=False) %}
-{# One click that searches again with more rings, if this server takes such a search. #}
-{% if next_most_rings %}
-<form method="post" action="/jobs/{{ job.id }}/more-rings">
-  <button {{ "class=quiet" if is_quiet }}>Search again with up to {{ next_most_rings }} rings</button>
+{% macro more_planes(job, next_most_planes, is_quiet=False) %}
+{# One click that searches again with more orbital planes, if this server takes such a search. #}
+{% if next_most_planes %}
+<form method="post" action="/jobs/{{ job.id }}/more-planes">
+  <button {{ "class=quiet" if is_quiet }}>Search again with up to {{ next_most_planes }} {{ t.plane }}s</button>
 </form>
 {% endif %}
 {% endmacro %}
 
-{% macro rings_picture(kind) %}
-<svg class="rings" viewBox="-37 -37 74 74" aria-hidden="true">
-  {% for behind, in_front in ring_paths(kind) %}<path class="behind" d="{{ behind }}"/>{% endfor %}
-  <circle class="globe" r="30"/>
-  {% for behind, in_front in ring_paths(kind) %}<path d="{{ in_front }}"/>{% endfor %}
-</svg>
-{% endmacro %}
-
-{% macro arrangements_explained(kinds) %}
-{# The names of the arrangements, with a picture. It stands before the first sentence that uses them. #}
+{% macro kinds_shown(kinds) %}
+{# The kinds of constellation with their drawings. The names lead to what they mean. #}
 <div class="arrangements">
   {% for kind in kinds %}
-  <div>{{ rings_picture(kind) }}<p><strong>{{ plain.ARRANGEMENTS[kind] }}.</strong> {{ plain.ARRANGEMENTS_EXPLAINED[kind] }}</p></div>
+  <figure>{{ drawings.planes(kind) }}<figcaption>{{ plain.ARRANGEMENTS[kind] }}</figcaption></figure>
   {% endfor %}
 </div>
 {% endmacro %}
@@ -117,17 +110,17 @@
 {% endif %}
 {% endmacro %}
 
-{% macro strip_map(strip, places, id="") %}
-{# The world with the strip that somebody asked for, and lighter its mirror image, which is served as well. With places on
+{% macro band_map(band, places, id="") %}
+{# The world with the band that somebody asked for, and lighter its mirror image, which is served as well. With places on
    both sides of the equator, both were asked for. The caller adds what else belongs into the picture. #}
-{% set height = [strip[1] - strip[0], 0] | max %}
+{% set height = [band[1] - band[0], 0] | max %}
 <svg class="map" {% if id %}id="{{ id }}"{% endif %} viewBox="-180 -90 360 180" role="img"
-  aria-label="Map of the world with the strip that is served, and the same strip on the other side of the equator">
+  aria-label="Map of the world with the {{ t.latitude_band }} that is covered, and its {{ t.mirror_band }}">
   <rect class="sea" x="-180" y="-90" width="360" height="180"/>
   <path class="land" d="{{ land_path() }}"/>
-  <rect class="strip mirrored {{ "asked" if strips.side_of(places) == "both" }}" x="-181" width="362" y="{{ strip[0] }}" height="{{ height }}"/>
-  <rect class="strip asked" x="-181" width="362" y="{{ -strip[1] }}" height="{{ height }}"/>
-  <g class="marks">{% for place in strips.places_named(places) %}<circle class="place" r="2.5" cx="{{ place.view_longitude_deg }}"
+  <rect class="band mirrored {{ "asked" if latitude_bands.side_of(places) == "both" }}" x="-181" width="362" y="{{ band[0] }}" height="{{ height }}"/>
+  <rect class="band asked" x="-181" width="362" y="{{ -band[1] }}" height="{{ height }}"/>
+  <g class="marks">{% for place in latitude_bands.places_named(places) %}<circle class="place" r="2.5" cx="{{ place.view_longitude_deg }}"
     cy="{{ -place.view_latitude_deg }}"/>{% endfor %}</g>
   {% if caller is defined %}{{ caller() }}{% endif %}
 </svg>
@@ -135,9 +128,9 @@
 
 {% macro mirrored(job) %}
 {# For a page about one moment north of the equator, when the places are south of it as well or only there. #}
-{% if strips.side_of(job.request.places) != "north" %}
+{% if latitude_bands.side_of(job.request.places) != "north" %}
 <p>
-  This was calculated for the north. Half a turn of the satellites later, the same happens as far south of the equator.
+  This was calculated for the north. The same happens in the {{ t.mirror_band }} in the south.
 </p>
 {% endif %}
 {% endmacro %}

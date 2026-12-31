@@ -1,0 +1,19 @@
+{# "Orbital mechanics 101", which every page has below its text. The entries are in orbital_mechanics.py. #}
+{% import "drawings.html" as drawings %}
+<details class="mechanics" id="{{ mechanics.ANCHOR }}">
+  <summary>{{ mechanics.TITLE }}</summary>
+  <p>What the words on these pages mean, each building on the ones before.</p>
+  {% for entry in mechanics.ENTRIES %}
+  <section id="{{ entry.anchor }}">
+    <h3>{{ entry.title }}</h3>
+    {% if entry.picture_id %}
+    {# The place of a moving picture. Until there is one, a still drawing stands here. #}
+    <div class="picture" id="{{ entry.picture_id }}">{{ drawings[entry.drawing]() }}</div>
+    {% elif entry.drawing %}
+    {{ drawings[entry.drawing]() }}
+    {% endif %}
+    {% filter with_links(entry.anchor) %}{% for text in entry.text %}<p>{{ text }}</p>{% endfor %}{% endfilter %}
+
+  </section>
+  {% endfor %}
+</details>

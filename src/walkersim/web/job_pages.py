@@ -14,9 +14,9 @@ from walkersim.web.job_commands import commands_to_repeat
 from walkersim.web.job_types import DesignChoice, Job
 from walkersim.web.limits import checked_number
 from walkersim.web.page_setup import Form, TheJob, TheService, TheVisitor, job_of, page
+from walkersim.web.plane_limit import with_more_planes
 from walkersim.web.queue_state import next_look_s
 from walkersim.web.results import RESULTS, found_so_far, kinds_searched, num_searches
-from walkersim.web.ring_limit import with_more_rings
 from walkersim.web.service import Service, phasing_of
 
 router = APIRouter(include_in_schema=False)
@@ -58,7 +58,7 @@ def _job_page(
         "commands": commands_to_repeat(job.request),
         "kinds": kinds_searched(job),
         "is_drawing": job.state == "running",
-        "next_most_rings": _next_most_rings(job, service),
+        "next_most_planes": _next_most_planes(job, service),
         "doing": service.workers.doing.get(job.id, "Starting"),
     }
     asked_from = job.request.asked_from
@@ -123,10 +123,10 @@ def simulate(job: TheJob, form: Form, visitor: TheVisitor, service: TheService) 
     return RedirectResponse(f"/jobs/{new.id}", 303)
 
 
-@router.post("/jobs/{job_id}/more-rings")
-def more_rings(job: TheJob, visitor: TheVisitor, service: TheService) -> Response:
-    """Queue the search again with a larger limit of rings."""
-    return RedirectResponse(f"/jobs/{service.ask_with_more_rings(job, visitor).id}", 303)
+@router.post("/jobs/{job_id}/more-planes")
+def more_planes(job: TheJob, visitor: TheVisitor, service: TheService) -> Response:
+    """Queue the search again with a larger limit of orbital planes."""
+    return RedirectResponse(f"/jobs/{service.ask_with_more_planes(job, visitor).id}", 303)
 
 
 @router.post("/jobs/{job_id}/nearest-miss")
@@ -215,7 +215,7 @@ def _number(form: dict[str, str], name: str) -> float:
     return checked_number(form.get(name, ""), NUMBERS_OF_A_DESIGN[name], -1_000_000, 1_000_000)
 
 
-def _next_most_rings(job: Job, service: Service) -> int | None:
-    """Return up to how many rings one click searches again, or None if this server does not take more."""
-    wider = with_more_rings(job.request, service.settings)
+def _next_most_planes(job: Job, service: Service) -> int | None:
+    """Return up to how many orbital planes one click searches again, or None if this server takes no more."""
+    wider = with_more_planes(job.request, service.settings)
     return wider and configuration_of(wider.configuration).num_planes_range[1]

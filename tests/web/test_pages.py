@@ -25,9 +25,10 @@ from walkersim.web.choices import EXAMPLES
 from walkersim.web.job_commands import COMMANDS_OF_KIND
 from walkersim.web.job_types import JobKind
 from walkersim.web.limits import check_configuration
-from walkersim.web.places import all_places
+from walkersim.web.places import COMMON_PLACES, all_places
 from walkersim.web.results import RESULTS
 from walkersim.web.settings import ServerSettings, load_settings
+from walkersim.web.term_links import ANCHORS
 
 REPOSITORY = Path(__file__).parents[2]
 SETTINGS = ServerSettings(threads_per_job=2)
@@ -65,7 +66,7 @@ def search(anna: TestClient) -> str:
 
 @pytest.fixture(scope="module")
 def both(anna: TestClient) -> str:
-    """The address of a finished search for both arrangements of the rings, asked for with the questions."""
+    """The address of a finished search for both kinds of constellation, asked for with the questions."""
     few = {"most_rings": "4", "most_per_ring": "12", "num_tilts": "19"}
     return run(anna, "/searches", {"use": "answers", "places": "Denmark", "view": "open"} | few)
 
@@ -81,43 +82,102 @@ def run(client: TestClient, address: str, form: dict[str, str | list[str]]) -> s
     return job
 
 
-def words_of_the_trade_in(text: str) -> list[str]:
-    """Return the words that stop somebody who does not work with satellites."""
-    trade = (
-        "Walker Delta|constellation|band|TOML|configuration|UE|inclination|elevation|phasing|latitude|margin"
-    )
-    trade += "|combinations?|footprint|proven|UTC|satellites? against|against the equator"
-    return re.findall(rf"\b(?:{trade})\b", text, re.IGNORECASE)
-
-
 def text_of(page: str) -> str:
-    """Return the words on a page."""
-    return " ".join(html.unescape(re.sub(r"<[^>]+>", " ", page)).split())
+    """Return the words on a page. A link to "Orbital mechanics 101" is a word like others."""
+    return " ".join(html.unescape(re.sub(r"<[^>]+>", " ", re.sub(r"</?a\b[^>]*>", "", page))).split())
 
 
-def test_the_first_page_needs_no_word_of_the_trade(idle: TestClient) -> None:
+def said_to_everybody(page: str) -> str:
+    """Return the part of a page that every visitor reads, without "Orbital mechanics 101"."""
+    page = page.partition("<main")[2].partition("</main>")[0]
+    return re.split(r'<details class="(?:engineers|advanced)"', page)[0]
+
+
+def check_words_of_the_field(page: str) -> None:
+    """Every word of the field on a page has an entry in "Orbital mechanics 101" and leads to it, and the
+    words of our own that stood for them once do not come back."""
+    shown = said_to_everybody(page)
+    text = text_of(shown)
+    assert not RETIRED.search(text), RETIRED.findall(text)
+    # A word that is only in a heading or a button need not lead anywhere.
+    unlinked = re.sub(
+        r"<(h1|h2|legend|button|summary|label|svg|select|th)\b.*?</\1>", " ", shown, flags=re.DOTALL
+    )
+    unlinked = re.sub(r'<[^>]*class="over".*?</p>|<a (?!class="term").*?</a>', " ", unlinked, flags=re.DOTALL)
+    leads_to = set(re.findall(r'<a class="term" href="#([^"]+)"', shown))
+    for word in WORDS_OF_THE_FIELD.findall(text):
+        assert word.lower().removesuffix("s") in ANCHORS, f"{word} has no entry"
+    for word in WORDS_OF_THE_FIELD.findall(text_of(unlinked)):
+        assert ANCHORS[word.lower().removesuffix("s")] in leads_to, f"{word} leads nowhere"
+    for anchor in leads_to:
+        assert f'<section id="{anchor}">' in page
+
+
+RETIRED = re.compile(r"\brings?\b|tilt|criss|side-by-side|\bstrips?\b|\breach(?:es)?\b", re.IGNORECASE)
+WORDS_OF_THE_FIELD = re.compile(
+    r"\b(?:orbit heights?|orbital planes?|orbits?|planes?|inclinations?|minimum elevations?|elevations?"
+    r"|footprints?|coverage gaps?|zonal coverage|coverage|constellations?|shells?|Walker \w+|phasings?"
+    r"|latitude bands?|mirror bands?|bands?|latitudes?|ground tracks?|proven|altitudes?|apogees?|perigees?"
+    r"|eccentricity|ascending nodes?|RAAN|azimuth|nadir|zenith|slant range|beams?|throughput|SINR|PFD"
+    r"|geostationary|TOML|UTC|UEs?|margins?|seams?)\b",
+    re.IGNORECASE,
+)
+
+
+def test_the_first_page_speaks_the_words_of_the_field(idle: TestClient) -> None:
     page = idle.get("/")
     assert page.status_code == 200
-    everyone = text_of(page.text.split('<details class="more">')[0])
-    assert words_of_the_trade_in(everyone) == []
-    assert "Greenland" in everyone
+    assert "<h1>How many satellites does it take to service YOUR region?</h1>" in page.text
+    check_words_of_the_field(page.text)
+    assert "Greenland" in page.text
+
+
+def test_every_page_has_orbital_mechanics_101_closed_and_the_name_of_the_site(idle: TestClient) -> None:
+    job = idle.post("/searches", data={"use": "answers"}).url.path
+    for address in ("/", job, "/queue", "/settings", "/scripts", "/nowhere"):
+        page = idle.get(address).text
+        assert '<details class="mechanics" id="orbital-mechanics-101">' in page
+        assert re.search(r"<title>[^<]+ · Optimal Walker Constellation Synthesis</title>", page), address
+        assert '<a class="name" href="/">Optimal Walker Constellation Synthesis</a>' in page
+        for place in ("earth-turns", "planes-drift", "apogee-stays"):  # of the moving pictures
+            assert page.count(f'id="{place}"') == 1
+
+
+def test_the_kind_of_constellation_is_a_question_of_the_first_page(idle: TestClient) -> None:
+    before_more = idle.get("/").text.partition('<details class="more"')[0]
+    assert re.findall(r'name="arrangement" value="(\w+)" (checked)?', before_more) == [
+        ("both", "checked"),
+        ("delta", ""),
+        ("star", ""),
+    ]
+
+
+def test_a_page_without_scripts_lists_the_common_places_first(idle: TestClient) -> None:
+    page = idle.get("/").text
+    first, second = re.findall(r'<optgroup label="([^"]+)">(.*?)</optgroup>', page, re.DOTALL)[:2]
+    assert first[0] == "Common choices" and first[1].count("<option") == len(COMMON_PLACES) <= 8
+    assert "data-common" not in second[1]
+    assert page.count("<option") == len(all_places())
 
 
 def test_one_click_queues_the_example(idle: TestClient) -> None:
     page = idle.post("/searches", data={"use": "answers", "places": "Greenland"})
     assert page.url.path.startswith("/jobs/")
     assert "You are next" in text_of(page.text)
-    assert "Greenland, normal view (20°), 1000 km up" in text_of(page.text)
+    assert "Greenland, minimum elevation 20°, orbit height 1000 km" in text_of(page.text)
 
 
 def test_the_result_is_said_in_words_and_in_numbers(anna: TestClient, search: str) -> None:
     page = text_of(anna.get(search).text)
     assert re.search(
-        r"\d+ satellites \d rings of \d+ satellites, tilted [\d.]+°, 1200 km up\.",
+        r"\d+ satellites \d orbital planes of \d+ satellites, inclination [\d.]+°, orbit height 1200 km\.",
         page,
     )
-    assert "always one at least 10° above the horizon, at every place from 54.6° north to 57.8° north" in page
-    assert "Only criss-cross rings were tried." in page
+    assert (
+        "has an elevation of 10° or more, at every place from 54.6° north to 57.8° north. This is proven"
+        in page
+    )
+    assert "Only Walker Deltas were tried." in page
     assert "Why not fewer?" in page
     assert "walkersim synthesize grid configuration.toml --output result" in page
     assert re.search(r"Delta \d+/\d/\d", page)
@@ -125,30 +185,30 @@ def test_the_result_is_said_in_words_and_in_numbers(anna: TestClient, search: st
 
 def test_both_arrangements_are_searched_and_the_smaller_is_the_answer(anna: TestClient, both: str) -> None:
     page = text_of(anna.get(both).text)
-    said = re.search(r"need the fewest, (\d+)\. (Criss-cross|Side-by-side) rings would need (\d+)", page)
-    assert said and int(said[1]) < int(said[3])
-    assert page.index("ball of wool") < page.index("rings need the fewest")  # explained before it is used
+    smallest = int(re.search(r"(\d+) satellites", page)[1])
+    said = re.search(r"This is a Walker (?:Delta|Star)\. A Walker (?:Delta|Star) would need (\d+)", page)
+    assert said and smallest < int(said[1])
     designs = anna.get(f"/api{both}").json()["designs"]
     assert {design["kind"]: design["num_sats"] for design in designs}.keys() == {"delta", "star"}
-    assert min(design["num_sats"] for design in designs) == int(said[1])
-    assert "criss-cross and 36 side-by-side arrangements" in page and "second.toml" in page
+    assert min(design["num_sats"] for design in designs) == smallest
+    assert "Walker Stars: 36 constellations" in page and "second.toml" in page
     changed = anna.get(f"/?job={both.rpartition('/')[2]}").text
     assert re.search(r'name="arrangement" value="both" checked', changed)
 
 
-def test_rings_over_the_poles_alone_have_a_result_page_too(anna: TestClient) -> None:
+def test_a_walker_star_alone_have_a_result_page_too(anna: TestClient) -> None:
     only_star = {"arrangement": "star", "most_rings": "4", "most_per_ring": "12"}
     job = run(anna, "/searches", {"use": "answers", "places": "Denmark", "view": "open"} | only_star)
     page = text_of(anna.get(job).text)
-    assert re.search(r"\d+ satellites \d rings of \d+", page)
+    assert re.search(r"\d+ satellites \d orbital planes of \d+", page)
     assert "cannot be shown" not in page
 
 
-def test_nobody_reads_a_word_of_the_trade_without_asking_for_it(anna: TestClient, both: str) -> None:
+def test_every_word_of_the_field_leads_to_its_entry(anna: TestClient, both: str, search: str) -> None:
     miss = run(anna, f"{both}/nearest-miss", {})
-    for address in (both, miss, "/queue"):
-        everyone = text_of(anna.get(address).text.split('<details class="engineers"')[0])
-        assert words_of_the_trade_in(everyone) == [], address
+    simulation = run(anna, f"{search}/simulate", {"orbit_height_km": "1000"})
+    for address in (both, search, miss, simulation, "/queue"):
+        check_words_of_the_field(anna.get(address).text)
     for address in (both, miss):
         shown = anna.get(address).text.split('<details class="engineers"')[0]
         pictures = re.findall(r'<img src="([^"]+)"', shown)
@@ -164,7 +224,9 @@ def test_the_nearest_miss_has_fewer_satellites_and_says_how_bad_it_is(anna: Test
     assert f'<a href="{both}">Back to the result that this belongs to</a>' in miss
     page = text_of(miss)
     assert int(re.search(r"(\d+) are not enough", page)[1]) < smallest
-    assert re.search(r"The highest one is only [\d.]+° above the horizon, and it must be at least 10°", page)
+    assert re.search(
+        r"The highest one is at an elevation of only [\d.]+°, and the minimum elevation is 10°", page
+    )
 
 
 def test_the_answer_is_shown_while_the_pictures_are_drawn(
@@ -196,7 +258,7 @@ def test_a_running_search_says_which_sizes_were_not_enough(idle: TestClient) -> 
     folder.mkdir()
     line = "{} satellites: 90 candidates, no gap found in {}; rejected 90\n"
     (folder / "errors.txt").write_text(line.format(43, 0) + line.format(44, 0) + line.format(45, 2))
-    assert "up to 44 satellites in at most 25 rings were not enough" in text_of(idle.get(job).text)
+    assert "up to 44 satellites in at most 25 orbital planes were not enough" in text_of(idle.get(job).text)
 
 
 def test_every_picture_and_file_on_the_page_can_be_opened(anna: TestClient, search: str) -> None:
@@ -285,21 +347,22 @@ def test_the_same_question_by_someone_else_is_answered_at_once(bo: TestClient, s
 def test_a_search_without_a_result_says_what_to_change(anna: TestClient) -> None:
     text = SMALL_SEARCH.replace("[2, 4]", "[2, 2]").replace("[8, 12]", "[1, 2]")
     page = text_of(anna.get(run(anna, "/searches", {"use": "text", "text": text})).text)
-    assert "No answer with up to 2 rings" in page and "if they fly higher" in page
-    assert "only went up to 2 rings, with up to 2 satellites in each" in page
+    assert "No answer with up to 2 orbital planes" in page and "if they fly higher" in page
+    assert "only went up to 2 orbital planes, with up to 2 satellites in each" in page
 
 
-def test_an_answer_at_the_limit_of_rings_says_so_and_one_click_raises_it(anna: TestClient) -> None:
+def test_an_answer_at_the_limit_of_planes_says_so_and_one_click_raises_it(anna: TestClient) -> None:
     few = {"most_rings": "2", "most_per_ring": "20", "num_tilts": "19", "arrangement": "delta"}
     first = run(anna, "/searches", {"use": "answers", "places": "Denmark", "view": "open"} | few)
     page = text_of(anna.get(first).text)
-    assert "2 rings are the most that this search could use" in page
-    assert "Search again with up to 25 rings" in page
-    wider = run(anna, f"{first}/more-rings", {})
+    assert "2 orbital planes are the most that this search could use" in page
+    assert "Search again with up to 25 planes" in page
+    wider = run(anna, f"{first}/more-planes", {})
     page = text_of(anna.get(wider).text)
     assert "are the most that this search could use" not in page
     assert (
-        "Denmark, open view (10°), 1000 km up, criss-cross rings only, up to 20 in a ring, 19 tilts" in page
+        "Denmark, minimum elevation 10°, orbit height 1000 km, Walker Deltas only, up to 20 in a plane, "
+        "19 inclinations" in page
     )
 
 
@@ -312,8 +375,8 @@ def test_a_number_that_was_not_found_or_is_at_the_limit_is_explained_below_the_t
     monkeypatch.setattr(job_pages, "found_so_far", lambda searches: rows)
     page = text_of(idle.get(job).text)
     assert "not found 90 *" in page
-    assert "nothing was enough, but only up to 25 rings, with up to 60 satellites in each, was tried" in page
-    assert "* These have 25 rings, the most that this search could use." in page
+    assert "nothing with up to 25 orbital planes, with up to 60 satellites in each, was enough" in page
+    assert "* These have 25 orbital planes, the most that this search could use." in page
 
 
 def test_a_star_is_explained_as_the_table_prints_it_and_without_a_phasing(
@@ -454,7 +517,7 @@ def test_every_example_is_a_starting_point_that_a_public_server_takes(idle: Test
 
 def test_one_arrangement_can_be_asked_for(idle: TestClient) -> None:
     page = idle.post("/searches", data={"use": "answers", "places": "Denmark", "arrangement": "star"})
-    assert "Denmark, normal view (20°), 1000 km up, side-by-side rings only" in text_of(page.text)
+    assert "Denmark, minimum elevation 20°, orbit height 1000 km, Walker Stars only" in text_of(page.text)
 
 
 def test_the_queue_says_that_a_search_was_cancelled(idle: TestClient) -> None:
@@ -474,9 +537,10 @@ def test_a_refusal_of_the_questions_speaks_of_the_questions(idle: TestClient) ->
     fields += [{"height": "own", "lowest_km": "500", "highest_km": "900", "num_heights": "900"}]
     for entered in fields:
         page = idle.post("/searches", data={"use": "answers"} | entered)
-        problem = re.search(r'<p class="problem" role="alert">(.*?)</p>', page.text)[1]
+        problem = text_of(re.search(r'<p class="problem" role="alert">(.*?)</p>', page.text)[1])
         assert page.status_code == 422
         assert not re.search(r"\w_\w", problem), problem
+        check_words_of_the_field(page.text)
 
 
 def test_an_impossible_explanation_is_refused(anna: TestClient, search: str) -> None:
@@ -501,7 +565,7 @@ def test_a_refused_form_comes_back_as_it_was_sent(idle: TestClient) -> None:
     }
     page = idle.post("/searches", data=sent | {"use": "answers", "arrangement": "star", "num_tilts": "7.5"})
     assert page.status_code == 422
-    assert "greatest height" in text_of(page.text)
+    assert "greatest orbit height" in text_of(page.text)
     assert re.findall(r"<option selected [^>]*>([^<]*)<", page.text) == ["Kenya", "Norway"]
     checked = re.findall(r'name="(\w+)" value="(\w+)" checked', page.text)
     assert checked == [("view", "open"), ("height", "own"), ("arrangement", "star")]
@@ -546,11 +610,11 @@ def test_an_undecided_search_does_not_claim_that_nothing_covers(
         return [SimpleNamespace(altitudes=altitudes, config=SimpleNamespace(kind="delta"))]
 
     monkeypatch.setattr(job_folder, "searches_in", lambda folder: searched(()))
-    assert "Nothing that was tried keeps" in text_of(idle.get(job).text)
+    assert "that was tried has a coverage gap" in text_of(idle.get(job).text)
     monkeypatch.setattr(job_folder, "searches_in", lambda folder: searched((1, 2)))
     page = text_of(idle.get(job).text)
-    assert "Nothing that was tried keeps" not in page
-    assert "For 4 of the arrangements it is too close to call" in page
+    assert "that was tried has a coverage gap" not in page
+    assert "For 4 of them it is too close to call" in page
 
 
 def test_what_is_certain_is_told_apart_from_what_is_too_close_to_call(
@@ -565,12 +629,12 @@ def test_what_is_certain_is_told_apart_from_what_is_too_close_to_call(
 
 def test_a_page_without_scripts_can_send_several_places(idle: TestClient) -> None:
     page = idle.post("/searches", data={"use": "answers", "places": ["", "Denmark", "New Zealand"]})
-    assert "Denmark and New Zealand, normal view (20°), 1000 km up" in text_of(page.text)
+    assert "Denmark and New Zealand, minimum elevation 20°, orbit height 1000 km" in text_of(page.text)
     job = idle.get(f"/api{page.url.path}").json()
     assert "latitude_range_deg = [34.4, 57.8]" in job["configuration"]
     again = idle.get(f"/?job={job['id']}").text
     assert re.findall(r"<option selected [^>]*>([^<]*)<", again) == ["Denmark", "New Zealand"]
-    assert "The same satellites serve both strips" in text_of(again)
+    assert "The same satellites cover both latitude bands" in text_of(again)
     assert "is only an example" not in re.sub(r'<p id="place-example".*?</p>', "", again)
 
 
@@ -582,9 +646,9 @@ def test_all_places_at_once_are_not_too_many(idle: TestClient) -> None:
 def test_the_first_page_talks_about_the_places(idle: TestClient) -> None:
     def said(*places: str, **fields: str) -> str:
         answer = idle.post("/two-views", data={"places": ["", *places]} | fields).json()
-        return " ".join(answer["about_strip"])
+        return " ".join(answer["about_band"])
 
-    assert "half a turn later" in said("Greenland")
+    assert "cover the" in said("Greenland") and 'href="#mirror-band"' in said("Greenland")
     assert "Denmark, Norway, Sweden, Finland and Iceland" in said("The Nordic countries up to the North Pole")
     near = said("Denmark", "Norway", "Iceland")
     assert "from 54.6° north to 71.2° north. That is 7 % of the Earth" in near
@@ -597,9 +661,9 @@ def test_the_first_page_talks_about_the_places(idle: TestClient) -> None:
     assert "separate searches" not in mirrored
 
 
-def test_a_result_shows_the_strip_and_its_mirror_image(anna: TestClient, both: str) -> None:
+def test_a_result_shows_the_band_and_its_mirror_image(anna: TestClient, both: str) -> None:
     page = anna.get(both).text
-    assert re.findall(r'class="strip ([a-z ]*?) ?" x="-181" width="362" y="([^"]*)"', page) == [
+    assert re.findall(r'class="band ([a-z ]*?) ?" x="-181" width="362" y="([^"]*)"', page) == [
         ("mirrored", "54.6"),
         ("asked", "-57.8"),
     ]
@@ -611,8 +675,8 @@ def test_a_place_in_the_south_is_served_and_shown_there(anna: TestClient, data: 
     job = run(anna, "/searches", fields | {"most_rings": "6", "most_per_ring": "12"})
     page = text_of(anna.get(job).text)
     assert "at every place between 34.4° and 57.8° from the equator, north and south" in page
-    assert "The same satellites serve both strips" in page
-    assert "The map is empty between the two strips" in page
+    assert "The same satellites cover both latitude bands" in page
+    assert "The map is empty between the two bands" in page
     folder = data / "jobs" / job.rpartition("/")[2]
     design = load_config(folder / "smallest_design.toml")
     assert design.latitude_range_deg == (-57.8, 57.8)
