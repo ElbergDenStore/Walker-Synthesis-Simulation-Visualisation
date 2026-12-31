@@ -13,18 +13,18 @@
         "num_entered": 452482,
         "num_passed": 1738,
         "num_samples": 157937518,
-        "evaluation_time_s": 297.4928463031247
+        "evaluation_time_s": 247.24780099151394
       }
     ],
-    "wall_time_s": 194.70912128896452,
+    "wall_time_s": 126.08158126400667,
     "num_valid_designs": 1738,
     "num_undecided": 0
   },
   "made_with": [
     {
       "git": {
-        "commit": "a74bc34ed1de7100de045cea127dc77c26415a15",
-        "dirty": true
+        "commit": "aa65f64a59bed11646801e30c169893412300f81",
+        "dirty": false
       },
       "versions": {
         "python": "3.13.18",
@@ -33,7 +33,7 @@
         "scipy": "1.18.1",
         "matplotlib": "3.11.2"
       },
-      "num_threads": 2
+      "num_threads": 3
     }
   ]
 }

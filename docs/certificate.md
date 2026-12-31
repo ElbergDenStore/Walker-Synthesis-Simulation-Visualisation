@@ -14,8 +14,8 @@ test". That has two halves: (i) no smaller design covers the region, and (ii) th
 3. **More time steps would not have found this.** More than half of the gaps lie between the rows of the user grid, where no time
    step can see them. The 99 % confidence does not apply to them.
 4. **The comparison weakens.** Against the published Star baseline the Delta needs from 5 % more to 19 % fewer
-   satellites (published: 3 % more to 19 % fewer), 6 % fewer on average. Against the smallest Star that covers, which is
-   the fair comparison (`docs/baseline.md`), it needs from 8 % more to 13 % fewer, and saves nothing at 32 of 71 heights.
+   satellites (published: 3 % more to 19 % fewer), 6 % fewer on average. Against the smallest half-stagger
+   Star (polar, any plane spacing; `docs/baseline.md`), it needs from 8 % more to 13 % fewer, and saves nothing at 32 of 71 heights.
 5. **Reviewer 1 is right about the Walker Star.** Counts below the street-of-coverage formula are real designs, not
    false acceptances, at 14 of 71 heights, among them 48 satellites at 1200 km.
 

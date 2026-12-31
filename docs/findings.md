@@ -29,7 +29,7 @@ covers. At the other 19 no design of the published size does, and up to 10 satel
 - *Do:* replace the Delta designs in Fig. 9 and Table 4. Of the four heights in the table, 500 km needs another
   inclination and 700 km needs 100 satellites instead of 96:
 
-| Height (km) | Delta, paper | Delta that covers | Star, paper | Smallest Star that covers | Saving, paper | Saving of the last two |
+| Height (km) | Delta, paper | Delta that covers | Star, paper | Smallest half-stagger Star (finding 3) | Saving, paper | Saving of the last two |
 |---|---|---|---|---|---|---|
 | 500 | 161 (gap) | 161 | 168 | 168 | 4.2 % | 4.2 % |
 | 700 | 96 (gap) | 100 | 102 | 102 | 5.9 % | 2.0 % |
@@ -48,8 +48,11 @@ them; on average 11 % did, and for 11 designs none.
   true of the corrected counts only, and of circular orbits only (finding 9).
 
 **3. The advantage of the Delta is smaller than published.** The published saving of up to 19 % holds against the published
-Star. Against the smallest Star that covers, the mean saving is 2.9 %, and nothing is saved at 32 of 71 heights. What remains is
-an advantage at height: from 900 km up the mean saving is 7.5 %, below 900 km the Delta needs 0.6 % more.
+Star. Against the smallest *half-stagger Star* (polar, co-rotating planes equally spaced at any distance, neighbours
+shifted by half a satellite spacing; proven) the mean saving is 2.8 %, and nothing is saved at 32 of 71 heights. What
+remains is an advantage at height: from 900 km up the mean saving is 7.5 %, below 900 km the Delta needs 0.8 % more. All
+Deltas here are those of the paper's grid, with up to 25 planes. With any number of planes the mean is 6.5 %
+("Is it the global minimum?" in part B).
 
 - *Evidence:* [baseline.md](baseline.md); `data/baseline/walker_star.csv` with `data/certificate/exact_delta_earth_axis.csv`.
 - *Your decision:* which Star the paper compares with. In all rows but the first, the Deltas are the corrected ones.
@@ -57,14 +60,14 @@ an advantage at height: from 900 km up the mean saving is 7.5 %, below 900 km th
 | Compare with | Delta saves | Mean | Saves nothing at | What it costs |
 |---|---|---|---|---|
 | as published, with the published Deltas | -2.9 to 19.2 % | 7.4 % | 14 heights | 38 of the Deltas have gaps |
-| the published formula | -5.0 to 19.2 % | 6.2 % | 20 | Fig. 7 stays, but reviewer 1 has already shown that the formula asks for too much at 1200 km |
+| the published formula | -5.0 to 19.2 % | 6.1 % | 20 | Fig. 7 stays, but reviewer 1 has already shown that the formula asks for too much at 1200 km |
 | the exact formula | -5.9 to 19.2 % | 5.1 % | 23 | New Star numbers at 14 heights; does what reviewer 1 asks. A formula is still compared with a search |
-| the smallest Star that covers | -7.8 to 12.5 % | 2.9 % | 32 | Like with like. The headline of 19 % is gone, and the conclusion has to say "from about 900 km" |
+| the smallest half-stagger Star | -8.3 to 12.5 % | 2.8 % | 32 | Two proven searches. The Star still has a fixed stagger and polar orbits: with a free stagger, 56 satellites instead of 60 are known at 1050 and 1060 km. The headline of 19 % is gone, and the conclusion has to say "from about 900 km" |
 
 [baseline.md](baseline.md) recommends the last. The sentences to change are at lines 580 and 705.
 
 **4. The street-of-coverage count is not a minimum.** At 14 of 71 heights the published formula asks for 1 to 6 satellites
-more than the exact formula, and at 46 heights for more than the smallest Star that covers. So the numerical Stars below the
+more than the exact formula, and at 46 heights for more than the smallest half-stagger Star. So the numerical Stars below the
 formula are not all false acceptances: 48 satellites at 1200 km cover, with 0.017° to spare.
 
 - *Evidence:* [baseline.md](baseline.md), "The formulas" and "Per height".
@@ -73,8 +76,8 @@ formula are not all false acceptances: 48 satellites at 1200 km cover, with 0.01
 
 **5. All global Walker Deltas in Table 5 have gaps, and so do three of the four composites. Corrected numbers exist.**
 For global coverage (0 to 90° N) the Deltas of 500, 285, 169 and 132 satellites leave caps of 0.12° to 1.3° radius
-uncovered. Of the composites, only the 268 satellites at 700 km cover. The four Stars are right: no smaller polar Star
-covers, whatever its plane spacing. Satellites:
+uncovered. Of the composites, only the 268 satellites at 700 km cover. The four Stars are right within their family: no
+smaller half-stagger Star (finding 3) covers, whatever its plane spacing. Satellites:
 
 | Height (km) | Star | Delta, paper | Delta, up to 25 planes | Delta, any | Composite, paper | Composite, up to 25 planes | Composite, any |
 |---|---|---|---|---|---|---|---|
@@ -87,6 +90,11 @@ covers, whatever its plane spacing. Satellites:
 orbit below 80.3° never sees the pole. The paper's 79° there cannot be global, with any number of satellites. "Any" has
 no limits; most of these Deltas have one satellite per plane.
 
+- **The 268 satellites at 700 km cover narrowly.** The high-latitude shell (20 x 5, phasing 14, 79°) has a margin of
+  only 0.0009° in the paper's axes of the year 2000, where the Earth's axis moves by up to 0.0062° in a year. So there
+  it is proven for the start date, 1 June 2025, only. An independent agent found it covering on 13 dates over four
+  years, which is no proof. About the Earth's own axis the margin is 0.002°, and the date does not matter. The corrected
+  designs are given about that axis.
 - **The Star's lead stands.** It needs 15 to 18 % fewer satellites than the best of the others, without any limit. What
   the text says about the other two depends on the limits:
   - With up to 25 planes the composite needs as many satellites as the Delta (1200 km) or up to 12 % fewer.
@@ -99,8 +107,9 @@ no limits; most of these Deltas have one satellite per plane.
   Each shell of a composite covers its own band alone, so the composite covers however the shells drift. Other latitudes
   than 54.6° for the division were not tried, so the composite may still get smaller.
 - *Evidence:* `data/reviewer_experiments/global/`; the README there has every setting and command. The gaps of the
-  paper's designs were computed twice and confirmed by the simulation. The new designs were also checked with separate
-  code. For any row of the paper's designs in `src/walkersim/plotting/figures/data/global_constellations.csv`:
+  paper's designs were computed twice, confirmed by the simulation, and found by an independent agent with other code.
+  The new designs were also checked with separate code. For any row of the paper's designs in
+  `src/walkersim/plotting/figures/data/global_constellations.csv`:
 
   ```python
   from walkersim.exact_coverage.exact_check import Design, ZoneRequirement, check_exactly
@@ -201,14 +210,14 @@ numbers of an older sweep: "2 % more" and "98.4 %" where the paper has 3 % and 9
 | **3**: validate the 99 % with known gaps | Ready. It fails: a planted gap with f_A f_T = 1.0e-6 was found in 0 of 100 runs in one design and in 97 of 100 in another, where the formula says 99 | Finding 2 |
 | **3**: is the complexity independent of the search space? | Partly ready. Each height must reject every smaller design: 53 613 at 1200 km, 341 325 at 500 km (`num_smaller` in `exact_delta_earth_axis.csv`). Allowing more satellites per plane than the optimum needs adds nothing; a finer inclination grid adds in proportion. Allowing more planes **changes the answer** (below) | Reword line 454: independent of the *upper* limits only as long as the optimum lies within them |
 | **3**: validate the Deltas with more ground points and shorter steps | Ready. All 71 with 100 times the samples; the four table heights also with 10 s steps (`data/certificate/strict.csv`). 32 of the 38 designs with gaps were caught, and none of the other 33 | Finding 1 |
-| **3**: other elevation limits, 10° and 30° | Ready. The advantage depends on the limit: 16 % at 10°, 7 % at 20°, none at 30° | "Other elevation limits" below |
+| **3**: other elevation limits, 10° and 30° | Ready. The advantage over the half-stagger Star depends on the limit: 15.5 % at 10°, 6.5 % at 20°, 0.4 % at 30° (any Delta) | "Other elevation limits" below |
 | *likely next*: "is this really the global minimum?" | Ready. Of the paper's grid yes, of all Walker Deltas no | "Is it the global minimum?" below |
 
 ### Other elevation limits (reviewer 3)
 
 **The advantage of the Delta depends on the elevation limit.** What decides is the size of a satellite's footprint: a
 lower limit or a higher orbit makes it larger, and the Delta better. Mean over the 71 heights, smallest Delta against
-smallest Star:
+smallest half-stagger Star (finding 3):
 
 | Minimum elevation | Delta saves, any number of planes | Heights without a saving | Delta saves, up to 25 planes | Without |
 |---|---|---|---|---|
@@ -217,16 +226,16 @@ smallest Star:
 | 30° | 0.4 % (-6.9 to 8.4) | 39 | -6.3 % (-34.8 to 4.8) | 61 |
 
 - **One curve for all three limits.** Drawn against the radius of the footprint, the points of the three limits fall on
-  each other (`walkersim figure saving-vs-footprint`). The mean saving is -4 % below a radius of 9°
-  (an angle at the Earth's centre), 2 % from 9 to 12°, 5 % from 12 to 15°, 11 % from 15 to 18°, and 18 % above.
+  each other (`walkersim figure saving-vs-footprint`). The mean saving is -4 % below a radius of 9° (an angle at the
+  Earth's centre), 2 % from 9 to 12°, 5 % from 12 to 15°, 11 % from 15 to 18°, and 18 % above.
 - **For the paper:** "the advantage grows above 900 km" is a statement about 20°. The general one is: *for this region
   the Delta starts to pay off when a footprint has a radius of about 11°, and saves about a tenth from 15°.* The first
   is 600 km at a limit of 20°, 930 km at 30°, and below 500 km at 10°. The second is 930 km at 20° and 540 km at 10°; at
   30° it is not reached up to 1200 km.
 - **Up to 25 planes is the paper's search space, and at 30° it is too small for low orbits.** At 500 km it gives 432
   satellites, against 349 with any number of planes and 330 for the Star. So compare the first column.
-- The Stars have the smallest number of satellites at any plane spacing. Against the exact formula the Delta saves more
-  (`star_10deg/` and `star_30deg/`).
+- The Stars are proven minima over all plane spacings, but not over all staggers, so the savings are upper limits.
+  Against the exact formula the Delta saves more (`star_10deg/` and `star_30deg/`).
 - *Evidence:* `data/reviewer_experiments/elevation_limits/`; `walkersim figure elevation-limits` and
   `table-elevation-limits`.
 
@@ -254,10 +263,8 @@ A paragraph for the reply or the paper, for the region and 20°:
 | Constellations that are not Walker Deltas | Not searched. No claim is made about them |
 
 - **Finding 3 gets milder.** Its table counts Deltas of up to 25 planes. With any number of planes the Delta never needs
-  more satellites than the smallest Star. It saves 0 to 16.1 %, 6.5 % on average, 10.5 % from 900 km up and 3.3 % below,
-  and nothing at 7 heights instead of 32.
-- **The smallest Star** is one step smaller than in [baseline.md](baseline.md) at 570 km (133 instead of 138) and at 720
-  km (95 instead of 96), with margins below 0.001°.
+  more satellites than the smallest half-stagger Star. It saves 0 to 16.1 %, 6.5 % on average, 10.5 % from 900 km up and
+  3.3 % below, and nothing at 7 heights instead of 32.
 - *Evidence:* `data/reviewer_experiments/grid/` for the first row, `elevation_limits/every_delta_20deg.csv` and
   `delta_in_ranges_20deg.csv` for the others. The proof is at the top of `src/walkersim/certification/every_layout.py`.
   The new designs and samples of the rejected ones were checked with separate code; nobody else has repeated the
@@ -270,7 +277,7 @@ A paragraph for the reply or the paper, for the region and 20°:
 
 - `conclusion.tex` 14, "proving the global optima are always found": they were not, at 19 heights.
 - `conclusion.tex` 16, 700 km: 100 satellites in 20 planes instead of 96 in 12, so 2 % fewer than the Star and more than three times its
-  6 planes. At 1000 km the smallest Star has 64 satellites in 4 planes, as many planes as the Delta; the saving is 12.5 %.
+  6 planes. At 1000 km the smallest half-stagger Star has 64 satellites in 4 planes, as many planes as the Delta; the saving is 12.5 %.
 - `paper_extension.tex` 85, section "Residual coverage gaps": Stars below the formula are explained as false acceptances. At 14
   heights they are real designs (finding 4). It is the Deltas that have the gaps.
 

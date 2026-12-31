@@ -8,13 +8,13 @@
       "num_entered": 32,
       "num_passed": 17,
       "num_samples": 190596,
-      "evaluation_time_s": 0.4016276220281725
+      "evaluation_time_s": 0.3542111169808777
     }
   ],
   "sizes": [
     {"num_sats": 90, "num_passed": 17, "num_rejected": [15], "median_samples_to_rejection": 4274.0, "gaps_per_latitude_band": [6, 5, 0, 0, 0, 4], "closest": {"num_planes": 15, "sats_per_plane": 6, "inclination_deg": 74.54545454545455, "phasing": 4.0, "stage": "exact", "start_time": 0, "num_samples": 8140, "time_utc": "2025-06-01T00:08:17.702Z", "latitude_deg": 83.66524658203126, "longitude_deg": -1.809904806053055, "best_elevation_deg": 29.999733346130007, "num_in_view": 0}, "num_without_backhaul": 0, "num_undecided": 0}
   ],
-  "wall_time_s": 0.6227572479983792,
+  "wall_time_s": 0.5526794289980899,
   "passing": [
     {
       "index": 356966,
@@ -173,8 +173,8 @@
   "num_passed_in_total": 17,
   "made_with": {
     "git": {
-      "commit": "a74bc34ed1de7100de045cea127dc77c26415a15",
-      "dirty": true
+      "commit": "aa65f64a59bed11646801e30c169893412300f81",
+      "dirty": false
     },
     "versions": {
       "python": "3.13.18",
@@ -183,7 +183,7 @@
       "scipy": "1.18.1",
       "matplotlib": "3.11.2"
     },
-    "num_threads": 2
+    "num_threads": 3
   },
   "undecided_indices": []
 }

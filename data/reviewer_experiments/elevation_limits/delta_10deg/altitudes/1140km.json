@@ -8,13 +8,13 @@
       "num_entered": 72,
       "num_passed": 59,
       "num_samples": 3288744,
-      "evaluation_time_s": 2.6582523779870826
+      "evaluation_time_s": 2.3140411840067827
     }
   ],
   "sizes": [
     {"num_sats": 24, "num_passed": 59, "num_rejected": [13], "median_samples_to_rejection": 5204.0, "gaps_per_latitude_band": [6, 0, 0, 0, 2, 5], "closest": {"num_planes": 12, "sats_per_plane": 2, "inclination_deg": 75.27272727272728, "phasing": 9.0, "stage": "exact", "start_time": 0, "num_samples": 32164, "time_utc": "2025-06-01T00:47:20.227Z", "latitude_deg": 54.586173502604176, "longitude_deg": -6.142073569243195, "best_elevation_deg": 9.998274180778873, "num_in_view": 0}, "num_without_backhaul": 0, "num_undecided": 0}
   ],
-  "wall_time_s": 2.0644771099978243,
+  "wall_time_s": 1.1627588990013464,
   "passing": [
     {
       "index": 45618,
@@ -551,8 +551,8 @@
   "num_passed_in_total": 59,
   "made_with": {
     "git": {
-      "commit": "a74bc34ed1de7100de045cea127dc77c26415a15",
-      "dirty": true
+      "commit": "aa65f64a59bed11646801e30c169893412300f81",
+      "dirty": false
     },
     "versions": {
       "python": "3.13.18",
@@ -561,7 +561,7 @@
       "scipy": "1.18.1",
       "matplotlib": "3.11.2"
     },
-    "num_threads": 2
+    "num_threads": 3
   },
   "undecided_indices": []
 }

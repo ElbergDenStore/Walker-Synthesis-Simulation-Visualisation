@@ -1,10 +1,11 @@
-"""The smallest Walker Delta against the smallest Walker Star for three minimum elevations.
+"""The smallest Walker Delta against the smallest half-stagger Walker Star for three minimum elevations.
 
 Reviewer 3 of the paper asked whether the saving of the Delta holds for 10 and 30 degrees too. All counts are
 stored results in `data/reviewer_experiments/elevation_limits/`, whose README says how they were made. Both
 constellations are the smallest that cover, each decided exactly:
 
-- the Star has polar orbits and its planes as far apart as the coverage allows;
+- the half-stagger Star has polar orbits, co-rotating planes at equal distances, whatever those are, and
+  neighbours shifted by half a satellite spacing (docs/baseline.md);
 - the Delta has any number of planes and any inclination. The table also has the smallest one within the
   paper's search space, which ends at 25 planes and 25 satellites per plane.
 """
@@ -119,7 +120,7 @@ def draw_saving(limits: list[SmallestCounts]) -> Figure:
     )
     axes.legend(loc="upper left")
     parameters = {"orbit height": "500 to 1200 km", "latitude": REGION_TEXT}
-    axes.set_title(figure_title("smallest walker delta against smallest walker star", parameters))
+    axes.set_title(figure_title("walker delta against half-stagger walker star", parameters))
     return figure
 
 
@@ -183,7 +184,8 @@ def table_rows(limit: SmallestCounts) -> str:
 
 NOTES = (
     "Stored results of this program, data/reviewer_experiments/elevation_limits: Walker Deltas of any "
-    "planes, phasing and inclination; polar Walker Stars of any plane spacing; each decided exactly."
+    "planes, phasing and inclination; polar Walker Stars of any plane spacing, "
+    "staggered by half a satellite spacing; each decided exactly."
 )
 
 TABLE = r"""
@@ -194,13 +196,14 @@ TABLE = r"""
   \renewcommand{\arraystretch}{1.2}
   \begin{tabular}{cc|c|cc|cc}
     \hline\hline
-    \textbf{Min.} & \textbf{Alt.} & \textbf{Star}
+    \textbf{Min.} & \textbf{Alt.} & \textbf{Star$^*$}
     & \multicolumn{2}{c|}{\textbf{Delta, $P, S \leq 25$}}
     & \multicolumn{2}{c}{\textbf{Delta, any $P, S$}} \\
     \textbf{elev.} & \textbf{(km)} & $T$ & $T$ & saved & $T$ & saved \\
     \hline
 ROWS
     \hline\hline
+    \multicolumn{7}{l}{$^*$ Polar, any plane spacing, half-spacing stagger} \\
   \end{tabular}
 \end{table}
 """

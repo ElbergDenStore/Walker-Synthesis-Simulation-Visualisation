@@ -60,9 +60,10 @@ class DeltaLayout:
 
 @dataclass(frozen=True)
 class StarLayout:
-    """A polar Walker Star without its plane spacing.
+    """A half-stagger Star: a polar Walker Star without its plane spacing.
 
-    Neighbouring planes are staggered by half a satellite spacing, as in every Star of this program.
+    Neighbouring planes are staggered by half a satellite spacing, as in every Star of this program. Another
+    stagger can need fewer satellites (docs/baseline.md).
     """
 
     num_planes: int

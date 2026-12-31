@@ -45,7 +45,7 @@ gap is confirmed by the simulation.
 
 | Files | What was searched |
 |---|---|
-| `smallest_star_*deg.csv` | polar Stars of any number of planes, satellites and any plane spacing |
+| `smallest_star_*deg.csv` | half-stagger Stars: polar, co-rotating planes equally spaced at any distance, neighbours shifted by half a satellite spacing; any number of planes and satellites. With another shift some Stars are smaller (`docs/baseline.md`) |
 | `delta_in_ranges_*deg.csv` | Deltas with 2 to 25 planes and 2 to 25 satellites per plane, as in the paper, at every inclination that can cover (below) |
 | `every_delta_*deg.csv` | Deltas of any number of planes and any inclination |
 | `delta_10deg/`, `delta_30deg/` | the grid search with the same ranges. For 20 degrees: `data/sweeps/regional_delta/` |
@@ -59,10 +59,10 @@ Why these ranges:
   of one below. No answer touches them. The best inclinations are 71.9 to 80.3° (10 degrees), 72.6 to 81.9° (20) and
   75.3 to 82.8° (30), so the paper's 70 to 80° cuts off some. At 20 degrees that costs satellites at 660, 840 and 850
   km. The step is the paper's, 1/11 of a degree.
-- **Planes and satellites per plane.** The paper's limits, to compare like with like. The limit of 25 planes is touched
-  at 2 heights for 10 degrees, 5 for 20 and 6 for 30. So the counts in `delta_in_ranges_*` and in the grid searches are
-  minima of their ranges only. `every_delta_*` has the true minima, and the figures use them. At 10 degrees
-  and 14 of the greater heights the best design has 2 planes, the lower limit, but a single plane does no better.
+- **Planes and satellites per plane.** The paper's limits, so that the numbers compare with its own. The limit of 25
+  planes is touched at 2 heights for 10 degrees, 5 for 20 and 6 for 30. So the counts in `delta_in_ranges_*` and in the
+  grid searches are minima of their ranges only. `every_delta_*` has the true minima, and the figures use them. At 10
+  degrees the best design has 2 planes, the lower limit, at 14 heights, but a single plane does no better.
 - **Star.** The grid has 1 to 20 planes and 2 to 60 satellites per plane, wider than the preset `star`. No answer
   touches them.
 
@@ -72,7 +72,7 @@ Why these ranges:
 
 | Files | What was searched | Table 5 |
 |---|---|---|
-| `star.csv` | polar Stars, 0 to 90° N, any planes and plane spacing | equal to the formula's Stars, which the table shows |
+| `star.csv` | half-stagger Stars, 0 to 90° N, any planes and plane spacing | equal to the formula's Stars, which the table shows |
 | `delta_to_80deg.csv` | Deltas, 0 to 90° N, up to 25 planes and 40 satellites per plane, inclination 70 to 80° as in the paper | Delta at 700, 1000 and 1200 km |
 | `delta_to_82deg.csv` | the same up to 82° | Delta at 500 km |
 | `delta_to_90deg.csv` | the same up to 90° | |

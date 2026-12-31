@@ -27,10 +27,10 @@ from walkersim.certification.selected_designs import (
     check_designs_strictly,
     selected_designs,
 )
+from walkersim.certification.star_baseline import write_baseline
 from walkersim.config.presets import load_config_or_preset, load_preset
 from walkersim.config.synthesis import SynthesisConfig
 from walkersim.exact_coverage.exact_check import EARTH_AXIS_FRAME, PAPER_FRAME
-from walkersim.synthesis.star_baseline import write_baseline
 
 
 def main(argv: Sequence[str] | None = None) -> int:
@@ -109,7 +109,7 @@ CHECKS: dict[str, tuple[str, Callable[[argparse.Namespace], None]]] = {
         lambda o: compare(300, 0, o.output),
     ),
     "baseline": (
-        "the Walker Star of each plane-spacing rule and the smallest that covers (docs/baseline.md)",
+        "the Walker Star of each plane-spacing rule beside the smallest half-stagger Star (docs/baseline.md)",
         lambda o: write_baseline(o.output, o.threads),
     ),
 }

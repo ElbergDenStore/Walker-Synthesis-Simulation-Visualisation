@@ -2,20 +2,34 @@
 
 For the author. The paper's region (54°35' to 83°40' N), minimum elevation 20 degrees, polar Stars, 500 to 1200 km.
 
-**Answer.** Reviewer 1 is right: the published formula asks for too many satellites at 14 of 71 heights, and 48 cover
-at 1200 km. But the exact formula is not the minimum either. At 32 heights a still smaller Star covers, because its
-seam may be wider than any street-of-coverage formula allows. The published baseline therefore flatters the Delta:
+**Answer.** Reviewer 1 is right: the published formula asks for too many satellites at 14 of 71 heights, and 48 cover at
+1200 km. But the exact formula is not the minimum either. At 32 heights a still smaller Star covers, because its seam
+may be wider than any street-of-coverage formula allows. The published baseline therefore flatters the Delta.
 
-| Stars from | Delta saves | mean | saves nothing at |
-|---|---|---|---|
-| the published formula | -5.0 to 19.2 % (published: "3 % more to 19 % fewer") | 6.2 % | 20 of 71 heights |
-| the exact formula (`ellipsoidal`, now the default) | -5.9 to 19.2 % | 5.1 % | 23 |
-| **the smallest Star that covers** (recommended) | **-7.8 to 12.5 %** | **2.9 %** | **32** |
+What the Delta saves depends on two families, so each number needs both names:
 
-The Delta is minimised by a search over everything a Delta can vary. The Star should be too, so the last row is the
-like-for-like comparison. The Deltas are the smallest of the paper's grid that cover by the same exact check
-(`data/certificate/exact_delta_earth_axis.csv`). The published Deltas are too small at 16 of the 71 heights
-(`docs/certificate.md`), so they would flatter the Delta as well.
+- **Half-stagger Star:** the smallest Star with polar orbits, equal distances between the co-rotating planes and
+  neighbours shifted by half a satellite spacing, at *any* distance between the planes. Proven.
+- **Grid Delta:** the smallest Delta of the paper's grid, up to 25 planes and 70 to 80° in steps of 0.09°. Proven.
+- **Any Delta:** the smallest Delta of any number of planes and any inclination, often with one satellite per plane.
+  Proven.
+
+| Stars from | Grid Delta saves | mean | saves nothing at | Any Delta saves | mean | nothing at |
+|---|---|---|---|---|---|---|
+| the published formula | -5.0 to 19.2 % (published: "3 % more to 19 % fewer") | 6.1 % | 20 of 71 heights | 0.0 to 21.4 % | 9.6 % | 2 |
+| the exact formula (`ellipsoidal`, now the default) | -5.9 to 19.2 % | 5.1 % | 23 | 0.0 to 19.2 % | 8.7 % | 2 |
+| **half-stagger Star** (recommended) | **-8.3 to 12.5 %** | **2.8 %** | **32** | 0.0 to 16.1 % | 6.5 % | 7 |
+
+The last row is the fairest of the three, because both sides come from a proven search. It still favours the Delta,
+which may choose its phasing and inclination, while the Star has one of each. With the shift between the planes free
+(at 1050 km also the inclination, 90.25°), two smaller Stars are known: 56 satellites instead of 60 at 1050 and 1060 km.
+Both are 4 x 14: planes 44.994° apart shifted by 0.3418 of a satellite spacing at 1060 km (margin 0.088°), and
+44.87965° and 0.34853 at 1050 km (0.008°). An independent agent found them, and the exact check confirms that they cover.
+Whether still smaller ones exist is not known. So the savings against the half-stagger Star are upper limits of those against all Stars.
+
+The grid Deltas are in `data/certificate/exact_delta_earth_axis.csv`, any Deltas in
+`data/reviewer_experiments/elevation_limits/every_delta_20deg.csv`. The published Deltas are too small at 16 of the 71
+heights (`docs/certificate.md`), so they would flatter the Delta as well.
 
 ## The formulas
 
@@ -76,12 +90,12 @@ and the smaller one counts (`side` in the code).
   (500 km) to 54.498 degrees (1200 km). The last two errors cancel to within 0.07 %, so the footnote's conclusion
   holds, but not its reason.
 - *The seam must close even where both planes are at their weakest at once.* They are at a few fixed latitudes only.
-  Conservative, and the reason why the smallest Star is smaller than every formula.
+  Conservative, and the reason why the half-stagger Star is smaller than every formula.
 
 ## Per height
 
-Satellites. *Pub*: published. *Sph*: `spherical`, * if it leaves a gap. *Ell*: `ellipsoidal`. *Min*: smallest polar Star
-that covers. *Δ*: smallest Walker Delta that covers. All designs and margins: `data/baseline/walker_star.csv`.
+Satellites. *Pub*: published. *Sph*: `spherical`, * if it leaves a gap. *Ell*: `ellipsoidal`. *Min*: half-stagger Star.
+*Δ*: grid Delta. All designs and margins: `data/baseline/walker_star.csv`.
 
 | km | Pub | Sph | Ell | Min | Δ | | km | Pub | Sph | Ell | Min | Δ |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
@@ -92,7 +106,7 @@ that covers. *Δ*: smallest Walker Delta that covers. All designs and margins: `
 | 540 | 147 | 147 | 147 | 147 | 147 | | 870-880 | 75 | 75 | 75 | 75 | 75 |
 | 550 | 147 | 147 | 147 | 140 | 147 | | 890 | 75 | 75 | 75 | 70 | 72 |
 | 560 | 140 | 140 | 140 | 140 | 147 | | 900 | 75 | 75 | 75 | 70 | 68 |
-| 570 | 140 | 140 | 140 | 138 | 144 | | 910 | 70 | 70 | 70 | 70 | 68 |
+| 570 | 140 | 140 | 140 | 133 | 144 | | 910 | 70 | 70 | 70 | 70 | 68 |
 | 580 | 133 | 133 | 133 | 132 | 138 | | 920 | 70 | 70 | 70 | 70 | 64 |
 | 590 | 132 | 132 | 132 | 132 | 132 | | 930-940 | 70 | 70 | 70 | 68 | 64 |
 | 600 | 132 | 126* | 132 | 126 | 130 | | 950 | 70 | 70 | 70 | 65 | 64 |
@@ -106,7 +120,7 @@ that covers. *Δ*: smallest Walker Delta that covers. All designs and margins: `
 | 690 | 108 | 102 | 102 | 102 | 108 | | 1040 | 64 | 60* | 60 | 60 | 56 |
 | 700 | 102 | 102 | 102 | 102 | 100 | | 1050-1060 | 60 | 60 | 60 | 60 | 54 |
 | 710 | 102 | 102 | 102 | 100 | 96 | | 1070 | 60 | 56* | 60 | 56 | 50 |
-| 720 | 102 | 100* | 102 | 96 | 92 | | 1080 | 60 | 56 | 56 | 56 | 50 |
+| 720 | 102 | 100* | 102 | 95 | 92 | | 1080 | 60 | 56 | 56 | 56 | 50 |
 | 730 | 96 | 96 | 96 | 95 | 92 | | 1090-1110 | 56 | 56 | 56 | 56 | 50 |
 | 740 | 96 | 95 | 95 | 95 | 92 | | 1120 | 56 | 56 | 56 | 52 | 50 |
 | 750 | 95 | 95 | 95 | 90 | 92 | | 1130-1140 | 56 | 52 | 52 | 52 | 48 |
@@ -125,8 +139,9 @@ exact check decides (`data/certificate/exact_star_earth_axis.csv`). To find *Min
 > It needs fewer satellites at 14 of the 71 altitudes, among them 48 instead of 52 at 1200 km. We also verified that
 > counts below the street-of-coverage result can be valid rather than false acceptances: the method requires the seam
 > to close for the worst relative position of the satellites of two counter-rotating planes, which occurs at a few
-> latitudes only. We therefore now compare with the smallest Walker Star that provides continuous coverage; the
-> Walker Delta then needs between 8 % more and 13 % fewer satellites.
+> latitudes only. We therefore now compare with the smallest polar Walker Star with equally spaced co-rotating planes
+> and a stagger of half a satellite spacing, over all plane spacings. The Walker Delta of up to 25 planes then needs
+> between 8 % more and 13 % fewer satellites.
 
 The sentence in section III-E that "any constellation with fewer satellites will have coverage gaps" is wrong and
 should go. Whoever quotes 48 at 1200 km should know that it leaves 2 km to spare.
@@ -137,10 +152,12 @@ should go. Whoever quotes 48 at 1200 km should know that it leaves 2 km to spare
   in the axes of the year 2000 (`iau_2006`), from which the Earth's axis has moved 0.142 degrees by June 2025. There the
   `ellipsoidal` designs at 690, 740, 820, 1030, 1130 and 1200 km leave gaps of 0.003 to 0.019 degrees. Designing for a
   latitude 0.142 degrees lower closes all of them, for 1 to 6 satellites more.
-- *Min* assumes equal spacing of the co-rotating planes and a stagger of half a satellite spacing. A design that covers
-  only within 0.01 degrees of one plane spacing is missed. The Deltas are the minimum of the paper's grid of inclinations, not of
-  all inclinations.
+- *Min* assumes equal spacing of the co-rotating planes, polar orbits and a stagger of half a satellite spacing. Within
+  that, no plane spacing is left out (`src/walkersim/certification/every_layout.py`). At 570 km (133 satellites, margin
+  0.0007 degrees) and 720 km (95, 0.0004) it covers only within 0.001 degrees of one spacing. An independent search with
+  other code found the same two.
 - Circular two-body orbits. Real planes drift apart and need a margin on top, Star and Delta alike.
 
-To make the numbers again (about 2 minutes): `walkersim certify baseline --output
-data/baseline/walker_star.csv`. The formulas alone: `walkersim synthesize analytical --plane-spacing linearised`.
+To make the numbers again (half a minute): `walkersim certify baseline --output data/baseline/walker_star.csv`. The
+half-stagger Stars in it come from `data/reviewer_experiments/elevation_limits/smallest_star_20deg.csv`, made by
+`walkersim certify every-layout star` (about 6 minutes). The formulas alone: `walkersim synthesize analytical --plane-spacing linearised`.

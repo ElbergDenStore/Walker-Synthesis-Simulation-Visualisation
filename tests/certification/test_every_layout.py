@@ -1,6 +1,5 @@
 """The search over every layout: the arguments it rests on, and that it agrees with the other searches."""
 
-import csv
 from dataclasses import replace
 from pathlib import Path
 
@@ -18,7 +17,6 @@ from walkersim.synthesis.gridsearch import gridsearch
 DELTA_SEARCH = load_preset("regional_delta")
 STAR_SEARCH = load_preset("star")
 ZONE = ZoneRequirement(DELTA_SEARCH.latitude_range_deg, DELTA_SEARCH.min_elevation_deg)
-STAR_BASELINE = Path(__file__).parents[2] / "data/baseline/walker_star.csv"
 
 
 def random_layouts(count: int) -> list[tuple[Layout, float, float]]:
@@ -90,13 +88,12 @@ def test_the_best_inclination_is_at_least_as_good_as_the_grid() -> None:
     assert best_design(ZONE, 1200e3, DeltaLayout(7, 6, 3)).best is None
 
 
-def test_a_star_equals_the_baseline_which_was_found_in_another_way(tmp_path: Path) -> None:
+def test_the_star_at_1200_km_equals_the_one_found_by_trying_spacings(tmp_path: Path) -> None:
+    """A search in steps of 0.01 degrees of the spacing found 4 x 12 with a margin of 0.5898 degrees."""
     search_every_layout(replace(STAR_SEARCH, orbit_heights_km=(1200,)), tmp_path / "star.csv", 1)
     (found,) = read_rows(tmp_path / "star.csv")
-    with STAR_BASELINE.open(newline="", encoding="utf-8") as file:
-        baseline = next(row for row in csv.DictReader(file) if row["orbit_height_km"] == "1200")
-    assert found["smallest_num_sats"] == baseline["smallest_num_sats"] == "48"
-    assert float(found["best_margin_deg"]) == pytest.approx(float(baseline["smallest_margin_deg"]), abs=3e-2)
+    assert (found["smallest_num_sats"], found["best_num_planes"]) == ("48", "4")
+    assert float(found["best_margin_deg"]) == pytest.approx(0.5898, abs=3e-2)
 
 
 def test_a_star_with_a_gap_of_less_than_ten_metres_is_decided() -> None:

@@ -10,7 +10,7 @@ There are three sets of designs:
   folder). All four global Deltas have gaps, and so do three of the four composites.
 
 The Stars follow from the street-of-coverage formula in both. A search over every plane spacing finds none
-smaller.
+smaller with polar orbits and the same stagger.
 """
 
 import argparse

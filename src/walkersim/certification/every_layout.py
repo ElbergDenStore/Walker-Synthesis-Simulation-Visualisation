@@ -1,4 +1,4 @@
-"""The smallest Walker constellation of all: every number of planes, every phasing, and no steps in between.
+"""The smallest Walker Delta, or half-stagger Star: any number of planes and no steps between angles.
 
     walkersim certify every-layout regional_delta --output runs/every_delta.csv
     walkersim certify every-layout regional_delta --within-ranges --output runs/no_steps.csv
@@ -150,7 +150,8 @@ def search_every_layout(
     inclinations.
 
     Writes one row per orbit height to `path`, and every layout of the smallest size that covers to
-    `<name>_layouts.csv`. A search that was stopped continues after the last orbit height in the files.
+    `<name>_layouts.csv`. A search that was stopped continues after the last orbit height in the files, which
+    must have been made with the same configuration.
     """
     if config.verification != "exact":
         raise ValueError('this search is for a configuration with verification = "exact"')
