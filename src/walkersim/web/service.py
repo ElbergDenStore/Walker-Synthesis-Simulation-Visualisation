@@ -13,12 +13,13 @@ from walkersim.provenance import git_state, package_versions
 from walkersim.web import job_folder
 from walkersim.web.configuration_text import as_text
 from walkersim.web.form import Answers, configurations_of
-from walkersim.web.jobs import DesignChoice, Job, JobRequest, JobStore
+from walkersim.web.job_types import DesignChoice, Job, JobRequest
+from walkersim.web.jobs import JobStore
 from walkersim.web.limits import Refusal, TooBusy, check_configuration
 from walkersim.web.queue_order import FinishedJob, expected_duration_s, expected_wait_s
 from walkersim.web.settings import ServerSettings
-from walkersim.web.worker import GIGABYTE, Workers
 from walkersim.web.wording import configuration_of
+from walkersim.web.worker import GIGABYTE, Workers
 
 
 @dataclass(frozen=True)

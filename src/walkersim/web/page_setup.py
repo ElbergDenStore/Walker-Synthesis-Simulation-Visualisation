@@ -1,4 +1,5 @@
-"""What every page and every answer has in common: templates, the visitor's cookie, and what browsers are told.
+"""What every page and every answer has in common: templates, the visitor's cookie, and what browsers are
+told.
 
 This is the place for everything about HTTP that is not about satellites.
 """
@@ -7,14 +8,17 @@ import re
 import secrets
 from collections.abc import Awaitable, Callable
 from pathlib import Path
+from typing import Annotated, Any
 from urllib.parse import parse_qsl, urlsplit
 
-from fastapi import Request
+from fastapi import Depends, HTTPException, Request
 from fastapi.responses import JSONResponse, Response
 from fastapi.templating import Jinja2Templates
 from jinja2 import Environment, FileSystemLoader, StrictUndefined
 
 from walkersim.web import wording
+from walkersim.web.job_types import Job
+from walkersim.web.service import Service
 
 HERE = Path(__file__).parent
 COOKIE = "visitor"
@@ -49,6 +53,11 @@ def make_templates() -> Jinja2Templates:
     return Jinja2Templates(env=environment)
 
 
+def page(request: Request, name: str, status: int = 200, **content: Any) -> Response:
+    """Return a page made from a template."""
+    return request.app.state.templates.TemplateResponse(request, name, content, status_code=status)
+
+
 async def read_form(request: Request) -> dict[str, str]:
     """Return the fields of a form that a page sent. If a field comes twice, the last one counts."""
     body = (await request.body()).decode("utf-8", "replace")
@@ -61,6 +70,26 @@ async def read_form(request: Request) -> dict[str, str]:
 def visitor_of(request: Request) -> str:
     """Return who asks: the random text in their cookie. `guard` has given one to everybody without."""
     return request.state.visitor
+
+
+def service_of(request: Request) -> Service:
+    """Return the service behind the pages. `create_app` has put it there."""
+    return request.app.state.service
+
+
+def job_of(request: Request, job_id: str) -> Job:
+    """Return the job that the address names, or answer that there is none."""
+    job = service_of(request).store.get(job_id)
+    if job is None:
+        raise HTTPException(404, "There is no such job. Old results are deleted after a while.")
+    return job
+
+
+# A page function that has an argument of one of these types is given it with every request.
+Form = Annotated[dict[str, str], Depends(read_form)]
+Visitor = Annotated[str, Depends(visitor_of)]
+TheService = Annotated[Service, Depends(service_of)]
+TheJob = Annotated[Job, Depends(job_of)]
 
 
 def make_guard(
@@ -94,7 +123,8 @@ def make_guard(
 
 
 def _problem_with(request: Request, max_bytes: int) -> Response | None:
-    """Refuse a request that is too long, or that a page of another website sent with this visitor's browser."""
+    """Refuse a request that is too long, or that a page of another website sent with this visitor's
+    browser."""
     length = request.headers.get("content-length", "")
     if request.method == "POST" and not length.isdecimal():
         return JSONResponse({"error": "The request does not say how long it is."}, 411)

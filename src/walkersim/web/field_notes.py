@@ -1,7 +1,8 @@
 """What every setting of a configuration means, taken from the classes that define them.
 
-A field's type says what may be entered, its `Between` the plausible range, the ending of its name the unit, and
-the text below it in the source what it is for. So the page with all settings cannot differ from the program.
+A field's type says what may be entered, its `Between` the plausible range, the ending of its name the unit,
+and the text below it in the source what it is for. So the page with all settings cannot differ from the
+program.
 """
 
 import ast

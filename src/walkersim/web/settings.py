@@ -1,7 +1,7 @@
 """What the owner of a server can change, read from one TOML file. The defaults are safe on a laptop.
 
-    max_minutes = 60
-    num_workers = 2
+max_minutes = 60
+num_workers = 2
 """
 
 import dataclasses

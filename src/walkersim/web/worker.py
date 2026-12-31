@@ -1,8 +1,8 @@
 """Runs the jobs: takes the next one from the queue and starts its commands, one after the other.
 
-Each command is a process of its own, so a crash or an endless calculation takes nothing with it. A process gets
-a list of arguments and never a shell line, a share of the processors, a low priority, and limits on its time,
-memory and the size of its files. What it prints goes into the folder of the job:
+Each command is a process of its own, so a crash or an endless calculation takes nothing with it. A process
+gets a list of arguments and never a shell line, a share of the processors, a low priority, and limits on its
+time, memory and the size of its files. What it prints goes into the folder of the job:
 
     printed-1.txt, printed-2.txt, ...    what each command said, for the page of the job
     errors.txt                           warnings and errors, for the owner of the server only
@@ -24,7 +24,8 @@ from pathlib import Path
 
 from walkersim.web.job_commands import Command, commands_of, configuration_file
 from walkersim.web.job_folder import pack
-from walkersim.web.jobs import Job, JobStore
+from walkersim.web.job_types import Job
+from walkersim.web.jobs import JobStore
 from walkersim.web.settings import ServerSettings
 
 logger = logging.getLogger(__name__)
@@ -38,8 +39,8 @@ ERRORS = "errors.txt"
 PROCESS_NUMBER = "process.txt"
 
 UNEXPECTED = (
-    "The program stopped with an error of its own, which is not your fault. The owner of this server can find it "
-    "in the log."
+    "The program stopped with an error of its own, which is not your fault. The owner of this server can "
+    "find it in the log."
 )
 
 
@@ -173,7 +174,9 @@ class Workers:
         return now is None or now.state != "running"
 
     def _took_too_long(self, job: Job) -> str:
-        message = f"Stopped after {self.settings.max_minutes:g} minutes, the longest that a job may take here."
+        message = (
+            f"Stopped after {self.settings.max_minutes:g} minutes, the longest that a job may take here."
+        )
         if job.request.kind == "search":
             message += (
                 " Satellites that fly higher, an angle nearer the horizon or a narrower band need a smaller "

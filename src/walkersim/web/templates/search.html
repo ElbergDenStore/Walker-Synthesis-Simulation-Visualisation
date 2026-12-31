@@ -81,9 +81,9 @@
 <h2>Why not fewer?</h2>
 <form method="post" action="/jobs/{{ job.id }}/explain">
   <p>
-    Every smaller combination in this search leaves some place without a satellite at some moment. With
-    {{ miss.num_planes * miss.sats_per_plane }} satellites the best try was {{ miss.num_planes }} rings of
-    {{ miss.sats_per_plane }}.
+    Every smaller combination in this search leaves some place without a satellite at some moment{% if num_undecided %},
+    except {{ num_undecided }} for which it could not be decided{% endif %}. For example
+    {{ miss.num_planes * miss.sats_per_plane }} satellites in {{ miss.num_planes }} ring{{ "" if miss.num_planes == 1 else "s" }}.
   </p>
   {{ design_fields(miss) }}
   <button class="quiet">Show me where {{ miss.num_planes * miss.sats_per_plane }} are not enough</button>
@@ -146,7 +146,9 @@
     <button class="quiet">Explain</button>
   </form>
 
+  <div class="pairs">
   {% for shown in pictures if not shown.is_for_everyone %}{{ parts.picture(job, shown) }}{% endfor %}
+  </div>
   {{ parts.behind_the_result(job, commands, printed, files) }}
 </details>
 {% endblock %}

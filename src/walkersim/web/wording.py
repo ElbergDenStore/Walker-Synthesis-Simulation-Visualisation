@@ -6,7 +6,7 @@ from functools import lru_cache
 from walkersim.config import SimulationConfig, SynthesisConfig
 from walkersim.config.toml_files import config_from_table
 from walkersim.plotting.stated_search import StatedDesign
-from walkersim.web.jobs import Job
+from walkersim.web.job_types import Job
 
 
 @lru_cache(maxsize=256)
@@ -72,4 +72,4 @@ def title_of(job: Job) -> str:
         orbit = config.constellation
         return f"{where}: a simulation of {orbit.num_sats} satellites at {orbit.orbit_height_m / 1e3:g} km"
     num_sats = request.design.num_planes * request.design.sats_per_plane
-    return f"{where}: why {num_sats} satellites at {request.design.orbit_height_km:g} km are not enough"
+    return f"{where}: the worst place for {num_sats} satellites at {request.design.orbit_height_km:g} km"

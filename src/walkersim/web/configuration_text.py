@@ -1,7 +1,7 @@
 """A configuration as text that a person reads and edits.
 
-`walkersim.config.save_config` writes every setting. Here those that have their default value are left out, and
-a list is on one line, so that a search is about ten lines.
+`walkersim.config.save_config` writes every setting. Here those that have their default value are left out,
+and a list is on one line, so that a search is about ten lines.
 """
 
 import dataclasses

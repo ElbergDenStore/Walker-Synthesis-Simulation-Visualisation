@@ -70,7 +70,9 @@ def _parser() -> argparse.ArgumentParser:
         "(docs/server.md).",
     )
     parser.add_argument(
-        "--host", default="127.0.0.1", help="address to listen on; the default is reached from this machine only"
+        "--host",
+        default="127.0.0.1",
+        help="address to listen on; the default is reached from this machine only",
     )
     parser.add_argument("--port", type=int, default=8000)
     parser.add_argument(

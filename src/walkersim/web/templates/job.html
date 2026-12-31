@@ -26,8 +26,8 @@
     {% if number == 0 %}It starts in a moment.
     {% elif outlook.wait_s is not none %}It starts in {{ words.duration_in_words(outlook.wait_s) }}, if it goes like
     earlier searches of this size.
-    {% else %}How long that takes is not known yet: nothing like them has finished here before. One job takes at most a
-    fixed time, so the queue always moves on.
+    {% else %}How long that takes is not known yet: nothing like them has finished here before. One job is stopped after
+    {{ "%g" | format(max_minutes) }} minutes, so the queue always moves on.
     {% endif %}
     {% if usual_duration_s is not none %}It then takes {{ words.duration_in_words(usual_duration_s) }}.{% endif %}
   </p>

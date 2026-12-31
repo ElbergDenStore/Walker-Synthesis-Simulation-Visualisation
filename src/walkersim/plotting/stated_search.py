@@ -48,7 +48,7 @@ class StatedDesign:
     inclination_deg: str
     """As text, because its number of decimals is part of the statement."""
     margin_deg: float | None
-    """Proven margin of the design with this inclination. None after a sampled search, which proves nothing."""
+    """Proven margin of the design with this inclination. None after a sampled search."""
 
 
 def state_design(config: SynthesisConfig, altitude: AltitudeResult) -> StatedDesign | None:

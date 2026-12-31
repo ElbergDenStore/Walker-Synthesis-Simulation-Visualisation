@@ -1,8 +1,9 @@
 """The questions of the first page, in plain words, and the configuration that the answers make.
 
-The page asks what a person knows: where, how free the view of the sky is, how high the satellites fly. The rest
-has a default that gives a good answer within a minute or two. The form and the text under "Advanced" are two
-views of one search: `configurations_of` goes from the answers to the text, `answers_from` the other way.
+The page asks what a person knows: where, how free the view of the sky is, how high the satellites fly. The
+rest has a default that gives a good answer within a minute or two. The form and the text under "Advanced"
+are two views of one search: `configurations_of` goes from the answers to the text, `answers_from` the other
+way.
 """
 
 import math
@@ -27,7 +28,7 @@ class ViewChoice:
 
     @property
     def satellite_in_picture(self) -> tuple[float, float]:
-        """Where a satellite at this angle is drawn: 100 to the right of the person and up, y pointing down."""
+        """Where a satellite at this angle is drawn: 100 from the person, with y pointing down."""
         angle_rad = math.radians(self.angle_deg)
         return 100 * math.cos(angle_rad), -100 * math.sin(angle_rad)
 

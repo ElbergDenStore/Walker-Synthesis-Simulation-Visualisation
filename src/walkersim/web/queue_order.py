@@ -1,9 +1,9 @@
 """Whose job is next, and about how long the others wait. Plain functions on plain data.
 
-The rule: the next job is the oldest job of the visitor who has waited longest. A visitor waits from the moment
-they asked or, if one of their jobs has finished since, from then on. While a job of theirs is running they are
-being served, and come after everybody who is not. So visitors take turns, and someone with twenty jobs holds
-up a newcomer by at most the job that is running.
+The rule: the next job is the oldest job of the visitor who has waited longest. A visitor waits from the
+moment they asked or, if one of their jobs has finished since, from then on. While a job of theirs is running
+they are being served, and come after everybody who is not. So visitors take turns, and someone with twenty
+jobs holds up a newcomer by at most the job that is running.
 """
 
 import heapq
@@ -32,9 +32,7 @@ class VisitorHistory:
     last_finished_at: float = 0.0
 
 
-def service_order(
-    requests: Sequence[WaitingRequest], histories: Mapping[str, VisitorHistory]
-) -> list[str]:
+def service_order(requests: Sequence[WaitingRequest], histories: Mapping[str, VisitorHistory]) -> list[str]:
     """Return the waiting jobs in the order in which they start, if nobody else comes.
 
     `requests` are in the order in which they were made. After a visitor's job, all others who wait have

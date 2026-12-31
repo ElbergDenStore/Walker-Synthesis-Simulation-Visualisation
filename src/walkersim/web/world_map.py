@@ -1,7 +1,7 @@
 """The map of the world on the first page: Natural Earth's land, which comes with the package, as an SVG path.
 
-The coordinates in the picture are degrees: x is the longitude and y the latitude with the sign turned, because
-y points down in an SVG. A band of latitudes is then a rectangle from `y = -north`.
+The coordinates in the picture are degrees: x is the longitude and y the latitude with the sign turned,
+because y points down in an SVG. A band of latitudes is then a rectangle from `y = -north`.
 """
 
 from functools import lru_cache

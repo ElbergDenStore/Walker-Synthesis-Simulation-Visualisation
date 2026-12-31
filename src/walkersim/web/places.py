@@ -5,9 +5,9 @@ The list is data/places.csv, made from the borders of Natural Earth (1:50 millio
     python -m walkersim.web.places
 
 A constellation covers a band of latitudes all around the Earth, so of a place only its southernmost and
-northernmost points count. Overseas territories are places of their own: the band of France ends in Corsica, not
-in French Guiana. A small part far from the rest, such as Australia's Macquarie Island half way to the Antarctic,
-is left out: it would widen the band by 11 degrees.
+northernmost points count. Overseas territories are places of their own: the band of France ends in Corsica,
+not in French Guiana. A small part far from the rest, such as Australia's Macquarie Island half way to the
+Antarctic, is left out: it would widen the band by 11 degrees.
 """
 
 import csv
@@ -21,8 +21,8 @@ from typing import Any
 
 PLACES_FILE = Path(__file__).parent / "data/places.csv"
 SMALL_SHARE, FAR_AWAY_DEG = 1e-3, 5.0
-"""A part with less than this share of the area and more than this many degrees of latitude from the rest is left
-out."""
+"""A part with less than this share of the area and more than this many degrees of latitude from the rest is
+left out."""
 POLAR_CIRCLE_DEG = 66.6
 TROPIC_DEG = 23.4
 AREAS, COUNTRIES = "Large areas", "Countries and territories"
@@ -75,7 +75,9 @@ def make_places_file() -> None:
         *_continents(records),
     ]
     with open(PLACES_FILE, "w", newline="", encoding="utf-8") as file:
-        file.write("# Made by: python -m walkersim.web.places, from Natural Earth 1:50 million (public domain)\n")
+        file.write(
+            "# Made by: python -m walkersim.web.places, from Natural Earth 1:50 million (public domain)\n"
+        )
         writer = csv.DictWriter(file, list(asdict(areas[0])), lineterminator="\n")
         writer.writeheader()
         writer.writerows(asdict(place) for place in [*areas, *countries])
@@ -118,7 +120,10 @@ def _continents(records: Iterable[Any]) -> list[Place]:
         facts = record.attributes
         if facts["ADMIN"] != "Russia" and facts["TYPE"] != "Dependency":
             members[facts["CONTINENT"]].append(record)
-    called = {name: name for name in names} | {"Europe": "Europe without Russia", "Asia": "Asia without Russia"}
+    called = {name: name for name in names} | {
+        "Europe": "Europe without Russia",
+        "Asia": "Asia without Russia",
+    }
     return [_place(called[name], members[name], AREAS) for name in names]
 
 

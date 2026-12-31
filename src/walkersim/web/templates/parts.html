@@ -19,7 +19,7 @@
   Save the text above as <code>{{ "search/config.toml" if job.request.kind == "explanation" else "configuration.toml" }}</code>
   and run these commands of the program <code>walkersim</code>, on which this website is built:
 </p>
-<pre>{% for command in commands %}{{ command.as_typed() }}
+<pre class="wrapped">{% for command in commands %}{{ command.as_typed() }}
 {% endfor %}</pre>
 
 {% if printed %}

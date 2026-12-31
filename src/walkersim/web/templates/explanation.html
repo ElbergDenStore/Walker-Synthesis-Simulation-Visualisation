@@ -5,10 +5,12 @@
 {% import "parts.html" as parts %}
 {% set design = job.request.design %}
 <p class="over">{{ words.title_of(job) }}</p>
-<h1>{{ design.num_planes }} ring{{ "" if design.num_planes == 1 else "s" }} of {{ design.sats_per_plane }}</h1>
-<p class="lead">{{ "The place and the moment of the worst gap:" if pictures else "What the check says:" }}</p>
-<blockquote>{{ printed }}</blockquote>
+{% set num_sats = design.num_planes * design.sats_per_plane %}
+<h1>{{ "%d satellites are not enough" | format(num_sats) if "Fails." in printed else "What the check says" }}</h1>
+<p class="lead">{{ design.num_planes }} ring{{ "" if design.num_planes == 1 else "s" }} of {{ design.sats_per_plane }}</p>
 {% for shown in pictures %}{{ parts.picture(job, shown) }}{% endfor %}
+<h2>In numbers</h2>
+<blockquote>{{ printed }}</blockquote>
 <details class="engineers">
   <summary>For engineers: the configuration, the files</summary>
   {{ parts.behind_the_result(job, commands, "", files) }}

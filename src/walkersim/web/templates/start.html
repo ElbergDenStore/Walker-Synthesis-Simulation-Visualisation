@@ -90,7 +90,7 @@
       <label class="choice">
         <input type="radio" name="view" value="{{ choice.key }}" {{ "checked" if choice.key == answers.view }}>
         {{ sky(choice) }}
-        <strong>{{ choice.name }}: {{ "%g" | format(choice.angle_deg) }}°</strong> {{ choice.explanation }}
+        <strong>{{ choice.name }}: {{ "%g" | format(choice.angle_deg) }}°</strong> <span>{{ choice.explanation }}</span>
       </label>
       {% endfor %}
       <label class="choice small">
@@ -167,14 +167,14 @@
   <section class="meaning">
     <h2>What the answer means</h2>
     <ul>
-      <li>It is proven, not tried out: at every place in the band, at every moment, a satellite is high enough.</li>
+      <li>The answer is proven: at every place in the band, at every moment, a satellite is high enough.</li>
       <li>“Smallest” means of all the combinations that were searched. The result says which these were.</li>
       <li>The rings are perfect circles and no satellite ever fails. A real system needs some more.</li>
       <li>It is about seeing a satellite, not about how fast the internet from it is.</li>
     </ul>
   </section>
 
-  <details class="advanced" id="advanced" {{ "open" if problem or not is_shown_by_form }}>
+  <details class="advanced" id="advanced" {{ "open" if note }}>
     <summary>Advanced: the search as text</summary>
     <p>
       The same search as the program reads it. The questions and this text follow each other: change one and the other
@@ -185,8 +185,7 @@
       {% for preset in presets %}<a href="/?preset={{ preset }}">{{ preset }}</a>{{ ", " if not loop.last }}{% endfor %}</p>
     <textarea name="text" rows="22" spellcheck="false" autocapitalize="off" autocomplete="off"
       aria-label="The configuration">{{ text }}</textarea>
-    <p id="text-note" role="status">{% if not is_shown_by_form %}The questions above cannot show everything in this
-      text. Use the button below the text to run it.{% endif %}</p>
+    <p id="text-note" role="status">{{ note }}</p>
     <p><button class="quiet" name="use" value="text">Run this text</button></p>
   </details>
 </form>

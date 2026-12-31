@@ -5,86 +5,27 @@
     job = store.take_next()                      # a worker takes it: now running
     store.finish(job.id, "done")
 
-Two tables: `jobs`, and `requests`, which says which visitors want which job. The same request by two people is
-one job with two requests. A job that nobody wants any more is cancelled.
+Two tables: `jobs`, and `requests`, which says which visitors want which job. The same request by two people
+is one job with two requests. A job that nobody wants any more is cancelled.
 
 Every method opens the file, does one transaction and closes it, so any thread may call it.
 """
 
-import hashlib
 import json
 import secrets
 import sqlite3
 import time
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
-from dataclasses import asdict, dataclass, replace
+from dataclasses import asdict, replace
 from pathlib import Path
-from typing import Literal
 
+from walkersim.web.job_types import DesignChoice, Job, JobRequest, JobState
 from walkersim.web.limits import Refusal, TooBusy
 from walkersim.web.queue_order import VisitorHistory, WaitingRequest, service_order
 
-JobKind = Literal["search", "simulation", "explanation"]
-JobState = Literal["queued", "running", "done", "failed", "cancelled"]
-
 MAX_ATTEMPTS = 3
 """A job that was running when the server stopped is tried again, but not for ever: it may be the reason."""
-
-
-@dataclass(frozen=True)
-class DesignChoice:
-    """One constellation of a search, for the question why it does not cover the region."""
-
-    orbit_height_km: float
-    num_planes: int
-    sats_per_plane: int
-    inclination_deg: float
-    phasing: float | None
-    """None for a Walker Star, which has none to choose."""
-
-
-@dataclass(frozen=True)
-class JobRequest:
-    """What a visitor asks for. It holds nothing that has not been checked (limits.py)."""
-
-    kind: JobKind
-    configuration: str
-    """Of the search or the simulation, as TOML."""
-    work: float = 1.0
-    """How much there is to do, see `limits.CheckedConfiguration`."""
-    family: str = ""
-    """Jobs of one family take about as long if their work is about the same, for example "search delta"."""
-    place: str | None = None
-    """The name of the place that was chosen from the list, for titles and for the view of the globe."""
-    design: DesignChoice | None = None
-    """For an explanation."""
-
-    def fingerprint(self, program: str) -> str:
-        """Return the same text for the same request to the same version of the program."""
-        content = json.dumps([program, asdict(self)], sort_keys=True)
-        return hashlib.sha256(content.encode()).hexdigest()
-
-
-@dataclass(frozen=True)
-class Job:
-    """A request with what became of it. Times are seconds since 1970."""
-
-    id: str
-    """Random, so that only those who were given a job's address can open it."""
-    request: JobRequest
-    state: JobState
-    created_at: float
-    started_at: float | None
-    finished_at: float | None
-    num_attempts: int
-    message: str
-    """Why it failed, for the visitor."""
-
-    @property
-    def is_over(self) -> bool:
-        """Whether nothing will change any more."""
-        return self.state in ("done", "failed", "cancelled")
 
 
 TABLES = """
@@ -219,7 +160,11 @@ class JobStore:
             database.execute(
                 "UPDATE jobs SET state = 'failed', finished_at = ?, message = ? "
                 "WHERE state = 'running' AND num_attempts >= ?",
-                [self.clock(), "The server stopped each time this ran, so it is not tried again.", MAX_ATTEMPTS],
+                [
+                    self.clock(),
+                    "The server stopped each time this ran, so it is not tried again.",
+                    MAX_ATTEMPTS,
+                ],
             )
             database.execute("UPDATE jobs SET state = 'queued', started_at = NULL WHERE state = 'running'")
 
@@ -321,7 +266,8 @@ def _order(database: sqlite3.Connection) -> list[str]:
         for row in database.execute(
             "SELECT visitor, SUM(state = 'running') AS num_running, MAX(finished_at) AS last_finished_at "
             "FROM requests JOIN jobs ON jobs.id = job "
-            "WHERE visitor IN (SELECT visitor FROM requests JOIN jobs ON jobs.id = job WHERE state = 'queued') "
+            "WHERE visitor IN "
+            "(SELECT visitor FROM requests JOIN jobs ON jobs.id = job WHERE state = 'queued') "
             "GROUP BY visitor"
         )
     }

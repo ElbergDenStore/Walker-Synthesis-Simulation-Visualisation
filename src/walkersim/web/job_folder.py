@@ -10,7 +10,7 @@ from pathlib import Path
 
 from walkersim.plotting.stated_search import StatedDesign, read_stated_designs
 from walkersim.synthesis.sweep_files import AltitudeResult, read_sweep
-from walkersim.web.jobs import DesignChoice
+from walkersim.web.job_types import DesignChoice
 
 ALL_FILES = "everything.zip"
 FOLDERS_OF_RESULTS = ("result", "simulation", "search")
@@ -31,20 +31,20 @@ class Picture:
 PICTURES = {
     "Gap": (
         "The gap",
-        "The moment of the worst gap, seen from above it. Inside an orange line a satellite is high enough. The "
-        "purple points are in no circle: nobody there has a satellite.",
+        "The moment of the worst gap, seen from above it. Inside an orange line a satellite is high "
+        "enough. The purple points are in no circle: nobody there has a satellite.",
         True,
     ),
     "Globe": (
         "The satellites around the Earth",
-        "One moment, seen from above. Each dark dot is a satellite on its ring. The orange lines show from where a "
-        "satellite is high enough, and the green points are places with at least one.",
+        "One moment, seen from above. Each dark dot is a satellite on its ring. The orange lines show from "
+        "where a satellite is high enough, and the green points are places with at least one.",
         True,
     ),
     "Smallest_Constellations": (
         "Satellites needed at each height",
-        "A satellite that flies higher sees more of the Earth, so fewer are needed. The open circles are the best "
-        "that rings over the poles can do, by a formula.",
+        "A satellite that flies higher sees more of the Earth, so fewer are needed. The open circles are "
+        "the best that rings over the poles can do, by a formula.",
         True,
     ),
     "Map_Mean_Sats": (
@@ -54,9 +54,9 @@ PICTURES = {
     ),
     "Map_Min_Sats": (
         "Satellites in view, at the worst moment",
-        "The same day, but the moment with the fewest satellites. 1 means that there was always one, and at times "
-        "only one.",
-        True,
+        "The same day, but the moment with the fewest satellites. 1 means that there was always one, and at "
+        "times only one.",
+        False,
     ),
     "Map_Coverage_Prob": ("Share of the time with a satellite", "", False),
     "Map_Mean_Throughput": ("Mean data rate", "", True),
@@ -73,8 +73,8 @@ PICTURES = {
 def files_of(folder: Path) -> list[str]:
     """Return the names of the results in the folder of a job, for example "result/figures/Globe.png".
 
-    Links are left out, so nothing outside the folder can be reached. What the server itself writes there, such
-    as the log of errors, is not in the list.
+    Links are left out, so nothing outside the folder can be reached. What the server itself writes there,
+    such as the log of errors, is not in the list.
     """
     results = [name for name in FOLDERS_OF_RESULTS if (folder / name).is_dir()]
     paths = [path for name in results for path in sorted((folder / name).rglob("*"))]
@@ -111,8 +111,9 @@ def printed_by(folder: Path, number: int = 1) -> str:
 
 
 def heights_done(folder: Path) -> tuple[AltitudeResult, ...]:
-    """Return the orbit heights that a search has finished, highest first, also while it runs."""
-    if not (folder / "result/config.toml").is_file():
+    """Return the orbit heights that a search has finished, highest first, also while it runs. None for a
+    job of another kind."""
+    if not (folder / "result/altitudes").is_dir():
         return ()
     return read_sweep(folder / "result").altitudes
 

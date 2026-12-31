@@ -32,7 +32,9 @@
       <tr><td><code>{{ name }}</code></td><td>{{ "%.6g" | format(value) if value is not none else "none" }}</td></tr>{% endfor %}
     </tbody>
   </table>
+  <div class="pairs">
   {% for shown in pictures if not shown.is_for_everyone %}{{ parts.picture(job, shown) }}{% endfor %}
+  </div>
   {{ parts.behind_the_result(job, commands, "", files) }}
 </details>
 {% endblock %}

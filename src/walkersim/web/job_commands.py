@@ -10,7 +10,7 @@ They run in the folder of the job and name only files in it, so no path of the s
 import shlex
 from dataclasses import dataclass
 
-from walkersim.web.jobs import Job, JobRequest
+from walkersim.web.job_types import Job, JobRequest
 from walkersim.web.places import view_point_of
 
 CONFIGURATION = "configuration.toml"
