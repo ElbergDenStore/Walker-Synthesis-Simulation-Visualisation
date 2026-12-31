@@ -19,7 +19,8 @@ import numpy as np
 
 from walkersim.angle_text import full_angle
 from walkersim.config.simulation import ConstellationConfig, SimulationConfig, UserConfig
-from walkersim.config.synthesis import SynthesisConfig
+from walkersim.config.smallest_search import SmallestSearchConfig
+from walkersim.config.synthesis import EvenlySpaced, SynthesisConfig
 from walkersim.config.toml_files import load_config
 from walkersim.geometry.plane_spacing import latitude_nearest_equator_deg
 from walkersim.synthesis.candidates import candidate_grid
@@ -189,7 +190,7 @@ def main(arguments: Sequence[str] | None = None) -> int:
     arguments = sys.argv[1:] if arguments is None else list(arguments)
     options = _parse_arguments(arguments)
     try:
-        config = _config_of_search(options.folder)
+        config = _config_of_search(options)
         heights_km = _orbit_heights_km(config, options.orbit_height_km, options.draw)
         if options.start_times and config.verification == "exact":
             raise ValueError(
@@ -226,15 +227,37 @@ def main(arguments: Sequence[str] | None = None) -> int:
     return 0
 
 
-def _config_of_search(folder: Path) -> SynthesisConfig:
-    path = folder / "config.toml"
+def _config_of_search(options: argparse.Namespace) -> SynthesisConfig:
+    """Return the grid search in the folder. For a search without a grid it is a grid of the one design."""
+    path = options.folder / "config.toml"
     config = load_config(path) if path.is_file() else None
+    if isinstance(config, SmallestSearchConfig):
+        return _grid_of_one_design(config, options)
     if not isinstance(config, SynthesisConfig):
         raise ValueError(
-            f"{folder} is not the folder of a search. walkersim synthesize numerical writes one, with its "
-            "config.toml"
+            f"{options.folder} is not the folder of a search. walkersim synthesize numerical writes "
+            "one, with its config.toml"
         )
     return config
+
+
+def _grid_of_one_design(config: SmallestSearchConfig, options: argparse.Namespace) -> SynthesisConfig:
+    if options.phasing is None:
+        raise ValueError(
+            "of a search without a grid, only a Walker Delta can be explained; it needs its --phasing"
+        )
+    return SynthesisConfig(
+        kind="delta",
+        verification="exact",
+        orbit_heights_km=config.orbit_heights_km,
+        latitude_range_deg=config.latitude_range_deg,
+        min_elevation_deg=config.min_elevation_deg,
+        min_satellites_in_view=config.min_satellites_in_view,
+        num_planes_range=(options.planes, options.planes),
+        sats_per_plane_range=(options.sats_per_plane, options.sats_per_plane),
+        inclination_deg=EvenlySpaced(first=options.inclination_deg, last=options.inclination_deg, count=1),
+        target_num_candidates=1,
+    )
 
 
 def _orbit_heights_km(
@@ -260,7 +283,11 @@ def _parse_arguments(arguments: Sequence[str]) -> argparse.Namespace:
     parser.add_argument("--planes", type=int, required=True, metavar="P")
     parser.add_argument("--sats-per-plane", type=int, required=True, metavar="S")
     parser.add_argument(
-        "--inclination-deg", type=float, required=True, metavar="I", help="the nearest one searched is taken"
+        "--inclination-deg",
+        type=float,
+        required=True,
+        metavar="I",
+        help="after a grid search, the nearest one is taken",
     )
     parser.add_argument(
         "--phasing", type=float, metavar="F", help="Walker's F, 0 to P - 1; a delta needs it, a star has none"

@@ -196,9 +196,17 @@ lines at its top have the margin of each design as printed.
 - The two new files of Stars: the angles of a design are rounded to few decimals and then proven, so a design covers as it
   is written. All 71 best near-polar Stars were looked at with the referee's code, 60 000 random places and times each and
   a descent from the worst 100: no gap. A search with the same code for smaller Stars, at six heights, found none.
-  `tests/certification/test_smallest_stars.py` repeats the first check with code of its own for 22 of them.
+  `tests/certification/test_smallest_stars.py` repeats the first check with code of its own for 22 stored Stars, 11 of the
+  near-polar and 11 of the polar file.
+- **Not every row of the near-polar file can be made again by its command.** The heights from 1200 to 680 km ran on
+  earlier commits of the same search, and their angles were rounded and proven again afterwards; their `num_checks_here`
+  and `wall_time_s` are those of the earlier code (1200 km: 114 098 checks stored, 127 212 with the present code). A fifth
+  referee ran eight heights again with the present code (1200, 1060, 1050, 960, 810, 720, 660, 630 km): the same counts
+  and covering layouts, seven designs identical, and at 1060 km a design with a margin 0.005° larger than the stored one.
+  It also decided all 1106 layout and height cases with a branch and bound of its own: no disagreement.
 - At 500, 700, 1000 and 1200 km, Stars with inclinations from 0 to 80° were searched as well: none with fewer satellites
-  covers. That search is not stored.
+  covers. That search is not stored and cannot be repeated from the repository; the fifth referee's own program found
+  none at any of the 71 heights (878 layouts, none covering).
 - The best designs of the other files were also checked with separate code (own orbits, ellipsoid and elevation; random places and times,
   and a descent from the worst of them): all 27 in `global/` and 28 regional ones, at 10, 20 and 30 degrees, cover. Of 3
   100 smaller layouts at random inclinations, each had a gap. That code is not stored.

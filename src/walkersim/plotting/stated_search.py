@@ -37,13 +37,9 @@ from walkersim.plotting.plain_words import at_least_in_view
 from walkersim.plotting.stated_design import as_printed
 from walkersim.synthesis.candidates import zone_of
 from walkersim.synthesis.explain import constellation_of
+from walkersim.synthesis.smallest.result_files import DURATION_S, NUM_USERS, SAMPLE_TIME_S
 from walkersim.synthesis.sweep_files import AltitudeResult, SweepResult, read_sweep, write_atomically
 
-NUM_USERS = 600
-"""Enough for a map without empty areas."""
-DURATION_S = 86_400.0
-"""One day, in which every place meets very nearly every arrangement of the satellites."""
-SAMPLE_TIME_S = 60.0
 Side = Literal["south", "both"]
 """Where users stand if not in the strip that was searched."""
 
@@ -212,7 +208,7 @@ def main(arguments: Sequence[str] | None = None) -> int:
     except OtherContentError as error:
         print(
             f"walkersim synthesize designs: {error}. Give the folder of a search, which "
-            "walkersim synthesize numerical writes",
+            "walkersim synthesize grid writes",
             file=sys.stderr,
         )
         return 1

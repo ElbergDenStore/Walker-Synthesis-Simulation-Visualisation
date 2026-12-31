@@ -8,11 +8,18 @@ import pytest
 
 from tests.plotting.test_save import png_size_px
 from walkersim.cli import main
-from walkersim.config import SimulationConfig, SynthesisConfig, load_config, load_preset
+from walkersim.config import (
+    SimulationConfig,
+    SmallestSearchConfig,
+    SynthesisConfig,
+    load_config,
+    load_preset,
+)
 from walkersim.config.result_folder import SEARCH, content_of
 from walkersim.exact_coverage.exact_check import Design, find_gap
 from walkersim.plotting.stated_search import read_stated_designs
 from walkersim.synthesis.candidates import zone_of
+from walkersim.synthesis.smallest.command import find_smallest
 from walkersim.synthesis.sweep import sweep
 
 
@@ -95,3 +102,15 @@ def test_a_folder_of_something_else_is_refused(tmp_path: Path, capsys: pytest.Ca
     assert "Give the folder of a search" in capsys.readouterr().err
     with pytest.raises(SystemExit):
         main(["figure", "search", str(tmp_path)])
+
+
+def test_a_search_without_a_grid_shows_both_kinds(tmp_path: Path) -> None:
+    config = SmallestSearchConfig(
+        kind="both", orbit_heights_km=(1100, 1200), latitude_range_deg=(58, 71.2), min_elevation_deg=20
+    )
+    find_smallest(config, tmp_path / "search", num_threads=1)
+    assert main(["figure", "search", str(tmp_path / "search")]) == 0
+    figure = tmp_path / "search/figures/Smallest_Constellations.png"
+    assert png_size_px(figure) == (1800, 1200)
+    sidecar = json.loads(figure.with_suffix(".json").read_text(encoding="utf-8"))
+    assert sidecar["config"]["kind"] == "both"

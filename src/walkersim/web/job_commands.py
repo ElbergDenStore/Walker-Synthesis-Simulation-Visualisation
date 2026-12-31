@@ -93,7 +93,7 @@ def _search(request: JobRequest) -> list[Command]:
     stand = () if side == "north" else ("--side", side)
     commands = [
         Command(
-            ("synthesize", "numerical", file, "--output", folder, "--no-candidates", "--verbose"),
+            ("synthesize", "grid", file, "--output", folder, "--no-candidates", "--verbose"),
             f"Trying {ARRANGEMENTS[configuration_of(text).kind]}s",
             is_essential=True,
             takes_threads=True,

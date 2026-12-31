@@ -1,0 +1,21 @@
+{
+  "command": "walkersim figure apogee-stays",
+  "numbers": {
+    "apogee_drift_45deg_deg_per_day": 0.24773068200704715,
+    "critical_inclination_deg": 63.43494882292201,
+    "days_shown": 1453.1910100249881,
+    "days_per_second": 121.09925083541567,
+    "duration_s": 12.0
+  },
+  "git": {
+    "commit": "a366e02ff7be20675f6c75d8c2b80462536d0647",
+    "dirty": true
+  },
+  "versions": {
+    "python": "3.13.18",
+    "walkersim": "0.1.0",
+    "numpy": "2.6.0",
+    "scipy": "1.18.1",
+    "matplotlib": "3.11.2"
+  }
+}

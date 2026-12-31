@@ -47,6 +47,31 @@ stands lower. (On the ellipsoid this can fail within 0.2° of the zenith or the 
 elevation limits up to 89.8°. The limits used are 10, 20 and 30°.) At 500
 and 1000 km, for example, all smaller designs had already failed at a greater height.
 
+## What the main search proves
+
+`walkersim synthesize numerical` (`src/walkersim/synthesis/smallest/`) has no grid. What it says rests on these steps:
+
+1. **Too few satellites.** Every latitude must have a satellite in view on average, so N satellites that are each in view for a
+   share p of the time need N p >= 1. The largest p over all inclinations gives a size below which nothing covers
+   (`size_bound.py`). It lies between 64 and 77 % of the smallest size at the 71 heights of the paper's region.
+2. **Every larger size**, one after the other, in every number of planes and every phasing. For each such layout one of two things
+   is shown: a design that covers, by the exact check above, or a gap at *every* inclination (for a Star, at every distance
+   between planes). The second needs only a few gaps: one of depth m at some inclination is a gap at every inclination nearer than m
+   divided by the proven rate (`lasting_gaps.py`). Most layouts are far too small, and gaps that the simulation has seen at a few places settle them
+   (`quick_look.py`).
+3. **Fewer planes.** After the first design that covers, only layouts with fewer planes are left to search. So each line of the table is
+   the smallest for its number of planes or any lower one. "With 2 planes nothing covers" is proven for any number of
+   satellites: with 720 in each plane and a slightly lower minimum elevation there is still a gap at every choice of angles
+   (`size_bound.py`).
+4. **The design as printed.** The angles are rounded to a few decimals first and proven afterwards.
+
+A layout that is too close to call is counted and named in the result, never passed over. The margin of a design is proven; that no
+other angles have a larger one is not (`walkersim certify every-layout` proves that, too).
+
+What is searched: Walker Deltas, and polar Walker Stars whose neighbouring planes are shifted by half a satellite spacing. A Star with
+another shift or inclination can be smaller at a few heights (`docs/baseline.md`); `certify every-layout --star near-polar`
+searches those, at a hundred times the cost.
+
 ## Counts
 
 Two choices of axes matter. The new version gives the orbits about the **Earth's own axis**, the usual meaning of a
@@ -178,6 +203,21 @@ The mean saving against the smallest half-stagger Star is 2.85 % (2.848), as `do
 second referee mixed two families: it had the 56 satellites with a free stagger at 1050 and 1060 km among the
 half-stagger Stars, and still the 96 at 720 km.
 
+A fifth referee attacked the search over three open angles, by which the smallest Walker Star with the Delta's freedoms is
+found (`docs/baseline.md`), with a program of its own that shares only the proven rate and the check of a single design with
+the package:
+
+- **The bound on moves**, derived again: 384 000 changes of the three angles (51.8 million satellite moves), 2 to 20 planes, to
+  the corners of the box: no violation; the tightest ratio of margin change to bound is 0.997.
+- **The counts:** its own branch and bound decided all 1106 cases of layout and height. All 878 layouts below the minima have
+  a gap at every angle, and at every height exactly the stored layouts of the smallest size cover. No disagreement.
+- **The stored designs:** all 142 best designs and 156 layout rows cover as written; margins agree to 0.0001°.
+- **The Deltas** as the case with one open angle: 183 stored rows come out again.
+
+It found no wrong count, design or comparison number. It found sentences that said too much, now corrected: the comparison of
+the paper's grid with the free Star is fair to the Star only (the grid holds the Delta to steps of inclination), and rows of
+the near-polar file made on earlier commits cannot be made again one by one by their command.
+
 A fourth referee attacked the faster search, in which the candidates of a layout are decided together, its C++ kernel and the
 argument for a GPU, with code of its own. No attack produced a false "covering", a lost covering design or a false rejection:
 
@@ -282,9 +322,9 @@ limit by more than 1e-6 degrees and the rounding, so are all satellites after it
 k-th largest of the computed sines is wrong by no more than a single sine, by step 2 with the rounding as L. Nothing is
 concluded from one design about another, as before. The search over every inclination or plane spacing does conclude
 something: a gap of depth m stays one while no satellite has moved by more than m divided by the rate. By step 2 this is
-true of M_k as well. **That is the mathematics, not what the program did:** `walkersim certify every-layout`, as the
-referee found it, looked at the highest satellite whatever k was, and answered for k = 1. Such an answer for k above 1
-is worthless: it gave 56 satellites where at least two in view take 98.
+true of M_k as well. The program did not do this at first: when the referee examined it, `walkersim certify every-layout`
+looked at the highest satellite whatever k was, and gave 56 satellites where at least two in view take 98. It has
+looked at the k-th highest since then.
 
 **What follows at once.** M_k is never above M_(k-1), so a design proven for k covers for k - 1, and the smallest design
 of a family for k has at least as many satellites as that for k - 1. That it has more is seen, not proven: a design for
@@ -323,13 +363,14 @@ steps again. No false "covered", no false gap and no lost design came up in the 
 
 What it found wrong was built around the check and thought of one satellite: `certify every-layout` (step 6), the wait and
 the picture of `synthesize nearest-miss`, the sentences of the website, and `measure_gaps`, which never ended for a design
-that covers once but not twice. The last three carry k now, each with a test that failed before. It did not check the axes
+that covers once but not twice. All four carry k now, each with a test. It did not check the axes
 of the year 2000 or the allowance of a year for k above 1, sweeps over several heights, a Star with free spacing, or k
 above 4 from end to end.
 
 Its sentence was: "You can rely on every 'covers k-fold' and every gap that the exact check and the grid search (`synthesize
 numerical`) report for circular orbits, but not on `certify every-layout`, `nearest-miss` or the website's sentences when more than one
 satellite is required, until these carry k or refuse it."
+The grid search has been called `synthesize grid` since.
 
 **What does not carry over, or needs care:**
 

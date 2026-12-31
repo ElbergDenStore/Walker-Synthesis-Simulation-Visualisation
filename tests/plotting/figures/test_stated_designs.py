@@ -13,7 +13,6 @@ from matplotlib.figure import Figure
 
 from tests.exact_coverage.test_exact_check import equatorial_zone
 from walkersim.certification.exact_search import read_rows
-from walkersim.certification.layouts import STAR_FAMILIES, star_to_check
 from walkersim.exact_coverage.exact_check import Design, ZoneRequirement, check_exactly, find_gap
 from walkersim.plotting.figures import FIGURES, delta_vs_star, elevation_limits, global_constellations
 from walkersim.plotting.figures.constellation_views import view_config
@@ -21,6 +20,7 @@ from walkersim.plotting.figures.run_titles import geometry_parameters
 from walkersim.plotting.figures.stored_sweeps import DELTA_SWEEP, PAPER_SWEEP, read_deltas
 from walkersim.plotting.stated_design import as_printed
 from walkersim.synthesis.analytical import design_walker_star
+from walkersim.synthesis.smallest.layouts import STAR_FAMILIES, star_to_check
 
 GAP_MARK = r"$^\dagger$"
 ANGLE = r"(\d+)\\textdegree\{\}(?:(\d\d)\$'\$)?"

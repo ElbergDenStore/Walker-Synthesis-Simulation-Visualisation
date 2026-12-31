@@ -23,6 +23,10 @@ from walkersim.synthesis.exact_evaluation import MARGIN_TOLERANCE_deg, evaluate_
 from walkersim.synthesis.explain import find_candidate
 from walkersim.synthesis.gridsearch import gridsearch
 from walkersim.synthesis.gridsearch_result import GridsearchResult
+from walkersim.synthesis.smallest.found_design import FoundDesign
+from walkersim.synthesis.smallest.layouts import DeltaFamily
+from walkersim.synthesis.smallest.result_files import zone_of
+from walkersim.synthesis.smallest.search import FamilySearch
 from walkersim.synthesis.stages import StageCheck, check_stage, draw_start_times, stages_of
 from walkersim.users import equal_area_users
 
@@ -123,6 +127,16 @@ def search_one_height(sweep: SynthesisConfig) -> Callable[[], Callable[[int], Gr
 def search_global_band() -> Callable[[int], GridsearchResult]:
     """The whole grid of the preset `global_delta` at 500 km: a request of the expensive kind."""
     return lambda num_threads: gridsearch(load_preset("global_delta"), 500e3, num_threads=num_threads)
+
+
+def search_every_design() -> Callable[[int], list[FoundDesign]]:
+    """The main search for Greenland from 1000 km: the fewest satellites, and what fewer planes cost."""
+    config = load_preset("greenland")
+    return lambda num_threads: list(FamilySearch(zone_of(config), DeltaFamily()).designs_at(1000e3))
+
+
+def describe_designs(designs: list[FoundDesign]) -> Description:
+    return {"satellites_and_planes": Same([[one.num_sats, one.num_planes] for one in designs])}
 
 
 def describe_search(result: GridsearchResult) -> Description:
@@ -280,6 +294,13 @@ CASES = (
         "every Delta of the preset global_delta up to 182 satellites, 500 km",
         search_global_band,
         describe_exact_search,
+    ),
+    Case(
+        "search-every-delta",
+        "the main search: every Delta for Greenland from 1000 km",
+        search_every_design,
+        describe_designs,
+        uses_threads=False,
     ),
     Case(
         "exact-proof",

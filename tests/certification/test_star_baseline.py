@@ -7,11 +7,11 @@ import numpy as np
 import pytest
 
 from walkersim.certification import star_baseline
-from walkersim.certification.best_angles import best_design
-from walkersim.certification.layouts import STAR_FAMILIES, StarLayout
 from walkersim.exact_coverage.exact_check import ZoneRequirement, check_exactly
 from walkersim.geometry.plane_spacing import designed_seam_ratio
 from walkersim.synthesis.analytical import design_walker_star
+from walkersim.synthesis.smallest.best_angles import best_design
+from walkersim.synthesis.smallest.layouts import STAR_FAMILIES, StarLayout
 
 TABLE = Path(__file__).parents[2] / "data/baseline/walker_star.csv"
 HALF_STAGGER = STAR_FAMILIES["half-stagger"]

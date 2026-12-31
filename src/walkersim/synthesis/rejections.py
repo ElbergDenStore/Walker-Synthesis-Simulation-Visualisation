@@ -1,7 +1,7 @@
 """Why candidates were rejected: a table with one row per candidate, and a summary per number of satellites.
 
 A sweep rejects hundreds of thousands of candidates. The table holds each of them in about 8 bytes on disk;
-the summary is a few lines per size and is what `walkersim synthesize numerical --verbose` shows.
+the summary is a few lines per size and is what `walkersim synthesize grid --verbose` shows.
 """
 
 from collections.abc import Sequence

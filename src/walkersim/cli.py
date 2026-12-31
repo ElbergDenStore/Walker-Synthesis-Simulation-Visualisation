@@ -28,7 +28,12 @@ COMMANDS = {
         "smallest Walker Star by the street-of-coverage formula", "walkersim.synthesis.analytical:main"
     ),
     "synthesize numerical": Command(
-        "search for the smallest constellation that covers a region", "walkersim.synthesis.sweep:main"
+        "find the smallest constellation that covers a region, and what fewer planes cost",
+        "walkersim.synthesis.smallest.command:main",
+    ),
+    "synthesize grid": Command(
+        "search a grid of constellations, as the paper did; also with sampled users and ground stations",
+        "walkersim.synthesis.sweep:main",
     ),
     "synthesize table": Command(
         "write the table of a finished search again, without searching",

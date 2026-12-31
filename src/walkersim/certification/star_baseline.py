@@ -22,7 +22,6 @@ from pathlib import Path
 import numpy as np
 
 from walkersim.certification.exact_search import read_rows, write_rows
-from walkersim.certification.layouts import star_to_check
 from walkersim.config import load_preset
 from walkersim.exact_coverage.exact_check import (
     EARTH_AXIS_FRAME,
@@ -32,6 +31,7 @@ from walkersim.exact_coverage.exact_check import (
 )
 from walkersim.geometry.plane_spacing import PLANE_SPACING_RULES
 from walkersim.synthesis.analytical import design_walker_star
+from walkersim.synthesis.smallest.layouts import star_to_check
 
 LIMITS = Path("data/reviewer_experiments/elevation_limits")
 """The paths of the stored results are within the repository."""

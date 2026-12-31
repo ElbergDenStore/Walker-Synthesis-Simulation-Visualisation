@@ -14,7 +14,7 @@ result.summary["worst_coverage_pct"]
 result.link.budget.SINR_dB  # [ue, time]
 ```
 
-The same from the command line (`uv run walkersim ...` in a clone): `walkersim simulate | synthesize analytical | synthesize numerical |
+The same from the command line (`uv run walkersim ...` in a clone): `walkersim simulate | synthesize analytical | synthesize numerical | synthesize grid |
 synthesize table | synthesize designs | synthesize explain | synthesize nearest-miss | atmosphere | certify | figure | view | serve`, each with `--help`. The three commands that take orbit heights
 spell them `--orbit-height-km 1000`, `500 800 1200` or `500:10:1200`.
 
@@ -30,7 +30,8 @@ same names.
 | `UserConfig` | how users are placed: `kind` (a name in `walkersim.users.DISTRIBUTIONS`), the settings that this kind needs, and `excluded_boxes` without users |
 | `ExcludedBox` | a latitude and a longitude range |
 | `LinkConfig` | the downlink: frequency and bandwidth of the system (Hz), PFD target (dBW/m²/MHz), receiver gain and noise, `rx_antenna` (`flat_array` facing the zenith, or a `dish` that turns), losses, `interference` (`all_satellites`, `serving_satellite`, `none`), `BeamConfig` |
-| `SynthesisConfig` | a search: `verification` (`exact`, `sampled`), orbit heights (km; an `EvenlySpaced` or a list), region, `min_satellites_in_view` (1 by default: how many satellites every place must have at or above `min_elevation_deg` at once; more than 1 only with `exact`), ranges of planes, satellites and inclination, `min_num_sats`; for a sampled search also `user_layout` (`spiral` by default), stages, number of start times, seed |
+| `SmallestSearchConfig` | the main search: `kind` (`delta`, `star`, `both`), orbit heights (km), region, minimum elevation, `min_satellites_in_view` (1 by default); optional limits `max_num_planes` and `inclination_range_deg` |
+| `SynthesisConfig` | a grid search: `verification` (`exact`, `sampled`), orbit heights (km; an `EvenlySpaced` or a list), region, `min_satellites_in_view` (1 by default: how many satellites every place must have at or above `min_elevation_deg` at once; more than 1 only with `exact`), ranges of planes, satellites and inclination, `min_num_sats`; for a sampled search also `user_layout` (`spiral` by default), stages, number of start times, seed |
 | `BackhaulConfig` | how a satellite must reach the ground network to serve, for a simulation or a search: `ground_stations` and, optionally, `inter_satellite_links`. Without one, every satellite serves |
 | `GroundStationConfig` | name, place and minimum elevation (default 10 degrees) of a ground station |
 | `InterSatelliteLinkConfig` | `topology` (`grid`, `grid_and_seam`, `all_in_view`), minimum altitude of the line of sight (default 80 km), optional longest link (m) and number of hops |
@@ -183,6 +184,18 @@ From `walkersim.link.p618`.
 | `load_table(path)` | read an ITU-R P.618 table as `AtmosphereTable`; `walkersim atmosphere` makes new ones |
 | `atmospheric_loss(table, ue_latitude_deg, ue_longitude_deg, elevation_deg)` | attenuation (dB) and sky temperature (K), `[ue, time]` |
 
+From `walkersim.geometry.orbit_drift`. What the turning, flattened Earth does to an orbit. Closed formulas, first order in J2.
+
+| Name | What it does |
+|---|---|
+| `node_drift_deg_per_day(semi_major_axis_m, eccentricity, inclination_deg)` | how fast the orbital plane turns about the Earth's axis; negative is west |
+| `apogee_drift_deg_per_day(semi_major_axis_m, eccentricity, inclination_deg)` | how fast an ellipse turns within its plane; zero at `CRITICAL_INCLINATION_deg` |
+| `track_shift_deg_per_turn(orbit_height_m, inclination_deg)` | how far west the ground track of a circular orbit moves with each turn |
+| `turns_per_day_under_plane(orbit_height_m, inclination_deg)` | turns of the satellite while the Earth turns once under its plane; a whole number means that the track repeats |
+| `day_under_plane_s(orbit_height_m, inclination_deg)` | how long that takes |
+| `synchronous_semi_major_axis_m(turns_per_earth_rotation)` | where a satellite goes around this often per turn of the Earth; 1 is geostationary |
+| `geostationary_elevation_deg(latitude_deg)` | how high a geostationary satellite stands at best |
+
 Closed formulas are in `walkersim.geometry.satellite_view` (slant range, nadir angle, footprint, `ground_position_deg`),
 `walkersim.link.pfd` (power for a PFD) and `walkersim.link.tx_gain` (gain, beamwidth, steering loss).
 
@@ -207,12 +220,56 @@ From `walkersim.exact_coverage.exact_check`: does one design cover a band of lat
 
 `src/walkersim/config/exact_search.py` says when this applies.
 
+<<<<<<< HEAD
+The main search: the fewest satellites, and what fewer planes cost. It goes through every layout and every value of the
+open angles; there is no grid.
+
+From `walkersim.synthesis.smallest.command`. On the command line: `walkersim synthesize numerical`.
+
+| Name | What it does |
+|---|---|
+| `find_smallest(config, folder, num_threads, resume)` | search every height of a `SmallestSearchConfig`; returns a `SmallestSearchResult` with `smallest` and, per height, `designs`: those that no other beats in both satellites and planes |
+| `family_of(config, kind)` | the constellations that a configuration allows: what the minimum is the minimum of |
+
+From `walkersim.synthesis.smallest.result_files`.
+
+| Name | What it does |
+|---|---|
+| `read_search(folder)` | read such a search again, finished or not |
+| `simulation_of(config, design)` | a day with one of its designs, as a `SimulationConfig` |
+| `zone_of(config)` | its region as a `ZoneRequirement` |
+
+From `walkersim.synthesis.smallest.search`: the pieces, for another question.
+
+| Name | What it does |
+|---|---|
+| `FamilySearch` | the search of one family at one height after the other, highest first. `designs_at(orbit_height_m)` gives the designs one by one; `first_design_between(orbit_height_m, first_size, last_size, most_planes)` says whether any layout of these sizes covers |
+| `with_larger_margin(zone, family, found)` | the same numbers of planes and satellites with better phasing and angles |
+
+From `walkersim.synthesis.smallest.best_angles`. One layout: planes, satellites per plane and phasing, with its angles open
+(`walkersim.synthesis.smallest.layouts`).
+
+| Name | What it does |
+|---|---|
+| `first_design(zone, orbit_height_m, layout)` | any choice of angles that covers, or the proof that there is none (`best` is None) |
+| `best_design(zone, orbit_height_m, layout)` | the choice with the largest margin, to within the tolerance of the layout |
+
+From `walkersim.synthesis.smallest.size_bound`.
+
+| Name | What it does |
+|---|---|
+| `fewest_satellites(zone, orbit_height_m, inclination_range_deg)` | a number of satellites below which nothing covers |
+| `planes_never_cover(zone, orbit_height_m, family, num_planes)` | whether so many planes leave a gap however many satellites they hold |
+
+From `walkersim.synthesis.gridsearch`: the grid search.
+=======
 A simulation has no `min_satellites_in_view`. Its coverage stays the share of the time with at least one satellite, because
 one satellite serves the user. How many a user has at the worst moment is in `Coverage.min_visible_satellites`, so whether
 sampled users always have k is `coverage.min_visible_satellites.min() >= k`. The pictures of a simulation are told k with
 `--min-satellites-in-view K` (`walkersim figure run`, `walkersim view`; in Python, `ViewOptions.min_satellites_in_view`).
 
 From `walkersim.synthesis.gridsearch`.
+>>>>>>> claude/inspiring-bell-p4sltp
 
 | Name | What it does |
 |---|---|
@@ -233,7 +290,7 @@ From `walkersim.synthesis.explanation`.
 | `explain_design(config, orbit_height_m, candidate)` | where and when it leaves a user without a satellite, in words, and as a `Rejection`; or its proven margin; or, sampled, that no gap was found |
 | `count_start_times_passed(config, orbit_height_m, candidate, num_start_times)` | sampled: from how many start times no gap is found |
 
-From `walkersim.synthesis.sweep`.
+From `walkersim.synthesis.sweep`. On the command line: `walkersim synthesize grid`.
 
 | Name | What it does |
 |---|---|

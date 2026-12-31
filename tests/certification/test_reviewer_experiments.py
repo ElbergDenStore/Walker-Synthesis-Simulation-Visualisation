@@ -6,10 +6,10 @@ from pathlib import Path
 import pytest
 
 from walkersim.certification.exact_search import read_rows
-from walkersim.certification.layouts import FreeStar
 from walkersim.config import load_config
 from walkersim.exact_coverage.exact_check import Design, find_gap
 from walkersim.synthesis.candidates import zone_of
+from walkersim.synthesis.smallest.layouts import FreeStar
 from walkersim.synthesis.sweep_files import read_sweep
 
 DATA = Path(__file__).parents[2] / "data"

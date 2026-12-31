@@ -7,7 +7,7 @@ from pathlib import Path
 import pytest
 
 from tests.web.conftest import SMALL_SEARCH
-from walkersim.config import SynthesisConfig, preset_names, preset_path
+from walkersim.config import SimulationConfig, SynthesisConfig, preset_names, preset_path
 from walkersim.synthesis.candidates import candidate_grid
 from walkersim.web.limits import Refusal, check_configuration, num_designs_per_height
 from walkersim.web.search_cost import expected_work
@@ -37,13 +37,17 @@ def test_the_number_of_designs_is_that_of_the_grid(kind: str) -> None:
     assert num_designs_per_height(config) == len(candidate_grid(config))
 
 
-@pytest.mark.parametrize("name", preset_names())
+@pytest.mark.parametrize("name", preset_names(SimulationConfig) + preset_names(SynthesisConfig))
 def test_a_preset_is_accepted_or_refused_for_its_size(name: str) -> None:
     text = preset_path(name).read_text(encoding="utf-8")
     if name == "high_precision":  # 100 000 users for 48 hours
         assert "users times time steps" in refusal_of(text)
     else:
         assert check_configuration(text, SETTINGS).work > 0
+
+
+def test_the_search_that_this_website_cannot_run_is_refused_in_words() -> None:
+    assert "walkersim synthesize numerical" in refusal_of(preset_path("greenland").read_text("utf-8"))
 
 
 @pytest.mark.parametrize(
