@@ -273,6 +273,18 @@ FIGURES = {
     "payload-power": FigureEntry(
         "Report fig:power_budget", "payload power against array size", "payload_power.make"
     ),
+    "earth-turns": FigureEntry(
+        "Website, 101", "moving picture: the Earth turns under a low orbit", "earth_turns.make"
+    ),
+    "geostationary": FigureEntry(
+        "Website, 101", "how low a geostationary satellite stands in the north", "geostationary_view.make"
+    ),
+    "planes-drift": FigureEntry(
+        "Website, 101", "moving picture: which orbital planes turn together", "planes_drift.make"
+    ),
+    "apogee-stays": FigureEntry(
+        "Website, 101", "moving picture: the apogee stays at 63.4 degrees", "apogee_stays.make"
+    ),
     "search": FigureEntry(
         "Any search", "smallest constellations against orbit height, from its folder", "search_figures.make"
     ),

@@ -1,0 +1,21 @@
+{
+  "command": "walkersim figure planes-drift",
+  "numbers": {
+    "drift_550km_53deg_deg_per_day": -4.489193491630912,
+    "drift_1200km_87.9deg_deg_per_day": -0.1997072232856398,
+    "angle_after_40_days_deg": 171.5794507338109,
+    "days_per_second": 5.0,
+    "duration_s": 10.0
+  },
+  "git": {
+    "commit": "9dceacac1774c571d5f7aa370f8c5940523ecf34",
+    "dirty": true
+  },
+  "versions": {
+    "python": "3.13.18",
+    "walkersim": "0.1.0",
+    "numpy": "2.6.0",
+    "scipy": "1.18.1",
+    "matplotlib": "3.11.2"
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "command": "walkersim figure geostationary",
+  "numbers": {
+    "orbit_height_km": 35786.03536563513,
+    "elevation_Denmark_deg": 26.199261681339486,
+    "elevation_Troms\u00f8_deg": 11.887511276402709,
+    "elevation_Svalbard_deg": 3.1124527475880686
+  },
+  "git": {
+    "commit": "9dceacac1774c571d5f7aa370f8c5940523ecf34",
+    "dirty": true
+  },
+  "versions": {
+    "python": "3.13.18",
+    "walkersim": "0.1.0",
+    "numpy": "2.6.0",
+    "scipy": "1.18.1",
+    "matplotlib": "3.11.2"
+  }
+}

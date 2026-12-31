@@ -164,6 +164,47 @@ moment is the least bad. `--output` writes `nearest_miss.json`, with the place, 
 stood, and `Gap.png`, that moment seen from above (`--plain` for everybody's words). `walkersim synthesize explain` says the
 same of a design that you name.
 
+## The moving pictures of the website
+
+"Orbital mechanics 101" on the website shows three loops and a drawing. They are files of the package, in
+`src/walkersim/web/static/loops/`, and are made by commands like every figure. The website draws nothing itself.
+
+```bash
+for name in earth-turns geostationary planes-drift apogee-stays; do
+    walkersim figure $name --output src/walkersim/web/static/loops
+done
+```
+
+| Name | Shows | One loop | Files |
+|---|---|---|---|
+| `earth-turns` | the Earth turning under one low orbit, and the band of latitudes that the satellite passes over | 12 s: 15 turns of the satellite, 23.6 hours, 7100 times as fast | `.avif`, 0.45 MB; still: `.webp` |
+| `geostationary` | how low a geostationary satellite stands in the north, to scale | a still picture | `.svg`, 1 kB |
+| `planes-drift` | two equal orbital planes that turn together, and two unequal ones that drift apart | 10 s: 40 days, 5 days a second | `.svg`, 11 kB; still: `.svg` |
+| `apogee-stays` | the apogee of an ellipse at 45 degrees, which wanders, and at 63.4 degrees, where it stays | 12 s: 4 years, 4 months a second | `.svg`, 9 kB; still: `.svg` |
+
+- **Numbers:** the rates come from `walkersim.geometry.orbit_drift`, the satellite of `earth-turns` from SGP4. The `.json`
+  beside each loop holds the command and the numbers it shows. A test fails when a formula and a stored file no longer agree;
+  then run the command again.
+- **What is left out:** `apogee-stays` shows the Earth's flattening alone. The Moon and the Sun also move such high orbits,
+  and real satellites correct for them. `planes-drift` leaves out J3 and J4, which are some 400 to 700 times smaller
+  than J2.
+- **Format:** the drawings are SVG that moves by itself (`<animate>`): a few kilobytes, sharp at every size, no
+  script. The globe needs frames. Its 240 frames of 800 x 600 pixels have 6.4 MB as animated WebP and 0.45 MB as AVIF, which
+  every browser since 2023 plays; an older one shows the still picture.
+- **Colours:** all are drawn on dark sky, so one file serves light and dark pages.
+- **Standing still:** a page names the still picture for people who asked for less motion, and for pages without scripts:
+
+```html
+<picture>
+  <source media="(prefers-reduced-motion: reduce), (scripting: none)" srcset="/static/loops/earth-turns-still.webp">
+  <source type="image/avif" srcset="/static/loops/earth-turns.avif">
+  <img src="/static/loops/earth-turns-still.webp" width="800" height="600" loading="lazy" alt="...">
+</picture>
+```
+
+`walkersim figure earth-turns --frames-per-turn 2` makes a coarse loop in seconds, to try a change. The common parts are in
+`loop_parts.py`, the globe is drawn in `globe_frames.py`, both in `src/walkersim/plotting/figures/`.
+
 ## The pictures in the README
 
 `docs/images/` holds them at two thirds of their size and in 256 colours, to keep the repository small. To make them again:
