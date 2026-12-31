@@ -7,8 +7,7 @@ from pathlib import Path
 import pytest
 
 from walkersim.exact_coverage.exact_check import check_exactly
-from walkersim.synthesis.candidates import CANDIDATE_DTYPE
-from walkersim.synthesis.exact_evaluation import design_of, zone_of
+from walkersim.synthesis.candidates import CANDIDATE_DTYPE, design_of, zone_of
 from walkersim.synthesis.sweep_files import read_sweep
 
 DATA = Path(__file__).parents[2] / "data"

@@ -1,10 +1,12 @@
 """The constellations that a grid search tries, from the fewest satellites to the most."""
 
+from functools import lru_cache
 from itertools import pairwise
 
 import numpy as np
 
 from walkersim.config.synthesis import SynthesisConfig
+from walkersim.exact_coverage.exact_check import Design, ZoneRequirement
 
 CANDIDATE_DTYPE = np.dtype(
     [
@@ -41,6 +43,26 @@ def tiers(grid: np.ndarray) -> list[slice]:
     """Return the parts of an ordered grid that have equally many satellites, fewest first."""
     _, first_rows = np.unique(grid["num_sats"], return_index=True)
     return [slice(first, end) for first, end in pairwise([*first_rows.tolist(), len(grid)])]
+
+
+def design_of(config: SynthesisConfig, orbit_height_m: float, candidate: np.void) -> Design:
+    """Return a candidate as a design at an orbit height. `orbits(zone_of(config))` places its satellites."""
+    return Design(
+        kind=config.kind,
+        orbit_height_m=orbit_height_m,
+        inclination_deg=float(candidate["inclination_deg"]),
+        num_planes=int(candidate["num_planes"]),
+        sats_per_plane=int(candidate["sats_per_plane"]),
+        phasing=float(candidate["phasing"]),
+    )
+
+
+@lru_cache(maxsize=4)
+def zone_of(config: SynthesisConfig) -> ZoneRequirement:
+    """Return the region of a configuration, kept for all candidates of a search."""
+    return ZoneRequirement(
+        config.latitude_range_deg, config.min_elevation_deg, config.earth_frame, config.start_time_utc
+    )
 
 
 def _candidates_with_planes(config: SynthesisConfig, num_planes: int) -> np.ndarray:

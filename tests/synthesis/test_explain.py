@@ -4,14 +4,19 @@ import json
 from dataclasses import replace
 from pathlib import Path
 
+import numpy as np
 import pytest
 
+from tests.synthesis.test_exact_search import SMALL_SEARCH
 from tests.synthesis.test_sweep import SMALL_SWEEP
 from walkersim.cli import main as walkersim_main
+from walkersim.config import EvenlySpaced, SynthesisConfig
 from walkersim.config.presets import load_preset
 from walkersim.config.toml_files import save_config
+from walkersim.simulate import simulate
 from walkersim.synthesis.candidates import candidate_grid
-from walkersim.synthesis.explain import find_candidate
+from walkersim.synthesis.explain import constellation_of, find_candidate, simulation_of
+from walkersim.synthesis.explanation import explain_design
 from walkersim.synthesis.gridsearch import gridsearch
 
 
@@ -60,6 +65,65 @@ def test_it_draws_the_gap(folder: Path, capsys) -> None:
     assert sidecar["command"].startswith("walkersim synthesize explain ")
     assert "had no satellite" in sidecar["notes"]
     assert sidecar["config"]["view"]["users"] == "covered"
+    assert sidecar["config"]["simulation"]["users"]["kind"] == SMALL_SWEEP.user_layout == "spiral"
+
+
+SMALL_STAR_SEARCH = replace(
+    load_preset("star"), num_planes_range=(4, 5), sats_per_plane_range=(12, 16), orbit_heights_km=(1000.0,)
+)
+
+
+@pytest.mark.parametrize(
+    ("config", "orbit_height_m"),
+    [
+        (SMALL_SWEEP, 1200e3),
+        (replace(SMALL_SWEEP, user_layout="equal_area"), 1200e3),
+        (SMALL_SEARCH, 1200e3),
+        (SMALL_STAR_SEARCH, 1000e3),
+    ],
+    ids=["spiral", "equal_area", "exact", "exact_star"],
+)
+def test_the_gap_shows_in_the_simulation_of_the_design(
+    config: SynthesisConfig, orbit_height_m: float
+) -> None:
+    result = gridsearch(replace(config, target_num_candidates=1000), orbit_height_m)
+    rejected = result.candidates[~result.is_passing]
+    assert len(rejected) >= 5
+    for candidate in rejected:
+        _, gap = explain_design(config, orbit_height_m, candidate)
+        simulation = simulation_of(config, orbit_height_m, candidate, gap)
+        found = simulate(simulation)
+        distance_deg = np.hypot(
+            found.users.latitude_deg - gap.latitude_deg, found.users.longitude_deg - gap.longitude_deg
+        )
+        user = distance_deg.argmin()
+        assert distance_deg[user] < 1e-9
+        assert found.coverage.min_visible_satellites[user] == 0
+        seconds_to_gap = (gap.time_utc - simulation.start_time_utc).total_seconds()
+        assert np.abs(found.times_s - seconds_to_gap).min() <= 0.5e-3
+
+
+def test_the_picture_of_an_exact_gap_has_a_user_in_it(tmp_path: Path) -> None:
+    save_config(SMALL_SEARCH, tmp_path / "config.toml")
+    options = ("--orbit-height-km", "600", "--draw", str(tmp_path / "gap.png"))
+    assert explain(tmp_path, 6, 6, 72, 0, options=options) == 0
+    sidecar = json.loads((tmp_path / "gap.json").read_text(encoding="utf-8"))
+    camera, users = sidecar["config"]["camera"], sidecar["config"]["users"]
+    assert users["latitude_deg"][-1] == camera["latitude_deg"]
+    assert users["longitude_deg"][-1] == camera["longitude_deg"]
+    assert "The last user stands at that place." in sidecar["notes"]
+    assert "users" not in sidecar["config"]["simulation"], "those of the configuration are not in the picture"
+
+
+def test_a_star_keeps_its_planes_in_a_simulation_of_another_region() -> None:
+    star = constellation_of(SMALL_STAR_SEARCH, 1000e3, candidate_grid(SMALL_STAR_SEARCH)[0])
+    assert star.seam_latitude_deg == SMALL_STAR_SEARCH.latitude_range_deg[0]
+    assert star.phasing is None
+
+
+def test_inclinations_may_descend() -> None:
+    config = replace(SMALL_SWEEP, inclination_deg=EvenlySpaced(first=80, last=70, count=11))
+    assert find_candidate(config, 4, 13, 76.2, 2)["inclination_deg"] == 76
 
 
 def test_the_nearest_inclination_of_the_grid_is_taken() -> None:

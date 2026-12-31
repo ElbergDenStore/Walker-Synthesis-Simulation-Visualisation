@@ -5,12 +5,6 @@ import pytest
 from walkersim.cli import COMMANDS, main
 
 
-@pytest.mark.parametrize("name", [name for name, command in COMMANDS.items() if command.function is None])
-def test_a_missing_command_says_it_is_not_implemented(name: str, capsys: pytest.CaptureFixture[str]) -> None:
-    assert main(name.split()) == 1
-    assert capsys.readouterr().err == f"walkersim {name}: not implemented yet\n"
-
-
 def test_analytical_synthesis_gets_its_options(capsys: pytest.CaptureFixture[str]) -> None:
     assert main(["synthesize", "analytical", "--orbit-height-km", "1000"]) == 0
     last_line = capsys.readouterr().out.splitlines()[-1]
@@ -25,7 +19,7 @@ def test_the_help_of_a_command_names_the_command(name: str, capsys: pytest.Captu
     assert capsys.readouterr().out.startswith(f"usage: walkersim {name}")
 
 
-@pytest.mark.parametrize("arguments", [[], ["fly"], ["synthesize"]])
+@pytest.mark.parametrize("arguments", [[], ["fly"], ["fly", "--help"]])
 def test_an_unknown_command_shows_all_commands(
     arguments: list[str], capsys: pytest.CaptureFixture[str]
 ) -> None:
@@ -34,6 +28,35 @@ def test_an_unknown_command_shows_all_commands(
     assert all(name in shown for name in COMMANDS)
 
 
+@pytest.mark.parametrize(
+    ("typed", "problem"),
+    [
+        ("simulat default_walker_delta", "there is no command 'simulat'. Did you mean 'simulate'?"),
+        (
+            "synthesize numericl star",
+            "no command 'synthesize numericl'. Did you mean 'synthesize numerical'?",
+        ),
+        ("sythesize explain runs/star", "no command 'sythesize'. Did you mean 'synthesize explain'?"),
+        ("fly me to the moon", "there is no command 'fly'."),
+    ],
+)
+def test_an_unknown_command_is_named_with_the_nearest_one(
+    typed: str, problem: str, capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert main(typed.split()) == 2
+    assert capsys.readouterr().err.endswith(f"{problem}\n")
+
+
 def test_help_is_not_an_error(capsys: pytest.CaptureFixture[str]) -> None:
     assert main(["--help"]) == 0
     assert "usage: walkersim" in capsys.readouterr().out
+
+
+def test_half_a_command_shows_the_commands_that_begin_so(capsys: pytest.CaptureFixture[str]) -> None:
+    assert main(["synthesize"]) == 2
+    without_help = capsys.readouterr().err
+    assert main(["synthesize", "--help"]) == 0
+    shown = capsys.readouterr().out
+    assert shown.startswith("usage: walkersim synthesize COMMAND")
+    assert "synthesize numerical" in shown and "atmosphere" not in shown
+    assert without_help.startswith(shown)

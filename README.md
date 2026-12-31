@@ -77,7 +77,7 @@ finds is real; that it finds none is evidence, not proof. `docs/certificate.md` 
 |---|---|
 | `runs/default_walker_delta/` | a simulation: `summary.json` (the main numbers), `result.h5` (every array), `config.toml` (all settings) |
 | `runs/default_walker_delta/figures/` | its maps and statistics; the `.json` beside each PNG says how it was made |
-| `runs/star/` | a search: `optimal_constellations.csv` has the smallest design per orbit height |
+| `runs/star/` | a search: `optimal_constellations.csv` has two rows per orbit height. `walker_star_numerical` (or `walker_delta`) is the smallest design that the search found; `walker_star_analytical` is the Walker Star of the street-of-coverage formula, to compare with |
 
 A run is never overwritten unless you say so. A search that was stopped continues when you give the same command again.
 

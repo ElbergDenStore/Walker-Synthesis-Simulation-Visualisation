@@ -13,6 +13,7 @@ from walkersim.config import (
     DetailedStageConfig,
     EvenlySpaced,
     SimulationConfig,
+    SynthesisConfig,
     load_config,
     load_preset,
     preset_names,
@@ -25,18 +26,12 @@ EXAMPLES = sorted((Path(__file__).parents[2] / "configs").glob("*.toml"))
 ALL_FILES = [preset_path(name) for name in preset_names()] + EXAMPLES
 
 
-def test_the_named_presets_exist() -> None:
-    assert preset_names() == [
-        "default_walker_delta",
-        "default_walker_star",
-        "global_delta",
-        "high_precision",
-        "iris2",
-        "regional_delta",
-        "star",
-    ]
-    assert preset_names(SimulationConfig) == ["default_walker_delta", "default_walker_star"]
-    assert len(EXAMPLES) == 6
+def test_the_presets_that_documents_and_figures_name_exist() -> None:
+    simulations, searches = preset_names(SimulationConfig), preset_names(SynthesisConfig)
+    assert {"default_walker_delta", "default_walker_star"} <= set(simulations)
+    assert {"global_delta", "high_precision", "iris2", "regional_delta", "star"} <= set(searches)
+    assert sorted(simulations + searches) == preset_names()
+    assert EXAMPLES
 
 
 @pytest.mark.parametrize("path", ALL_FILES, ids=lambda path: path.stem)

@@ -18,11 +18,14 @@ LONGITUDE_RANGE_DEG = (-60.0, 30.0)
 BOX = ExcludedBox(latitude_range_deg=(50, 57), longitude_range_deg=(-180, 10))
 """Holds part of the region and part of the test raster."""
 
+SETTINGS = {"num_ues": 200, "people_per_ue": 50.0, "seed": 1}
+"""A value for each setting that a distribution can need. The population raster is made by the test."""
+
 
 @pytest.mark.parametrize("kind", DISTRIBUTIONS)
 def test_users_stand_in_the_region_and_in_no_excluded_box(kind: str, tmp_path: Path) -> None:
     raster = write_population_raster(tmp_path / "people.tif", people_per_cell=5)
-    settings = {"num_ues": 200, "people_per_ue": 50.0, "population_file": str(raster), "seed": 1}
+    settings = SETTINGS | {"population_file": str(raster)}
     settings = {name: value for name, value in settings.items() if name in DISTRIBUTIONS[kind].settings}
     config = UserConfig(kind=kind, longitude_range_deg=LONGITUDE_RANGE_DEG, excluded_boxes=(BOX,), **settings)
     users = place_users(config, LATITUDE_RANGE_DEG, LONGITUDE_RANGE_DEG)
@@ -38,10 +41,28 @@ def test_the_seed_is_recorded_only_if_something_is_drawn() -> None:
     assert UserConfig(kind="equal_area", **region).seed_used is None
 
 
+@pytest.mark.parametrize(
+    ("kind", "settings", "message"),
+    [
+        ("population", {"num_ues": 500}, "num_ues is 500, expected none, because kind 'population' does not"),
+        (
+            "equal_area",
+            {"people_per_ue": 3000.0},
+            "people_per_ue is 3000.0, expected none, because kind 'equ",
+        ),
+        ("random", {"population_file": "x.tif"}, "population_file is 'x.tif', expected none, because kind"),
+    ],
+)
+def test_a_setting_that_the_distribution_does_not_use_is_refused(kind: str, settings, message: str) -> None:
+    all_settings = {"num_ues": 5, "people_per_ue": 1.0, "population_file": "people.tif"}
+    needed = {name: value for name, value in all_settings.items() if name in DISTRIBUTIONS[kind].settings}
+    with pytest.raises(ValueError, match=f"UserConfig.{message}"):
+        UserConfig(kind=kind, longitude_range_deg=LONGITUDE_RANGE_DEG, **needed, **settings)
+
+
 def test_an_unknown_kind_lists_the_known_ones() -> None:
-    with pytest.raises(
-        ValueError, match="UserConfig.kind is 'grid', expected one of 'equal_area', 'spiral', 'random'"
-    ):
+    known = ", ".join(f"'{kind}'" for kind in DISTRIBUTIONS)
+    with pytest.raises(ValueError, match=f"UserConfig.kind is 'grid', expected one of {known}"):
         UserConfig(kind="grid", longitude_range_deg=LONGITUDE_RANGE_DEG, num_ues=5)
 
 

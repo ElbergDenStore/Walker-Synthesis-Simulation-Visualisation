@@ -16,13 +16,12 @@ from walkersim.config.presets import load_preset
 from walkersim.config.synthesis import DetailedStageConfig, EvenlySpaced, StageConfig, SynthesisConfig
 from walkersim.coverage import simulate_coverage
 from walkersim.propagation import create_propagator
-from walkersim.synthesis.candidates import candidate_grid
+from walkersim.synthesis.candidates import candidate_grid, design_of, zone_of
 from walkersim.synthesis.gridsearch import gridsearch
 from walkersim.synthesis.gridsearch_result import GridsearchResult
 from walkersim.synthesis.rejections import NOT_REJECTED, describe_size
 from walkersim.synthesis.stages import (
     Stage,
-    candidate_orbits,
     check_stage,
     draw_start_times,
     stage_samples,
@@ -56,7 +55,7 @@ WITH_THRESHOLDS = replace(
 
 def coverage_pct(config: SynthesisConfig, candidate: np.void, stage: Stage, start: datetime) -> float:
     """Return the coverage of the worst-covered user, counted over the whole stage."""
-    orbits = candidate_orbits(config, ORBIT_HEIGHT_m, candidate)
+    orbits = design_of(config, ORBIT_HEIGHT_m, candidate).orbits(zone_of(config))
     users, times_s = stage_samples(config, stage)
     return simulate_coverage(
         create_propagator("kepler", orbits, start, stage.earth_frame),
@@ -180,9 +179,8 @@ def test_the_gap_on_record_is_real(search: SynthesisConfig) -> None:
     for candidate, rejection in zip(result.candidates[~result.is_passing], rejected, strict=True):
         start = draw_start_times(search, int(candidate["index"]), 3)[rejection["start_time"]]
         elapsed_s = (rejection["time_utc"].item().replace(tzinfo=UTC) - start).total_seconds()
-        propagator = create_propagator(
-            "kepler", candidate_orbits(search, ORBIT_HEIGHT_m, candidate), start, search.earth_frame
-        )
+        orbits = design_of(search, ORBIT_HEIGHT_m, candidate).orbits(zone_of(search))
+        propagator = create_propagator("kepler", orbits, start, search.earth_frame)
         place = ([rejection["latitude_deg"]], [rejection["longitude_deg"]], [elapsed_s])
         # The time on record is cut to a millisecond, in which a satellite moves by 7 m or 0.0004 degrees.
         best_deg = rejection["best_elevation_deg"]

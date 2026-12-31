@@ -9,7 +9,6 @@ gap met, which takes a fraction of a millisecond for most. One that covers gets 
 import logging
 import time
 from datetime import timedelta
-from functools import lru_cache
 
 import numpy as np
 
@@ -17,11 +16,11 @@ from walkersim.config.synthesis import SynthesisConfig
 from walkersim.exact_coverage.exact_check import (
     Design,
     ExactVerdict,
-    ZoneRequirement,
     check_exactly,
     find_gap,
     is_confirmed_by_simulation,
 )
+from walkersim.synthesis.candidates import design_of, zone_of
 from walkersim.synthesis.evaluation import UNDECIDED, Evaluation, Rejection
 
 logger = logging.getLogger(__name__)
@@ -70,23 +69,3 @@ def rejection_of(config: SynthesisConfig, design: Design, verdict: ExactVerdict)
 def margin_range_text(verdict: ExactVerdict) -> str:
     """Return the two bounds of the lowest margin in words."""
     return f"margin between {verdict.margin_lower_bound_deg:.2g} and {verdict.lowest_margin_deg:.2g} degrees"
-
-
-def design_of(config: SynthesisConfig, orbit_height_m: float, candidate: np.void) -> Design:
-    """Return a candidate as a design at an orbit height."""
-    return Design(
-        kind=config.kind,
-        orbit_height_m=orbit_height_m,
-        inclination_deg=float(candidate["inclination_deg"]),
-        num_planes=int(candidate["num_planes"]),
-        sats_per_plane=int(candidate["sats_per_plane"]),
-        phasing=float(candidate["phasing"]),
-    )
-
-
-@lru_cache(maxsize=4)
-def zone_of(config: SynthesisConfig) -> ZoneRequirement:
-    """Return the region of a configuration, kept for all candidates of a search."""
-    return ZoneRequirement(
-        config.latitude_range_deg, config.min_elevation_deg, config.earth_frame, config.start_time_utc
-    )

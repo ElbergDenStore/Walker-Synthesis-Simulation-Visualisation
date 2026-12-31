@@ -1,9 +1,9 @@
 """User equipments (UEs) on the ground: where the users of a simulation are.
 
-`equal_area_users` spreads them evenly in rows, `spiral_users` evenly with a latitude for each, `random_users`
-draws them at random. `population_users`, in `walkersim.users.population`, draws them where people live. It is
-imported from its own module because it needs rasterio, which is only installed with the `population` extra.
-`DISTRIBUTIONS` lists them by the name that a configuration uses.
+`DISTRIBUTIONS` has every way to spread them, by the name that a configuration uses, and `place_users` applies
+one. The functions named here are those that the package also calls without a configuration.
+`walkersim.users.population` is not among them because it needs rasterio, which is only installed with the
+`population` extra.
 """
 
 from walkersim.users.distributions import DISTRIBUTIONS, Distribution, place_users

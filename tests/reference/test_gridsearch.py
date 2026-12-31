@@ -88,7 +88,9 @@ def matlabs_samples(monkeypatch):
 @pytest.mark.usefixtures("matlabs_samples")
 @pytest.mark.parametrize("kind", ["delta", "star"])
 def test_every_stage_gives_matlabs_coverage(matlab_reference, monkeypatch, kind: str) -> None:
-    monkeypatch.setattr("walkersim.synthesis.stages.walker_star_orbits", matlab_inputs.walker_star_orbits)
+    monkeypatch.setattr(
+        "walkersim.exact_coverage.exact_check.walker_star_orbits", matlab_inputs.walker_star_orbits
+    )
     monkeypatch.setattr("walkersim.synthesis.stages.create_propagator", matlab_inputs.create_propagator)
     ladder = matlab_reference("gridsearch_ladder")
     exported = getattr(ladder, kind)
