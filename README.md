@@ -121,7 +121,8 @@ print(result.summary["worst_coverage_pct"])
 
 - The original MATLAB toolkit (`*.m`, `functions/`, `plotting_scripts/`) is still in the repository as the reference, and
   nothing above needs it. It is removed with the last task of the port, see [PLAN.md](PLAN.md).
-- 3D pictures on a Linux machine without a graphics card need `sudo apt install libosmesa6 libegl1 libgl1`.
+- 3D pictures on a Linux machine without a graphics card need `sudo apt install libosmesa6 libegl1 libgl1`. The warning
+  "bad X server connection" that they print there is harmless.
 - Not included yet: the uplink, and a longest allowed gap instead of continuous coverage as the aim of a search.
 
 ## Licence
