@@ -17,6 +17,7 @@ from pathlib import Path
 
 import numpy as np
 
+from walkersim import gpu
 from walkersim._core import Backhaul, CircularOrbit, Propagator
 from walkersim.backhaul import create_backhaul
 from walkersim.config import LinkConfig, SimulationConfig
@@ -47,12 +48,14 @@ def simulate(
     link_setup: LinkSetup | None = None,
     store_service: bool = False,
     num_threads: int | None = None,
+    device: str = gpu.CPU,
 ) -> SimulationResult:
     """Run the simulation that `config` describes.
 
     `link_setup` replaces the gain, power and beams that would be calculated from `config.link`, for example
     to try a beam grid of your own. `num_threads` is the number of processors unless given, and does not
-    change the result.
+    change the result. Nor does `device`: "gpu" counts the visible satellites on a GPU (`walkersim.gpu`). It
+    can do nothing else, so it is refused for a run with a link or with `store_service`.
 
     Without a link only the visible satellites are counted, so any number of users and time steps fits in
     memory. `store_service` keeps the serving satellite, its distance and direction as well, which takes 32
@@ -62,6 +65,8 @@ def simulate(
     """
     if link_setup is not None and config.link is None:
         raise ValueError("a link_setup needs a configuration with a link")
+    if device != gpu.CPU and (config.link is not None or store_service):
+        raise ValueError("a GPU only counts visible satellites: leave out the link and store_service")
     num_threads = (os.cpu_count() or 1) if num_threads is None else num_threads
     wall_time_s: dict[str, float] = {}
 
@@ -82,7 +87,7 @@ def simulate(
         problem = (propagator, users.latitude_deg, users.longitude_deg, times_s, config.min_elevation_deg)
         if config.link is None and not store_service:
             service = None
-            coverage = simulate_coverage(*problem, num_threads, backhaul)
+            coverage = simulate_coverage(*problem, num_threads, backhaul, device)
         else:
             service = simulate_service(*problem, num_threads, backhaul)
             coverage = service.coverage()
@@ -104,7 +109,7 @@ def simulate(
                 config.link, link_setup, setup_is_from_config, atmosphere, users, service, signals
             )
 
-    return SimulationResult(users, times_s, coverage, service, link, wall_time_s, num_threads)
+    return SimulationResult(users, times_s, coverage, service, link, wall_time_s, num_threads, device)
 
 
 def orbits_from_config(config: SimulationConfig) -> list[CircularOrbit]:

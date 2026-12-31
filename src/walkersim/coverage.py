@@ -20,7 +20,7 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from walkersim import _core
+from walkersim import _core, gpu
 
 NO_SATELLITE = -1
 """The serving satellite of a user who sees none. The same in C++."""
@@ -105,15 +105,17 @@ def simulate_coverage(
     min_elevation_deg: float,
     num_threads: int | None = None,
     backhaul: _core.Backhaul | None = None,
+    device: str = gpu.CPU,
 ) -> Coverage:
     """Return the coverage of users at height 0 over the given time steps.
 
     A satellite covers a user at or above `min_elevation_deg`. With a `backhaul`, it must also reach a ground
-    station at that time. `num_threads` is the number of processors
-    unless given, and does not change the result.
+    station at that time. `num_threads` is the number of processors unless given. `device` is "cpu", "gpu"
+    or the name of a device in `walkersim.gpu.devices()`. Neither changes the result.
     """
     _check_not_empty(latitude_deg, seconds_since_epoch)
-    counts = _core.simulate_coverage(
+    count = _core.simulate_coverage if device == gpu.CPU else gpu.coverage_kernel(device)
+    counts = count(
         propagator,
         latitude_deg,
         longitude_deg,

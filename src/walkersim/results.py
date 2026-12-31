@@ -90,6 +90,8 @@ class SimulationResult:
     wall_time_s: dict[str, float]
     """How long each phase of the simulation took."""
     num_threads: int
+    device: str = "cpu"
+    """What counted the visible satellites, see `walkersim.gpu`."""
 
     @cached_property
     def summary(self) -> dict[str, float]:
@@ -165,6 +167,7 @@ def save_run(
         "link_setup_is_from_config": None if result.link is None else result.link.setup_is_from_config,
         "wall_time_s": result.wall_time_s,
         "num_threads": result.num_threads,
+        "device": result.device,
         "num_host_cpus": os.cpu_count(),
         "git": git_state(),
         "versions": package_versions(),
@@ -200,6 +203,7 @@ def load_run(folder: Path | str) -> SavedRun:
             **groups,
             wall_time_s=details["wall_time_s"],
             num_threads=details["num_threads"],
+            device=details.get("device", "cpu"),
         )
     return SavedRun(config, result, details)
 
