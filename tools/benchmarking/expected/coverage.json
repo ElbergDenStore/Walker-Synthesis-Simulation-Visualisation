@@ -1,0 +1,9 @@
+{
+  "num_uncovered_steps": {"shape": [21460], "sum": 54873, "sha256": "badafda1cbe18825"},
+  "min_visible_satellites": {"shape": [21460], "sum": 17983, "sha256": "44983262c0c8a78e"},
+  "num_gaps": {"shape": [21460], "sum": 54873, "sha256": "badafda1cbe18825"},
+  "longest_gap_steps": {"shape": [21460], "sum": 3477, "sha256": "061c2e2f21e11556"},
+  "mean_visible_satellites_exists": {"shape": [21460], "sum": 21460, "sha256": "ef7ed3fe6de73a64"},
+  "mean_visible_satellites_samples": [1.5116495806150978, 1.7260018639328985, 2.0498602050326187, 2.244641192917055, 2.3299161230195713, 2.342031686859273, 2.2255358807082946, 1.7269338303821062],
+  "mean_visible_satellites_signed_mean": [-0.004465296192487115]
+}
