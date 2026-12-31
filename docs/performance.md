@@ -189,8 +189,8 @@ of several designs of the smallest size, the new search takes the one with the f
 
 The last request has a limit of 25 planes in the main search too; the others have none. For several heights, "first number" is that of the greatest one, and the designs are those of the lowest.
 
-Without a limit of planes, the Delta of the last request was stopped after 25 minutes: 300 000 layouts have fewer satellites than the
-answer. The search takes such a limit (`max_num_planes`), and says so in its answer.
+Without a limit of planes, the Delta of the last request was stopped after 25 minutes: some 300 000 layouts have up to 600
+satellites. The search takes such a limit (`max_num_planes`), and says so in its answer.
 
 At least two satellites in view (`min_satellites_in_view = 2`) for Greenland from 1000 km: 74 satellites in 37 planes, or 80 in 5, after
 4.4 s for the Delta; 104 in 4 planes after 1.1 s for the Star.
