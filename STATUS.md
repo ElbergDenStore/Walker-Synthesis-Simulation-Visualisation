@@ -21,17 +21,21 @@ Last updated: 2026-12-30. Branch: `claude/inspiring-bell-p4sltp`, pull request 1
 - The port's engine and every figure of the paper and the report are done and checked against MATLAB.
 - Since then the package was made right where MATLAB was not (D35): the link budget, the geometry of the
   Walker Star, the analytical baseline, and the axes in which orbits are given (D39).
-- **The main result of the review work:** the sampled coverage test cannot see gaps between its rows of users.
-  An exact check finds gaps in 38 of the paper's 71 Walker Deltas, and the saving of Delta over Star shrinks.
-  See "Needs the user", the first two points, and `docs/certificate.md`.
-- In progress: the exact check as the search's acceptance test (task 34, D40), a rewrite of the findings and
-  deviations documents with every number traced, and the structure pass (task 36).
-- Next: the second round of speed-ups (the exact search), the experiments reviewer 3 asked for, the structure pass (task 36), and the cut-over last (D31).
+- **The search now proves its result.** Coverage of a latitude band by circular orbits is decided exactly
+  (D40, D47); both stored sweeps and the 1000 km search were made again and no stored design has a gap. An
+  independent referee attacked the proof and could not break it for anything the paper uses (D50).
+- **What that means for the paper** is under "Needs the user", the first three points: 38 of the 71 published
+  Walker Deltas have gaps, the saving of Delta over Star shrinks, and all global Deltas of Table 5 have gaps.
+  `docs/findings.md` is written for the resubmission; `docs/certificate.md` for the answer to the reviewers.
+- In progress: the experiments reviewer 3 asked for (elevation limits of 10 and 30 degrees) and a fresh search
+  for Table 5; a referee for the part of the proof that was extended after the first referee; the second round
+  of speed-ups, on the exact check.
+- Then: the cut-over (D31; prepared and rehearsed, `port/CUTOVER.md`), and a last read of everything by fresh eyes.
 
 ## What works
 
 Commands: `walkersim simulate`, `walkersim synthesize analytical | numerical | table | explain`,
-`walkersim figure`, `walkersim view`. `make check` runs lint, the build and 1472 tests in three minutes (36 skip:
+`walkersim figure`, `walkersim view`, `walkersim atmosphere`, `walkersim certify`. `make check` runs lint, the build and 1560 tests in three and a half minutes (36 skip:
 31 need the GPU build, 5 lack inputs; 6 are expected failures that document decisions D27 and D28). CI runs the
 same on every push, and the GPU build as a second job.
 
@@ -51,9 +55,11 @@ By default the package no longer does what MATLAB did where MATLAB was wrong; `d
 case with its effect, and the reference tests hand the kernels MATLAB's inputs to show that the port can still
 reproduce it.
 
-- **Results the port made itself** are in `data/sweeps/` (both 71-altitude sweeps), `data/gridsearch/` (567
-  designs at 1000 km) and `data/baseline/`. They were made with the sampled test and 29 of the 71 Deltas have
-  gaps (`data/sweeps/README.md`); task 34 replaces them.
+- **Results the package made itself** are in `data/sweeps/` (both 71-altitude sweeps, 1.5 minutes for the
+  Deltas and half a minute for the Stars on three processes), `data/gridsearch/` (513 designs at 1000 km),
+  `data/baseline/` and `data/certificate/`. Every design in the sweeps is proven to cover, with its margin;
+  every smaller design of the grid has a gap that the simulation confirms (`data/sweeps/README.md`, "What is
+  proven").
 - **Figures:** `walkersim figure --list` names every figure and table of the paper and the report.
   `walkersim figure run RUN` draws the maps and statistics of a simulation folder.
 - **Backhaul (D43):** a `[backhaul]` table with ground stations (own minimum elevation, default 10 degrees)
@@ -84,8 +90,6 @@ reproduce it.
 `python3 tools/tasks.py` shows which are free and what each one waits for. Delete a line when its issue is closed.
 
 M7, extensions asked for on 30 December (D29)
-- #35 The search decides coverage exactly (task 34)
-- #37 Structure pass after the cold read (task 36)
 - #31 Benchmark, then a swarm of speed-up attempts (task 30)
 
 M6, cut-over, last (D31)
