@@ -51,7 +51,25 @@ the second person gets the first one's result.
 
 A TOML file with any of these. The defaults suit a laptop.
 
-SETTINGS
+| Setting | Default | Meaning |
+|---|---|---|
+| `num_workers` | 1 | Jobs that run at the same time. `--workers` goes before it |
+| `threads_per_job` | 0 | Processors that one job uses. 0 shares all but one of the machine's between the workers |
+| `niceness` | 10 | How much a job stands back for other programs: 0 not at all, 19 the most |
+| `max_minutes` | 30.0 | A job that takes longer is stopped |
+| `max_memory_GB` | 4.0 | A job that needs more fails (on Linux) |
+| `max_file_GB` | 1.0 | The largest single file that a job may write (on Linux) |
+| `min_free_disk_GB` | 2.0 | With less free space, no new job is taken |
+| `max_waiting_per_visitor` | 20 | Jobs that one visitor may have in the queue |
+| `max_waiting` | 200 | Jobs in the queue, of all visitors together |
+| `max_stored_jobs` | 1000 | Of the finished jobs, the oldest beyond this number are deleted with their results |
+| `max_text_bytes` | 20_000 | The longest configuration. A request may have four times as much |
+| `max_orbit_heights` | 100 | Orbit heights in one search |
+| `max_designs_per_height` | 3_000_000 | Combinations of planes, satellites per plane, phasing and inclination |
+| `max_designs` | 100_000_000 | The same times the orbit heights |
+| `max_satellites` | 5_000 | In the largest constellation that is searched or simulated |
+| `max_users_times_steps` | 5_000_000 | Users times time steps of a simulation, or of one stage of a sampled search |
+| `max_simulation_work` | 2_000_000_000 | Users times time steps times satellites |
 
 ## What strangers can and cannot do
 

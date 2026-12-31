@@ -34,7 +34,7 @@
 </p>
 <p>
   {% if is_proven %}
-  With them, every place {{ band }} always has a satellite at least {{ "%g" | format(config.min_elevation_deg) }}° above
+  With them, every place {{ band }} always has a satellite at least {{ config.min_elevation_deg | angle }}° above
   the horizon. This is proven for all times, for satellites on perfect circles.
   {% elif config.allows_gaps %}
   This search allows short times without a satellite.
@@ -94,8 +94,8 @@
 <p>
   {{ "{:,}".format(num_searched) }} combinations at each height: {{ config.num_planes_range[0] }} to
   {{ config.num_planes_range[1] }} rings, {{ config.sats_per_plane_range[0] }} to {{ config.sats_per_plane_range[1] }}
-  satellites in a ring{% if config.inclination_deg.count > 1 %}, tilted {{ "%g" | format(config.inclination_deg.first) }}°
-  to {{ "%g" | format(config.inclination_deg.last) }}° in {{ config.inclination_deg.count - 1 }} steps{% endif %}.
+  satellites in a ring{% if config.inclination_deg.count > 1 %}, tilted {{ config.inclination_deg.first | angle }}°
+  to {{ config.inclination_deg.last | angle }}° in {{ config.inclination_deg.count - 1 }} steps{% endif %}.
   Outside these limits, or between the steps, there may be a smaller one.
   <a href="/?job={{ job.id }}">Change the search</a>
 </p>

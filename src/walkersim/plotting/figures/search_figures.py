@@ -13,12 +13,12 @@ from matplotlib import pyplot as plt
 from matplotlib.figure import Figure
 from matplotlib.ticker import MaxNLocator
 
+from walkersim.angle_text import latitude_text
 from walkersim.config.result_folder import SEARCH, content_of
 from walkersim.plotting.figures.designs import WalkerDesign, read_designs
 from walkersim.plotting.figures.output import figure_command
 from walkersim.plotting.figures.stored_sweeps import sweep_origin
 from walkersim.plotting.save import save_figure
-from walkersim.plotting.stated_design import latitude_text
 from walkersim.plotting.style import BLUE, ORANGE, apply_style, axis_label, figure_title
 from walkersim.synthesis.sweep_files import SweepResult, read_sweep
 

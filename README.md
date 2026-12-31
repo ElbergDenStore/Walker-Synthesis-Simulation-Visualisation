@@ -71,12 +71,23 @@ requirement (`src/walkersim/config/exact_search.py`). For anything else, such as
 `verification = "sampled"` in the configuration. The search then simulates users at chosen places and times: a gap that it
 finds is real; that it finds none is evidence, not proof. `docs/certificate.md` explains the proof.
 
+**In a browser**, for people who do not work with satellites: choose a place, and get the smallest constellation that
+always keeps a satellite above it. Several people can ask at once and wait in a queue. [docs/server.md](docs/server.md)
+says how to run it, and what strangers can and cannot do.
+
+```bash
+uv run walkersim serve     # then open http://127.0.0.1:8000
+```
+
+![The first page of the website, with the band around the Earth that covers Greenland](docs/images/website_start.png)
+
 ## Where the results are
 
 | Folder | What is in it |
 |---|---|
 | `runs/default_walker_delta/` | a simulation: `summary.json` (the main numbers), `result.h5` (every array), `config.toml` (all settings) |
 | `runs/default_walker_delta/figures/` | its maps and statistics; the `.json` beside each PNG says how it was made |
+| `runs/website/` | the queue of `walkersim serve` and its results |
 | `runs/star/` | a search: `optimal_constellations.csv` has two rows per orbit height. `walker_star_numerical` (or `walker_delta`) is the smallest design that the search found; `walker_star_analytical` is the Walker Star of the street-of-coverage formula, to compare with |
 
 A run is never overwritten unless you say so. A search that was stopped continues when you give the same command again.
@@ -112,8 +123,9 @@ print(result.summary["worst_coverage_pct"])
 
 | | |
 |---|---|
-| `uv run walkersim COMMAND --help` | the options of `simulate`, `synthesize ...`, `atmosphere`, `certify`, `figure` and `view` |
+| `uv run walkersim COMMAND --help` | the options of `simulate`, `synthesize ...`, `atmosphere`, `certify`, `figure`, `view` and `serve` |
 | `uv run walkersim figure --list` | every figure and table of the paper and the report, one command each |
+| [docs/server.md](docs/server.md) | the website: start it, its settings, and what it needs before it is on the internet |
 | [docs/api.md](docs/api.md) | the Python functions on one page |
 | [docs/certificate.md](docs/certificate.md) | the exact coverage check: what is proven, and which published designs have gaps |
 | [docs/findings.md](docs/findings.md) | what was found that matters for the paper |

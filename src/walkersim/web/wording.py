@@ -3,6 +3,7 @@
 import tomllib
 from functools import lru_cache
 
+from walkersim.angle_text import full_angle, latitude_text
 from walkersim.config import SimulationConfig, SynthesisConfig
 from walkersim.config.toml_files import config_from_table
 from walkersim.plotting.stated_search import StatedDesign
@@ -17,9 +18,12 @@ def configuration_of(text: str) -> SynthesisConfig | SimulationConfig:
 
 def latitude_in_words(latitude_deg: float) -> str:
     """Return for example "34.8° south", "the equator" or "the North Pole"."""
+    # A round number as it is; an edge such as 54°35', which has no short decimal number, in minutes.
+    size = full_angle(abs(latitude_deg))
+    size = f"{size}°" if len(size.partition(".")[2]) <= 2 else latitude_text(abs(latitude_deg))
     names = {0: "the equator", 90: "the North Pole", -90: "the South Pole"}
     side = "north" if latitude_deg > 0 else "south"
-    return names.get(latitude_deg, f"{abs(latitude_deg):.4g}° {side}")
+    return names.get(latitude_deg, f"{size} {side}")
 
 
 def band_in_words(latitude_range_deg: tuple[float, float]) -> str:

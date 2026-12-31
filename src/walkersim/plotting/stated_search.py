@@ -20,10 +20,11 @@ from collections.abc import Sequence
 from dataclasses import asdict, dataclass
 from pathlib import Path
 
+from walkersim.angle_text import full_angle
 from walkersim.config import SimulationConfig, SynthesisConfig, UserConfig, save_config
-from walkersim.config.result_folder import SEARCH, check_folder
+from walkersim.config.result_folder import SEARCH, OtherContentError, check_folder
 from walkersim.exact_coverage.exact_check import Design
-from walkersim.plotting.stated_design import as_printed, full_angle
+from walkersim.plotting.stated_design import as_printed
 from walkersim.synthesis.candidates import zone_of
 from walkersim.synthesis.explain import constellation_of
 from walkersim.synthesis.sweep_files import AltitudeResult, SweepResult, read_sweep
@@ -150,6 +151,13 @@ def main(arguments: Sequence[str] | None = None) -> int:
     try:
         check_folder(folder, SEARCH)
         designs = write_designs(read_sweep(folder))
+    except OtherContentError as error:
+        print(
+            f"walkersim synthesize designs: {error}. Give the folder of a search, which "
+            "walkersim synthesize numerical writes",
+            file=sys.stderr,
+        )
+        return 1
     except (ValueError, OSError) as error:
         print(f"walkersim synthesize designs: {error}", file=sys.stderr)
         return 1

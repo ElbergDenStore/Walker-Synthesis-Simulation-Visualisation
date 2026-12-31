@@ -134,6 +134,14 @@ and the command says why. A run with a link always has a service history; one wi
 The figures are listed in `run_figures.py` and drawn in `run_maps.py` and `run_statistics.py`, all in
 `src/walkersim/plotting/figures/`.
 
+## The figure of a search
+
+`walkersim figure search runs/my_search` draws the smallest constellation at each orbit height of any search
+(`Smallest_Constellations.png`, in the search's folder `figures/`), with the smallest Walker Star of the formula
+beside it where the formula applies. It needs designs at two orbit heights or more.
+`walkersim synthesize designs runs/my_search` writes the same designs as a table, and each as a configuration that
+`walkersim simulate` and `walkersim view` take.
+
 ## The pictures in the README
 
 `docs/images/` holds them at two thirds of their size and in 256 colours, to keep the repository small. To make them again:

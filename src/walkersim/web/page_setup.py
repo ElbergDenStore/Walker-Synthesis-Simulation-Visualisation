@@ -16,6 +16,7 @@ from fastapi.responses import JSONResponse, Response
 from fastapi.templating import Jinja2Templates
 from jinja2 import Environment, FileSystemLoader, StrictUndefined
 
+from walkersim.angle_text import full_angle
 from walkersim.web import wording
 from walkersim.web.job_types import Job
 from walkersim.web.service import Service
@@ -50,6 +51,7 @@ def make_templates() -> Jinja2Templates:
         lstrip_blocks=True,
     )
     environment.globals["words"] = wording
+    environment.filters["angle"] = full_angle
     return Jinja2Templates(env=environment)
 
 

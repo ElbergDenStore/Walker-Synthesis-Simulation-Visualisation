@@ -1,4 +1,7 @@
-"""Two people use the website in a real browser (visit.js). Skipped where Node, Playwright or a browser is missing."""
+"""Two people use the website in a real browser (visit.js).
+
+Skipped where Node, its package Playwright or a browser is missing.
+"""
 
 import json
 import os

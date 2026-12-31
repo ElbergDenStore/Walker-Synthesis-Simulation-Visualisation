@@ -1,5 +1,7 @@
 """What a stranger may ask, and that whatever else they send is refused with a sentence."""
 
+import dataclasses
+import re
 from pathlib import Path
 
 import pytest
@@ -131,6 +133,12 @@ def test_the_limits_come_from_the_settings_file(tmp_path: Path) -> None:
         path.write_text(wrong, encoding="utf-8")
         with pytest.raises(ValueError, match="settings.toml"):
             load_settings(path)
+
+
+def test_the_document_lists_every_setting_with_its_default() -> None:
+    document = (Path(__file__).parents[2] / "docs/server.md").read_text(encoding="utf-8")
+    rows = dict(re.findall(r"^\| `(\w+)` \| ([\d_.]+) \|", document, flags=re.MULTILINE))
+    assert {name: float(default) for name, default in rows.items()} == dataclasses.asdict(ServerSettings())
 
 
 def test_a_checked_search_is_a_search() -> None:

@@ -1,7 +1,6 @@
 """What the owner of a server can change, read from one TOML file. The defaults are safe on a laptop.
 
-max_minutes = 60
-num_workers = 2
+The file has one line per setting that differs, such as `max_minutes = 60`. docs/server.md lists them all.
 """
 
 import dataclasses

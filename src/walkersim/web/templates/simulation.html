@@ -18,7 +18,7 @@
   {{ "%g" | format(config.duration_s / 3600) }} hours.
 </p>
 <p>
-  The worst place had a satellite at least {{ "%g" | format(config.min_elevation_deg) }}° above the horizon for
+  The worst place had a satellite at least {{ config.min_elevation_deg | angle }}° above the horizon for
   {{ "%.6g" | format(summary.worst_coverage_pct) }} % of the time.
   {% if summary.longest_gap_s %}The longest wait was about {{ words.clock_in_words(summary.longest_gap_s) }}.{% endif %}
   On average, {{ "%.1f" | format(summary.mean_visible_satellites) }} satellites were in view.
