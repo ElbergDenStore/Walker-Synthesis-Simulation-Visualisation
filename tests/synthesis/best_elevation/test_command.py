@@ -15,7 +15,12 @@ from walkersim.simulate import simulate
 from walkersim.synthesis.best_elevation import progress
 from walkersim.synthesis.best_elevation.command import find_best_elevation
 from walkersim.synthesis.best_elevation.report import answer, meaning, question, tables
-from walkersim.synthesis.best_elevation.result_files import KindResult, read_search
+from walkersim.synthesis.best_elevation.result_files import (
+    HeightResult,
+    KindResult,
+    read_search,
+    write_height,
+)
 from walkersim.synthesis.best_elevation.search import ElevationAnswer, HIGHEST_deg, PlaneLimit
 from walkersim.synthesis.smallest.found_design import FoundDesign
 from walkersim.synthesis.sweep import OtherSearchError
@@ -238,16 +243,20 @@ def test_what_is_proven_is_on_disk_while_the_search_runs(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     known = []
+
+    def write(folder: Path, height: HeightResult) -> None:
+        known.append(height)
+        write_height(folder, height)
+
     monkeypatch.setattr(progress, "SECONDS_BETWEEN_WRITING", -1.0)  # after every number of planes
-    monkeypatch.setattr(progress, "write_designs", lambda search, side: known.append(search))
-    config = replace(NORWAY, orbit_heights_km=(1200.0,))
-    find_best_elevation(config, tmp_path, num_threads=1)
-    best = [search.best.min_elevation_deg for search in known if search.best is not None]
+    monkeypatch.setattr(progress, "write_height", write)
+    find_best_elevation(replace(NORWAY, orbit_heights_km=(1200.0,)), tmp_path, num_threads=1)
+    best = [height.best.min_elevation_deg for height in known if height.best is not None]
     assert best == sorted(best) and len(set(best)) > 2
-    assert [search.is_finished for search in known].count(True) == 1 and known[-1].is_finished
-    kinds = [[kind.is_finished for kind in search.heights[0].kinds] for search in known]
-    settled = [[kind.answer.planes_settled for kind in search.heights[0].kinds] for search in known]
-    assert [6, 6] in settled and kinds[-1] == [True, True]  # the kinds take turns
+    assert [height.is_finished for height in known].count(True) == 1 and known[-1].is_finished
+    # The kinds take turns: the Stars are searched while the Deltas wait after their first six planes.
+    settled = [[kind.answer.planes_settled for kind in height.kinds] for height in known]
+    assert [6, 3] in settled and [6, 6] in settled and [25, 6] in settled
 
 
 def test_the_users_of_the_designs_can_stand_in_the_south(tmp_path: Path) -> None:

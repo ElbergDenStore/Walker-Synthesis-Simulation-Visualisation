@@ -23,8 +23,9 @@ def about_limit(checked: CheckedConfiguration, settings: ServerSettings) -> str:
             else f"mostly a number of satellites that is enough, but not whether fewer are, or not every "
             f"choice with fewer {TERMS.plane}s."
         )
+        search = "It" if said else "This search"
         said.append(
-            f"It is so large that it will probably not come to its end in {minutes}. You will then see what "
-            f"is {TERMS.proven} until then: {what}"
+            f"{search} is so large that it will probably not come to its end in {minutes}. You will then see "
+            f"what is {TERMS.proven} until then: {what}"
         )
     return " ".join(said)
