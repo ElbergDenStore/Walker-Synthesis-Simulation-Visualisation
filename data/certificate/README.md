@@ -34,17 +34,31 @@ one that last changed the code in `src/walkersim/certification/` before the file
 tilted by 0.14° against them. In `designs.csv` and `strict.csv` the column `earth_frame` says which one a row uses: the
 second for the paper's designs, the first for all others.
 
+No file holds the four shallow gaps on other dates (`docs/certificate.md`, "Verdict on the paper as published"). One of them:
+
+    from datetime import UTC, datetime, timedelta
+    from walkersim.certification.exact_check import Design, ZoneRequirement, check_exactly
+    design = Design("delta", 1050e3, 78.363636, num_planes=9, sats_per_plane=6, phasing=5)
+    for days in (-730, *range(0, 366, 30), 365):
+        date = datetime(2025, 6, 1, tzinfo=UTC) + timedelta(days=days)
+        zone = ZoneRequirement((54 + 35 / 60, 83 + 40 / 60), 20.0, "iau_2006", date)
+        print(date.date(), check_exactly(design, zone, tolerance_deg=1e-5).lowest_margin_deg)
+
 ## Columns
 
-- `lowest_margin_deg`: the smallest margin over the whole region and all time, in degrees of central angle. Negative: the
-  radius of the largest uncovered cap. The proven lower bound is at most 0.001° below it.
+- `lowest_margin_deg`: the smallest margin over the whole region and all time, in degrees of central angle. Negative: about
+  the radius of the largest uncovered cap (exactly so on a sphere). The proven lower bound is at most 0.001° below it.
 - `verdict`: `covers`, `covers at start date only` (proven for 2025-06-01, but the margin is smaller than what the motion
-  of the Earth's axis within a year can take away; `iau_2006` only), or `gap`.
+  of the Earth's axis within a year can take away; `iau_2006` only), or `gap`. A gap is proven for 2025-06-01 too. In
+  `iau_2006` one shallower than 0.0062° could close within a year; the four such gaps in the paper's designs (540, 620,
+  1050, 1170 km) do not.
 - `gap_confirmed_by_simulation`: the kernel of the grid search also finds the worst place uncovered at that time.
 - `gap_area_time_share`: f_A f_T, from 200 000 random points around the gaps, good to a few percent; `gap_time_share` is
   f_T and `gap_area_share` their quotient, the mean area while there is a gap.
-- `exact_*.csv`: `num_smaller` candidates have fewer satellites, and each has a gap; those not checked at this height have
-  one at a greater height. `*_designs.csv` lists every covering design of the smallest size.
+- `exact_*.csv`: `num_smaller` candidates have fewer satellites, and each has a gap, confirmed by simulation at this or a greater
+  height; `num_smaller_checked_here` counts those checked at this height (none at 500 and 1000 km, for example).
+  `num_covering_for_a_year` is 0 at 500, 600, 610 and 720 km in the year 2000 axes: these counts hold for the start date
+  only. Decided in all: 696 303 Deltas about the Earth's axis (695 160 gaps, 1 143 covering), 701 298 in the other axes. `*_designs.csv` lists every covering design of the smallest size.
 - `false_acceptance.csv`: the paper's designs that have a gap, through stage 3 from 100 start times. `num_user_rows_in_gap`
   counts the latitudes of the stage's user grid that lie between the southern and northern end of the gaps.
 - `strict.csv`: `num_uncovered_samples` of `num_ues` x `num_steps`; `paper_step` is 660 s, `short_step` 10 s.
