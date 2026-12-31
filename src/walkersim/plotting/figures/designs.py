@@ -16,6 +16,7 @@ class WalkerDesign:
     sats_per_plane: int
     inclination_deg: float
     phasing: float
+    kind: str = "delta"
 
     @property
     def num_sats(self) -> int:
@@ -23,9 +24,11 @@ class WalkerDesign:
         return self.num_planes * self.sats_per_plane
 
     def to_check(self) -> Design:
-        """Return the constellation, a Walker Delta, for the exact check."""
+        """Return a Walker Delta for the exact check; a Star is a ValueError, as its spacing is not here."""
+        if self.kind != "delta":
+            raise ValueError("a Walker Star cannot be checked without its plane spacing")
         return Design(
-            "delta",
+            self.kind,
             self.orbit_height_km * 1e3,
             self.inclination_deg,
             self.num_planes,
@@ -45,6 +48,7 @@ def read_designs(path: Path, constellation_type: str) -> list[WalkerDesign]:
                 sats_per_plane=int(row["sats_per_plane"]),
                 inclination_deg=float(row["inclination_deg"]),
                 phasing=float(row["phasing"]),
+                kind="star" if "star" in constellation_type else "delta",
             )
             for row in rows
             if row["constellation_type"] == constellation_type
@@ -63,7 +67,8 @@ def design_at(designs: list[WalkerDesign], orbit_height_km: float) -> WalkerDesi
 
 
 def read_best_designs(path: Path) -> dict[float, WalkerDesign]:
-    """Return the best design per orbit height (km) from a file of `walkersim certify every-layout`."""
+    """Return the best design per orbit height (km) from a file of `walkersim certify every-layout`, of
+    Deltas or of Stars."""
     if not path.is_file():
         raise SystemExit(f"{path} is missing. It is part of the repository, not of an installed package.")
     with path.open(newline="", encoding="utf-8") as file:
@@ -74,6 +79,7 @@ def read_best_designs(path: Path) -> dict[float, WalkerDesign]:
                 sats_per_plane=int(row["best_sats_per_plane"]),
                 inclination_deg=float(row["best_inclination_deg"]),
                 phasing=float(row["best_phasing"]),
+                kind="star" if "best_plane_spacing_deg" in row else "delta",
             )
             for row in csv.DictReader(file)
         }

@@ -121,12 +121,13 @@ def _search_height(
 
     covering.sort(key=lambda pair: -pair[1].margin_deg)
     covering_rows = [_columns(layout, result) for layout, result in covering]
-    best = covering_rows[0]
+    best = covering_rows[0].copy()
+    del best["num_sats"]  # it is `smallest_num_sats`
     row = {
-        "orbit_height_km": best["orbit_height_km"],
+        "orbit_height_km": best.pop("orbit_height_km"),
         "smallest_num_sats": num_sats,
         "num_covering_layouts": len(covering),
-        **{f"best_{name}": best[name] for name in list(best)[2:]},
+        **{f"best_{name}": best[name] for name in best},
         "num_smaller_layouts": sum(len(layouts(size)) for size in range(1, num_sats)),
         "num_layouts_searched_here": num_searched,
         "num_checks_here": num_checks,

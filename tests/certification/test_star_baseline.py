@@ -42,10 +42,10 @@ def test_which_rules_leave_gaps(rows) -> None:
 
 
 def test_the_smallest_star_needs_fewer_satellites_than_the_formula_at_32_heights(rows) -> None:
-    saved = column(rows, "ellipsoidal_num_sats") - column(rows, "smallest_num_sats")
+    saved = column(rows, "ellipsoidal_num_sats") - column(rows, "half_stagger_num_sats")
     assert len(saved) == 71 and saved.min() == 0
     assert np.count_nonzero(saved) == 32
-    assert column(rows, "smallest_margin_deg").min() > 0
+    assert column(rows, "half_stagger_margin_deg").min() > 0
 
 
 @pytest.mark.parametrize("orbit_height_km", [960, 1200])
@@ -75,5 +75,13 @@ def test_the_table_has_the_stars_that_cover_at_almost_one_spacing_only(
     angles_deg = (spacing_deg, 180 / layout.sats_per_plane, 90)
     assert check_exactly(layout.at(orbit_height_km * 1e3, angles_deg), REGION).is_covered
     stored = next(row for row in rows if row["orbit_height_km"] == str(orbit_height_km))
-    assert int(stored["smallest_num_sats"]) == layout.num_planes * layout.sats_per_plane
-    assert float(stored["smallest_node_spacing_deg"]) == pytest.approx(spacing_deg, abs=0.003)
+    assert int(stored["half_stagger_num_sats"]) == layout.num_planes * layout.sats_per_plane
+    assert float(stored["half_stagger_node_spacing_deg"]) == pytest.approx(spacing_deg, abs=0.003)
+
+
+def test_missing_stored_results_are_named_before_anything_is_computed(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.chdir(tmp_path)
+    with pytest.raises(FileNotFoundError, match="smallest_star_20deg.csv is missing. Run this command from"):
+        star_baseline.write_baseline(tmp_path / "table.csv", 1)

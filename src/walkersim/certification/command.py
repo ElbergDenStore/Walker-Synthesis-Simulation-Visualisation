@@ -89,7 +89,15 @@ def _strict(options: argparse.Namespace) -> None:
 def _rejected(options: argparse.Namespace) -> None:
     rows = []
     for height_km in reversed(TABLE_HEIGHTS_km):
-        rows.append(reexamine_rejected(_delta_search(), height_km * 1e3, 300, 20, options.threads))
+        rows.append(
+            reexamine_rejected(
+                _delta_search(),
+                height_km * 1e3,
+                num_from_first_stage=300,
+                num_starts=20,
+                num_processes=options.threads,
+            )
+        )
         write_rows(options.output, rows)
         logging.info("%s", rows[-1])
 
@@ -121,7 +129,7 @@ CHECKS: dict[str, tuple[str, Callable[[argparse.Namespace], None]]] = {
     ),
     "brute-force": (
         "the worst-point search against dense grids of users",
-        lambda o: compare(300, 0, o.output),
+        lambda o: compare(num_cases=300, seed=0, path=o.output),
     ),
     "baseline": (
         "the Walker Star of each plane-spacing rule beside the smallest half-stagger Star (docs/baseline.md)",

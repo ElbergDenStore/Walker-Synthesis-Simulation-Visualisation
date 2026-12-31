@@ -25,6 +25,7 @@ import numpy as np
 from walkersim._core import CircularOrbit
 from walkersim.config.synthesis import SynthesisConfig
 from walkersim.exact_coverage.exact_check import Design, ZoneRequirement
+from walkersim.synthesis.analytical import WalkerStarDesign
 
 Range = tuple[float, float]
 
@@ -51,6 +52,19 @@ class FreeStar(Design):
             for plane in range(self.num_planes)
             for slot in range(self.sats_per_plane)
         ]
+
+
+def star_to_check(star: WalkerStarDesign) -> FreeStar:
+    """Return a Star of the street-of-coverage formula, with its plane spacing, for the exact check."""
+    return FreeStar(
+        "star",
+        star.orbit_height_m,
+        star.inclination_deg,
+        star.num_planes,
+        star.sats_per_plane,
+        star.phasing,
+        star.co_rotating_spacing_deg,
+    )
 
 
 @dataclass(frozen=True)

@@ -179,6 +179,20 @@ def test_a_stopped_search_continues(tmp_path: Path) -> None:
     assert [row["smallest_num_sats"] for row in read_rows(whole)] == ["42", "42"]
 
 
+def test_layouts_of_an_orbit_height_that_was_not_finished_are_written_once(tmp_path: Path) -> None:
+    """The layouts are written before the row of their height, so a search can stop between the two."""
+    config = replace(
+        DELTA_SEARCH, num_planes_range=(7, 7), sats_per_plane_range=(6, 6), orbit_heights_km=(1190, 1200)
+    )
+    path, layouts_path = tmp_path / "delta.csv", tmp_path / "delta_layouts.csv"
+    search_every_layout(config, path, 1, within_ranges=True)
+    layouts = layouts_path.read_text()
+    path.write_text("".join(path.read_text().splitlines(keepends=True)[:2]))  # without 1190 km
+    search_every_layout(config, path, 1, within_ranges=True)
+    assert layouts_path.read_text() == layouts
+    assert len(read_rows(path)) == 2
+
+
 def test_ranges_without_a_covering_design_are_an_error(tmp_path: Path) -> None:
     config = replace(DELTA_SEARCH, num_planes_range=(2, 3), sats_per_plane_range=(2, 3))
     with pytest.raises(ValueError, match="no constellation within the ranges covers at 1200 km"):

@@ -12,7 +12,7 @@ import pytest
 
 import walkersim
 from walkersim.certification.exact_search import read_rows
-from walkersim.certification.layouts import StarLayout
+from walkersim.certification.layouts import STAR_FAMILIES
 from walkersim.exact_coverage.exact_check import Design, ZoneRequirement, check_exactly, find_gap
 from walkersim.plotting.figures import delta_vs_star, elevation_limits, global_constellations
 from walkersim.plotting.figures.constellation_views import view_config
@@ -155,7 +155,8 @@ def test_the_counts_for_other_elevation_limits_belong_to_stored_designs_that_cov
             planes, sats = int(stored["best_num_planes"]), int(stored["best_sats_per_plane"])
             height_m = float(height_km) * 1e3
             if family == "smallest_star":
-                design = StarLayout(planes, sats).at(height_m, float(stored["best_plane_spacing_deg"]))
+                star_angles_deg = (float(stored["best_plane_spacing_deg"]), 180 / sats, 90)
+                design = STAR_FAMILIES["half-stagger"].layout(planes, sats).at(height_m, star_angles_deg)
             else:
                 inclination_deg = float(stored["best_inclination_deg"])
                 design = Design(

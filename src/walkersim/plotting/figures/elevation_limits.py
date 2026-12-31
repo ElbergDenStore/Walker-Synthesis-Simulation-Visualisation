@@ -24,6 +24,7 @@ from walkersim.plotting.figures.designs import read_best_designs
 from walkersim.plotting.figures.output import figure_command, write_table
 from walkersim.plotting.figures.stored_sweeps import REPOSITORY
 from walkersim.plotting.save import save_figure
+from walkersim.plotting.stated_design import latitude_text
 from walkersim.plotting.style import SERIES_COLORS, apply_style, axis_label, figure_title
 
 RESULTS = REPOSITORY / "data/reviewer_experiments/elevation_limits"
@@ -31,7 +32,7 @@ MIN_ELEVATIONS_DEG = (10, 20, 30)
 TABLE_HEIGHTS_KM = (500, 700, 1000, 1200)
 REGION_DEG = load_preset("regional_delta").latitude_range_deg
 SOUTH_DEG, NORTH_DEG = REGION_DEG
-REGION_TEXT = f"{SOUTH_DEG:.1f}° to {NORTH_DEG:.1f}°"
+REGION_TEXT = f"{latitude_text(SOUTH_DEG)} to {latitude_text(NORTH_DEG)}"
 
 
 @dataclass(frozen=True)
