@@ -202,6 +202,20 @@ done
 </picture>
 ```
 
+Captions that say what each shows and no more:
+
+- `earth-turns`: The orbit stays where it is while the Earth turns under it, so each ground track lies about 24 degrees west
+  of the last. After a day one satellite has passed over a whole band around the globe: low satellites serve a band of latitudes,
+  never one country.
+- `geostationary`: A geostationary satellite goes around once while the Earth turns once, so it stands still in the sky.
+  It is always above the equator, which puts it low in the north: above 81 degrees of latitude it never rises.
+- `planes-drift`: The flattened Earth slowly turns every orbital plane, at a rate set by orbit height and inclination. Planes that
+  share both turn together and keep their spacing; others drift apart within weeks. That is why each shell of Starlink, Kuiper
+  or OneWeb has one height and one inclination.
+- `apogee-stays`: The same flattening turns an elliptical orbit within its plane, so its highest point, the apogee, wanders from
+  north to south. At an inclination of 63.4 degrees it stays. The dots show the satellite every hour: it spends most of its time near
+  the apogee.
+
 `walkersim figure earth-turns --frames-per-turn 2` makes a coarse loop in seconds, to try a change. The common parts are in
 `loop_parts.py`, the globe is drawn in `globe_frames.py`, both in `src/walkersim/plotting/figures/`.
 
