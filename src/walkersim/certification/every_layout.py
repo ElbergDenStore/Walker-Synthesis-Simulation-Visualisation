@@ -42,7 +42,7 @@ from walkersim.exact_coverage.exact_check import (
     is_confirmed_by_simulation,
 )
 from walkersim.exact_coverage.margin import margin_geometry
-from walkersim.synthesis.exact_evaluation import zone_of
+from walkersim.synthesis.candidates import zone_of
 from walkersim.synthesis.parallel import MapInOrder, parallel_map
 
 logger = logging.getLogger(__name__)
