@@ -57,7 +57,7 @@ def test_a_job_runs_its_commands_in_its_own_folder(store: JobStore, start: Calla
     folder = tmp_path / "jobs" / job.id
     # The commands that draw a design are left out, because the stand-in has written none.
     assert (folder / "starts.txt").read_text().splitlines() == [
-        "synthesize numerical configuration.toml --output result --no-candidates --verbose --threads 2",
+        "synthesize grid configuration.toml --output result --no-candidates --verbose --threads 2",
         "synthesize designs result --smallest smallest_design.toml",
     ]
     assert (folder / "printed-1.txt").read_text() == "said by the program\n"
@@ -66,7 +66,7 @@ def test_a_job_runs_its_commands_in_its_own_folder(store: JobStore, start: Calla
 
 def test_a_failure_is_told_in_the_words_of_the_command(store: JobStore, start: Callable) -> None:
     job = store.ask(request_for("one"), "anna")
-    start('sys.exit("walkersim synthesize numerical: /home/owner/data/x.toml is too small")')
+    start('sys.exit("walkersim synthesize grid: /home/owner/data/x.toml is too small")')
     wait_until(lambda: is_over(store, job))
     assert (store.get(job.id).state, store.get(job.id).message) == ("failed", "x.toml is too small")
 

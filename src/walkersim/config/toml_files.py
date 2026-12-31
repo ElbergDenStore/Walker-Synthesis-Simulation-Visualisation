@@ -1,7 +1,8 @@
 """Read and write configurations as TOML files.
 
 A file's keys are the field names of the configuration class, and a nested class is a table. The extra key
-`task` says which class the file holds: "simulate" for `SimulationConfig`, "synthesize" for `SynthesisConfig`.
+`task` says which class the file holds: "simulate" for `SimulationConfig`, "find_smallest" for
+`SmallestSearchConfig`, and "synthesize" for `SynthesisConfig`, the grid search.
 """
 
 import dataclasses
@@ -13,12 +14,18 @@ from typing import Any, Literal, get_args, get_origin, get_type_hints
 import tomli_w
 
 from walkersim.config.simulation import SimulationConfig
+from walkersim.config.smallest_search import SmallestSearchConfig
 from walkersim.config.synthesis import SynthesisConfig
 
-CONFIG_CLASSES = {"simulate": SimulationConfig, "synthesize": SynthesisConfig}
+CONFIG_CLASSES = {
+    "simulate": SimulationConfig,
+    "find_smallest": SmallestSearchConfig,
+    "synthesize": SynthesisConfig,
+}
+Config = SimulationConfig | SmallestSearchConfig | SynthesisConfig
 
 
-def load_config(path: Path | str) -> SimulationConfig | SynthesisConfig:
+def load_config(path: Path | str) -> Config:
     """Read a configuration.
 
     A ValueError names the file and what is wrong in it: the line that is not TOML, the unknown or missing
@@ -33,7 +40,7 @@ def load_config(path: Path | str) -> SimulationConfig | SynthesisConfig:
         raise ValueError(f"{path}: {error}") from error
 
 
-def config_from_table(table: dict[str, Any]) -> SimulationConfig | SynthesisConfig:
+def config_from_table(table: dict[str, Any]) -> Config:
     """Return the configuration that the content of a TOML file describes, or raise a ValueError that says
     what is wrong in it."""
     settings = {key: value for key, value in table.items() if key != "task"}
@@ -53,7 +60,7 @@ def read_task(path: Path | str) -> str | None:
         return None
 
 
-def save_config(config: SimulationConfig | SynthesisConfig, path: Path | str) -> None:
+def save_config(config: Config, path: Path | str) -> None:
     """Write a configuration so that `load_config` returns an equal one. Fields that are None are left out."""
     task = next(name for name, config_class in CONFIG_CLASSES.items() if isinstance(config, config_class))
     table = {"task": task, **_without_none(dataclasses.asdict(config))}

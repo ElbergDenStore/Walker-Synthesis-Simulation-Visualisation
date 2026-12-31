@@ -13,6 +13,7 @@ from walkersim.config import (
     DetailedStageConfig,
     EvenlySpaced,
     SimulationConfig,
+    SmallestSearchConfig,
     SynthesisConfig,
     load_config,
     load_preset,
@@ -30,7 +31,9 @@ def test_the_presets_that_documents_and_figures_name_exist() -> None:
     simulations, searches = preset_names(SimulationConfig), preset_names(SynthesisConfig)
     assert {"default_walker_delta", "default_walker_star"} <= set(simulations)
     assert {"global_delta", "high_precision", "iris2", "regional_delta", "star"} <= set(searches)
-    assert sorted(simulations + searches) == preset_names()
+    smallest = preset_names(SmallestSearchConfig)
+    assert {"arctic", "greenland"} == set(smallest)
+    assert sorted(simulations + searches + smallest) == preset_names()
     assert EXAMPLES
 
 
@@ -87,8 +90,8 @@ def test_global_delta_differs_from_regional_delta_as_in_synthesis_preset() -> No
     )
 
 
-def test_single_altitude_search_differs_from_regional_delta_as_in_run_single_gridsearch() -> None:
-    single = load_config(next(path for path in EXAMPLES if path.stem == "single_altitude_search"))
+def test_the_grid_search_at_one_height_differs_from_regional_delta_as_in_run_single_gridsearch() -> None:
+    single = load_config(next(path for path in EXAMPLES if path.stem == "grid_search_1000km"))
     assert single == replace(
         load_preset("regional_delta"),
         orbit_heights_km=EvenlySpaced(first=1000, last=1000, count=1),

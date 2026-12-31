@@ -295,7 +295,7 @@ def main(arguments: Sequence[str] | None = None) -> int:
     except OtherContentError as error:
         print(
             f"walkersim synthesize table: {error}. Give the folder of a search, which "
-            "walkersim synthesize numerical writes",
+            "walkersim synthesize grid writes",
             file=sys.stderr,
         )
         return 1

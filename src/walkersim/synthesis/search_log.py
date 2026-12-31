@@ -1,4 +1,4 @@
-"""What `walkersim synthesize numerical` prints: one table row per orbit height, and the totals at the end.
+"""What `walkersim synthesize grid` prints: one table row per orbit height, and the totals at the end.
 
 The row answers what a person who watches a search wants to know: how many satellites it takes at this height,
 which design that is, whether there are others, and how the rest failed. With `--verbose` there is also a

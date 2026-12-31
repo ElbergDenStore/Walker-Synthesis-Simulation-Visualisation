@@ -21,7 +21,6 @@ from walkersim.certification.gap_experiments import (
     run_raised_limits,
     run_selected_with_gaps,
 )
-from walkersim.certification.layouts import STAR_FAMILIES
 from walkersim.certification.output_file import claim_output
 from walkersim.certification.rejected import reexamine_rejected
 from walkersim.certification.selected_designs import (
@@ -34,6 +33,7 @@ from walkersim.certification.star_baseline import write_baseline
 from walkersim.config.presets import load_config_or_preset, load_preset
 from walkersim.config.synthesis import SynthesisConfig
 from walkersim.exact_coverage.exact_check import EARTH_AXIS_FRAME, PAPER_FRAME
+from walkersim.synthesis.smallest.layouts import STAR_FAMILIES
 
 NOT_SETTINGS = ("run", "output", "threads")
 """Options that do not change a result."""

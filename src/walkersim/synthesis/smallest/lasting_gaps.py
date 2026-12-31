@@ -27,14 +27,19 @@ apart in number, so they are given the large moves that they really make.
 by m, its margin rises by at most k m, with the rate k proven in `walkersim/exact_coverage/margin.py` (1.01 to
 1.04). So over a box of angles, the margin at that place stays below the largest of (margin + k m) over all
 satellites, with m for the corner of the box. If that is negative, no constellation in the box covers.
+
+If n satellites are needed, the margin of a place is that of its n-th highest satellite. If no satellite moves
+by more than m, no satellite's margin rises by more than k m, and so neither does the n-th largest of them:
+fewer than n satellites had a larger margin before, and all others stay at or below that margin plus k m. With
+an m for each satellite, the n-th largest margin in the box is at most the n-th largest (margin + k m).
 """
 
 import numpy as np
 
-from walkersim.certification.layouts import Layout
 from walkersim.exact_coverage.exact_check import ZoneRequirement, longitudes_to_search
 from walkersim.exact_coverage.margin import ellipsoid_point, margin_geometry
 from walkersim.exact_coverage.worst_point import Pattern, find_worst_point
+from walkersim.synthesis.smallest.layouts import Layout
 
 GAPS_REMEMBERED = 30
 """Numbers from here on affect only the speed. A box is tried against this many gaps before new ones are
@@ -58,6 +63,8 @@ class LastingGaps:
         slots = np.tile(np.arange(layout.sats_per_plane), layout.num_planes)
         self._along_plane = slots * 2 * np.pi / layout.sats_per_plane
         self._random = np.random.default_rng(0)
+        self._rank = zone.min_satellites_in_view
+        """The margin of a place is that of the satellite of this rank, counted from the highest."""
         # [gap, (plane it rides with, latitude, longitude from that plane's node, phase)], in radians.
         self._gaps = np.zeros((0, 4))
 
@@ -72,13 +79,14 @@ class LastingGaps:
         margin_deg, moves = self._satellites_seen_from(self._gaps, middle_deg)
         rises_deg = self._rises_deg(self._gaps[:, 0], moves, half_widths_deg)
         limits_deg = margin_deg + rises_deg.sum(axis=0)
-        deepest = margin_deg.max(axis=1).argmin()
-        satellite = limits_deg[deepest].argmax()
+        deepest = self._of_rank(margin_deg).argmin()
+        satellite = limits_deg[deepest].argsort()[-min(self._rank, len(self._planes))]
         widest = int(rises_deg[:, deepest, satellite].argmax())
         # The gap that helped is likely to help with the next box, so it is remembered longest.
-        lowest = limits_deg.max(axis=1).argmin()
+        limit_deg = self._of_rank(limits_deg)
+        lowest = limit_deg.argmin()
         self._gaps[[0, lowest]] = self._gaps[[lowest, 0]]
-        return float(limits_deg[lowest].max()), widest
+        return float(limit_deg[lowest]), widest
 
     def look_for_gaps(self, middle_deg: np.ndarray, half_widths_deg: np.ndarray) -> float:
         """Look for deep gaps of the constellation in the middle of a box and remember them.
@@ -88,9 +96,10 @@ class LastingGaps:
         spacing, shift, _ = np.radians(middle_deg)
         pattern = self._pattern(middle_deg)
         random_places = self._random_places()
-        starts = [random_places[pattern.highest_satellite(random_places).argmin()]]
+        starts = [random_places[pattern.highest_satellite(random_places, self._rank).argmin()]]
         if len(self._gaps):
-            deepest = self._satellites_seen_from(self._gaps, middle_deg)[0].max(axis=1).argsort()[:2]
+            margin_deg, _ = self._satellites_seen_from(self._gaps, middle_deg)
+            deepest = self._of_rank(margin_deg).argsort()[:2]
             plane, latitude, longitude, phase = self._gaps[deepest].T
             starts += [*np.stack([latitude, longitude + plane * spacing, phase - plane * shift], axis=1)]
         places, sin_elevation = self._descend(pattern, np.array(starts))
@@ -112,10 +121,18 @@ class LastingGaps:
             phase_range=(0.0, 2 * np.pi / self._layout.sats_per_plane),
             tolerance=np.radians(tolerance_deg),
             stop_at_gap=True,
+            min_satellites_in_view=self._rank,
         )
         place = np.array([worst.latitude, worst.longitude, worst.phase])
         self._remember(place[None], middle_deg, half_widths_deg)
         return float(np.degrees(worst.lower_bound))
+
+    def _of_rank(self, values_deg: np.ndarray) -> np.ndarray:
+        """Return the largest value of each row `[row, satellite]`, or the n-th largest if n satellites are
+        needed: minus infinity if there are fewer."""
+        if self._rank > values_deg.shape[1]:
+            return np.full(len(values_deg), -np.inf)
+        return np.partition(values_deg, -self._rank, axis=1)[:, -self._rank]
 
     def _pattern(self, angles_deg: np.ndarray) -> Pattern:
         orbits = self._layout.at(self._orbit_height_m, angles_deg).orbits(self._zone)
@@ -128,10 +145,12 @@ class LastingGaps:
         riding_with_first = np.concatenate([np.zeros((len(places), 1)), places], axis=1)
         margin_deg, moves = self._satellites_seen_from(riding_with_first, middle_deg)
         planes = np.arange(0, self._layout.num_planes - 0.5, 0.5)
+        if not half_widths_deg[:2].any():  # as in a Delta: no plane moves against another
+            planes = planes[:1]
         found = []
         for number, (latitude, longitude, phase) in enumerate(places):
             rises_deg = self._rises_deg(planes, moves[:, [number]], half_widths_deg).sum(axis=0)
-            plane = planes[(margin_deg[number] + rises_deg).max(axis=1).argmin()]
+            plane = planes[self._of_rank(margin_deg[number] + rises_deg).argmin()]
             found.append([plane, latitude, longitude - plane * spacing, phase + plane * shift])
         self._gaps = np.concatenate([found, self._gaps])[:GAPS_REMEMBERED]
 
@@ -186,14 +205,14 @@ class LastingGaps:
 
     def _descend(self, pattern: Pattern, places: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
         """Move places and phases to where the highest satellite stands lower, by trying random steps."""
-        sin_elevation = pattern.highest_satellite(places)
+        sin_elevation = pattern.highest_satellite(places, self._rank)
         each, step = np.arange(len(places)), FIRST_STEP
         for _ in range(STEPS_DOWNWARDS):
             steps = step * self._random.normal(size=(len(places), TRIES_PER_STEP, 3))
             steps[..., 1] /= np.maximum(np.cos(places[:, :1]), 0.05)  # degrees of longitude are shorter there
             tries = places[:, None] + steps
             tries[..., 0] = np.clip(tries[..., 0], *np.radians(self._zone.latitude_range_deg))
-            tried = pattern.highest_satellite(tries.reshape(-1, 3)).reshape(len(places), -1)
+            tried = pattern.highest_satellite(tries.reshape(-1, 3), self._rank).reshape(len(places), -1)
             lowest = tried.argmin(axis=1)
             is_lower = tried[each, lowest] < sin_elevation
             places = np.where(is_lower[:, None], tries[each, lowest], places)

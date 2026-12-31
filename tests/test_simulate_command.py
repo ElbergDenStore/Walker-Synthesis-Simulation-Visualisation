@@ -35,11 +35,11 @@ def test_preset_runs_into_the_folder_runs(tmp_path: Path, monkeypatch: pytest.Mo
 
 
 @pytest.mark.parametrize("options", [[], ["--overwrite"]])
-@pytest.mark.parametrize("content", ["a search", "files that are no result of walkersim (notes.txt)"])
+@pytest.mark.parametrize("content", ["a grid search", "files that are no result of walkersim (notes.txt)"])
 def test_a_folder_with_something_else_is_left_alone(
     tmp_path: Path, capsys: pytest.CaptureFixture[str], content: str, options: list[str]
 ) -> None:
-    if content == "a search":
+    if content == "a grid search":
         save_config(load_preset("star"), tmp_path / "config.toml")
     else:
         (tmp_path / "notes.txt").write_text("mine", encoding="utf-8")
@@ -56,7 +56,7 @@ def test_a_folder_with_something_else_is_left_alone(
     [
         ("no_such_preset", "'no_such_preset' is no preset ("),
         ("no_such_file.toml", "there is no file no_such_file.toml"),
-        ("regional_delta", "describes a search, not a simulation"),
+        ("regional_delta", "describes a grid search: use walkersim synthesize grid"),
     ],
 )
 def test_a_wrong_name_is_explained(name: str, message: str, capsys: pytest.CaptureFixture[str]) -> None:

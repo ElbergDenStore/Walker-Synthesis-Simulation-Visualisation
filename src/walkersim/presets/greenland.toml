@@ -1,0 +1,10 @@
+# The smallest constellations for Greenland from 1000 km: the example of the README and of the website.
+task = "find_smallest"
+kind = "both"  # or "delta" or "star"
+orbit_heights_km = [1000]
+latitude_range_deg = [59.8, 83.6]
+min_elevation_deg = 20
+# min_satellites_in_view = 2  # if one is not enough
+# Two limits that you may set. Without them the search takes as many planes, and any inclination, as it needs.
+# max_num_planes = 8
+# inclination_range_deg = [60, 90]

@@ -120,9 +120,7 @@ def test_the_files_name_the_requirement_and_what_a_pass_means(tmp_path: Path, ca
     save_config(USERS_ONLY, tmp_path / "users_only.toml")
     folder = tmp_path / "users_only"
     assert (
-        walkersim_main(
-            ["synthesize", "numerical", str(tmp_path / "users_only.toml"), "--output", str(folder)]
-        )
+        walkersim_main(["synthesize", "grid", str(tmp_path / "users_only.toml"), "--output", str(folder)])
         == 0
     )
     assert "Service requirement: users_only" in capsys.readouterr().out

@@ -179,7 +179,7 @@ def test_the_result_is_said_in_words_and_in_numbers(anna: TestClient, search: st
     )
     assert "Only Walker Deltas were tried." in page
     assert "Why not fewer?" in page
-    assert "walkersim synthesize numerical configuration.toml --output result" in page
+    assert "walkersim synthesize grid configuration.toml --output result" in page
     assert re.search(r"Delta \d+/\d/\d", page)
 
 

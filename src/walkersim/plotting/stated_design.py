@@ -15,7 +15,6 @@ Text, such as the title of a figure, has room for the stored value itself: `walk
 from dataclasses import dataclass, replace
 
 from walkersim.angle_text import full_angle, latitude_text
-from walkersim.certification.layouts import FreeStar
 from walkersim.exact_coverage.exact_check import (
     Design,
     ExactVerdict,
@@ -23,6 +22,7 @@ from walkersim.exact_coverage.exact_check import (
     check_exactly,
     find_gap,
 )
+from walkersim.synthesis.smallest.layouts import FreeStar
 
 FEWEST_DECIMALS = 2
 """Fewer would often cover too, but give away margin: up to 0.05 degrees with one decimal, 0.5 with none."""

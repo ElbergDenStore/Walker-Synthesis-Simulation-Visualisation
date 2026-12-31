@@ -88,7 +88,7 @@ def option_unless_default(sweep: Path, default: Path) -> Path | None:
 
 _WHERE_SWEEPS_ARE = (
     "The stored sweeps are in data/sweeps/ of the repository, not in an installed package; "
-    "`walkersim synthesize numerical` makes a new one."
+    "`walkersim synthesize grid` makes a new one."
 )
 
 

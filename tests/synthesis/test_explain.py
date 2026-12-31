@@ -11,7 +11,7 @@ import pytest
 from tests.synthesis.test_exact_search import SMALL_SEARCH
 from tests.synthesis.test_sweep import SMALL_SWEEP
 from walkersim.cli import main as walkersim_main
-from walkersim.config import EvenlySpaced, SynthesisConfig
+from walkersim.config import EvenlySpaced, SmallestSearchConfig, SynthesisConfig
 from walkersim.config.presets import load_preset
 from walkersim.config.toml_files import save_config
 from walkersim.simulate import simulate
@@ -192,3 +192,18 @@ def test_a_star_has_no_phasing_to_choose(tmp_path: Path, capsys) -> None:
 def test_another_folder_is_named(tmp_path: Path, capsys) -> None:
     assert explain(tmp_path / "nowhere", 4, 16, 90) == 1
     assert "nowhere is not the folder of a search" in capsys.readouterr().err
+
+
+def test_a_design_of_a_search_without_a_grid_is_explained(tmp_path: Path, capsys) -> None:
+    config = SmallestSearchConfig(
+        kind="both", orbit_heights_km=(1000,), latitude_range_deg=(59.8, 83.6), min_elevation_deg=20
+    )
+    save_config(config, tmp_path / "config.toml")
+    design = ["--planes", "4", "--inclination-deg", "78.65"]
+    asked = ["synthesize", "explain", str(tmp_path), *design]
+    assert walkersim_main([*asked, "--sats-per-plane", "13", "--phasing", "3"]) == 0
+    assert "Covers the region" in capsys.readouterr().out
+    assert walkersim_main([*asked, "--sats-per-plane", "12", "--phasing", "3"]) == 0
+    assert "Fails. The worst gap is at latitude" in capsys.readouterr().out
+    assert walkersim_main([*asked, "--sats-per-plane", "13"]) == 1
+    assert "only a Walker Delta can be explained" in capsys.readouterr().err

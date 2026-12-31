@@ -118,7 +118,7 @@ new module is missing here.
 | `results` | what a simulation returns, and its folder |
 | `simulate` | one simulation, put together from the layers above |
 | `exact_coverage` | the proof that a constellation covers a band of latitudes at all times |
-| `synthesis` | the search for the smallest constellation |
+| `synthesis` | the search for the smallest constellation: `synthesis/smallest/` is the main one, over every design; beside it the grid search of the paper |
 | `certification` | experiments with its designs and with the ways to test them |
 | `plotting` | figures and the 3D view |
 | `simulate_command`, `cli` | the command line |
