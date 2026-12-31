@@ -337,6 +337,7 @@ run in parallel.
 | 58 | At least k satellites on the website and in everything that states a result: the question on the first page, sentences and pictures that carry the number, the nearest miss for k (issue 59) | M8 | 54, 56 | a search for two is about two in every sentence and picture; the referee's false statements are tests |
 | 59 | The website asks the search without a grid and shows the choice of planes against satellites; honest progress; a result at the time limit; the cost estimate for this search (issue 60) | M8 | 52, 58 | Greenland reads "45 satellites in 9 orbital planes" with the choice down to 2; no page speaks of a limit nobody set |
 | 60 | What the seventh referee found in the main search: rows proven against both kinds, undecided layouts never passed over, no crash on an undecided control check (issue 61) | M8 | 52 | the referee's three cases are tests that failed before |
+| 61 | The website's second question: how good can N satellites be? The highest guaranteed elevation in words, pictures and numbers; from either question's result the other is one click (issue 62) | M8 | 55, 59 | 56 satellites for the paper's region read 20.39 degrees with the proof's other side |
 | 24 | README, `docs/deviations.md`, remove MATLAB (reference data kept as fixtures, D30), final report | M6 | all, last (D31) | M6's pass line |
 
 ## Working unattended

@@ -112,8 +112,8 @@ Last updated: 2026-12-31. Branch: `claude/inspiring-bell-p4sltp`, pull request 1
   the choice down to 68 satellites in 2 planes, each row one tap away; a number that is enough after 1 s, the
   proof that fewer are not after 2 s, the pictures after 10 s. Of the 405 combinations of the first page, 48 are
   expected to run out of time; the page says so beforehand and shows what was proven.
-- In progress: the seventh referee's findings (#61). Then: a referee for the best-elevation search, its question
-  on the website, the benchmark baseline (#31), the cut-over (#25).
+- In progress: the seventh referee's findings (#61); the website's second question, "How good can N satellites
+  be?" (#62). Then: a referee for the best-elevation search, the benchmark baseline (#31), the cut-over (#25).
 - Then: the cut-over (D31; prepared and rehearsed, `port/CUTOVER.md`), and a last read of everything by fresh eyes.
 
 ## What works
@@ -180,6 +180,7 @@ M7, extensions asked for on 30 December (D29)
 M8, the website (D56), asked for on 31 December
 - #55 At least k satellites at once, proven (task 54)
 - #61 What the seventh referee found in the main search (task 60)
+- #62 The website's second question: how good can N satellites be? (task 61)
 - #53 The main search without a grid: smallest size first, and the trade of planes against satellites (task 52)
 
 M6, cut-over, last (D31)
