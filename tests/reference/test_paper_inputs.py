@@ -14,9 +14,8 @@ from walkersim.plotting.figures.stored_sweeps import PAPER_SWEEP
 from walkersim.propagation import kepler_propagator
 
 
-def test_the_paper_sweep_equals_the_file_in_git_history() -> None:
-    if not paper_inputs.historic_sweep_is_available():
-        pytest.skip(f"no reference: commit {paper_inputs.SWEEP_COMMIT} is not in this (shallow) clone")
+def test_the_paper_sweep_equals_the_historic_sweep(matlab_reference) -> None:
+    matlab_reference("historic_sweep")
     assert paper_inputs.SWEEP_CSV.read_text(encoding="utf-8") == paper_inputs.sweep_csv()
 
 

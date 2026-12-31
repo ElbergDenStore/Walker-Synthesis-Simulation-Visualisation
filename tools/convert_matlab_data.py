@@ -1,4 +1,4 @@
-"""Convert the MATLAB data files the engine keeps into HDF5 and CSV.
+"""Convert the MATLAB data files the engine keeps into HDF5 and CSV. REMOVED AT CUT-OVER.
 
 Writes below the output folder (default: data/):
 
@@ -16,6 +16,8 @@ instead: the table object in optimal_constellations.mat and the generation time 
 Run from the repository root:
 
     uv run python -m tools.convert_matlab_data
+
+The files it wrote stay; tests/reference/test_converted_data.py keeps comparing them with the reference data.
 """
 
 import argparse

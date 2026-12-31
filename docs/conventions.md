@@ -188,7 +188,7 @@ To give the file to others:
 
 - `tests/` mirrors `src/walkersim/`. Tests against MATLAB's results are in `tests/reference/`.
 - Load the reference files through the `matlab_reference` fixture (`tests/reference/conftest.py`). It
-  restores MATLAB's types; a plain SciPy `loadmat` returns small integer types that overflow.
+  gives plain Python objects; `docs/reference_data.md` describes every variable.
 - Tolerances come from the table in `PLAN.md`, "How the port is checked".
 - If a reference file is missing, the test is skipped with a message that names the file.
 - A test's name says what must hold: `test_a_claimed_task_cannot_be_claimed_again`.

@@ -1,4 +1,4 @@
-"""SGP4 against propagation.mat, from two-line elements and for Walker constellations (PLAN.md tolerances)."""
+"""SGP4 against propagation.h5, from two-line elements and for Walker constellations (PLAN.md tolerances)."""
 
 from collections.abc import Callable
 from datetime import UTC, datetime

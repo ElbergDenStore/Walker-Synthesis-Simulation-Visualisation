@@ -1,6 +1,6 @@
 """Print the numbers in docs/p618_comparison.md: P.618 losses from ITU-Rpy and from two MATLAB releases.
 
-The sources are the reference export (`p618.mat`, MATLAB R2026b), the older MATLAB results converted into
+The sources are the reference export (`p618.h5`, MATLAB R2026b), the older MATLAB results converted into
 data/p618/, and ITU-Rpy with either the current or the previous editions of the ITU recommendations.
 
 Run from the repository root (ITU-Rpy downloads its maps on first use):
@@ -53,7 +53,7 @@ def editions(p618: int, p676: int, p840: int) -> Iterator[None]:
 
 
 def components_at_export_points(exceedance_pct: float = 1.0) -> np.ndarray:
-    """Return ITU-Rpy's losses `[component, site, frequency, elevation]` at the points of p618.mat."""
+    """Return ITU-Rpy's losses `[component, site, frequency, elevation]` at the points of p618.h5."""
     export = load_matlab_reference("p618")
     latitude_deg, longitude_deg = export.sites_lat_lon.T
     losses = [

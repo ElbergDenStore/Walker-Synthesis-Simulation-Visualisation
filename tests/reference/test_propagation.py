@@ -1,4 +1,4 @@
-"""Walker elements, Kepler propagation and both Earth frames against propagation.mat (PLAN.md tolerances)."""
+"""Walker elements, Kepler propagation and both Earth frames against propagation.h5 (PLAN.md tolerances)."""
 
 from collections.abc import Callable
 from datetime import UTC, datetime
