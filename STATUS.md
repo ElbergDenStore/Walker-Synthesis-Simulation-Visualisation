@@ -89,11 +89,13 @@ Last updated: 2026-12-31. Branch: `claude/inspiring-bell-p4sltp`, pull request 1
   gap in 25 800 recomputed rejections and nine brute-force comparisons; one error in the count of undecided
   designs is fixed (task 49), and a gap on record is now a gap at the time on record. A GPU adds nothing noticeable to such a request; its
   kernel exists and awaits a real GPU.
-- **At least k satellites at once** is built (D58, task 54) and waits for its referee: the paper's region at
+- **At least k satellites at once** is built (D58, task 54) and refereed: the exact check and the grid search
+  (`synthesize numerical`) held against a sixth referee; `certify every-layout`, `nearest-miss` and the
+  website's sentences still think of one satellite and are being corrected (#53, #59). Results: the paper's region at
   1000 km and 20 degrees needs 56, 100, 150 and 189 satellites on the paper's grid for k = 1 to 4 (56, 98, 143
   and 185 with any number of planes). k = 1 is bit-identical to before for 2444 stored designs.
 - In progress: the main search without a grid (#53), which also ends the website's limit of planes; three
-  moving pictures for the 101 (#58); a sixth referee on k satellites; a fifth referee on the Star
+  moving pictures for the 101 (#58); k satellites on the website (#59); a fifth referee on the Star
   search over three angles.
 - Then: the cut-over (D31; prepared and rehearsed, `port/CUTOVER.md`), and a last read of everything by fresh eyes.
 
@@ -161,6 +163,7 @@ M7, extensions asked for on 30 December (D29)
 M8, the website (D56), asked for on 31 December
 - #55 At least k satellites at once, proven (task 54)
 - #58 Three moving pictures for "Orbital mechanics 101" (task 57)
+- #59 At least k satellites on the website and in everything that states a result (task 58)
 - #56 The best a given number of satellites can do (task 55; waits for #53 and #55)
 - #53 The main search without a grid: smallest size first, and the trade of planes against satellites (task 52)
 
@@ -212,7 +215,8 @@ Nothing here blocks the work. The first three change what the paper can say.
   step of inclination costs 2 satellites at 890 and 1040 km and nothing at the paper's four heights; the range
   70 to 80 degrees costs satellites at 660, 840 and 850 km. **Yours to decide:** which limits the paper states
   and why (one satellite per plane may mean one launch per plane).
-- **The proof was attacked by four independent referees and held for everything the paper uses** (D50). The
+- **The proof was attacked by six independent referees and held for everything the paper uses** (D50; the
+  fifth, on the Star search over three angles, has not reported yet). The
   first reproduced, with its own code, all 71 verdicts on the paper's designs (38 gaps, 33 covering), found no
   gap in the tightest exact design at any height (284 designs) and no covering design among 64 828 smaller ones.
   It found four faults outside the paper's range; all are fixed. The second attacked what was added after the
