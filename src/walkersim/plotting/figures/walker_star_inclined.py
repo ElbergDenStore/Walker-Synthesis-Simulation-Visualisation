@@ -12,6 +12,7 @@ import numpy as np
 from matplotlib import pyplot as plt
 from matplotlib.figure import Figure
 
+from walkersim.angle_text import full_angle, latitude_text
 from walkersim.config import load_preset
 from walkersim.plotting.figures.output import figure_command
 from walkersim.plotting.save import save_figure
@@ -43,7 +44,13 @@ def draw(sweeps: list[WalkerStarSweep]) -> Figure:
     colors = mpl.colormaps[COLORMAP](np.linspace(0, LIGHTEST_COLOR, len(sweeps)))
     for sweep, color in zip(sweeps, colors, strict=True):
         heights_km = sweep.orbit_heights_m / 1000
-        axes.plot(heights_km, sweep.num_sats, color=color, linewidth=1.5, label=f"{sweep.inclination_deg}°")
+        axes.plot(
+            heights_km,
+            sweep.num_sats,
+            color=color,
+            linewidth=1.5,
+            label=f"{full_angle(sweep.inclination_deg)}°",
+        )
     axes.set(
         xlim=(heights_km[0], heights_km[-1]),
         ylim=(40, 200),
@@ -53,7 +60,7 @@ def draw(sweeps: list[WalkerStarSweep]) -> Figure:
     axes.tick_params(pad=TICK_LABEL_DISTANCE_PT)
     axes.legend(title="Inclination", loc="upper right", ncols=2)
     parameters = {
-        "min. latitude": f"{sweeps[0].min_latitude_deg:.1f}°",
+        "min. latitude": latitude_text(sweeps[0].min_latitude_deg),
         "min. elevation": f"{sweeps[0].min_elevation_deg:g}°",
     }
     axes.set_title(figure_title("smallest inclined walker star by street of coverage", parameters))

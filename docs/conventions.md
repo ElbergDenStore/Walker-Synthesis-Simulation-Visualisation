@@ -56,6 +56,9 @@ bottom and follow it. The reasons are in `PLAN.md` ("Readable code", D12, D13, D
   `configs/` holds examples for users.
 - A physical setting has its plausible range beside it: `Annotated[float, Between("30 MHz", "300 GHz")]`
   (`config/plausible.py`). The range is there to catch a wrong unit, so make it wide.
+- An angle of a design, or an edge of its region, is never rounded by the code that writes it (D55). Text states the stored
+  value (`walkersim.angle_text`). A table gets the design from `as_printed` (`plotting/stated_design.py`), which rounds only
+  as far as the design is still proven to cover.
 - Every random draw takes a seed, and the seed is saved with the result (D11).
 
 ## Python
@@ -106,7 +109,7 @@ new module is missing here.
 
 | Layer | What it is about |
 |---|---|
-| `constants`, `numerics`, `processors`, `provenance`, `gpu`, `geodesy` | numbers and the machine; `_core` and `_gpu`, the C++ modules, are below everything |
+| `constants`, `numerics`, `angle_text`, `processors`, `provenance`, `gpu`, `geodesy` | numbers and the machine; `_core` and `_gpu`, the C++ modules, are below everything |
 | `geometry`, `users` | closed formulas; places on the ground |
 | `config` | what a person chooses |
 | `coverage`, `propagation`, `backhaul` | which satellites are where, and who sees them |

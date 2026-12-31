@@ -5,6 +5,7 @@ from datetime import timedelta
 
 import numpy as np
 
+from walkersim.angle_text import full_angle
 from walkersim.config.backhaul import describe_backhaul, service_requirement
 from walkersim.config.synthesis import SynthesisConfig
 from walkersim.constants import EARTH_RADIUS_EQUATOR_m
@@ -116,7 +117,7 @@ def describe_design(config: SynthesisConfig, orbit_height_m: float, candidate: n
     return (
         f"Walker {config.kind.capitalize()} {candidate['num_planes']} x {candidate['sats_per_plane']} = "
         f"{candidate['num_sats']} satellites, {phasing}"
-        f"inclination {candidate['inclination_deg']:.2f} degrees, at {orbit_height_m / 1e3:g} km"
+        f"inclination {full_angle(candidate['inclination_deg'])} degrees, at {orbit_height_m / 1e3:g} km"
     )
 
 

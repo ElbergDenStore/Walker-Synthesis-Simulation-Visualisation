@@ -13,6 +13,7 @@ import numpy as np
 from matplotlib import pyplot as plt
 from matplotlib.figure import Figure
 
+from walkersim.angle_text import full_angle
 from walkersim.constants import EARTH_GRAVITATIONAL_PARAMETER_m3_s2, EARTH_RADIUS_EQUATOR_m
 from walkersim.geodesy import ecef_to_geodetic
 from walkersim.plotting.figures.output import figure_command
@@ -65,7 +66,10 @@ def draw(orbit_height_km: float, inclination_deg: float) -> Figure:
         ylabel=axis_label("geodetic altitude", "km"),
     )
     axes.ticklabel_format(useOffset=False)
-    parameters = {"height at equator": f"{orbit_height_km:g} km", "inclination": f"{inclination_deg:g}°"}
+    parameters = {
+        "height at equator": f"{orbit_height_km:g} km",
+        "inclination": f"{full_angle(inclination_deg)}°",
+    }
     axes.set_title(figure_title("altitude of a circular orbit above WGS84", parameters))
     return figure
 

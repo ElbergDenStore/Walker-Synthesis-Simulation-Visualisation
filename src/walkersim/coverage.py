@@ -113,7 +113,6 @@ def simulate_coverage(
     station at that time. `num_threads` is the number of processors unless given. `device` is "cpu", "gpu"
     or the name of a device in `walkersim.gpu.devices()`. Neither changes the result.
     """
-    _check_not_empty(latitude_deg, seconds_since_epoch)
     count = _core.simulate_coverage if device == gpu.CPU else gpu.coverage_kernel(device)
     counts = count(
         propagator,
@@ -143,7 +142,6 @@ def find_first_gap(
     gap is returned: the one whose highest satellite stands lowest. With a `backhaul`, a user who sees no
     satellite at all therefore comes before one who sees only satellites without a ground station.
     """
-    _check_not_empty(latitude_deg, seconds_since_epoch)
     gap = _core.find_first_gap(
         propagator,
         latitude_deg,
@@ -169,7 +167,6 @@ def simulate_service(
 
     The arguments are those of `simulate_coverage`. The result takes 32 bytes per user and time step.
     """
-    _check_not_empty(latitude_deg, seconds_since_epoch)
     history = _core.simulate_service(
         propagator,
         latitude_deg,
@@ -221,8 +218,3 @@ def _count_gaps(is_uncovered: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
         num_gaps += current_gap_steps == 1
         longest_gap_steps = np.maximum(longest_gap_steps, current_gap_steps)
     return num_gaps, longest_gap_steps
-
-
-def _check_not_empty(latitude_deg: np.ndarray, seconds_since_epoch: np.ndarray) -> None:
-    if len(latitude_deg) == 0 or len(seconds_since_epoch) == 0:
-        raise ValueError("coverage needs at least one user and one time step")

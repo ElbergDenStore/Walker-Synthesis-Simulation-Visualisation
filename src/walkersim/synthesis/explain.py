@@ -17,6 +17,7 @@ from pathlib import Path
 
 import numpy as np
 
+from walkersim.angle_text import full_angle
 from walkersim.config.simulation import ConstellationConfig, SimulationConfig, UserConfig
 from walkersim.config.synthesis import SynthesisConfig
 from walkersim.config.toml_files import load_config
@@ -68,7 +69,7 @@ def _describe_ranges(config: SynthesisConfig) -> str:
     phasing = ", phasing 0 to planes - 1" if config.kind == "delta" else ""
     return (
         f"{planes[0]} to {planes[1]} planes, {sats[0]} to {sats[1]} satellites per plane, inclinations "
-        f"{inclination.first:g} to {inclination.last:g} degrees{phasing}"
+        f"{full_angle(inclination.first)} to {full_angle(inclination.last)} degrees{phasing}"
     )
 
 
@@ -194,6 +195,11 @@ def main(arguments: Sequence[str] | None = None) -> int:
         candidate = find_candidate(
             config, options.planes, options.sats_per_plane, options.inclination_deg, options.phasing
         )
+        if options.draw:
+            # Before the design is judged, which can take a while. Matplotlib is imported only to draw.
+            from walkersim.plotting.save import check_figure_path
+
+            check_figure_path(options.draw)
     except (ValueError, OSError) as error:
         print(f"walkersim synthesize explain: {error}", file=sys.stderr)
         return 1
@@ -208,7 +214,11 @@ def main(arguments: Sequence[str] | None = None) -> int:
         print("There is no gap to draw.")
     elif options.draw:
         command = shlex.join(["walkersim", "synthesize", "explain", *arguments])
-        draw_gap(config, heights_km[0] * 1e3, candidate, rejection, options.draw, command, text)
+        try:
+            draw_gap(config, heights_km[0] * 1e3, candidate, rejection, options.draw, command, text)
+        except OSError as error:
+            print(f"walkersim synthesize explain: {error}", file=sys.stderr)
+            return 1
         print(f"Wrote {options.draw}")
     return 0
 

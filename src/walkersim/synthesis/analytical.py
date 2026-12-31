@@ -13,6 +13,7 @@ from dataclasses import dataclass
 import numpy as np
 
 from walkersim._core import CircularOrbit
+from walkersim.angle_text import full_angle, latitude_text
 from walkersim.geometry.plane_spacing import (
     PLANE_SPACING_RULES,
     FootprintCircle,
@@ -244,10 +245,10 @@ def main(arguments: Sequence[str] | None = None) -> int:
 def format_design_table(sweep: WalkerStarSweep) -> str:
     """Return the designs of a sweep as a text table, one line per orbit height."""
     lines = [
-        f"Walker Star, minimum latitude {sweep.min_latitude_deg:.2f} deg, "
+        f"Walker Star, minimum latitude {latitude_text(sweep.min_latitude_deg)}, "
         f"minimum elevation {sweep.min_elevation_deg:g} deg, "
-        f"inclination {sweep.inclination_deg:g} deg, plane spacing: {sweep.plane_spacing}",
-        "Height (km)  Planes  Sats/plane  Total  Plane spacing (deg)  Seam (deg)",
+        f"inclination {full_angle(sweep.inclination_deg)} deg, plane spacing: {sweep.plane_spacing}",
+        "Height (km)  Planes  Sats/plane  Total  Plane spacing (deg)          Seam (deg)",
     ]
     for height_m, design in zip(sweep.orbit_heights_m, sweep.designs, strict=True):
         if design is None:
@@ -255,7 +256,7 @@ def format_design_table(sweep: WalkerStarSweep) -> str:
             continue
         lines.append(
             f"{height_m / 1000:11g}  {design.num_planes:6d}  {design.sats_per_plane:10d}  "
-            f"{design.num_sats:5d}  {design.co_rotating_spacing_deg:19.2f}  "
-            f"{design.counter_rotating_spacing_deg:10.2f}"
+            f"{design.num_sats:5d}  {full_angle(design.co_rotating_spacing_deg):>19}  "
+            f"{full_angle(design.counter_rotating_spacing_deg):>18}"
         )
     return "\n".join(lines)

@@ -20,7 +20,7 @@ import numpy as np
 
 from walkersim.config.backhaul import describe_backhaul, service_requirement
 from walkersim.config.presets import load_config_or_preset, preset_names
-from walkersim.config.result_folder import SEARCH, check_folder
+from walkersim.config.result_folder import SEARCH, OtherContentError, check_folder
 from walkersim.config.synthesis import SynthesisConfig
 from walkersim.config.toml_files import load_config, save_config
 from walkersim.processors import threads_or_all_processors
@@ -214,6 +214,12 @@ def main(arguments: Sequence[str] | None = None) -> int:
         print(
             f"walkersim synthesize numerical: {error}. Add --output DIR to write to another folder, or "
             "--no-resume to delete that search and start again",
+            file=sys.stderr,
+        )
+        return 1
+    except OtherContentError as error:
+        print(
+            f"walkersim synthesize numerical: {error}. Add --output DIR to write to another folder",
             file=sys.stderr,
         )
         return 1

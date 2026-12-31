@@ -31,7 +31,7 @@ def test_a_folder_that_is_missing_or_as_good_as_empty_takes_any_result(tmp_path:
 
 def test_other_content_is_named(tmp_path: Path) -> None:
     fill(tmp_path, "a", "b", "c", "d", "e")
-    with pytest.raises(FileExistsError, match=r"no result of walkersim \(a, b, c, ...\). Add --output DIR"):
+    with pytest.raises(FileExistsError, match=r"no result of walkersim \(a, b, c, ...\)$"):
         check_folder(tmp_path, SIMULATION)
     fill(tmp_path, "config.toml")
     with pytest.raises(FileExistsError, match="a config.toml that is of no simulation and no search"):

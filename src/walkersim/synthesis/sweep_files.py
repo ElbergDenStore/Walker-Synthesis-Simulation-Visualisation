@@ -28,7 +28,7 @@ from pathlib import Path
 from typing import Any
 
 from walkersim.config.backhaul import service_requirement
-from walkersim.config.result_folder import SEARCH, check_folder
+from walkersim.config.result_folder import SEARCH, OtherContentError, check_folder
 from walkersim.config.synthesis import SynthesisConfig
 from walkersim.config.toml_files import load_config
 from walkersim.synthesis.analytical import sweep_walker_star
@@ -284,12 +284,18 @@ def main(arguments: Sequence[str] | None = None) -> int:
     )
     parser.add_argument("folder", type=Path, metavar="DIR", help="folder of a sweep, finished or not")
     folder = parser.parse_args(arguments).folder
-    if not any((folder / "altitudes").glob("*.json")):
-        print(f"walkersim synthesize table: {folder} holds no finished orbit height", file=sys.stderr)
-        return 1
     try:
         check_folder(folder, SEARCH)
+        if not any((folder / "altitudes").glob("*.json")):
+            raise ValueError(f"{folder} holds no finished orbit height")
         write_overview(folder)
+    except OtherContentError as error:
+        print(
+            f"walkersim synthesize table: {error}. Give the folder of a search, which "
+            "walkersim synthesize numerical writes",
+            file=sys.stderr,
+        )
+        return 1
     except (ValueError, OSError) as error:
         print(f"walkersim synthesize table: {error}", file=sys.stderr)
         return 1

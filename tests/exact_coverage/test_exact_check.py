@@ -165,7 +165,7 @@ TROPICS = ZoneRequirement((-10.0, 10.0), 0.0)
     [
         *(("orbit_height_m", value) for value in (nan, inf, -100e3, 0.0)),
         *(("inclination_deg", value) for value in (nan, inf, -inf)),
-        *((field, value) for field in ("num_planes", "sats_per_plane") for value in (0, -1, nan)),
+        *((field, value) for field in ("num_planes", "sats_per_plane") for value in (0, -1, nan, 4.5)),
         *(("phasing", value) for value in (nan, inf)),
         ("kind", "Star"),  # would be read as a delta
     ],

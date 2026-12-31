@@ -46,6 +46,7 @@ MARKER_SIZE_PT = 6.0
 GRID_COLOR = "#DDDDDD"
 
 PARAMETERS_PER_TITLE_LINE = 3
+LETTERS_PER_PARAMETER_LINE = 72  # so that an inclination of 16 digits is not cut off at the edge
 PARAMETERS_WITH_OWN_LINE = ("backhaul",)  # too long to share a line with others
 LETTERS_PER_TITLE_LINE = 62
 LOWERCASE_WORDS = {
@@ -141,14 +142,26 @@ def figure_title(subject: str, parameters: Mapping[str, str]) -> str:
         for name, value in parameters.items()
         if name not in PARAMETERS_WITH_OWN_LINE
     ]
-    lines = [
-        " | ".join(entries[start : start + PARAMETERS_PER_TITLE_LINE])
-        for start in range(0, len(entries), PARAMETERS_PER_TITLE_LINE)
-    ]
+    lines = _parameter_lines(entries)
     for name in PARAMETERS_WITH_OWN_LINE:
         if name in parameters:
             lines += textwrap.wrap(f"{title_case(name)}: {parameters[name]}", LETTERS_PER_TITLE_LINE)
     return "\n".join([title_case(subject), *lines])
+
+
+def _parameter_lines(entries: list[str]) -> list[str]:
+    """Put as many parameters on each line as the two limits above allow."""
+    lines: list[str] = []
+    num_on_line = 0
+    for entry in entries:
+        extended = f"{lines[-1]} | {entry}" if lines else entry
+        if lines and num_on_line < PARAMETERS_PER_TITLE_LINE and len(extended) <= LETTERS_PER_PARAMETER_LINE:
+            lines[-1] = extended
+            num_on_line += 1
+        else:
+            lines.append(entry)
+            num_on_line = 1
+    return lines
 
 
 def add_colorbar(mappable: ScalarMappable, axes: Axes, quantity: str, unit: str | None) -> Colorbar:

@@ -225,7 +225,7 @@ def test_the_whole_rule_equals_its_twin(topology: str, max_range_m: float, max_n
 
 
 def test_links_to_satellites_that_do_not_exist_are_refused() -> None:
-    with pytest.raises(ValueError, match="satellites that the constellation does not have"):
+    with pytest.raises(ValueError, match="link to satellite 3, but the constellation has 3 satellites"):
         satellites_with_backhaul(np.full((3, 3), 7e6), kernel_backhaul(links=[[0, 3]]))
 
 
