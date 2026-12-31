@@ -1,8 +1,8 @@
 # How far the optimality claim holds
 
-For the author, to use in the answer to the reviewers. The paper says every reported result is "the global
-minimum of the discretised parameter space up to the stated statistical confidence of the coverage". That has two
-halves: (i) no smaller design covers the region, and (ii) the reported design does. Every number below is in
+For the author, to use in the answer to the reviewers. The paper says "every reported result is
+guaranteed to be the global minimum of the discretised parameter space, to within the stated confidence of the coverage
+test". That has two halves: (i) no smaller design covers the region, and (ii) the reported design does. Every number below is in
 `data/certificate/`; the command that makes each file is in the README there.
 
 ## Result
@@ -11,7 +11,7 @@ halves: (i) no smaller design covers the region, and (ii) the reported design do
    (341 325 at 500 km) has a gap, which the simulation confirms at its place and time; the reported design has none.
 2. **The published table is not that minimum everywhere.** 38 of the paper's 71 Walker Deltas have gaps in the paper's own
    axes. The satellite count changes at 17 heights, by up to 10. At the table's heights only 700 km changes: 100, not 96.
-3. **More time steps would not have found this.** Most of the gaps lie between the rows of the user grid, where no time
+3. **More time steps would not have found this.** More than half of the gaps lie between the rows of the user grid, where no time
    step can see them. The 99 % confidence does not apply to them.
 4. **The comparison weakens.** Against the published Star baseline the Delta needs from 5 % more to 19 % fewer
    satellites (published: 3 % more to 19 % fewer), 6 % fewer on average. Against the smallest Star that covers, which is
@@ -103,8 +103,7 @@ Reviewer 1's first option (f_A = f_T = 1e-4) and reviewer 3's "more ground-based
 steps", by simulation: 21 460 users by 21 460 time steps, 100 times the samples of stage 3 (`strict.csv`, 127 runs).
 
 - **All 71 designs of the paper**, 660 s steps over 164 days: 32 of the 38 designs with a gap were caught, with 2 to 21 478
-  uncovered samples. The six that slipped through have the smallest gaps (540, 620, 850, 970, 1050, 1170 km; at most
-  0.027°). None of the 33 designs that the exact check passes had an uncovered sample.
+  uncovered samples. Six slipped through, all with small gaps (540, 620, 850, 970, 1050, 1170 km; at most 0.027°). None of the 33 designs that the exact check passes had an uncovered sample.
 - **The table heights**, from three start times and with 10 s steps over 60 hours: the designs at 500 and 700 km fail every
   time (about 300 and 140 uncovered samples), those at 1000 and 1200 km and the proven designs never.
 - **Finer sampling can still miss a gap.** The same 96 satellites at 700 km, about the Earth's own axis, have a gap of
