@@ -8,6 +8,10 @@ Last updated: 2026-12-31. Branch: `claude/inspiring-bell-p4sltp`, pull request 1
   tomorrow, just autonomously continue, plan, think about elegant implementations, uv usage, readme, github
   whatever so its superb when i look at it tomorrow and especially 3 of january. If you can run things on the
   thinkpad please just do, dont ask me."
+- 2026-12-31: "I have a dream of hosting a website where you can input configs and it will produce the relevant
+  plots. It should also have a queue when more users are requesting results. In the end it should be hosted on
+  the tower with a super strong gpu. But many things should be possible to test before tower is up again." And:
+  "Website mainly for orbital synthesis." Hence D56 and milestone M8.
 - 2026-12-30, later: "if you see something stupid, dont port stupidity, i need you to be intelligent and
   reflective not just doing tasks fast. This is what the subagents are for, you need to think." Hence D35 and
   D36 in `PLAN.md`: right by default, MATLAB's behaviour only as explicit inputs of the reference tests.
@@ -98,6 +102,10 @@ M7, extensions asked for on 30 December (D29)
 - #31 Benchmark, then a swarm of speed-up attempts (task 30): first round merged; a quiet-machine baseline and
   the stale parts of `docs/performance.md` are left
 - #42 The smallest Walker Star with the Delta's freedoms (task 41)
+- #45 What the cold read of 31 December's files found (task 44)
+
+M8, the website (D56), asked for on 31 December
+- #46 A website for orbital synthesis: configurations in, figures out, with a queue (task 45)
 
 M6, cut-over, last (D31)
 - #25 README, deviations, remove MATLAB, final report (task 24)
