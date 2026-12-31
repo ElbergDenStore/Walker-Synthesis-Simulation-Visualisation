@@ -1,4 +1,5 @@
-"""A design that the search has found, as it is stored, printed and typed in again."""
+"""A design that the search has found, as it is stored, printed and typed in again; and a layout that it could
+not decide."""
 
 from collections.abc import Iterable
 from dataclasses import dataclass
@@ -6,7 +7,7 @@ from dataclasses import dataclass
 from walkersim.angle_text import full_angle
 from walkersim.config.simulation import ConstellationConfig
 from walkersim.exact_coverage.exact_check import Design
-from walkersim.synthesis.smallest.layouts import FreeStar
+from walkersim.synthesis.smallest.layouts import FreeStar, Layout
 
 
 @dataclass(frozen=True)
@@ -72,6 +73,35 @@ class FoundDesign:
             phasing=self.phasing if self.kind == "delta" else None,
             seam_ratio=seam_ratio,
         )
+
+
+@dataclass(frozen=True)
+class UndecidedLayout:
+    """A layout for which neither a covering design nor a gap at every choice of angles could be shown."""
+
+    num_planes: int
+    sats_per_plane: int
+    phasing: int | None
+    """Walker's F of a Delta. None for a Star, whose planes are shifted by half a satellite spacing."""
+
+    @property
+    def num_sats(self) -> int:
+        """Satellites in the whole constellation."""
+        return self.num_planes * self.sats_per_plane
+
+    def could_replace(self, design: FoundDesign) -> bool:
+        """Return whether the design would not be the smallest for its number of planes if this one covers."""
+        return self.num_sats < design.num_sats and self.num_planes <= design.num_planes
+
+    def is_beaten_by(self, design: FoundDesign) -> bool:
+        """Return whether it does not matter if this one covers, because a design needs no more satellites and
+        no more planes."""
+        return design.num_sats <= self.num_sats and design.num_planes <= self.num_planes
+
+
+def as_undecided(layout: Layout) -> UndecidedLayout:
+    """Return what is stored of an undecided layout."""
+    return UndecidedLayout(layout.num_planes, layout.sats_per_plane, getattr(layout, "phasing", None))
 
 
 def as_found(design: Design, margin_deg: float) -> FoundDesign:

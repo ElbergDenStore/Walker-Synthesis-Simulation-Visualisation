@@ -14,18 +14,21 @@ What the answer rests on:
 
 - "Every choice of angles has a gap" rests on `lasting_gaps.py` and the bound in
   `walkersim/exact_coverage/margin.py`. As a check of the program, some designs of each such layout are drawn
-  at random, and `find_gap` and the simulation must find a gap in each.
+  at random, and `find_gap` and the simulation must find a gap in each. If `find_gap` comes to no decision
+  within its limit, the layout stays ruled out, because the proof does not rest on this check.
 - "This design covers, with this margin" is the verdict of `check_exactly`.
 """
 
 import contextlib
 import heapq
+import logging
 import math
 from collections.abc import Callable
 from dataclasses import dataclass, field
 
 import numpy as np
 
+from walkersim.angle_text import full_angle
 from walkersim.exact_coverage.exact_check import (
     Design,
     ZoneRequirement,
@@ -35,7 +38,13 @@ from walkersim.exact_coverage.exact_check import (
 )
 from walkersim.synthesis.smallest.lasting_gaps import LastingGaps
 from walkersim.synthesis.smallest.layouts import DeltaLayout, Layout
-from walkersim.synthesis.smallest.quick_look import has_a_gap_at_every_inclination
+from walkersim.synthesis.smallest.quick_look import (
+    ROUNDING_deg,
+    gap_seen,
+    has_a_gap_at_every_inclination,
+)
+
+logger = logging.getLogger(__name__)
 
 FINEST_TOLERANCE_deg = 1e-4
 """How exactly the margin of the best design is reported."""
@@ -100,7 +109,13 @@ def first_design(zone: ZoneRequirement, orbit_height_m: float, layout: Layout) -
         _draw_designs(zone, orbit_height_m, layout, count=1)
         return LayoutResult(None, None, num_checks=1)
     search = _AngleSearch(
-        zone, orbit_height_m, layout, ANY_MARGIN_deg, climbs=False, max_failed_proofs=MAX_FAILED_PROOFS
+        zone,
+        orbit_height_m,
+        layout,
+        ANY_MARGIN_deg,
+        climbs=False,
+        max_failed_proofs=MAX_FAILED_PROOFS,
+        seeks_deepest=True,
     )
     search.run(is_enough=lambda: search.best_deg is not None)
     if search.best_deg is None:
@@ -168,11 +183,15 @@ class _AngleSearch:
         known_margin_deg: float | None = None,
         climbs: bool = True,
         max_failed_proofs: float = math.inf,
+        seeks_deepest: bool = False,
     ) -> None:
+        """`seeks_deepest` says whether to look for the deepest gap where the exact check met a shallow one
+        (`LastingGaps.prove`). It is worth it where the question is only whether any design covers."""
         self._zone, self._orbit_height_m, self._layout = zone, orbit_height_m, layout
         self._gaps = LastingGaps(layout, orbit_height_m, zone)
         self._tolerance_deg = layout.margin_tolerance_deg if tolerance_deg is None else tolerance_deg
         self._max_failed_proofs, self._num_failed_proofs = max_failed_proofs, 0
+        self._seeks_deepest = seeks_deepest
         self._climbs = climbs and self._tolerance_deg > WORTH_CLIMBING_deg
         self.best_deg: np.ndarray | None = None
         """The angles of the best covering design so far."""
@@ -206,7 +225,9 @@ class _AngleSearch:
         if lowest_deg < self.to_beat_deg and not is_nearly_settled:
             return
         # Either this design may be the best, or the deepest gap was missed. A proof settles both.
-        proven_deg = self._gaps.prove(middle_deg, half_widths_deg, self._tolerance_deg / 5)
+        proven_deg = self._gaps.prove(
+            middle_deg, half_widths_deg, self._tolerance_deg / 5, self._seeks_deepest
+        )
         if proven_deg < 0:
             self._count_failed_proof(middle_deg)
             return
@@ -226,8 +247,8 @@ class _AngleSearch:
 
     def _give_up(self, angles_deg: np.ndarray) -> None:
         raise UndecidedError(
-            f"{self._layout} at {self._orbit_height_m / 1e3:g} km is undecided near {angles_deg}, so the "
-            "smallest constellation is not known"
+            f"{self._orbit_height_m / 1e3:g} km: whether {self._layout} covers is undecided. It is too close "
+            f"to call near the angles {np.round(angles_deg, 7).tolist()} (degrees)"
         )
 
     def result(
@@ -319,14 +340,40 @@ def _halves(box: _Box, angle: int) -> list[tuple[np.ndarray, np.ndarray]]:
 
 
 def _draw_designs(zone: ZoneRequirement, orbit_height_m: float, layout: Layout, count: int) -> None:
-    """Check that designs drawn at random have a gap, with the exact check and with the simulation."""
+    """Check that designs drawn at random have a gap, with the exact check and with the simulation.
+
+    Two outcomes confirm nothing and contradict nothing: the exact check stays undecided, or the gap that it
+    meets first is so shallow that the simulation may round it away. The log then says what the simulation
+    sees elsewhere.
+    """
     first_deg, last_deg = layout.angle_ranges_deg.T
     random = np.random.default_rng(layout.num_planes)
     for share in random.random((count, 3)):
         design = layout.at(orbit_height_m, first_deg + share * (last_deg - first_deg))
         verdict = find_gap(design, zone)
-        if not (verdict.has_gap and is_confirmed_by_simulation(design, zone, verdict)):
+        if verdict.has_gap and is_confirmed_by_simulation(design, zone, verdict):
+            continue
+        if verdict.is_covered or verdict.lowest_margin_deg < -ROUNDING_deg:
             raise ArithmeticError(f"{design} was ruled out, but no gap is found in it")
+        logger.debug(_without_confirmation(design, zone))
+
+
+def _without_confirmation(design: Design, zone: ZoneRequirement) -> str:
+    """Return what is on record of a design that is ruled out, but whose gap the control did not confirm."""
+    name = (
+        f"{design.num_planes} x {design.sats_per_plane} at {design.orbit_height_m / 1e3:g} km and "
+        f"{full_angle(design.inclination_deg)} degrees is proven to have a gap"
+    )
+    undecided = "the exact check, run again as a control, did not come to a clear answer"
+    gap = gap_seen(design, zone)
+    if gap is None:
+        return f"{name}; {undecided}."
+    number = zone.min_satellites_in_view
+    satellite = "highest satellite" if number == 1 else f"satellite number {number} from the highest"
+    return (
+        f"{name}: at the latitude {gap.latitude_deg:.4f} degrees the {satellite} stands at "
+        f"{gap.elevation_deg:.4f} degrees at one moment, in the simulation; {undecided}."
+    )
 
 
 def _climb(

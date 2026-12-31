@@ -51,3 +51,11 @@ def test_the_margin_at_a_place_changes_no_faster_than_the_rate(half_width_deg: f
         margins_deg = np.degrees(geometry.margin(np.sin(np.radians(elevations_deg))))
         rises_deg = margins_deg - margins_deg[2]
         assert rises_deg.max() <= geometry.rate_per_orbit_angle * half_width_deg
+
+
+def test_a_margin_that_is_not_a_number_settles_nothing(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(
+        quick_look, "_elevations_at_a_low_place", lambda *arguments: np.full(len(arguments[4]), np.nan)
+    )
+    with pytest.raises(ArithmeticError, match="not a finite number"):
+        has_a_gap_at_every_inclination(ZONE, 1000e3, delta_layout(7, 5, 3))

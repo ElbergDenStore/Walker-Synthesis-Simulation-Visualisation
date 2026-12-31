@@ -232,7 +232,7 @@ From `walkersim.synthesis.smallest.command`. On the command line: `walkersim syn
 
 | Name | What it does |
 |---|---|
-| `find_smallest(config, folder, num_threads, resume, max_minutes, side)` | search every height of a `SmallestSearchConfig`; returns a `SmallestSearchResult` with `smallest` and, per height, `designs`: those that no other beats in both satellites and planes. After `max_minutes` it returns what is proven until then; the same call continues later. `side` ("south" or "both") says where the users of the simulations stand |
+| `find_smallest(config, folder, num_threads, resume, max_minutes, side)` | search every height of a `SmallestSearchConfig`; returns a `SmallestSearchResult` with `smallest`, `answer_is` and, per height, `designs`: those that no other beats in both satellites and planes. After `max_minutes` it returns what is proven until then; the same call continues later. `side` ("south" or "both") says where the users of the simulations stand |
 | `family_of(config, kind)` | the constellations that a configuration allows: what the minimum is the minimum of |
 
 From `walkersim.synthesis.smallest.result_files`.
@@ -243,11 +243,30 @@ From `walkersim.synthesis.smallest.result_files`.
 | `simulation_of(config, design, side)` | a day with one of its designs, as a `SimulationConfig`. `side` as for `find_smallest` |
 | `zone_of(config)` | its region as a `ZoneRequirement` |
 
+`smallest` may be shown as "the smallest" only if `answer_is` says so. A search and each of its heights have both, and `answer.json` in
+the folder has them, also while the search runs. `may_improve` of a height is False only if the number is final, so that a page may say
+"fewer are not enough"; an undecided smaller layout makes it True. The constants are in `walkersim.synthesis.smallest.search_result`.
+
+| Value of `answer_is` | Constant | What it means |
+|---|---|---|
+| `the smallest` | `THE_SMALLEST` | every smaller constellation of those searched has a gap |
+| `enough, fewer undecided` | `FEWER_UNDECIDED` | the search is over; for some smaller layout it could not be decided |
+| `smallest so far` | `SMALLEST_SO_FAR` | an orbit height or a kind is still to be searched, or was not searched far enough |
+| `none found` | `NONE_FOUND` | the search is over, and nothing covers as far as it went |
+| `none found, some undecided` | `NONE_FOUND_SOME_UNDECIDED` | the same, but a layout that could not be decided may cover |
+| `none so far` | `NONE_SO_FAR` | nothing yet, and an orbit height is still to be searched |
+
+Once a height `is_finished`, each of its `designs` has the fewest satellites, of all constellations searched, for its number of planes or
+fewer, but for what is in `undecided`: the layouts that would be a line of the choice if they cover (`undecided_with_fewer_satellites`: those
+smaller than `smallest`). Before that, each is only proven to cover. A `HeightResult` also has `complete_up_to`, the size up
+to which no line of the choice is missing. A `KindResult` has `undecided_layouts` and its own `complete_up_to`. In `designs.csv`,
+`fewest_of_its_kind` is `proven` or `undecided`: whether each design has the fewest satellites of its kind for its number of planes or fewer.
+
 From `walkersim.synthesis.smallest.search`: the pieces, for another question.
 
 | Name | What it does |
 |---|---|
-| `FamilySearch` | the search of one family at one height after the other, highest first. `designs_at(orbit_height_m)` gives the designs one by one; `first_design_between(orbit_height_m, first_size, last_size, most_planes)` says whether any layout of these sizes covers |
+| `FamilySearch` | the search of one family at one height after the other, highest first. `designs_at(orbit_height_m)` gives the designs one by one; `smallest_known` may be set after the first to the number of satellites that is enough in another family; `first_design_between(orbit_height_m, first_size, last_size, most_planes)` says whether any layout of these sizes covers |
 | `with_larger_margin(zone, family, found)` | the same numbers of planes and satellites with better phasing and angles |
 
 From `walkersim.synthesis.smallest.best_angles`. One layout: planes, satellites per plane and phasing, with its angles open

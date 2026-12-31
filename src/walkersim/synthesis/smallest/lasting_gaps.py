@@ -38,9 +38,13 @@ import numpy as np
 
 from walkersim.exact_coverage.exact_check import ZoneRequirement, longitudes_to_search
 from walkersim.exact_coverage.margin import ellipsoid_point, margin_geometry
-from walkersim.exact_coverage.worst_point import Pattern, find_worst_point
+from walkersim.exact_coverage.worst_point import Pattern, WorstPoint, find_worst_point
 from walkersim.synthesis.smallest.layouts import Layout
 
+SHALLOW_GAP_deg = 0.02
+"""If the exact check meets a gap that is shallower, the deepest one is looked for."""
+DEPTH_TOLERANCES_deg = (1e-3, 1e-4, 1e-5, 1e-6)
+"""How exactly the depth of the deepest gap is asked for, until it is deeper than the tolerance."""
 GAPS_REMEMBERED = 30
 """Numbers from here on affect only the speed. A box is tried against this many gaps before new ones are
 looked for."""
@@ -106,26 +110,49 @@ class LastingGaps:
         self._remember(places, middle_deg, half_widths_deg)
         return float(np.degrees(self._geometry.margin(sin_elevation.min())))
 
-    def prove(self, middle_deg: np.ndarray, half_widths_deg: np.ndarray, tolerance_deg: float) -> float:
+    def prove(
+        self,
+        middle_deg: np.ndarray,
+        half_widths_deg: np.ndarray,
+        tolerance_deg: float,
+        seeks_deepest: bool = False,
+    ) -> float:
         """Return the lowest margin that is proven for the constellation in the middle of a box.
 
-        It is negative if there is a gap. The worst place is remembered like a gap.
+        It is negative if there is a gap. The worst place is remembered like a gap. The exact check stops at
+        the first gap it meets, which may be the shallow rim of a deeper one, and a shallow gap lasts over a
+        tiny box only. With `seeks_deepest`, the deepest gap is then looked for, which settles more.
         """
-        worst = find_worst_point(
-            self._pattern(middle_deg),
-            self._geometry,
-            latitude_range=tuple(np.radians(self._zone.latitude_range_deg).tolist()),
-            longitude_range=longitudes_to_search(
-                self._layout.at(self._orbit_height_m, middle_deg), self._zone
-            ),
-            phase_range=(0.0, 2 * np.pi / self._layout.sats_per_plane),
-            tolerance=np.radians(tolerance_deg),
-            stop_at_gap=True,
-            min_satellites_in_view=self._rank,
-        )
+        worst = self._worst_point(middle_deg, tolerance_deg, stop_at_gap=True)
+        if seeks_deepest and -SHALLOW_GAP_deg < np.degrees(worst.margin) < 0:
+            worst = min(worst, self._deepest_gap(middle_deg), key=lambda point: point.margin)
         place = np.array([worst.latitude, worst.longitude, worst.phase])
         self._remember(place[None], middle_deg, half_widths_deg)
         return float(np.degrees(worst.lower_bound))
+
+    def _deepest_gap(self, angles_deg: np.ndarray) -> WorstPoint:
+        """Return a point whose margin is at least half as far below 0 as the lowest of the constellation, or
+        lies within the last of the tolerances of it."""
+        for tolerance_deg in DEPTH_TOLERANCES_deg:
+            worst = self._worst_point(angles_deg, tolerance_deg, stop_at_gap=False)
+            if np.degrees(worst.margin) < -tolerance_deg:
+                break
+        return worst
+
+    def _worst_point(self, angles_deg: np.ndarray, tolerance_deg: float, stop_at_gap: bool) -> WorstPoint:
+        """Run the exact check of the constellation with these angles."""
+        return find_worst_point(
+            self._pattern(angles_deg),
+            self._geometry,
+            latitude_range=tuple(np.radians(self._zone.latitude_range_deg).tolist()),
+            longitude_range=longitudes_to_search(
+                self._layout.at(self._orbit_height_m, angles_deg), self._zone
+            ),
+            phase_range=(0.0, 2 * np.pi / self._layout.sats_per_plane),
+            tolerance=np.radians(tolerance_deg),
+            stop_at_gap=stop_at_gap,
+            min_satellites_in_view=self._rank,
+        )
 
     def _of_rank(self, values_deg: np.ndarray) -> np.ndarray:
         """Return the largest value of each row `[row, satellite]`, or the n-th largest if n satellites are

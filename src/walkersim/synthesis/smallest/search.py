@@ -10,10 +10,18 @@ the layouts with the fewest planes come first, and each is settled at every valu
 that number can fly.
 
 **Fewer planes.** Then the search goes on upwards, with only the layouts that have fewer planes than that. The
-sizes below are settled for all of them already. So each find has the fewest satellites for its number of
-planes or any lower one, and together they are the designs that no other design beats in both numbers. The
-search ends when every lower number of planes is proven never to cover, or at `LARGEST_SIZE_IN_TRADE` times
-the smallest size.
+sizes below are settled for all of them already. So each find has the fewest satellites of its family for its
+number of planes or any lower one. The search ends when every lower number of planes is proven never to cover,
+or at `LARGEST_SIZE_IN_TRADE` times the smallest size. `searched_to` and `is_complete_at_any_size` say
+how far the finds are complete.
+
+**Two families** are compared only as far as both are searched. So once both have their smallest design, each
+is told the smaller of the two sizes (`smallest_known`), and ends at `LARGEST_SIZE_IN_TRADE` times that.
+
+**Undecided layouts.** Now and then neither a covering design nor a gap at every choice of angles can be
+shown. Such a layout is kept in `undecided`, or in `undecided_with_fewer_planes` once the smallest design is
+found. The search for fewer planes then gives up that number of planes, because larger layouts with as many
+are mostly as close to call, and each takes seconds.
 
 **Orbit heights** must come from the greatest downwards. A layout with a gap at every choice of angles has one
 at every lower height too (`candidates_left` in `walkersim/synthesis/sweep.py`), and so do planes that never
@@ -87,35 +95,56 @@ class FamilySearch:
         """Layouts smaller than the smallest design at the present height that may cover: neither a covering
         design nor a gap at every choice of angles could be shown."""
         self.undecided_planes: set[int] = set()
-        """Numbers of planes that the search for fewer planes gave up at such a layout."""
+        """Numbers of planes that the search for fewer planes gave up at an undecided layout. Larger layouts
+        with as many planes are not searched."""
+        self.undecided_with_fewer_planes: list[Layout] = []
+        """Those layouts."""
+        self.smallest_known = math.inf
+        """A number of satellites that is enough in another family at the present height. The search for fewer
+        planes ends at `LARGEST_SIZE_IN_TRADE` times this, if that is earlier. Set it once the first design is
+        given."""
         self.lower_bound = 1.0
         """Fewer satellites are never enough at the present height."""
         self.searched_to = 0
         """The largest size of which every layout with few enough planes is settled at the present height."""
+        self.is_complete_at_any_size = False
+        """Whether the search at the present height ended because no lower number of planes can cover with any
+        number of satellites. If not, nothing is known of designs with more than `searched_to`. Numbers of
+        planes that were given up as undecided are left out of this."""
         self.num_layouts = self.num_checks = 0
         """How many layouts were settled at the present height, and how many boxes of angles that took."""
 
     def designs_at(self, orbit_height_m: float) -> Iterator[FoundDesign]:
-        """Give the smallest design, and then those with fewer planes and more satellites; none if nothing
-        covers. The angles are the first that cover, not the best (`with_larger_margin`)."""
+        """Give the smallest design, and then those with fewer planes and more satellites, as far as there are
+        any.
+
+        The angles are the first that cover, not the best (`with_larger_margin`).
+        """
         self.undecided, self.num_layouts, self.num_checks, self.searched_to = [], 0, 0, 0
         self._hopeful_planes, self.undecided_planes = set(), set()
+        self.undecided_with_fewer_planes = []
+        self.smallest_known, self.is_complete_at_any_size = math.inf, False
         self.lower_bound = fewest_satellites(self._zone, orbit_height_m, self._family.inclination_range_deg)
         if math.isinf(self.lower_bound):
+            self.is_complete_at_any_size = True
             return
         most_planes = self._family.num_planes_range[1]
         size = max(int(self.lower_bound), self.smallest_above)
         largest_size = max(LARGEST_SIZE * self.lower_bound, size)
         self._is_first = True
-        while size <= largest_size and self._may_cover(orbit_height_m, most_planes):
+        while size <= largest_size:
+            if not self._may_cover(orbit_height_m, most_planes):
+                self.is_complete_at_any_size = True
+                return
             found = self.first_design_between(orbit_height_m, size, largest_size, most_planes)
             if found is None:
                 return
             if self._is_first:
-                largest_size, self._is_first = LARGEST_SIZE_IN_TRADE * found.num_sats, False
+                self._is_first, smallest_size = False, found.num_sats
                 if not self.undecided:
                     self.smallest_above = found.num_sats
             yield found
+            largest_size = LARGEST_SIZE_IN_TRADE * min(smallest_size, self.smallest_known)
             size, most_planes = found.num_sats + 1, found.num_planes - 1
 
     def _may_cover(self, orbit_height_m: float, most_planes: float) -> bool:
@@ -159,17 +188,20 @@ class FamilySearch:
         """Return the smallest covering design of `first_size` to `last_size` satellites, or None.
 
         With two equal sizes it answers whether any layout of that size covers. None is a proof unless
-        `undecided` has grown.
+        `undecided` or `undecided_with_fewer_planes` has grown.
         """
         decide = partial(_decide, self._zone, orbit_height_m)
         layouts = self._open_layouts(first_size, last_size, most_planes)
         while batch := list(islice(layouts, self._layouts_at_once)):
             for layout, result in zip(batch, self._map_in_order(decide, batch), strict=True):
+                if not self._is_open(layout.num_planes):  # given up by an earlier layout of this batch
+                    continue
                 self.num_layouts += 1
                 self.num_checks += 0 if result is None else result.num_checks
                 if result is None and self._is_first:
                     self.undecided.append(layout)
                 elif result is None:
+                    self.undecided_with_fewer_planes.append(layout)
                     self.undecided_planes.add(layout.num_planes)
                 elif result.best is None:
                     self.layouts_with_gaps.add(layout)

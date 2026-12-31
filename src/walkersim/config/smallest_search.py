@@ -22,6 +22,7 @@ from typing import Annotated, Literal
 from walkersim.config.checks import (
     check,
     check_choices,
+    check_gaps_stay_at_lower_heights,
     check_inclination_is_in_degrees,
     check_latitudes,
     check_min_satellites_in_view,
@@ -99,10 +100,12 @@ class SmallestSearchConfig(ZoneSearchConfig):
     def __post_init__(self) -> None:
         super().__post_init__()
         check_region(self)
+        heights_km = self.orbit_heights_km
+        if isinstance(heights_km, EvenlySpaced):  # its ends are enough here, however many lie between them
+            heights_km = (heights_km.first, heights_km.last)
+        check_gaps_stay_at_lower_heights(self, heights_km)
         if self.kind != "star":
-            heights_km = self.orbit_heights_km
-            highest_km = heights_km.last if isinstance(heights_km, EvenlySpaced) else max(heights_km)
-            check_inclination_is_in_degrees(self, self.inclination_range_deg[1], highest_km * 1e3)
+            check_inclination_is_in_degrees(self, self.inclination_range_deg[1], max(heights_km) * 1e3)
 
 
 @dataclass(frozen=True, kw_only=True)
