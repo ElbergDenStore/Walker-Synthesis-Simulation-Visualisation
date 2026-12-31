@@ -26,11 +26,11 @@ was ever committed here, so no match is proven by file hash.
 | `coverage-vs-population` | Fig. 11 | satellites in view, Star design | Delta designs, population per latitude |
 | `table-search-space` | Table 1 | read from the preset | |
 | `table-filter-stages` | Table 2 | read from the preset | |
-| `table-filter-performance` | Table 3 | the sums | none; counts and times of `data/sweeps/regional_delta/`, or `--sweep DIR`. A search that rejects at the first gap gets a column more, the samples per candidate; one with coverage thresholds has the paper's columns |
+| `table-filter-performance` | Table 3 | the sums | none; counts and times of `data/sweeps/regional_delta/`, or `--sweep DIR`. The caption says which rule made the numbers. An exact search has rows for rejected and proven designs instead of stages; a sampled search that rejects at the first gap gets a column more, the samples per candidate; one with coverage thresholds has the paper's columns |
 | `table-walker-comparison` | Table 4 | Stars | none; Deltas as for `delta-vs-star` |
 | `table-global-constellations` | Table 5 | Stars | Delta designs |
 
-Tables 1, 2 and 5 equal the paper in every cell. Table 4 differs in the inclination of three Deltas, Table 3 in every
+Tables 1, 2 and 5 equal the paper in every cell. Table 4 differs in the Delta at 700 km (100 satellites, not 96) and in the inclination of the other three, Table 3 in every
 number that comes from the search (`docs/findings.md`, 10p).
 
 **Which sweep a figure shows.** `delta-vs-star`, `table-walker-comparison`, the four `delta-*` figures and the
@@ -49,8 +49,8 @@ can be read.
 
 | Command | Options | Against the report's image |
 |---|---|---|
-| `delta-inclination`, `delta-architecture`, `delta-planes`, `delta-phasing` | `--sweep` | the port's sweep: another size at 520, 740, 780, 840, 920, 1050 and 1120 km (`data/sweeps/README.md` says why), other planes or phasing at more heights, other inclinations at most. With `--sweep data/paper_delta_sweep.csv`: same 71 designs |
-| `constellation-delta-1000`, `-star-1000`, `-delta-700`, `-star-700` | `--sweep` | same constellations at the same instant and from the same side, but the Delta at 1000 km is at 76.64 instead of 76.91 degrees; drawn map instead of satellite photo |
+| `delta-inclination`, `delta-architecture`, `delta-planes`, `delta-phasing` | `--sweep` | the port's sweep: another size at 17 heights (`data/sweeps/README.md` says why), and elsewhere the design with the largest margin, so often other planes, phasing or inclination. With `--sweep data/paper_delta_sweep.csv`: same 71 designs |
+| `constellation-delta-1000`, `-star-1000`, `-delta-700`, `-star-700` | `--sweep` | same constellations at the same instant and from the same side, but the Delta at 700 km is 20 x 5 instead of 12 x 8, which has a gap; drawn map instead of satellite photo |
 | `seam-tracks`, `seam-gap` | | same |
 | `walker-star-inclined` | | same satellite counts. Stars from the ellipsoidal plane spacing instead of the linearised one (`docs/baseline.md`) |
 | `steering-loss` | `--orbit-height-km` | same |

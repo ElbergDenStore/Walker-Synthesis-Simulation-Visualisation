@@ -3,7 +3,7 @@
     uv run python -m walkersim.synthesis.star_baseline data/baseline/walker_star.csv
 
 For the paper's region at every orbit height of its sweep, two questions are answered by the exact check of
-`walkersim.certification`, which looks at every place and every time:
+`walkersim.exact_coverage`, which looks at every place and every time:
 
 - Does the design of each plane-spacing rule cover, and with what margin?
 - What is the smallest polar Star that covers at all, however wide its seam (`smallest_polar_star`)?

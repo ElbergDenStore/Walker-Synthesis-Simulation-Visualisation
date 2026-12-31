@@ -83,13 +83,21 @@ def test_walker_comparison_of_the_paper_s_sweep() -> None:
     assert walker_comparison_cells(PAPER_SWEEP, "linearised") == cells(PAPER_WALKER_COMPARISON)
 
 
-def test_walker_comparison_of_this_program_differs_from_the_paper_only_in_the_inclination() -> None:
-    inclination_column = 9
+def test_walker_comparison_of_this_program_has_another_delta_at_700_km_and_other_inclinations() -> None:
     computed, paper = walker_comparison_cells(DELTA_SWEEP, "linearised"), cells(PAPER_WALKER_COMPARISON)
-    assert [row.pop(inclination_column) for row in computed] == ["77.45", "76.09", "76.64", "72.36"]
-    for row in paper:
-        row.pop(inclination_column)
-    assert computed == paper
+    heights = [row[0] for row in computed]
+    assert heights == ["500", "700", "1000", "1200"]
+    delta_columns = slice(5, 10)  # satellites, planes, satellites per plane, phasing, inclination
+    assert [row[delta_columns] for row in computed] == [
+        ["161", "23", "7", "16", "77.45"],
+        ["100", "20", "5", "14", "78.82"],
+        ["56", "4", "14", "2", "76.91"],
+        ["42", "7", "6", "2", "72.55"],
+    ]
+    inclination = 9
+    for number in (0, 2, 3):
+        del computed[number][inclination], paper[number][inclination]
+        assert computed[number] == paper[number]
 
 
 def test_the_exact_plane_spacing_makes_the_star_smaller_at_1000_and_1200_km() -> None:

@@ -4,29 +4,29 @@ The result of one grid search by this program. It is not MATLAB's result: the fi
 Fig. 8 is lost, and this search repeats it. The figures `gridsearch-planes`, `gridsearch-inclination` and
 `gridsearch-phasing` are drawn from it.
 
-The search uses the preset `regional_delta` (54.6° to 83.7° N, minimum elevation 20°) and its three stages. Two
-settings differ:
+The search uses the preset `regional_delta` (54.6° to 83.7° N, minimum elevation 20°), which decides every design exactly,
+for every place and all time. Two settings differ:
 
-- It goes on until 500 designs are found, not one. With up to 69 satellites it found 567.
-- It starts at 54 satellites, as the paper's figures do. An earlier search without this minimum found no
-  design with fewer than 56 (`docs/findings.md`, 10d).
+- It goes on until 500 designs are found, not one. With up to 69 satellites it found 513.
+- It starts at 54 satellites, as the paper's figures do. The altitude sweep tried the smaller ones: all of them have a gap
+  (`data/sweeps/README.md`).
 
 | File | Content |
 |---|---|
-| `config.toml` | all settings, with the seed |
-| `passing_designs.csv` | the 567 designs, with the coverage of the worst-covered user (100 %) and the time taken per stage |
-| `tiers.csv` | per satellite count: candidates simulated, and how many passed each stage |
-| `sizes.json` | per satellite count: after how many samples and at which latitudes the rejected candidates had a gap |
-| `summary.json` | stage counts, times, commit, versions, machine |
+| `config.toml` | all settings; those for a sampled search, such as the seed, were not used |
+| `passing_designs.csv` | the 513 designs, each with its proven margin (degrees) and the time taken |
+| `tiers.csv` | per satellite count: candidates decided, and how many cover |
+| `sizes.json` | per satellite count: after how many samples (places and times looked at) and at which latitudes the rejected candidates had a gap |
+| `summary.json` | counts, times, commit, versions, machine |
 
-`evaluation_time_*_s` and the times in `summary.json` were measured while other programs used the same processors.
+`evaluation_time_exact_s` and the times in `summary.json` were measured while other programs used the same processors.
 The candidates that failed are not stored; `gridsearch_files.py` lists them again from `config.toml` and `tiers.csv`.
 
-Every design passed without a gap from three start times. A design can still have a short gap at a latitude where none of
-the search's users stands (`data/sweeps/README.md`), above all at the ends of an inclination band. Inclinations count from
-the Earth's own equator (`earth_frame = "equator_of_date"`).
+Every design is proven to cover on circular two-body orbits; `margin_deg` says how far its footprints could shrink. An
+earlier version of this search sampled users and times and accepted 567 designs up to the same size, 54 of them with a gap.
+Inclinations count from the Earth's own equator (`earth_frame = "equator_of_date"`).
 
-To repeat the search (43 s with 3 threads on a shared four-core Intel Xeon at 2.10 GHz), run this in the root of the repository:
+To repeat the search (21 s with 3 processes on a shared four-core Intel Xeon at 2.10 GHz), run this in the root of the repository:
 
 ```python
 from dataclasses import replace

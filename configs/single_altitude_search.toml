@@ -1,6 +1,6 @@
 # The smallest Walker Deltas for the Arctic region at 1000 km, from 50 satellites upwards. Takes a few seconds.
 # The search tries every design of one size before the next. It stops after the size at which it has found the
-# three it is asked for, so it returns all designs of that size in which it finds no gap: 14 with 56 satellites.
+# three it is asked for, so it returns all designs of that size that cover the region: 12 with 56 satellites.
 # MATLAB: run_single_gridsearch.m.
 task = "synthesize"
 kind = "delta"

@@ -50,14 +50,15 @@ uv run walkersim view default_walker_delta --users covered --output runs/view.pn
 ```
 
 **Search** for the smallest constellation: Walker Stars (polar planes) at 500 to 1200 km, then all Walker Deltas (inclined
-planes) with at least 50 satellites at 1000 km. Both take seconds.
+planes) with at least 50 satellites at 1000 km. Both take seconds, and prove their answer for every place in the region and
+all time.
 
 ```bash
 uv run walkersim synthesize numerical star --orbit-height-km 500:100:1200
 uv run walkersim synthesize numerical configs/single_altitude_search.toml
 ```
 
-**Ask why** a smaller design fails. This one has 52 satellites; the answer is the place and time of its first gap, and a
+**Ask why** a smaller design fails. This one has 52 satellites; the answer is the place and time of its worst gap, and a
 picture of it.
 
 ```bash
@@ -65,9 +66,10 @@ uv run walkersim synthesize explain runs/single_altitude_search --planes 4 --sat
     --inclination-deg 76.3 --phasing 2 --draw runs/gap.png
 ```
 
-The search tests users at sampled places and times. A gap that it finds is real; that it finds none is evidence, not
-proof. `data/sweeps/README.md` says how far it can be trusted, and `docs/certificate.md` has the exact check and the proven
-counts.
+The proof holds for circular two-body orbits, a region that is a band of latitudes, and a satellite in view as the only
+requirement (`src/walkersim/exact_coverage/applicability.py`). For anything else, such as SGP4 or ground stations, write
+`verification = "sampled"` in the configuration. The search then simulates users at chosen places and times: a gap that it
+finds is real; that it finds none is evidence, not proof. `docs/certificate.md` explains the proof.
 
 ## Where the results are
 

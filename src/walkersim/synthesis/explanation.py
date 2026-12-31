@@ -49,6 +49,8 @@ def _explain_exactly(
             f"any footprint has a radius of {-verdict.lowest_margin_deg * KM_PER_DEGREE:.0f} km.",
             worst,
         )
+    if not verdict.is_covered:
+        return f"Undecided: the lowest margin is 0 to within a centimetre on the ground. It is {place}.", None
     return (
         "Covers the region: proven for every place and all time, on circular two-body orbits.\n"
         f"The margin is {margin_text(verdict.margin_lower_bound_deg)} degrees: the footprints of the "

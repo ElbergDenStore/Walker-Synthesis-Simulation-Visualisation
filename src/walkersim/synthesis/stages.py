@@ -2,9 +2,8 @@
 other.
 
 The first stage is short and coarse because nearly every candidate that fails does so at once: near the
-smallest size that covers the region, more than 9 of 10 already have a gap at the first time step, among 200
-users. Spreading these samples over more time, or starting with the users at the edges of the region, finds
-gaps no sooner.
+smallest size that covers the region, about 9 of 10 already have a gap at the first time step, among 200
+users.
 """
 
 from dataclasses import dataclass

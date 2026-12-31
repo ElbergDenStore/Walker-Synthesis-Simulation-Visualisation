@@ -30,11 +30,11 @@ same names.
 | `UserConfig` | how users are placed: `equal_area`, `random` or `population`, and `excluded_boxes` without users |
 | `ExcludedBox` | a latitude and a longitude range |
 | `LinkConfig` | the downlink: frequency and bandwidth of the system (Hz), PFD target (dBW/m²/MHz), receiver gain and noise, `rx_antenna` (`flat_array` facing the zenith, or a `dish` that turns), losses, `interference` (`all_satellites`, `serving_satellite`, `none`), `BeamConfig` |
-| `SynthesisConfig` | a search: orbit heights (km; an `EvenlySpaced` or a list), region, ranges of planes, satellites and inclination, `min_num_sats`, stages, number of start times, seed |
+| `SynthesisConfig` | a search: `verification` (`exact`, `sampled`), orbit heights (km; an `EvenlySpaced` or a list), region, ranges of planes, satellites and inclination, `min_num_sats`; for a sampled search also `user_layout` (`spiral`, `rings`), stages, number of start times, seed |
 | `BackhaulConfig` | how a satellite must reach the ground network to serve, for a simulation or a search: `ground_stations` and, optionally, `inter_satellite_links`. Without one, every satellite serves |
 | `GroundStationConfig` | name, place and minimum elevation (default 10 degrees) of a ground station |
 | `InterSatelliteLinkConfig` | `topology` (`grid`, `grid_and_seam`, `all_in_view`), minimum altitude of the line of sight (default 80 km), optional longest link (m) and number of hops |
-| `StageConfig` | one stage of a search: users, duration, and the coverage it asks for (%); 100, the default, allows no gap |
+| `StageConfig` | one stage of a sampled search: users, duration, and the coverage it asks for (%); 100, the default, allows no gap |
 | `DetailedStageConfig` | the last stage, sized by the certainty it must give |
 | `EvenlySpaced` | `count` values from `first` to `last` |
 | `load_config(path)` | read a TOML file |
@@ -82,6 +82,7 @@ From `walkersim.users`. Each returns `Users`, with `latitude_deg` and `longitude
 | Name | What it does |
 |---|---|
 | `equal_area_users(latitude_range_deg, longitude_range_deg, num_ues)` | a regular grid with the same area per user |
+| `spiral_users(latitude_range_deg, longitude_range_deg, num_ues)` | the same area per user, and a latitude of its own for each: what sampled searches use |
 | `random_users(latitude_range_deg, longitude_range_deg, num_ues, seed)` | uniformly random over the area |
 
 From `walkersim.users.population`, with the extra `population`.
@@ -189,20 +190,36 @@ leaves a gap), `spherical`, `spherical_geocentric` or `linearised` (the publishe
 | `design_walker_star(orbit_height_m, min_latitude_deg, min_elevation_deg, inclination_deg, plane_spacing, min_sats_per_plane)` | the smallest `WalkerStarDesign` at one height, or None; its `orbits()` places it |
 | `sweep_walker_star(orbit_heights_m, min_latitude_deg, min_elevation_deg, inclination_deg, plane_spacing)` | the same at many heights |
 
+From `walkersim.exact_coverage.exact_check`: does one design cover a band of latitudes at all times?
+
+| Name | What it does |
+|---|---|
+| `Design` | one Walker constellation |
+| `ZoneRequirement` | the band of latitudes and the minimum elevation |
+| `check_exactly(design, zone, tolerance_deg)` | an `ExactVerdict`: `is_covered`, `has_gap`, the lowest margin (degrees), where and when |
+| `find_gap(design, zone, tolerance_deg)` | the same, but it stops at the first gap: much faster for a design that has one |
+
+`src/walkersim/exact_coverage/applicability.py` says when this applies.
+
 From `walkersim.synthesis.gridsearch`.
 
 | Name | What it does |
 |---|---|
-| `gridsearch(config, orbit_height_m, stages, num_threads, candidates)` | search one height; `GridsearchResult` has every candidate, why it was rejected, `passing`, and a summary per number of satellites in `sizes` |
+| `gridsearch(config, orbit_height_m, stages, num_threads, candidates)` | search one height; the result has every candidate, why it was rejected, `passing`, the proven `margin_deg`, and a summary per number of satellites in `sizes`. `num_threads` is the number of processors; `stages` is for a sampled search |
 
 From `walkersim.synthesis.explain`. On the command line: `walkersim synthesize explain FOLDER`.
 
 | Name | What it does |
 |---|---|
 | `find_candidate(config, num_planes, sats_per_plane, inclination_deg, phasing)` | one design of a search |
-| `explain_design(config, orbit_height_m, candidate)` | where and when it leaves a user without a satellite, in words, and as a `Rejection`; or that no gap was found |
-| `count_start_times_passed(config, orbit_height_m, candidate, num_start_times)` | from how many start times no gap is found |
 | `simulation_of(config, orbit_height_m, candidate, stage, start_time_utc)` | its `SimulationConfig`, to simulate or view it |
+
+From `walkersim.synthesis.explanation`.
+
+| Name | What it does |
+|---|---|
+| `explain_design(config, orbit_height_m, candidate)` | where and when it leaves a user without a satellite, in words, and as a `Rejection`; or its proven margin; or, sampled, that no gap was found |
+| `count_start_times_passed(config, orbit_height_m, candidate, num_start_times)` | sampled: from how many start times no gap is found |
 
 From `walkersim.synthesis.sweep`.
 
@@ -227,7 +244,7 @@ From `walkersim.synthesis.stages`.
 
 | Name | What it does |
 |---|---|
-| `stages_of(config)` | the three `Stage` settings of a search, to change and pass to `gridsearch` |
+| `stages_of(config)` | the three `Stage` settings of a sampled search, to change and pass to `gridsearch` |
 
 ## Figures
 

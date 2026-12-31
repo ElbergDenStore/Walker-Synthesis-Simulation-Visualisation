@@ -20,7 +20,7 @@ the sampled search at 22 (`docs/certificate.md`), so they would flatter the Delt
 ## The formulas
 
 A design covers if no place in the region is without a satellite at any time. This was decided by the exact check of
-`walkersim.certification`, which bounds the margin over all places and times instead of sampling them.
+`walkersim.exact_coverage`, which bounds the margin over all places and times instead of sampling them.
 
 | Rule | Asks for more than `ellipsoidal` | Asks for less | Leaves gaps |
 |---|---|---|---|

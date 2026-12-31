@@ -20,42 +20,40 @@ def architecture(design: WalkerDesign) -> tuple[int, int, float]:
     return design.num_planes, design.sats_per_plane, design.phasing
 
 
-def test_the_delta_sweep_finds_the_paper_s_satellite_counts_except_at_seven_heights() -> None:
-    """At 920 km because the inclinations count from the Earth's own equator: the 8 x 8 found here covers
-    there, and leaves a gap at the southern edge in the axes of the year 2000, which the paper used. At the
-    other six the size found here is too small. The one or two designs that pass have a gap at latitudes
-    between the rows of users (data/sweeps/README.md)."""
+def test_the_delta_sweep_differs_from_the_paper_where_the_paper_s_size_has_gaps_or_axes_matter() -> None:
+    """At 16 heights no design of the paper's size covers. At 920 km fewer satellites are enough, because the
+    inclinations count from the Earth's own equator: the 8 x 8 found here covers there, and leaves a gap at
+    the southern edge in the axes of the year 2000, which the paper used (docs/certificate.md)."""
     differences = {
         paper.orbit_height_km: (paper.num_sats, ours.num_sats)
         for paper, ours in zip(read_deltas(PAPER_SWEEP), read_deltas(DELTA_SWEEP), strict=True)
         if paper.num_sats != ours.num_sats
     }
     assert differences == {
-        520: (161, 153),
-        740: (92, 90),
-        780: (90, 80),
-        840: (76, 75),
+        560: (144, 147),
+        570: (140, 144),
+        580: (132, 138),
+        640: (110, 119),
+        650: (110, 119),
+        660: (110, 119),
+        680: (100, 110),
+        690: (100, 108),
+        700: (96, 100),
+        750: (90, 92),
+        850: (75, 76),
+        890: (68, 72),
         920: (68, 64),
-        1050: (54, 52),
-        1120: (50, 48),
+        980: (56, 60),
+        1060: (50, 54),
+        1150: (42, 48),
+        1160: (42, 46),
     }
 
 
-def test_the_representative_has_the_paper_s_architecture_at_59_heights() -> None:
-    """Of the others, seven have another size. At 670 and 940 km the paper's design passes, but only in
-    bands of two neighbouring inclinations, so another one is shown. From 1090 to 1110 km only the phasing
-    differs."""
-    differ = [
-        paper.orbit_height_km
-        for paper, ours in zip(read_deltas(PAPER_SWEEP), read_deltas(DELTA_SWEEP), strict=True)
-        if architecture(paper) != architecture(ours)
-    ]
-    assert differ == [520, 670, 740, 780, 840, 920, 940, 1050, 1090, 1100, 1110, 1120]
-
-
-def test_the_sweep_gives_the_savings_the_paper_states() -> None:
+def test_the_savings_against_the_paper_s_star_reach_from_minus_5_to_19_percent() -> None:
+    """The paper states -2.9 to 19.2."""
     savings_pct = [row.saving_pct for row in delta_vs_star.compare(read_deltas(DELTA_SWEEP), "linearised")]
-    assert (round(min(savings_pct), 1), round(max(savings_pct), 1)) == (-2.9, 19.2)
+    assert (round(min(savings_pct), 1), round(max(savings_pct), 1)) == (-5.0, 19.2)
 
 
 def test_the_stars_in_the_sweep_are_those_computed_for_the_figure() -> None:
@@ -64,25 +62,22 @@ def test_the_stars_in_the_sweep_are_those_computed_for_the_figure() -> None:
     assert [architecture(star) for star in stored] == [architecture(star) for star in computed]
 
 
-def test_the_star_search_equals_the_formula_except_at_two_heights() -> None:
-    """At 520 and 720 km the best satellite of the design it accepts is 0.0006 and 0.002 degrees too low for
-    a user at the southern edge at the worst moment, which the samples miss."""
+def test_the_star_search_equals_the_formula_at_every_height() -> None:
     pairs = star_validation.read_star_pairs(STAR_SWEEP_FOLDER)
-    saved = {numerical.orbit_height_km: star.num_sats - numerical.num_sats for star, numerical in pairs}
-    assert len(saved) == 71
-    assert {height_km: number for height_km, number in saved.items() if number != 0} == {520: 6, 720: 2}
-    assert "at 2 of 71 orbit heights (by 2 to 6), and more at 0" in star_validation.describe_difference(pairs)
+    assert len(pairs) == 71
+    assert all(star.num_sats == numerical.num_sats for star, numerical in pairs)
+    assert "at 0 of 71 orbit heights, and more at 0" in star_validation.describe_difference(pairs)
 
 
 def test_the_sidecar_names_the_sweep_its_seed_and_its_commit(tmp_path: Path) -> None:
     delta_vs_star.make_figure(tmp_path)
     sidecar = json.loads((tmp_path / "Comparison_Delta_Star.json").read_text(encoding="utf-8"))
     assert sidecar["command"] == "walkersim figure delta-vs-star"
-    assert sidecar["seed"] == 0
+    assert sidecar["seed"] is None  # nothing in an exact search is random
     summary = json.loads((DELTA_SWEEP.parent / "summary.json").read_text(encoding="utf-8"))
     assert sidecar["config"]["sweep"] == {
         "path": "data/sweeps/regional_delta/optimal_constellations.csv",
-        "seed": 0,
+        "seed": None,
         "commit": summary["made_with"][0]["git"]["commit"],
         "made_by": "a sweep of this program",
     }

@@ -26,6 +26,7 @@ from walkersim.propagation import create_propagator
 from walkersim.synthesis.candidates import candidate_grid
 from walkersim.synthesis.exact_evaluation import design_of, evaluate_exactly, zone_of
 from walkersim.synthesis.explain import find_candidate
+from walkersim.synthesis.explanation import explain_design
 from walkersim.synthesis.gridsearch import gridsearch
 from walkersim.synthesis.sampled_evaluation import evaluate_by_sampling
 from walkersim.synthesis.stages import stages_of
@@ -107,6 +108,8 @@ def test_a_margin_of_zero_ends_the_search_undecided_and_does_not_pass(caplog) ->
     assert evaluation.rejection is not None
     assert evaluation.num_samples[0] < 100_000
     assert "Undecided" in caplog.text
+    text, gap = explain_design(limited, 1000e3, candidate)
+    assert "Undecided" in text and gap is None
 
 
 STATION = GroundStationConfig(name="Svalbard", latitude_deg=78.2, longitude_deg=15.4)

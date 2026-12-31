@@ -11,7 +11,7 @@ latitude_range_deg = [54.583333333333336, 83.66666666666667]  # 54Â°35' N to 83Â
 [constellation]
 kind = "delta"
 orbit_height_m = 1_000_000
-inclination_deg = 76.63636363636364
+inclination_deg = 76.9090909090909
 num_planes = 4
 sats_per_plane = 14
 phasing = 2

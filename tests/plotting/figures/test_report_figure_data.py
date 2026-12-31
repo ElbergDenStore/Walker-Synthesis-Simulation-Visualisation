@@ -225,7 +225,7 @@ def test_polar_orbit_is_higher_over_the_south_pole_under_sgp4() -> None:
     [
         ("delta", 1000, (4, 14, 2)),
         ("star", 1000, (4, 16, None)),
-        ("delta", 700, (12, 8, 7)),
+        ("delta", 700, (20, 5, 14)),
         ("star", 700, (6, 17, None)),
     ],
 )

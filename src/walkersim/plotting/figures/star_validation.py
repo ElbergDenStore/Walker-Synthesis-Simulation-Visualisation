@@ -1,8 +1,8 @@
 """The smallest Walker Star from the street-of-coverage formula and from the search (paper Fig. 10).
 
 The search comes from the folder of an altitude sweep over Walker Stars, the formula is computed for the same
-heights and region. Where the search finds fewer satellites, either it missed a small gap, or the formula asks
-for more than coverage needs; docs/baseline.md says which.
+heights and region. Where an exact search finds fewer satellites, the formula asks for more than coverage
+needs; where a sampled one does, it may also have missed a gap.
 """
 
 import argparse
