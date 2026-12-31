@@ -7,8 +7,13 @@ layout in the simulation. Whoever has no satellite there has a gap too, seen dir
 and nothing is concluded from one candidate about another. Those that are covered there are taken in the same
 way, again from the middle, until none is left.
 
-So a candidate is called covering only after an exact check of its own, and every gap on record was seen by
-the simulation. What changes against a check of each candidate is only which of its gaps is on record.
+If the middle candidate is undecided, the place of its lowest margin is looked up just the same. What is seen
+there is a fact about each of the others and does not depend on what the middle one is. Those with a clear gap
+there are rejected; the undecided one alone is recorded as undecided.
+
+So a candidate is called covering, or undecided, only after an exact check of its own, and every gap on record
+was seen by the simulation at the place and time on record. What changes against a check of each candidate is
+only which of its gaps is on record.
 """
 
 import time
@@ -27,8 +32,26 @@ from walkersim.synthesis.rejections import NOT_REJECTED
 
 CLEAR_GAP_deg = 1e-6
 """How far below the minimum elevation the highest satellite must be for a gap of another candidate to count.
-The simulation computes an elevation to about 1e-8 degrees. A candidate whose gap is shallower is left for an
-exact check of its own, so that rounding never decides."""
+A candidate whose gap is shallower is left for an exact check of its own, so that rounding never decides.
+
+Angles of a few turns in double precision place a satellite to 1e-14 of the orbit radius, so from 200 km up a
+user sees it in the right direction to 1e-10 degrees, and its elevation is wrong by no more than that. This is
+far above it, so that another program sees the gap too."""
+
+SINE_ROUNDING = 32 * 2.0**-53
+"""How much the roundings in the sine of an elevation can add up to. An elevation is computed from its sine,
+so besides the direction it has this error, divided by the cosine of the elevation: 2e-13 degrees at 20
+degrees and 1e-9 at 89.99, but up to 5e-6 straight overhead, where the sine hardly changes with the elevation.
+
+An operation is wrong by half a unit in the last place, 2^-53 of its result, and a sine or cosine by twice
+that. Counted in this unit:
+
+- the sine, (line of sight . vertical) / range: 5 for the length of the vertical, 3 for the product, 3 for the
+  range, 1 for the division;
+- the visibility rule, which compares the squares of the sine and of the limit: 13, as an error of the sine;
+- turning the elevation and the limit into sines again: 2 each.
+
+That is 29 in all, and 32 is the next power of two."""
 
 
 def layouts_of(config: SynthesisConfig, candidates: np.ndarray) -> list[np.ndarray]:
@@ -59,16 +82,25 @@ def evaluate_layout(config: SynthesisConfig, orbit_height_m: float, candidates: 
             best_deg = _best_elevations_deg(
                 config, design, candidates["inclination_deg"][others], evaluation.rejection
             )
-            has_gap = best_deg < config.min_elevation_deg - CLEAR_GAP_deg
+            has_gap = is_clearly_below(best_deg, config.min_elevation_deg)
             outcomes.num_samples[others] += 1
             outcomes.evaluation_time_s[others] += (time.perf_counter() - begin_s) / len(others)
+            # The place and time are those of the middle candidate, the gap is their own.
             same_gap = np.repeat(outcomes.rejections[middle], np.count_nonzero(has_gap))
+            same_gap["stage"] = 0
             same_gap["best_elevation_deg"] = best_deg[has_gap]
             same_gap["num_samples"] = outcomes.num_samples[others[has_gap], 0]
             outcomes.rejections[others[has_gap]] = same_gap
             others = others[~has_gap]
         open_rows = others
     return outcomes
+
+
+def is_clearly_below(best_elevation_deg: np.ndarray, min_elevation_deg: float) -> np.ndarray:
+    """Return whether elevations that the simulation computed are below the limit by more than
+    `CLEAR_GAP_deg`, also if rounding made their sines too small."""
+    highest_possible_sine = np.sin(np.radians(best_elevation_deg)) + SINE_ROUNDING
+    return highest_possible_sine < np.sin(np.radians(min_elevation_deg - CLEAR_GAP_deg))
 
 
 def _record(outcomes: Outcomes, row: int, checked: Outcomes) -> None:
@@ -83,15 +115,15 @@ def _record(outcomes: Outcomes, row: int, checked: Outcomes) -> None:
 
 
 def _best_elevations_deg(
-    config: SynthesisConfig, design: Design, inclinations_deg: np.ndarray, gap: Rejection
+    config: SynthesisConfig, design: Design, inclinations_deg: np.ndarray, place: Rejection
 ) -> np.ndarray:
-    """Return how high the highest satellite stands at the place and time of a gap, `[inclination]`, if the
-    design had these inclinations."""
+    """Return how high the highest satellite stands at a place and time, `[inclination]`, if the design had
+    these inclinations."""
     return _core.best_elevations_deg(
         design.orbits(zone_of(config)),
         np.radians(inclinations_deg),
         earth_frame_at(config.start_time_utc, config.earth_frame),
-        gap.latitude_deg,
-        gap.longitude_deg,
-        (gap.time_utc - config.start_time_utc).total_seconds(),
+        place.latitude_deg,
+        place.longitude_deg,
+        place.seconds_since_start,
     )

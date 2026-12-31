@@ -7,7 +7,7 @@ candidate, also if other start times found none: the gap is real, the others mis
 
 import time
 from collections.abc import Sequence
-from datetime import datetime, timedelta
+from datetime import datetime
 
 import numpy as np
 
@@ -63,7 +63,8 @@ def evaluate_from(
                 stage=column,
                 start_time=len(checks) - 1,
                 num_samples=sum(num_samples),
-                time_utc=start_time_utc + timedelta(seconds=float(times_s[gap.time_step])),
+                start_time_utc=start_time_utc,
+                seconds_since_start=float(times_s[gap.time_step]),
                 latitude_deg=float(users.latitude_deg[gap.ue]),
                 longitude_deg=float(users.longitude_deg[gap.ue]),
                 best_elevation_deg=gap.best_elevation_deg,

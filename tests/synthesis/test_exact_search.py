@@ -3,8 +3,8 @@ proven."""
 
 import json
 import logging
+import shutil
 from dataclasses import replace
-from datetime import UTC
 from pathlib import Path
 
 import numpy as np
@@ -89,13 +89,11 @@ def test_the_simulation_sees_every_gap_on_record() -> None:
     for candidate, rejection in zip(result.candidates[rejected], result.rejections[rejected], strict=True):
         orbits = design_of(SMALL_SEARCH, ORBIT_HEIGHT_m, candidate).orbits(zone_of(SMALL_SEARCH))
         propagator = create_propagator("kepler", orbits, SMALL_SEARCH.start_time_utc)
-        elapsed = rejection["time_utc"].item().replace(tzinfo=UTC) - SMALL_SEARCH.start_time_utc
-        place = ([rejection["latitude_deg"]], [rejection["longitude_deg"]], [elapsed.total_seconds()])
-        # The time on record is cut to a millisecond, in which a satellite moves by 7 m or 0.0004 degrees.
+        place = [[rejection[name]] for name in ("latitude_deg", "longitude_deg", "seconds_since_start")]
         best_deg = rejection["best_elevation_deg"]
         assert best_deg < 20
-        assert simulate_coverage(propagator, *place, best_deg + 0.001).worst_coverage_pct == 0
-        assert simulate_coverage(propagator, *place, best_deg - 0.001).worst_coverage_pct == 100
+        assert simulate_coverage(propagator, *place, best_deg + 1e-9).worst_coverage_pct == 0
+        assert simulate_coverage(propagator, *place, best_deg - 1e-9).worst_coverage_pct == 100
 
 
 @pytest.fixture(scope="module")
@@ -238,3 +236,44 @@ def test_the_command_says_what_is_proven(tmp_path: Path, capsys) -> None:
     printed = capsys.readouterr().out
     assert "Proven for " in printed and "evidence" not in printed
     assert "Every smaller design in the configured ranges has a gap (fewer than 40 satellites" in printed
+
+
+def test_a_gap_can_be_simulated_again_from_the_files(folder: Path) -> None:
+    config = read_sweep(folder).config
+    for altitude in read_sweep(folder).altitudes:
+        for size in altitude.sizes:
+            if size.closest is None:
+                continue
+            closest = size.closest
+            design = find_candidate(
+                config, closest.num_planes, closest.sats_per_plane, closest.inclination_deg, closest.phasing
+            )
+            orbits = design_of(config, altitude.orbit_height_km * 1e3, design).orbits(zone_of(config))
+            propagator = create_propagator("kepler", orbits, config.start_time_utc)
+            place = ([closest.latitude_deg], [closest.longitude_deg], [closest.seconds_since_start])
+            for limit_deg, coverage_pct in (
+                (config.min_elevation_deg, 0),
+                (closest.best_elevation_deg + 1e-9, 0),
+                (closest.best_elevation_deg - 1e-9, 100),
+            ):
+                assert simulate_coverage(propagator, *place, limit_deg).worst_coverage_pct == coverage_pct
+
+
+def test_a_folder_from_before_the_time_was_stored_in_full_still_loads_and_explains(
+    folder: Path, tmp_path: Path, capsys
+) -> None:
+    old = tmp_path / "old"
+    shutil.copytree(folder, old)
+    for path in (old / "altitudes").glob("*.json"):
+        altitude = json.loads(path.read_text(encoding="utf-8"))
+        for size in altitude["sizes"]:
+            if size["closest"]:
+                del size["closest"]["seconds_since_start"]
+        path.write_text(json.dumps(altitude), encoding="utf-8")
+    sizes = [size for altitude in read_sweep(old).altitudes for size in altitude.sizes]
+    closest = next(size.closest for size in sizes if size.closest)
+    assert closest.seconds_since_start is None and closest.time_utc.endswith("Z")
+    assert walkersim_main(["synthesize", "table", str(old)]) == 0
+    design = "--planes 7 --sats-per-plane 6 --phasing 2 --inclination-deg 71".split()
+    assert walkersim_main(["synthesize", "explain", str(old), "--orbit-height-km", "1200", *design]) == 0
+    assert "Fails. The worst gap is at latitude" in capsys.readouterr().out

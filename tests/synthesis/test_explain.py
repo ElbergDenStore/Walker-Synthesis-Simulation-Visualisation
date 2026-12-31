@@ -100,8 +100,10 @@ def test_the_gap_shows_in_the_simulation_of_the_design(
         user = distance_deg.argmin()
         assert distance_deg[user] < 1e-9
         assert found.coverage.min_visible_satellites[user] == 0
-        seconds_to_gap = (gap.time_utc - simulation.start_time_utc).total_seconds()
-        assert np.abs(found.times_s - seconds_to_gap).min() <= 0.5e-3
+        # A configuration takes no step below 1 ms, so an earlier gap is met only to within half of it.
+        distance_s = np.abs(found.times_s - gap.seconds_since_start).min()
+        assert distance_s == 0 or (gap.seconds_since_start < 1e-3 and distance_s <= 0.5e-3)
+        assert simulation.start_time_utc == gap.start_time_utc
 
 
 def test_the_picture_of_an_exact_gap_has_a_user_in_it(tmp_path: Path) -> None:

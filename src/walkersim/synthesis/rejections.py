@@ -1,6 +1,6 @@
 """Why candidates were rejected: a table with one row per candidate, and a summary per number of satellites.
 
-A sweep rejects hundreds of thousands of candidates. The table holds each of them in about 15 bytes on disk;
+A sweep rejects hundreds of thousands of candidates. The table holds each of them in about 8 bytes on disk;
 the summary is a few lines per size and is what `walkersim synthesize numerical --verbose` shows.
 """
 
@@ -24,13 +24,15 @@ REJECTION_DTYPE = np.dtype(
         ("start_time", np.int8),
         ("num_samples", np.int64),
         ("time_utc", "datetime64[ms]"),
+        ("seconds_since_start", np.float64),
         ("latitude_deg", np.float64),
         ("longitude_deg", np.float64),
         ("best_elevation_deg", np.float64),
         ("num_in_view", np.int16),
     ]
 )
-"""The fields of `evaluation.Rejection` as columns."""
+"""The fields of `evaluation.Rejection` as columns. `time_utc` is for a reader. To simulate a gap again, take
+`seconds_since_start`: in the millisecond to which `time_utc` is cut, a satellite moves by 7 m."""
 
 NUM_LATITUDE_BANDS = 6
 
@@ -39,7 +41,7 @@ def rejection_table(evaluations: Sequence[Evaluation]) -> np.ndarray:
     """Return why each candidate was rejected, or left undecided, `[candidate]` of `REJECTION_DTYPE`."""
     table = np.zeros(len(evaluations), REJECTION_DTYPE)
     table["stage"] = NOT_REJECTED
-    for name in ("latitude_deg", "longitude_deg", "best_elevation_deg"):
+    for name in ("seconds_since_start", "latitude_deg", "longitude_deg", "best_elevation_deg"):
         table[name] = np.nan
     for row, evaluation in enumerate(evaluations):
         rejection = evaluation.rejection
@@ -49,6 +51,7 @@ def rejection_table(evaluations: Sequence[Evaluation]) -> np.ndarray:
                 rejection.start_time,
                 rejection.num_samples,
                 rejection.time_utc.replace(tzinfo=None),  # NumPy's dates are UTC and take no time zone
+                rejection.seconds_since_start,
                 rejection.latitude_deg,
                 rejection.longitude_deg,
                 rejection.best_elevation_deg,
@@ -75,6 +78,9 @@ class ClosestCandidate:
     best_elevation_deg: float
     num_in_view: int = 0
     """Satellites that the user saw at the gap, none of them connected to a ground station."""
+    seconds_since_start: float | None = None
+    """The time of the gap, not rounded, counted from the start time from which it was found. None in a file
+    of a search made before this was stored; `time_utc` is then all there is."""
 
 
 @dataclass(frozen=True)
@@ -151,6 +157,7 @@ def _closest_candidate(
         longitude_deg=float(rejection["longitude_deg"]),
         best_elevation_deg=float(rejection["best_elevation_deg"]),
         num_in_view=int(rejection["num_in_view"]),
+        seconds_since_start=float(rejection["seconds_since_start"]),
     )
 
 
@@ -192,8 +199,10 @@ def write_candidate_table(
 ) -> None:
     """Write one row per candidate that was tested to an HDF5 file, one compressed dataset per column.
 
-    The row of a candidate that passed has the stage -1, that of an undecided one -2. Times are milliseconds
-    since 1970-01-01 UTC. The attribute `stages` holds the names of the stages.
+    The row of a candidate that passed has the stage -1, that of an undecided one -2. `time_utc_ms` is the
+    time of the gap in milliseconds since 1970-01-01 UTC, for a reader. The design, the place and
+    `seconds_since_start` are stored in full, so that a simulation from the same start time shows the gap
+    again. The attribute `stages` holds the names of the stages.
     """
     columns = {name: candidates[name] for name in candidates.dtype.names}
     columns |= {name: rejections[name] for name in rejections.dtype.names if name != "time_utc"}
@@ -201,6 +210,4 @@ def write_candidate_table(
     with h5py.File(path, "w") as file:
         file.attrs["stages"] = list(stage_names)
         for name, values in columns.items():
-            # Single precision holds a latitude to half a metre and an elevation to 2e-6 degrees.
-            stored = values.astype(np.float32) if values.dtype == np.float64 else values
-            file.create_dataset(name, data=stored, compression="gzip", shuffle=True)
+            file.create_dataset(name, data=values, compression="gzip", shuffle=True)

@@ -178,15 +178,19 @@ def test_the_gap_on_record_is_real(search: SynthesisConfig) -> None:
     rejected = result.rejections[~result.is_passing]
     for candidate, rejection in zip(result.candidates[~result.is_passing], rejected, strict=True):
         start = draw_start_times(search, int(candidate["index"]), 3)[rejection["start_time"]]
-        elapsed_s = (rejection["time_utc"].item().replace(tzinfo=UTC) - start).total_seconds()
         orbits = design_of(search, ORBIT_HEIGHT_m, candidate).orbits(zone_of(search))
         propagator = create_propagator("kepler", orbits, start, search.earth_frame)
-        place = ([rejection["latitude_deg"]], [rejection["longitude_deg"]], [elapsed_s])
-        # The time on record is cut to a millisecond, in which a satellite moves by 7 m or 0.0004 degrees.
+        place = [[rejection[name]] for name in ("latitude_deg", "longitude_deg", "seconds_since_start")]
+        time_utc = start + timedelta(seconds=float(rejection["seconds_since_start"]))
+        assert (
+            timedelta(0)
+            <= time_utc - rejection["time_utc"].item().replace(tzinfo=UTC)
+            < timedelta(milliseconds=1)
+        )
         best_deg = rejection["best_elevation_deg"]
         assert best_deg < search.min_elevation_deg
-        assert simulate_coverage(propagator, *place, best_deg + 0.001).worst_coverage_pct == 0
-        assert simulate_coverage(propagator, *place, best_deg - 0.001).worst_coverage_pct == 100
+        assert simulate_coverage(propagator, *place, best_deg + 1e-9).worst_coverage_pct == 0
+        assert simulate_coverage(propagator, *place, best_deg - 1e-9).worst_coverage_pct == 100
 
 
 def test_every_user_of_every_stage_is_in_the_region() -> None:
@@ -275,7 +279,9 @@ def test_the_tables_hold_the_passing_designs_and_the_reason_of_every_rejection(t
         np.testing.assert_array_equal(
             file["time_utc_ms"][()].astype("datetime64[ms]"), result.rejections["time_utc"]
         )
-        np.testing.assert_allclose(file["latitude_deg"], result.rejections["latitude_deg"], rtol=1e-6)
+        for name in ("seconds_since_start", "latitude_deg", "longitude_deg", "best_elevation_deg"):
+            np.testing.assert_array_equal(file[name], result.rejections[name])
+        np.testing.assert_array_equal(file["inclination_deg"], result.candidates["inclination_deg"])
 
 
 def test_every_tier_is_logged_once(caplog) -> None:
