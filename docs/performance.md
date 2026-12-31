@@ -144,6 +144,14 @@ the longitude of those gaps. The three cases of a single failing design have one
 
 ### After the first round
 
+In all, from `a3e90e8` to the end of the round, five or six repeats in turns on a busy machine:
+
+| Case | 1 thread | 4 threads |
+|---|---|---|
+| `coverage` | 3987 → 643 ms, 6 times | 4424 → 959 ms (few free processors) |
+| `link` | 1755 → 1667 ms, 5 %, which is within the noise | 1869 → 1749 ms |
+| the visibility part of `link` | 43 → 23 ms | 54 → 31 ms |
+
 **Coverage.** Each group of 32 users gets a short list of the satellites that it can see at all
 (`physics/visible_region.hpp`, `machinery/nearby_satellites.hpp`). It has 3.8 of the 56 satellites on average in the
 benchmark. Of the 0.5 s that are left, 50 % is the elevation test, 18 % making the lists and 10 % adding up. How much
