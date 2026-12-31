@@ -19,12 +19,12 @@ FOUND = [
     ({"place": "The whole Earth", "arrangement": "star", "height": "low"}, 252),
     ({"place": "Greenland", "arrangement": "star"}, 56),
 ]
-"""Answers on the first page, and the number of satellites that the search found."""
+"""Answers on the first page, and the number of satellites that the search found with at most 12 rings."""
 
 
 @pytest.mark.parametrize(("fields", "num_sats"), FOUND)
 def test_the_expected_size_is_near_what_was_found(fields: dict[str, str], num_sats: int) -> None:
-    (config,) = configurations_of(read_answers({"arrangement": "delta"} | fields))
+    (config,) = configurations_of(read_answers({"arrangement": "delta", "most_rings": "12"} | fields))
     (orbit_height_km,) = config.orbit_height_values_km()
     assert expected_num_sats(config, orbit_height_km) == pytest.approx(num_sats, rel=0.15)
 

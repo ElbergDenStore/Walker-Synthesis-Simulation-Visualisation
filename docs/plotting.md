@@ -49,6 +49,8 @@ walkersim view my.toml --users covered --time-s 124 \
     --camera 56 0 --distance-km 7200 --map 50m --output runs/gap.png             # close view of a coverage gap
 ```
 
+`--plain` writes the title and the legend for people who do not work with satellites, as the website shows them.
+
 In Python, `view_constellation` and `render_constellation` do the same, with `ViewOptions` for what is shown and
 `Camera` for the place it is seen from. `--help` lists the options.
 
@@ -106,6 +108,7 @@ the stored one has not, and `tests/plotting/figures/test_stated_designs.py` read
 walkersim simulate my.toml --output runs/my_run
 walkersim figure run runs/my_run                                  # everything, into runs/my_run/figures/
 walkersim figure run runs/my_run --only Map_Mean_Sats --output figures
+walkersim figure run runs/my_run --plain --output pictures        # the maps for everybody
 walkersim figure run runs/population --compare runs/uniform       # the CDFs of two runs in one plot
 ```
 
@@ -128,6 +131,10 @@ and the command says why. A run with a link always has a service history; one wi
   least half way around the pole, Equal Earth otherwise.
 - **Coverage probability** has classes that get narrower towards 100 %, with one for exactly 100 %. They are the
   same for every run.
+- **`--plain`** draws only the maps of the mean number of satellites and of the throughput, with titles that everybody
+  understands (`src/walkersim/plotting/plain_words.py`). The first of them then has classes in place of an even scale: a
+  place with fewer than one satellite on average, which has none at times, is orange, and everything above ten looks much
+  the same.
 - **`--compare`** draws only the two CDFs and adds `_Comparison` to their names. The legend has the names of the run
   folders and the settings that differ; the title has those that all runs share.
 
@@ -138,9 +145,22 @@ The figures are listed in `run_figures.py` and drawn in `run_maps.py` and `run_s
 
 `walkersim figure search runs/my_search` draws the smallest constellation at each orbit height of any search
 (`Smallest_Constellations.png`, in the search's folder `figures/`), with the smallest Walker Star of the formula
-beside it where the formula applies. It needs designs at two orbit heights or more.
+beside it where the formula applies. It needs designs at two orbit heights or more. `--compare runs/other_search` draws a second
+search of the same region in place of the formula, for example the Walker Star beside the Delta, and `--plain` uses words that
+everybody understands.
 `walkersim synthesize designs runs/my_search` writes the same designs as a table, and each as a configuration that
-`walkersim simulate` and `walkersim view` take.
+`walkersim simulate` and `walkersim view` take. With several searches, `--smallest FILE` also writes the smallest design of all:
+
+```bash
+walkersim figure search runs/delta --compare runs/star --plain --output pictures
+walkersim synthesize designs runs/delta runs/star --smallest smallest.toml
+walkersim synthesize nearest-miss runs/delta runs/star --orbit-height-km 1000 --fewer-than 46 --output miss
+```
+
+The last command answers "why not fewer?": of the designs with fewer satellites than `--fewer-than`, it finds the one whose worst
+moment is the least bad. `--output` writes `nearest_miss.json`, with the place, the time and how low the highest satellite
+stood, and `Gap.png`, that moment seen from above (`--plain` for everybody's words). `walkersim synthesize explain` says the
+same of a design that you name.
 
 ## The pictures in the README
 

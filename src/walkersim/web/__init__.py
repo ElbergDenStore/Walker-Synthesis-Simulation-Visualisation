@@ -10,6 +10,7 @@ What a visitor asks for passes through these files, in this order:
     limits.py         what a stranger may ask, and the sentence that says why not
     search_cost.py    how much work a search is, before it is run
     job_types.py      what a job is
+    ring_limit.py     the largest number of rings of a search, and one click that raises it
     addresses.py      from where a visitor comes, without keeping the address
     jobs.py           the jobs and who asked for them, kept in a database file (job_tables.py)
     queue_order.py    whose job is next, and about how long the others wait
@@ -21,6 +22,7 @@ What a visitor asks for passes through these files, in this order:
     storage.py        the folders of the jobs, and which are deleted to make room
     job_folder.py     what is in the folder of a job: designs, pictures, files to download
     wording.py        numbers and results in words
+    titles.py         what a job is called, so that two that differ have two names
 
     service.py        puts these together: ask, look, cancel
 
@@ -29,13 +31,15 @@ Only these files know the web framework:
     app.py            the application, and the pages about the website itself
     start_page.py     the first page
     job_pages.py      the pages of a job and of the queue
+    results.py        what the page of a result needs from the folder of its job
     api.py            the same as JSON, for scripts
     health.py         whether the website works, for a program that watches it
     page_setup.py     what all pages share: templates, the cookie, the size of a request, security headers
     command.py        `walkersim serve`
 
 Beside them: settings.py (what the owner of the server can change), places.py (the latitudes of countries),
-world_map.py, configuration_text.py and field_notes.py (what every setting means, taken from the classes).
+world_map.py, ring_pictures.py, configuration_text.py and field_notes.py (what every setting means, taken from
+the classes).
 docs/server.md says how to run it and what strangers can and cannot do; docs/conventions.md, how to add a
 question or a kind of job.
 """

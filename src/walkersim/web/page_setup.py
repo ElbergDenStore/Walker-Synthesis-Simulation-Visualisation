@@ -22,7 +22,9 @@ from walkersim.plotting import plain_words
 from walkersim.web import wording
 from walkersim.web.job_commands import files_to_write
 from walkersim.web.job_types import Job, Visitor
+from walkersim.web.ring_pictures import ring_paths
 from walkersim.web.service import Service
+from walkersim.web.titles import title_of
 
 HERE = Path(__file__).parent
 COOKIE = "visitor"
@@ -59,7 +61,9 @@ def make_templates() -> Jinja2Templates:
         lstrip_blocks=True,
     )
     environment.globals["words"] = wording
+    environment.globals["title_of"] = title_of
     environment.globals["plain"] = plain_words
+    environment.globals["ring_paths"] = ring_paths
     environment.globals["files_to_write"] = files_to_write
     environment.filters["angle"] = full_angle
     return Jinja2Templates(env=environment)

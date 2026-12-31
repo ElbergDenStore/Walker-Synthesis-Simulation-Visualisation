@@ -1,0 +1,70 @@
+"""What the pages say in words: titles that tell results apart, and numbers with the digits that count."""
+
+import pytest
+
+from walkersim.web.configuration_text import as_text
+from walkersim.web.form import configurations_of, read_answers
+from walkersim.web.job_types import DesignChoice, Job, JobRequest
+from walkersim.web.titles import title_of
+from walkersim.web.wording import latitude_on_map, not_quite
+
+
+def title_with(kind: str = "search", design: DesignChoice | None = None, **fields: str) -> str:
+    """Return the title of a job that was asked for with these answers."""
+    answers = read_answers({"place": "The whole Earth", "height": "low"} | fields)
+    first, *others = map(as_text, configurations_of(answers))
+    second = others[0] if others else None
+    request = JobRequest(kind, first, place=answers.place or None, design=design, second_configuration=second)
+    return title_of(Job("x", request, "done", 0.0, None, None, 0, ""))
+
+
+def test_every_answer_that_differs_is_in_the_title() -> None:
+    assert title_with() == "The whole Earth, normal view (20°), 550 km up"
+    differences = [
+        {"place": "Alaska"},
+        {"place": "", "south_deg": "10", "north_deg": "20"},
+        {"view": "blocked"},
+        {"view": "own", "min_elevation_deg": "25"},
+        {"height": "compare"},
+        {"arrangement": "delta"},
+        {"arrangement": "star"},
+        {"most_rings": "40"},
+        {"most_per_ring": "30"},
+        {"first_tilt_deg": "30"},
+        {"last_tilt_deg": "80"},
+        {"num_tilts": "46"},
+    ]
+    titles = [title_with(), *(title_with(**fields) for fields in differences)]
+    assert len(set(titles)) == len(titles), titles
+
+
+def test_two_questions_about_designs_have_two_titles() -> None:
+    star = DesignChoice(550, 17, 30, 90, None)
+    assert title_with("nearest_miss", star, view="blocked") == (
+        "The whole Earth, blocked view (30°), 550 km up: why not fewer than 510 satellites?"
+    )
+    assert title_with("explanation", star).endswith(
+        "the worst place for 17 rings of 30 satellites over the poles"
+    )
+
+
+@pytest.mark.parametrize(
+    ("stood_deg", "limit_deg", "said"),
+    [
+        (29.99796, 30, "29.998°"),
+        (19.7756, 20, "19.78°"),
+        (12.34, 20, "12.3°"),
+        (19.99999996, 20, "19.99999996°"),
+    ],
+)
+def test_a_near_miss_never_looks_like_the_limit(stood_deg: float, limit_deg: float, said: str) -> None:
+    assert not_quite(stood_deg, limit_deg) == f"only {said} above the horizon"
+
+
+def test_a_satellite_below_the_horizon_has_no_number() -> None:
+    assert not_quite(-3, 20) == "still below the horizon"
+
+
+def test_degrees_beside_the_handles_are_short() -> None:
+    said = [latitude_on_map(value) for value in (71.2, -34.83, 0, 90)]
+    assert said == ["71.2° N", "34.8° S", "0°", "90° N"]

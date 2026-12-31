@@ -28,7 +28,7 @@ class ServerSettings:
     """How much a job stands back for other programs on the machine: 0 not at all, 19 the most."""
     device: str = ""
     """The GPU that counts the visible satellites of a simulation: "gpu" for the first one, or a name
-    (`walkersim.gpu`). It can only count, so two diagrams for engineers are then missing (job_commands.py).
+    (`walkersim.gpu`). It can only count, so the engineers' figures are made without it (job_commands.py).
     Empty: the processor does it."""
     proxy_address: str = ""
     """The address from which a proxy in front of this server connects, such as "127.0.0.1". Only from there
@@ -63,7 +63,7 @@ class ServerSettings:
     max_text_bytes: int = 20_000
     """The longest configuration. A request, which holds more than that, can have four times as much."""
     max_orbit_heights: int = 100
-    max_designs_per_height: int = 3_000_000
+    max_designs_per_height: int = 5_000_000
     """Combinations of rings, satellites per ring, phasing and inclination. All are in memory at once."""
     max_search_work: int = 3_000_000
     """Layouts that a search will probably try at all its orbit heights, large ones counted several times

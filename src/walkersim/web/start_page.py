@@ -2,8 +2,6 @@
 
 from collections.abc import Mapping
 from dataclasses import asdict
-from functools import lru_cache
-from itertools import takewhile
 from types import MappingProxyType
 
 from fastapi import APIRouter, Request
@@ -12,7 +10,7 @@ from fastapi.responses import JSONResponse, RedirectResponse, Response
 from walkersim.config import SimulationConfig, SynthesisConfig, preset_names, preset_path
 from walkersim.plotting.stated_search import smallest_of
 from walkersim.web import job_folder
-from walkersim.web.choices import ARRANGEMENT_CHOICES, HEIGHT_CHOICES, OWN, VIEW_CHOICES
+from walkersim.web.choices import ARRANGEMENT_CHOICES, EXAMPLES, HEIGHT_CHOICES, OWN, VIEW_CHOICES
 from walkersim.web.configuration_text import as_text, configuration_of
 from walkersim.web.form import (
     Answers,
@@ -30,9 +28,12 @@ from walkersim.web.world_map import land_path
 
 router = APIRouter(include_in_schema=False)
 
-NOT_SHOWN = "The questions above cannot show all of this text. Use the button below the text to run it."
+NOT_SHOWN = (
+    "The questions above cannot say what this text says, so they show something else. Use the button below "
+    "the text to run it."
+)
 FIRST_OF_TWO = (
-    "This text is for tilted rings. The button above also searches rings over the poles, for which "
+    "This text is for criss-cross rings. The button above also searches side-by-side rings, for which "
     'kind = "star", and gives you the smaller result. The button below runs this text alone.'
 )
 
@@ -141,7 +142,7 @@ def _start_page(
         height_choices=HEIGHT_CHOICES,
         arrangement_choices=ARRANGEMENT_CHOICES,
         own=OWN,
-        presets=_presets(),
+        examples=EXAMPLES,
     )
 
 
@@ -169,14 +170,3 @@ def _note_on(shown: Answers | None) -> str:
     if shown is None:
         return NOT_SHOWN
     return FIRST_OF_TWO if len(configurations_of(shown)) == 2 else ""
-
-
-@lru_cache(maxsize=1)
-def _presets() -> dict[str, str]:
-    """Return the presets by name, with the first sentence of the comment at the top of each file."""
-    about = {}
-    for name in preset_names():
-        lines = preset_path(name).read_text(encoding="utf-8").splitlines()
-        comment = " ".join(line[2:] for line in takewhile(lambda line: line.startswith("# "), lines))
-        about[name] = f"{comment.partition('. ')[0].rstrip('.')}."
-    return about

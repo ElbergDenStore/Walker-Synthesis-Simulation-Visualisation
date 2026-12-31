@@ -11,8 +11,6 @@ from typing import Any
 from walkersim.angle_text import full_angle, latitude_text
 from walkersim.plotting import plain_words
 from walkersim.plotting.stated_search import StatedDesign, smallest_of
-from walkersim.web.configuration_text import configuration_of
-from walkersim.web.job_types import Job
 
 
 def latitude_in_words(latitude_deg: float) -> str:
@@ -23,6 +21,12 @@ def latitude_in_words(latitude_deg: float) -> str:
     names = {0: "the equator", 90: "the North Pole", -90: "the South Pole"}
     side = "north" if latitude_deg > 0 else "south"
     return names.get(latitude_deg, f"{size} {side}")
+
+
+def latitude_on_map(latitude_deg: float) -> str:
+    """Return for example "34.8° S". static/start.js writes the same while a visitor drags."""
+    side = "N" if latitude_deg > 0 else "S" if latitude_deg < 0 else ""
+    return f"{abs(round(latitude_deg, 1)):g}° {side}".strip()
 
 
 def longitude_in_words(longitude_deg: float) -> str:
@@ -46,15 +50,13 @@ def heights_in_words(heights_km: list[float]) -> str:
 
 def rings_in_words(design: StatedDesign) -> str:
     """Return for example "4 rings of 14 satellites, tilted 76.91°"."""
-    return plain_words.rings_in_words(
-        design.kind, design.num_planes, design.sats_per_plane, design.inclination_deg
-    )
+    return plain_words.rings_in_words(design.num_planes, design.sats_per_plane, design.inclination_deg)
 
 
 def rings_of_miss(miss: Mapping[str, Any]) -> str:
     """Return the same for a design in the file nearest_miss.json."""
     inclination = full_angle(miss["inclination_deg"])
-    return plain_words.rings_in_words(miss["kind"], miss["num_planes"], miss["sats_per_plane"], inclination)
+    return plain_words.rings_in_words(miss["num_planes"], miss["sats_per_plane"], inclination)
 
 
 def about(number: float) -> str:
@@ -64,27 +66,40 @@ def about(number: float) -> str:
 
 
 def comparison_in_words(
-    smallest: StatedDesign, designs: Sequence[StatedDesign], kinds_searched: Collection[str]
+    smallest: StatedDesign,
+    designs: Sequence[StatedDesign],
+    kinds_searched: Collection[str],
+    most_rings: int,
 ) -> str:
-    """Return what the other arrangement of the rings needs at the same height, as one sentence."""
+    """Return which arrangement of the rings the answer has, and what the other one needs at the same height.
+
+    It is said after the two arrangements have been explained. `most_rings` is how many the search allowed.
+    """
     other = "star" if smallest.kind == "delta" else "delta"
-    name = plain_words.ARRANGEMENTS[other]
+    own_name, other_name = plain_words.ARRANGEMENTS[smallest.kind], plain_words.ARRANGEMENTS[other]
+    if smallest.num_planes == 1:  # one ring is neither
+        own_name, other_name = "a single ring", f"{other_name}, which are two or more,"
+    is_best = f"Here {own_name.lower()} {'needs' if smallest.num_planes == 1 else 'need'} the fewest"
     if other not in kinds_searched:
-        return f"{name} were not tried."
+        return f"Only {plain_words.ARRANGEMENTS[smallest.kind].lower()} were tried."
     at_this_height = [one for one in designs if one.orbit_height_km == smallest.orbit_height_km]
     best = smallest_of(one for one in at_this_height if one.kind == other)
     if best is None:
-        return f"{name} are not enough at this height, even with the most satellites that were tried."
+        return f"{is_best}. {other_name} were not enough, even with the most that were tried."
     if best.num_sats == smallest.num_sats:
-        return f"{name} would need just as many."
-    return f"{name} would need {best.num_sats}."
+        return f"Both take {smallest.num_sats} satellites here."
+    limit = f", with at most {most_rings} rings" if best.num_planes == most_rings else ""
+    return f"{is_best}, {smallest.num_sats}. {other_name} would need {best.num_sats}{limit}."
 
 
-def not_quite(best_elevation_deg: float) -> str:
-    """Return how high a satellite stands that is too low, rounded down: 19.98° is not 20°."""
+def not_quite(best_elevation_deg: float, min_elevation_deg: float) -> str:
+    """Return how high a satellite stands that is too low, with as many digits as it takes to see how much is
+    missing: 29.998° where 30° is the limit, 19.78° where 20° is."""
     if best_elevation_deg < 0:
         return "still below the horizon"
-    return f"only {math.floor(best_elevation_deg * 10) / 10:g}° above the horizon"
+    missing_deg = min_elevation_deg - best_elevation_deg
+    num_decimals = max(1 - math.floor(math.log10(missing_deg)), 1)  # two digits of what is missing
+    return f"only {full_angle(round(best_elevation_deg, num_decimals))}° above the horizon"
 
 
 def duration_in_words(duration_s: float) -> str:
@@ -110,26 +125,3 @@ def clock_in_words(duration_s: float) -> str:
     if minutes or seconds:
         return f"{hours} h {minutes} min"
     return f"{hours} hour{'' if hours == 1 else 's'}"
-
-
-def title_of(job: Job) -> str:
-    """Return what a job is about, in a few words."""
-    request = job.request
-    try:
-        config = configuration_of(request.configuration)
-    except (ValueError, ArithmeticError, TypeError):  # accepted by an older version of the program
-        return request.place or f"A {request.kind} that cannot be read any more"
-    strip = strip_in_words(config.latitude_range_deg)
-    where = request.place or f"{strip[0].upper()}{strip[1:]}"
-    if request.kind == "search":
-        only = (
-            "" if request.second_configuration else f", {plain_words.ARRANGEMENTS[config.kind].lower()} only"
-        )
-        return f"{where}, {heights_in_words(config.orbit_height_values_km())} up{only}"
-    if request.kind == "simulation":
-        orbit = config.constellation
-        return f"{where}: {orbit.num_sats} satellites followed, {orbit.orbit_height_m / 1e3:g} km up"
-    num_sats = request.design.num_planes * request.design.sats_per_plane
-    if request.kind == "nearest_miss":
-        return f"{where}: why not fewer than {num_sats} satellites?"
-    return f"{where}: the worst place for {num_sats} satellites, {request.design.orbit_height_km:g} km up"

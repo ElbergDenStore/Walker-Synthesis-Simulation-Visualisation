@@ -15,7 +15,7 @@ result.link.budget.SINR_dB  # [ue, time]
 ```
 
 The same from the command line (`uv run walkersim ...` in a clone): `walkersim simulate | synthesize analytical | synthesize numerical |
-synthesize table | synthesize designs | synthesize explain | atmosphere | certify | figure | view | serve`, each with `--help`. The three commands that take orbit heights
+synthesize table | synthesize designs | synthesize explain | synthesize nearest-miss | atmosphere | certify | figure | view | serve`, each with `--help`. The three commands that take orbit heights
 spell them `--orbit-height-km 1000`, `500 800 1200` or `500:10:1200`.
 
 ## Configuration
@@ -240,6 +240,21 @@ From `walkersim.synthesis.sweep_files`.
 |---|---|
 | `read_sweep(folder)` | a `SweepResult`: per height (km) all passing designs of the smallest size, and `selected`, the one shown |
 | `filter_performance(folder)` | candidates, samples and times (s) per stage, over all heights |
+
+From `walkersim.plotting.stated_search`. On the command line: `walkersim synthesize designs DIR`, with `--smallest FILE` for the
+smallest design of several searches.
+
+| Name | What it does |
+|---|---|
+| `write_designs(search)` | write the design at each height as it is stated: the inclination is rounded only as far as the design still covers |
+| `read_stated_designs(folder)` | read them again |
+| `smallest_of(designs)` | the one with the fewest satellites |
+
+From `walkersim.plotting.nearest_miss_search`. On the command line: `walkersim synthesize nearest-miss DIR`.
+
+| Name | What it does |
+|---|---|
+| `nearest_miss_of(configs, orbit_height_m, fewer_than)` | of all designs of these searches with fewer satellites, the one whose worst moment is the least bad, and its search |
 
 From `walkersim.synthesis.stored_designs`.
 

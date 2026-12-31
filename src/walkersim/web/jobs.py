@@ -87,10 +87,7 @@ class JobStore:
         """
         fingerprint = request.fingerprint(self.program)
         with self._transaction() as database:
-            row = database.execute(
-                "SELECT * FROM jobs WHERE fingerprint = ? AND state IN ('queued', 'running', 'done')",
-                [fingerprint],
-            ).fetchone()
+            row = _equal_job(database, fingerprint)
             if row is None:
                 self._check_room(database, visitor, address)
                 job_id = secrets.token_urlsafe(12)
@@ -111,6 +108,12 @@ class JobStore:
         """Return a job, or None if there is none with this name."""
         with self._reading() as database:
             row = _row(database, job_id)
+            return job_from(row) if row else None
+
+    def find(self, request: JobRequest) -> Job | None:
+        """Return the job that `ask` would return instead of a new one, or None if it would queue one."""
+        with self._reading() as database:
+            row = _equal_job(database, request.fingerprint(self.program))
             return job_from(row) if row else None
 
     def is_wanted_by(self, job_id: str, visitor: str) -> bool:
@@ -260,6 +263,11 @@ class JobStore:
 
 def _row(database: sqlite3.Connection, job_id: str) -> sqlite3.Row | None:
     return database.execute("SELECT * FROM jobs WHERE id = ?", [job_id]).fetchone()
+
+
+def _equal_job(database: sqlite3.Connection, fingerprint: str) -> sqlite3.Row | None:
+    query = "SELECT * FROM jobs WHERE fingerprint = ? AND state IN ('queued', 'running', 'done')"
+    return database.execute(query, [fingerprint]).fetchone()
 
 
 def _in_state(

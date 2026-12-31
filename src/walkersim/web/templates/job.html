@@ -1,6 +1,6 @@
 {# A job that waits, runs, or did not end well. While it can still change, refresh.js loads it again. #}
 {% extends "base.html" %}
-{% block title %}{{ words.title_of(job) }}{% endblock %}
+{% block title %}{{ title_of(job) }}{% endblock %}
 {% block head %}
 {% import "parts.html" as parts %}
 {% if not job.is_over %}{{ parts.reload_without_scripts() }}{% endif %}
@@ -15,7 +15,7 @@
 {% block main %}
 {% import "parts.html" as parts %}
 <div data-part="job" {% if not job.is_over %}data-live="{{ next_look_s }}"{% endif %}>
-  <p class="over">{{ words.title_of(job) }}</p>
+  <p class="over">{{ title_of(job) }}</p>
 
   {% if job.state == "queued" %}
   {% set number = outlook.num_ahead %}
@@ -50,14 +50,17 @@
   </p>
   {% if job.request.kind == "search" %}
   <p>
-    It tries every arrangement, those with the fewest satellites first, until one is enough.
-    {% if size_tried %}So far none with up to {{ size_tried }} satellites is.{% endif %}
+    It tries one arrangement of satellites after the other, those with the fewest first, until one is enough.
+    {% if size_tried %}So far, up to {{ size_tried }} satellites in at most
+    {{ config.num_planes_range[1] }} rings were not enough.{% endif %}
   </p>
+  {{ parts.arrangements_explained(kinds) }}
   {% if num_heights_to_search > 1 %}
   <p><progress max="{{ num_heights_to_search }}" value="{{ num_heights_done }}" aria-label="How far the search is"></progress></p>
   {% endif %}
   {% if table %}
   {% call(row) parts.counts(table, kinds) %}{% endcall %}
+  {{ parts.notes_on_counts(table, kinds, config) }}
   {% endif %}
   {% endif %}
   {{ cancel_button() }}
@@ -71,9 +74,12 @@
   <p class="lead">{{ job.message }}</p>
   {% if table and kinds %}
   <p>This was found before:</p>
+  {{ parts.arrangements_explained(kinds) }}
   {% call(row) parts.counts(table, kinds) %}{% endcall %}
+  {{ parts.notes_on_counts(table, kinds, config) }}
   {% elif size_tried %}
-  <p>Until then, nothing with up to {{ size_tried }} satellites was enough.</p>
+  <p>Until then, nothing with up to {{ size_tried }} satellites in at most {{ config.num_planes_range[1] }}
+    rings was enough.</p>
   {% endif %}
   <p><a href="/?job={{ job.id }}">Change it and try again</a></p>
   {% endif %}
