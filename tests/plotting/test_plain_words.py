@@ -13,7 +13,7 @@ from walkersim.config import SimulationConfig, SynthesisConfig, load_config, loa
 from walkersim.exact_coverage.exact_check import check_exactly
 from walkersim.plotting import viewer
 from walkersim.plotting.figures import run_map_base, run_maps, search_figures
-from walkersim.plotting.nearest_miss import TOLERANCE_deg, find_nearest_miss, nearest_miss_of
+from walkersim.plotting.nearest_miss_search import TOLERANCE_deg, find_nearest_miss, nearest_miss_of
 from walkersim.plotting.plain_words import rings_in_words
 from walkersim.plotting.viewer_scene import ViewOptions
 from walkersim.results import SavedRun
