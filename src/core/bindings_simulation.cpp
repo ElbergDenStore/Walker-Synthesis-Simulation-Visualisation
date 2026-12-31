@@ -1,5 +1,7 @@
 // Python bindings for the visibility kernel and the simulation loop.
 
+#include "bindings_simulation.hpp"
+
 #include <pybind11/functional.h>
 #include <pybind11/native_enum.h>
 #include <pybind11/pybind11.h>
@@ -70,15 +72,8 @@ py::dict coverage(const Propagator& propagator, const DoubleArray& latitude_deg,
                   const DoubleArray& longitude_deg, const DoubleArray& seconds_since_epoch,
                   double min_elevation_deg, int num_threads, std::size_t time_steps_per_block,
                   const Backhaul* backhaul) {
-  CoverageCounts counts =
-      run_simulation(simulate_coverage, propagator, ground_users(latitude_deg, longitude_deg),
-                     seconds_since_epoch, min_elevation_deg, num_threads, time_steps_per_block, backhaul);
-  const std::vector<py::ssize_t> per_ue = {latitude_deg.size()};
-  return py::dict("num_covered_steps"_a = to_numpy(std::move(counts.num_covered_steps), per_ue),
-                  "sum_visible"_a = to_numpy(std::move(counts.sum_visible), per_ue),
-                  "min_visible"_a = to_numpy(std::move(counts.min_visible), per_ue),
-                  "num_gaps"_a = to_numpy(std::move(counts.num_gaps), per_ue),
-                  "longest_gap_steps"_a = to_numpy(std::move(counts.longest_gap_steps), per_ue));
+  return run_coverage(simulate_coverage, propagator, latitude_deg, longitude_deg, seconds_since_epoch,
+                      min_elevation_deg, num_threads, time_steps_per_block, backhaul);
 }
 
 py::object first_gap(const Propagator& propagator, const DoubleArray& latitude_deg,
@@ -184,6 +179,21 @@ void register_kernels(py::module_& module) {
 }
 
 }  // namespace
+
+py::dict run_coverage(const SimulateCoverage& simulate, const Propagator& propagator,
+                      const DoubleArray& latitude_deg, const DoubleArray& longitude_deg,
+                      const DoubleArray& seconds_since_epoch, double min_elevation_deg, int num_threads,
+                      std::size_t time_steps_per_block, const Backhaul* backhaul) {
+  CoverageCounts counts =
+      run_simulation(simulate, propagator, ground_users(latitude_deg, longitude_deg), seconds_since_epoch,
+                     min_elevation_deg, num_threads, time_steps_per_block, backhaul);
+  const std::vector<py::ssize_t> per_ue = {latitude_deg.size()};
+  return py::dict("num_covered_steps"_a = to_numpy(std::move(counts.num_covered_steps), per_ue),
+                  "sum_visible"_a = to_numpy(std::move(counts.sum_visible), per_ue),
+                  "min_visible"_a = to_numpy(std::move(counts.min_visible), per_ue),
+                  "num_gaps"_a = to_numpy(std::move(counts.num_gaps), per_ue),
+                  "longest_gap_steps"_a = to_numpy(std::move(counts.longest_gap_steps), per_ue));
+}
 
 void register_simulation(py::module_& module) {
   module.def("simulate_coverage", &coverage, "propagator"_a, "latitude_deg"_a, "longitude_deg"_a,

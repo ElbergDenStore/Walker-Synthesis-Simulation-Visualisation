@@ -20,6 +20,9 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--output", type=Path, help="the run folder (default: runs/<name of the config>)")
     parser.add_argument("--threads", type=int, help="number of threads (default: all processors)")
     parser.add_argument(
+        "--device", default="cpu", help="cpu (default), or gpu to count satellites on a GPU (docs/gpu.md)"
+    )
+    parser.add_argument(
         "--store-service",
         action="store_true",
         help="without a link: also store which satellite serves each user at each time",
@@ -39,7 +42,12 @@ def main(arguments: list[str] | None = None) -> int:
         # Before the simulation, so that a long one is not lost.
         if not options.overwrite:
             check_holds_no_run(folder)
-        result = simulate(config, store_service=options.store_service, num_threads=options.threads)
+        result = simulate(
+            config,
+            store_service=options.store_service,
+            num_threads=options.threads,
+            device=options.device,
+        )
     except (ValueError, LookupError, OSError) as error:
         print(f"walkersim simulate: {error}", file=sys.stderr)
         return 1

@@ -21,6 +21,7 @@
 ///
 /// The rule itself is one function, `is_visible` in visibility.cpp. Its twin is the line that sets
 /// `is_visible` in src/walkersim/reference/visibility.py; change both together.
+/// The optional GPU part has it in src/core/gpu/visibility.cl.
 /// The viewer has a copy of the rule for drawing footprints, in src/walkersim/plotting/viewer_geometry.py.
 namespace walkersim {
 

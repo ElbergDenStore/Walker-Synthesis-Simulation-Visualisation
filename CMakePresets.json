@@ -24,6 +24,12 @@
       }
     },
     {
+      "name": "gpu",
+      "inherits": "release",
+      "displayName": "As release, and the module that uses a GPU",
+      "cacheVariables": { "WALKERSIM_GPU": "ON" }
+    },
+    {
       "name": "debug",
       "inherits": "base",
       "displayName": "Not optimised, asserts on",
@@ -32,6 +38,7 @@
   ],
   "buildPresets": [
     { "name": "release", "configurePreset": "release" },
+    { "name": "gpu", "configurePreset": "gpu" },
     { "name": "debug", "configurePreset": "debug" }
   ]
 }

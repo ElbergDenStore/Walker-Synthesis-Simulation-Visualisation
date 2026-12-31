@@ -47,7 +47,8 @@ bottom and follow it. The reasons are in `PLAN.md` ("Readable code", D12, D13, D
 
 ## Data
 
-- Double precision everywhere (D8).
+- Double precision everywhere (D8). The one exception, on a GPU, decides nothing that single precision could get wrong
+  (`docs/gpu.md`).
 - Results are arrays indexed `[ue, time]`; positions are `[time, satellite, xyz]`. State the shape in the
   docstring.
 - Configuration is typed and loaded from TOML (D13). Presets are package data in `src/walkersim/presets/`;
@@ -78,7 +79,10 @@ def free_space_path_loss_dB(distance_m: np.ndarray, frequency_Hz: float) -> np.n
 - No template metaprogramming, no macros, and no inheritance except the propagator interface.
 - `physics/` holds formulas on plain data. Threads, batching, memory management and hardware never appear
   there; they live in `machinery/`. `make lint` checks this (D12).
-- Only `bindings.cpp` and the `bindings_<subject>.cpp` files it calls know about Python.
+- `gpu/` is the optional module `walkersim._gpu`; nothing outside it uses OpenCL. What a device computes is in a `.cl`
+  file of its own, with the formula of its C++ twin in `physics/`. If the visibility rule changes, change both
+  (`docs/gpu.md`).
+- Only the files called `bindings...` know about Python.
   `bindings_numpy.hpp` holds what they share: how a NumPy array becomes a `std::span` for a kernel.
 - A constant that both languages need is written in `constants.hpp` and in `constants.py`, under the same name.
   `tests/test_constants.py` checks that the values agree.
