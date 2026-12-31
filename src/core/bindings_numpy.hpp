@@ -6,6 +6,7 @@
 #include <cstdint>
 #include <span>
 #include <stdexcept>
+#include <string>
 #include <vector>
 
 #include "physics/visibility.hpp"
@@ -23,6 +24,19 @@ inline std::span<const double> as_span(const DoubleArray& array) {
 
 inline std::span<const std::int32_t> as_span(const IndexArray& array) {
   return {array.data(), static_cast<std::size_t>(array.size())};
+}
+
+/// Refuses an array called `name` in which a number is not from `smallest` to `count` - 1. The kernels use
+/// such numbers as places in their arrays and do not check them.
+inline void check_indices(const char* name, const IndexArray& indices, std::int32_t smallest,
+                          std::size_t count) {
+  const std::int64_t largest = static_cast<std::int64_t>(count) - 1;
+  for (const std::int32_t index : as_span(indices)) {
+    if (index >= smallest && index <= largest) continue;
+    throw std::invalid_argument(std::string(name) + " holds " + std::to_string(index) +
+                                ", but its numbers must be from " + std::to_string(smallest) + " to " +
+                                std::to_string(largest));
+  }
 }
 
 /// Satellites [satellite, xyz] at one moment, copied into the one array per coordinate that kernels take.

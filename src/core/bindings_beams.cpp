@@ -3,7 +3,9 @@
 #include <pybind11/pybind11.h>
 
 #include <algorithm>
+#include <cmath>
 #include <stdexcept>
+#include <string>
 #include <vector>
 
 #include "bindings_numpy.hpp"
@@ -29,6 +31,13 @@ BeamPattern new_beam_pattern(const DoubleArray& u_center, const DoubleArray& v_c
       channel.size() != num_beams) {
     throw std::invalid_argument("the arrays must all be [beam], with at least one beam");
   }
+  for (const DoubleArray* centers : {&u_center, &v_center}) {
+    for (const double center : as_span(*centers)) {
+      if (!std::isfinite(center)) {
+        throw std::invalid_argument("a beam centre is " + std::to_string(center) + ", not a finite number");
+      }
+    }
+  }
   const std::span<const std::int32_t> channels = as_span(channel);
   if (std::ranges::min(channels) < 0) throw std::invalid_argument("channels count from 0");
   return BeamPattern({
@@ -45,8 +54,7 @@ BeamPattern new_beam_pattern(const DoubleArray& u_center, const DoubleArray& v_c
 
 }  // namespace
 
-/// The methods work on arrays of any shape, which NumPy's rules bring to a common one. NaN directions are not
-/// allowed.
+/// The methods work on arrays of any shape, which NumPy's rules bring to a common one.
 void register_beams(py::module_& module) {
   py::class_<BeamPattern>(module, "BeamPattern",
                           "What the beams of one satellite radiate (beam_pattern.hpp).")
@@ -62,6 +70,7 @@ void register_beams(py::module_& module) {
       .def(
           "EIRP_density_mW_Hz",
           [](const BeamPattern& self, const IndexArray& beam, const DoubleArray& u, const DoubleArray& v) {
+            check_indices("beam", beam, 0, self.num_beams());
             return py::vectorize([&](std::int32_t beam, double u, double v) {
               return self.EIRP_density_mW_Hz(beam, {u, v});
             })(beam, u, v);
@@ -70,6 +79,7 @@ void register_beams(py::module_& module) {
       .def(
           "co_channel_EIRP_density_mW_Hz",
           [](const BeamPattern& self, const IndexArray& beam, const DoubleArray& u, const DoubleArray& v) {
+            check_indices("beam", beam, 0, self.num_beams());
             return py::vectorize([&](std::int32_t beam, double u, double v) {
               return self.co_channel_EIRP_density_mW_Hz(beam, {u, v});
             })(beam, u, v);

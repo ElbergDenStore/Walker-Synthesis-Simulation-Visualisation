@@ -2,6 +2,8 @@
 
 #include <vector>
 
+#include "physics/vectors.hpp"
+
 /// Where the satellites of a Walker constellation are at the epoch, as orbital elements.
 ///
 /// Satellites are numbered plane by plane: satellite `plane * sats_per_plane + slot`, both counted from 0.
@@ -18,6 +20,18 @@ struct CircularOrbit {
 
 /// Angular speed of the satellite along its orbit, by Kepler's third law: sqrt(mu / r^3).
 double mean_motion_rad_s(const CircularOrbit& orbit);
+
+/// The axes of a circular orbit: vectors from the Earth's centre, each as long as the orbit's radius, in the
+/// inertial axes to which the inclination and the node refer. A satellite with the argument of latitude a is
+/// at cos(a) * to_ascending_node + sin(a) * to_quarter_orbit.
+struct OrbitAxes {
+  Vector3 to_ascending_node;  ///< to where the satellite crosses the equator northward
+  Vector3 to_quarter_orbit;   ///< to where it is a quarter of an orbit later
+  Vector3 normal;             ///< perpendicular to the orbital plane; completes the right-handed set
+};
+
+/// The axes in the unit of `radius`; a radius of 1 gives unit vectors.
+OrbitAxes orbit_axes(double radius, double inclination_rad, double ascending_node_rad);
 
 /// Walker Delta i:T/P/F: ascending nodes spread evenly over 360 degrees.
 struct WalkerDelta {

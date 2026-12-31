@@ -1,5 +1,6 @@
 #pragma once
 
+#include <cstddef>
 #include <span>
 #include <vector>
 
@@ -9,6 +10,9 @@
 #include "propagation/propagator.hpp"
 
 namespace walkersim {
+
+/// How many time steps one thread asks a propagator for at a time. Affects only the speed.
+constexpr std::size_t TIME_STEPS_PER_PROPAGATOR_CALL = 32;
 
 /// Satellite positions for some consecutive time steps, one array per coordinate, each [time, satellite].
 ///

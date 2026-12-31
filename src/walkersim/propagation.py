@@ -107,13 +107,14 @@ def sgp4_propagator(
 
     SGP4 adds what the flattened Earth does to an orbit: it slowly turns the orbital plane and makes the
     height vary within each orbit. The orbits are read as mean elements (`sgp4_mean_elements` in
-    sgp4_cpu.hpp). The height then differs from the designed one: at 1000 km and 75 degrees by -7 to +7 km,
-    and by +1.2 km on average.
+    sgp4_mean_elements.hpp). The height then differs from the designed one: at 1000 km and 75 degrees by -7
+    to +7 km, and by +1.2 km on average.
 
     `earth_frame` is a name in `EARTH_FRAMES` and says in which axes the orbits are given. SGP4 has axes of
     its own, also about the Earth's axis of the day, and its own angle of the Earth's rotation. The orbits
-    are turned into them, so that every satellite starts over the same place on the Earth as with
-    `kepler_propagator`.
+    are turned into them, so that on average they lie over the Earth as those of `kepler_propagator` do. A
+    satellite does not start at quite the same place, because of the variation within an orbit: the point
+    below it is up to 14 km away at the epoch, for orbits between 500 and 1500 km.
     """
     start = utc_epoch(epoch)
     return Sgp4Cpu(_core.sgp4_mean_elements(orbits, start, earth_frame_at(epoch, earth_frame)), start)

@@ -29,6 +29,9 @@ py::dict coverage(std::size_t device, const Propagator& propagator, const Double
                   double min_elevation_deg, int num_threads, std::size_t time_steps_per_block,
                   const Backhaul* backhaul) {
   const auto on_device = [&](const Simulation& simulation) {
+    if (simulation.users.empty() || simulation.propagator.num_sats() == 0) {
+      throw std::invalid_argument("a device needs at least one user and one satellite");
+    }
     return simulate_coverage(simulation, find_devices().at(device));
   };
   return run_coverage(on_device, propagator, latitude_deg, longitude_deg, seconds_since_epoch,
@@ -39,10 +42,7 @@ py::array_t<std::int32_t> visible_on_device(std::size_t device, const Propagator
                                             const DoubleArray& latitude_deg, const DoubleArray& longitude_deg,
                                             const DoubleArray& seconds_since_epoch,
                                             double min_elevation_deg) {
-  std::vector<GroundUser> users;
-  for (py::ssize_t ue = 0; ue < latitude_deg.size(); ++ue) {
-    users.push_back(ground_user(latitude_deg.at(ue), longitude_deg.at(ue)));
-  }
+  const std::vector<GroundUser> users = ground_users(latitude_deg, longitude_deg);
   const Simulation simulation = {
       .propagator = propagator,
       .users = users,
