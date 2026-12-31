@@ -17,7 +17,7 @@ cl_float4 to_single(const Vector3& vector) {
   return {{static_cast<float>(vector[0]), static_cast<float>(vector[1]), static_cast<float>(vector[2]), 0}};
 }
 
-double distance_from_centre(const Vector3& position) { return std::sqrt(dot(position, position)); }
+double distance_from_center(const Vector3& position) { return std::sqrt(dot(position, position)); }
 
 /// Memory of the device that a kernel only reads, filled with these values.
 template <typename Value>
@@ -54,7 +54,7 @@ VisibilityCounter::VisibilityCounter(const cl::Device& device, std::span<const G
   for (const GroundUser& user : users) {
     users_m.push_back(to_single(user.position_m));
     users_up.push_back(to_single(user.up));
-    largest_user_distance_m_ = std::max(largest_user_distance_m_, distance_from_centre(user.position_m));
+    largest_user_distance_m_ = std::max(largest_user_distance_m_, distance_from_center(user.position_m));
   }
   users_m_ = copy_to_device(context_, users_m);
   users_up_ = copy_to_device(context_, users_up);
@@ -68,7 +68,7 @@ std::span<const std::int32_t> VisibilityCounter::count(const UsableSatellites& u
   std::vector<cl_int> num_nearby(num_steps);
   NearbySatellites nearby(usable, users_, min_elevation_deg_);
   for (std::size_t row = 0; row < num_steps; ++row) {
-    const SatellitePositions satellites = nearby.at(usable.steps.begin + row);
+    const SatellitePositions satellites = nearby.at(usable.steps.begin + row).positions;
     num_nearby[row] = static_cast<cl_int>(satellites.x_m.size());
     for (std::size_t sat = 0; sat < satellites.x_m.size(); ++sat) {
       positions_m[row * usable.num_sats + sat] =

@@ -4,6 +4,8 @@ import csv
 from dataclasses import dataclass
 from pathlib import Path
 
+from walkersim.exact_coverage.exact_check import Design
+
 
 @dataclass(frozen=True)
 class WalkerDesign:
@@ -19,6 +21,17 @@ class WalkerDesign:
     def num_sats(self) -> int:
         """Number of satellites in the constellation."""
         return self.num_planes * self.sats_per_plane
+
+    def to_check(self) -> Design:
+        """Return the constellation, a Walker Delta, for the exact check."""
+        return Design(
+            "delta",
+            self.orbit_height_km * 1e3,
+            self.inclination_deg,
+            self.num_planes,
+            self.sats_per_plane,
+            self.phasing,
+        )
 
 
 def read_designs(path: Path, constellation_type: str) -> list[WalkerDesign]:

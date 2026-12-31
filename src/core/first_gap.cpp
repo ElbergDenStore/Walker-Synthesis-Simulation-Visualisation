@@ -28,7 +28,7 @@ std::optional<CoverageGap> first_gap_of_group(const Simulation& simulation, cons
   const auto users = simulation.users.subspan(user_group.begin, user_group.size());
   for (std::size_t step = positions.steps.begin; step < positions.steps.end; ++step) {
     const auto uncovered =
-        find_deepest_gap(positions.at(step), usable.at(step), users, simulation.min_elevation_deg);
+        find_deepest_gap(positions.at(step), usable.at(step).positions, users, simulation.min_elevation_deg);
     if (uncovered) {
       return CoverageGap{step, user_group.begin + uncovered->ue, uncovered->best_elevation_deg,
                          uncovered->num_in_view};

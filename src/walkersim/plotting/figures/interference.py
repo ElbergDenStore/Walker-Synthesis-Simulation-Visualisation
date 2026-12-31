@@ -26,6 +26,7 @@ from walkersim.plotting.figures.report_runs import (
     save_run_figure,
 )
 from walkersim.plotting.figures.run_titles import constellation_name
+from walkersim.plotting.stated_design import full_angle
 from walkersim.plotting.style import BLUE, ORANGE, apply_style, figure_title
 from walkersim.propagation import velocities_ecef
 from walkersim.reference.beam_gain import array_factor, relative_gain
@@ -193,7 +194,7 @@ def _title(run: SavedRun, snapshot: Snapshot) -> str:
     time = config.start_time_utc + timedelta(seconds=result.times_s[snapshot.time_step])
     parameters = {
         "orbit height": f"{config.constellation.orbit_height_m / 1e3:g} km",
-        "inclination": f"{config.constellation.inclination_deg:.4g}°",
+        "inclination": f"{full_angle(config.constellation.inclination_deg)}°",
         "frequency": f"{config.link.frequency_Hz / 1e9:g} GHz",
         "frequency reuse": f"{config.link.beams.frequency_reuse_factor}",
         "interference": config.link.interference.replace("_", " "),

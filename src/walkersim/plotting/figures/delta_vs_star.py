@@ -6,6 +6,7 @@ paper.
 """
 
 from dataclasses import asdict, dataclass
+from functools import cached_property
 from pathlib import Path
 
 import numpy as np
@@ -13,6 +14,7 @@ from matplotlib import pyplot as plt
 from matplotlib.figure import Figure
 
 from walkersim.config import load_preset
+from walkersim.exact_coverage.exact_check import ZoneRequirement
 from walkersim.geometry.plane_spacing import PlaneSpacingRule
 from walkersim.plotting.figures.designs import WalkerDesign, design_at
 from walkersim.plotting.figures.output import figure_command, write_table
@@ -24,6 +26,13 @@ from walkersim.plotting.figures.stored_sweeps import (
     sweep_origin,
 )
 from walkersim.plotting.save import save_figure
+from walkersim.plotting.stated_design import (
+    PrintedDesign,
+    as_printed,
+    gap_footnote,
+    latitude_in_latex,
+    star_to_check,
+)
 from walkersim.plotting.style import BLUE, ORANGE, apply_style, axis_label, figure_title
 from walkersim.synthesis.analytical import WalkerStarDesign, design_walker_star
 
@@ -48,6 +57,13 @@ class Comparison:
     def saving_pct(self) -> float:
         """The saving in percent of the Star's satellites."""
         return 100 * self.sats_saved / self.star.num_sats
+
+    @cached_property
+    def printed(self) -> tuple[PrintedDesign, PrintedDesign]:
+        """Return the Star and the Delta as a table states them, for the paper's region."""
+        region = load_preset("regional_delta")
+        zone = ZoneRequirement(region.latitude_range_deg, region.min_elevation_deg)
+        return as_printed(star_to_check(self.star), zone), as_printed(self.delta.to_check(), zone)
 
 
 def compare(deltas: list[WalkerDesign], plane_spacing: PlaneSpacingRule = "ellipsoidal") -> list[Comparison]:
@@ -123,11 +139,17 @@ def make_table(output_dir: Path, sweep: Path = DELTA_SWEEP) -> list[Path]:
     """Write `table-walker-comparison.tex`."""
     deltas = read_deltas(sweep)
     comparisons = compare([design_at(deltas, height_km) for height_km in TABLE_HEIGHTS_KM])
+    region = load_preset("regional_delta")
+    south, north = (latitude_in_latex(latitude_deg) for latitude_deg in region.latitude_range_deg)
+    rows = "\n".join(table_row(comparison) for comparison in comparisons)
+    table = TABLE.replace("ROWS", rows).replace("SOUTH", south).replace("NORTH", north)
+    table = table.replace("MIN_ELEVATION", latitude_in_latex(region.min_elevation_deg))
     path = write_table(
         output_dir / "table-walker-comparison.tex",
-        TABLE.replace("ROWS", "\n".join(table_row(comparison) for comparison in comparisons)),
+        table.replace("FOOTNOTE", gap_footnote(rows, num_columns=12)),
         command=_command("table-walker-comparison", sweep),
         notes=_notes(sweep),
+        designs=[design for comparison in comparisons for design in comparison.printed],
     )
     return [path]
 
@@ -135,17 +157,18 @@ def make_table(output_dir: Path, sweep: Path = DELTA_SWEEP) -> list[Path]:
 def table_row(comparison: Comparison) -> str:
     """Return one line of the table: height, Star (T, P, S, i), Delta (T, P, S, F, i), difference."""
     star, delta = comparison.star, comparison.delta
+    printed_star, printed_delta = comparison.printed
     cells = [
         f"{delta.orbit_height_km:g}",
         f"{star.num_sats}",
         f"{star.num_planes}",
         f"{star.sats_per_plane}",
-        f"{star.inclination_deg:.0f}",
+        f"{printed_star.inclination}{printed_star.mark}",
         f"{delta.num_sats}",
         f"{delta.num_planes}",
         f"{delta.sats_per_plane}",
         f"{delta.phasing:g}",
-        f"{delta.inclination_deg:.2f}",
+        f"{printed_delta.inclination}{printed_delta.mark}",
         f"{comparison.sats_saved}",
         rf"{comparison.saving_pct:.1f}\%",
     ]
@@ -162,7 +185,7 @@ def _notes(sweep: Path) -> str:
 
 TABLE = r"""
 \begin{table}[!t]
-  \caption{Walker Constellation Comparison for Subset of Orbital Altitudes}
+  \caption{Walker constellation comparison for a subset of orbital altitudes. Region: SOUTH to NORTH N at all longitudes, minimum elevation MIN_ELEVATION. $T$ satellites in $P$ planes of $S$, phasing $F$, inclination $i$. The planes of a Star are spaced by the exact street-of-coverage formula, and neighbouring planes are shifted by half a satellite spacing.}
   \label{tab:walker_comparison}
   \centering
   \renewcommand{\arraystretch}{1.2}
@@ -178,6 +201,6 @@ TABLE = r"""
     \hline
 ROWS
     \hline\hline
-  \end{tabular}
+FOOTNOTE  \end{tabular}
 \end{table}
-"""
+"""  # noqa: E501

@@ -153,9 +153,9 @@ should go. Whoever quotes 48 at 1200 km should know that it leaves 2 km to spare
   `ellipsoidal` designs at 690, 740, 820, 1030, 1130 and 1200 km leave gaps of 0.003 to 0.019 degrees. Designing for a
   latitude 0.142 degrees lower closes all of them, for 1 to 6 satellites more.
 - *Min* assumes equal spacing of the co-rotating planes, polar orbits and a stagger of half a satellite spacing. Within
-  that, no plane spacing is left out (`src/walkersim/certification/every_layout.py`). At 570 km (133 satellites, margin
-  0.0007 degrees) and 720 km (95, 0.0004) it covers only within 0.001 degrees of one spacing. An independent search with
-  other code found the same two.
+  that, no plane spacing from 0.01 degrees up is left out (`src/walkersim/certification/every_layout.py`). At 570 km
+  (133 satellites, margin 0.0007 degrees) and 720 km (95, 0.0004) it covers only for spacings from 26.619 to 26.624 and
+  from 36.400 to 36.405 degrees. An independent search with other code found the same two.
 - Circular two-body orbits. Real planes drift apart and need a margin on top, Star and Delta alike.
 
 To make the numbers again (half a minute): `walkersim certify baseline --output data/baseline/walker_star.csv`. The

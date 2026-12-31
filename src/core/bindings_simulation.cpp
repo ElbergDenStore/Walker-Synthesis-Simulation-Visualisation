@@ -40,17 +40,6 @@ py::array_t<Number> to_numpy(std::vector<Number>&& values, const std::vector<py:
   return py::array_t<Number>(shape, data, free_when_done);
 }
 
-std::vector<GroundUser> ground_users(const DoubleArray& latitude_deg, const DoubleArray& longitude_deg) {
-  if (latitude_deg.ndim() != 1 || longitude_deg.ndim() != 1 || latitude_deg.size() != longitude_deg.size()) {
-    throw std::invalid_argument("latitude_deg and longitude_deg must both be [ue], of the same length");
-  }
-  std::vector<GroundUser> users;
-  for (py::ssize_t ue = 0; ue < latitude_deg.size(); ++ue) {
-    users.push_back(ground_user(latitude_deg.at(ue), longitude_deg.at(ue)));
-  }
-  return users;
-}
-
 /// Runs `simulate_coverage`, `simulate_service` or `find_first_gap` while other Python threads can run.
 template <typename Simulate>
 auto run_simulation(Simulate simulate, const Propagator& propagator, const std::vector<GroundUser>& users,
@@ -114,6 +103,7 @@ py::dict beam_signals(const Propagator& propagator, const BeamPattern& beams, co
       serving_satellite.shape(1) != seconds_since_epoch.size()) {
     throw std::invalid_argument("serving_satellite must be [ue, time]");
   }
+  check_indices("serving_satellite", serving_satellite, NO_SATELLITE, propagator.num_sats());
   const LinkSimulation simulation = {
       .propagator = propagator,
       .users = users,
@@ -192,6 +182,17 @@ void register_kernels(py::module_& module) {
 }
 
 }  // namespace
+
+std::vector<GroundUser> ground_users(const DoubleArray& latitude_deg, const DoubleArray& longitude_deg) {
+  if (latitude_deg.ndim() != 1 || longitude_deg.ndim() != 1 || latitude_deg.size() != longitude_deg.size()) {
+    throw std::invalid_argument("latitude_deg and longitude_deg must both be [ue], of the same length");
+  }
+  std::vector<GroundUser> users;
+  for (py::ssize_t ue = 0; ue < latitude_deg.size(); ++ue) {
+    users.push_back(ground_user(latitude_deg.at(ue), longitude_deg.at(ue)));
+  }
+  return users;
+}
 
 py::dict run_coverage(const SimulateCoverage& simulate, const Propagator& propagator,
                       const DoubleArray& latitude_deg, const DoubleArray& longitude_deg,

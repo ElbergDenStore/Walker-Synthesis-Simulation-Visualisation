@@ -8,6 +8,10 @@ Last updated: 2026-12-31. Branch: `claude/inspiring-bell-p4sltp`, pull request 1
   tomorrow, just autonomously continue, plan, think about elegant implementations, uv usage, readme, github
   whatever so its superb when i look at it tomorrow and especially 3 of january. If you can run things on the
   thinkpad please just do, dont ask me."
+- 2026-12-31: "I have a dream of hosting a website where you can input configs and it will produce the relevant
+  plots. It should also have a queue when more users are requesting results. In the end it should be hosted on
+  the tower with a super strong gpu. But many things should be possible to test before tower is up again." And:
+  "Website mainly for orbital synthesis." Hence D56 and milestone M8.
 - 2026-12-30, later: "if you see something stupid, dont port stupidity, i need you to be intelligent and
   reflective not just doing tasks fast. This is what the subagents are for, you need to think." Hence D35 and
   D36 in `PLAN.md`: right by default, MATLAB's behaviour only as explicit inputs of the reference tests.
@@ -31,16 +35,17 @@ Last updated: 2026-12-31. Branch: `claude/inspiring-bell-p4sltp`, pull request 1
 - **The experiments the reviewers asked for are done** (task 37, `data/reviewer_experiments/`): minimum
   elevations of 10 and 30 degrees, a corrected Table 5, and a search that leaves nothing between the steps of
   the grid (`walkersim certify every-layout`).
-- In progress: the smallest Walker Star when it gets the Delta's freedoms (#42); a third referee, on the search
-  without steps and the new numbers; what two readers with fresh eyes found in the C++ core (#40) and in the
-  Python package (#41).
+- Two readers with fresh eyes went through the C++ core and the Python package on 31 December; what they found
+  is fixed (tasks 39, 40 and 42), and so is what the third referee found (task 43).
+- In progress: the smallest Walker Star when it gets the Delta's freedoms (#42); a cold read of the files
+  written on 31 December.
 - Then: the cut-over (D31; prepared and rehearsed, `port/CUTOVER.md`), and a last read of everything by fresh eyes.
 
 ## What works
 
 Commands: `walkersim simulate`, `walkersim synthesize analytical | numerical | table | explain`,
-`walkersim figure`, `walkersim view`, `walkersim atmosphere`, `walkersim certify`. `make check` runs lint, the build and 1684 tests in about four minutes (36 skip:
-31 need the GPU build, 5 lack inputs; 6 are expected failures that document decisions D27 and D28). CI runs the
+`walkersim figure`, `walkersim view`, `walkersim atmosphere`, `walkersim certify`. `make check` runs lint, the build and 1763 tests in about four minutes (38 skip:
+34 need the GPU build, 4 lack inputs; 6 are expected failures that document decisions D27 and D28). CI runs the
 same on every push, and the GPU build as a second job.
 
 | Part | Against MATLAB |
@@ -96,9 +101,11 @@ reproduce it.
 M7, extensions asked for on 30 December (D29)
 - #31 Benchmark, then a swarm of speed-up attempts (task 30): first round merged; a quiet-machine baseline and
   the stale parts of `docs/performance.md` are left
-- #40 What the cold read of the C++ core found (task 39)
-- #41 What the cold read of the Python package found (task 40)
 - #42 The smallest Walker Star with the Delta's freedoms (task 41)
+- #45 What the cold read of 31 December's files found (task 44)
+
+M8, the website (D56), asked for on 31 December
+- #46 A website for orbital synthesis: configurations in, figures out, with a queue (task 45)
 
 M6, cut-over, last (D31)
 - #25 README, deviations, remove MATLAB, final report (task 24)
@@ -144,16 +151,19 @@ Nothing here blocks the work. The first three change what the paper can say.
   step of inclination costs 2 satellites at 890 and 1040 km and nothing at the paper's four heights; the range
   70 to 80 degrees costs satellites at 660, 840 and 850 km. **Yours to decide:** which limits the paper states
   and why (one satellite per plane may mean one launch per plane).
-- **The proof was attacked by two independent referees and held for everything the paper uses** (D50). The
+- **The proof was attacked by three independent referees and held for everything the paper uses** (D50). The
   first reproduced, with its own code, all 71 verdicts on the paper's designs (38 gaps, 33 covering), found no
   gap in the tightest exact design at any height (284 designs) and no covering design among 64 828 smaller ones.
   It found four faults outside the paper's range; all are fixed. The second attacked what was added after the
   first (the bound below the horizon: 18.2 million moves and 60 000 boxes without a violation; 928 designs end
   to end, no "covered" refuted), the stored sweeps at ten heights and Table 5 (all eight verdicts confirmed).
   It found that the "smallest Star" was not the smallest at 570 and 720 km (corrected: 133 and 95), the free-shift
-  Stars above, and that input that is not a number was certified as covered (fixed). Not checked by anyone
-  else yet: the search without steps and the numbers of task 37 (a third referee is at work), and the sampled,
-  planted-gap and strict-run numbers. The sentence the paper may rely on is at the end of the "Independent
+  Stars above, and that input that is not a number was certified as covered (fixed). The third examined the search without steps and the numbers of task 37 (580 random layouts, about 55 000
+  layouts below the reported minima, 816 covering designs, 136 recomputed rows: no disagreement). It found no
+  wrong count, but a wrong table: the generated Table 5 rounded inclinations to whole degrees, so that seven
+  printed designs had gaps (#44 makes every table print a design that covers as printed, with its phasing).
+  **For the paper: quote every design with its phasing and its inclination to two decimals.** Not checked by
+  anyone else: the sampled, planted-gap and strict-run numbers. The sentence the paper may rely on is at the end of the "Independent
   check" section of `docs/certificate.md`.
 - **Orbits are now given about the Earth's own axis (D39).** MATLAB's toolbox reads a constellation's
   inclination against the celestial equator of the year 2000, which is tilted 0.14 degrees against today's. A
@@ -175,12 +185,16 @@ Nothing here blocks the work. The first three change what the paper can say.
   |---|---|---|---|---|---|
   | 500 | 299 | 525 (paper 500) | 365 | 476 (507) | 464 |
   | 700 | 180 | 304 (285) | 216 | 268 (268) | 261 |
-  | 1000 | 112 | 176 (169) | 131 | 158 (160) | 157 |
+  | 1000 | 112 | 175 (169) | 131 | 158 (160) | 157 |
   | 1200 | 84 | 132 (132, other phasing) | 99 | 132 (128) | 125 |
 
+  "Up to 25 planes" also means an inclination of at most 82 degrees at every height (the paper's 80 cannot be
+  kept: from 500 km an orbit below 80.3 degrees never sees the pole). The generated table prints each design
+  with its phasing and its inclination to two decimals, because the designs rounded to whole degrees have gaps
+  (third referee). Several counts hang on margins near 0.001 degrees, 110 m on the ground
+  (`data/reviewer_experiments/README.md`, "Narrow margins"): they are minima of the ideal model.
   The Star's lead for global coverage stands. Whether the composite beats the single Delta depends on the limit
-  of planes. From 500 km an orbit below 80.3 degrees never sees the pole, so the paper's 79 degrees there cannot
-  be global. The paper's 700 km composite covers, but in the paper's axes its margin (0.0009 degrees) is below
+  of planes. The paper's 700 km composite covers, but in the paper's axes its margin (0.0009 degrees) is below
   the yearly motion of the Earth's axis (0.0062), so it is proven for the start date only; about the Earth's
   own axis the date does not matter. Only the division at 54.6 degrees was searched. **Yours to decide:** which
   columns the table shows.

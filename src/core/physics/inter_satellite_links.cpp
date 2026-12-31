@@ -10,7 +10,7 @@ namespace {
 
 /// Squared distance from the Earth's centre to the nearest point of the line between two positions. That is
 /// one of its ends, unless the line first comes closer to the centre and then moves away.
-double squared_distance_from_centre(const Vector3& first, const Vector3& second) {
+double squared_distance_from_center(const Vector3& first, const Vector3& second) {
   const Vector3 along = subtract(second, first);
   if (dot(first, along) >= 0) return dot(first, first);
   if (dot(second, along) <= 0) return dot(second, second);
@@ -32,7 +32,7 @@ bool can_link(const Vector3& first_m, const Vector3& second_m, const LinkLimits&
   const double stretch = radius_m / (EARTH_RADIUS_POLE_m + limits.min_grazing_altitude_m);
   const Vector3 first_stretched_m = {first_m[0], first_m[1], stretch * first_m[2]};
   const Vector3 second_stretched_m = {second_m[0], second_m[1], stretch * second_m[2]};
-  return squared_distance_from_centre(first_stretched_m, second_stretched_m) >= radius_m * radius_m;
+  return squared_distance_from_center(first_stretched_m, second_stretched_m) >= radius_m * radius_m;
 }
 
 std::vector<SatellitePair> existing_links(const SatellitePositions& satellites,

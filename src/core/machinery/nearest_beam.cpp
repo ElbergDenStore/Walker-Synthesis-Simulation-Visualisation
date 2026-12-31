@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cstddef>
 #include <limits>
+#include <stdexcept>
 
 #include "physics/beam_gain.hpp"
 
@@ -39,6 +40,7 @@ std::int32_t NearestBeam::find(const Direction& direction) const {
   std::size_t below = above;
   while (above < centers_by_v_.size() && compare(centers_by_v_[above])) ++above;
   while (below > 0 && compare(centers_by_v_[below - 1])) --below;
+  if (nearest == NO_BEAM) throw std::invalid_argument("the direction to a user is not finite");
   return nearest;
 }
 

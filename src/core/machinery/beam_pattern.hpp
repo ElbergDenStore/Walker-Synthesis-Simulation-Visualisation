@@ -1,5 +1,6 @@
 #pragma once
 
+#include <cstddef>
 #include <cstdint>
 #include <vector>
 
@@ -17,6 +18,8 @@ class BeamPattern {
  public:
   explicit BeamPattern(const SatelliteBeams& beams);
 
+  std::size_t num_beams() const;
+
   /// The beam whose centre is nearest in (u, v), however far away it is; of equally near ones, the first.
   std::int32_t nearest_beam(const Direction& direction) const;
 
@@ -25,6 +28,9 @@ class BeamPattern {
 
   /// The sum of all beams on the channel of `beam`, that beam included. None is left out for being far away.
   double co_channel_EIRP_density_mW_Hz(std::int32_t beam, const Direction& direction) const;
+
+  /// Whether no other beam uses the channel of `beam`.
+  bool is_alone_on_channel(std::int32_t beam) const;
 
  private:
   SatelliteBeams beams_;

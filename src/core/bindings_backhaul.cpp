@@ -112,6 +112,7 @@ void register_backhaul(py::module_& module) {
   module.def(
       "hops_to_gateway",
       [](const IndexArray& links, const std::vector<bool>& is_gateway, std::int32_t max_num_hops) {
+        check_indices("links", links, 0, is_gateway.size());
         const std::vector<std::uint8_t> gateways(is_gateway.begin(), is_gateway.end());
         return hops_to_gateway(satellite_pairs(links), gateways, max_num_hops);
       },

@@ -11,6 +11,7 @@ from walkersim.link.beams import NO_BEAM, BeamGrid
 from walkersim.link.result_types import BeamSignals
 from walkersim.reference.beam_gain import (
     EIRP_density_mW_Hz,
+    beams_on_channel_of,
     co_channel_EIRP_density_mW_Hz,
     nearest_beam,
 )
@@ -68,8 +69,9 @@ def _signal_of_one_user(
     if link.interference == "none":
         return beam, carrier_mW_Hz, 0.0
 
-    on_channel_mW_Hz = co_channel_EIRP_density_mW_Hz(beam_grid, beam, u[serving], v[serving])
-    interference_mW_Hz = max(on_channel_mW_Hz - carrier_mW_Hz, 0.0)
+    on_channel = beams_on_channel_of(beam_grid, beam)
+    others = on_channel[on_channel != beam]
+    interference_mW_Hz = float(np.sum(EIRP_density_mW_Hz(beam_grid, others, u[serving], v[serving])))
     if link.interference == "all_satellites":
         to_satellites = (positions_m - user_m) @ east_north_up.T  # [satellite, (east, north, up)]
         range_m = np.linalg.norm(to_satellites, axis=1)

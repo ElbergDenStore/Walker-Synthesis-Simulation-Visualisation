@@ -19,9 +19,9 @@ double EIRP_density_mW_Hz(const SatelliteBeams& beams, std::int32_t beam, const 
 }
 
 double unsteered_EIRP_density_mW_Hz(const SatelliteBeams& beams, std::int32_t beam) {
-  const double EIRP_at_center = from_dB(beams.EIRP_density_dBm_Hz[beam]);
-  if (beams.elements_face_beam) return EIRP_at_center;
-  return EIRP_at_center /
+  const double EIRP_at_center_mW_Hz = from_dB(beams.EIRP_density_dBm_Hz[beam]);
+  if (beams.elements_face_beam) return EIRP_at_center_mW_Hz;
+  return EIRP_at_center_mW_Hz /
          element_gain(beams.u_center[beam], beams.v_center[beam], beams.steering_loss_cos_exponent);
 }
 

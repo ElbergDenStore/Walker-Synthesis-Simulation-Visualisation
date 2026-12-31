@@ -31,6 +31,7 @@ from matplotlib.lines import Line2D
 from walkersim.config import SimulationConfig, load_config_or_preset
 from walkersim.config.backhaul import describe_backhaul
 from walkersim.plotting.save import check_sidecar, save_figure
+from walkersim.plotting.stated_design import full_angle, latitude_text
 from walkersim.plotting.style import (
     FIGURE_SIZE_IN,
     FONT_SIZE_PT,
@@ -286,15 +287,15 @@ def _title(config: SimulationConfig, options: ViewOptions) -> str:
     subject = f"Walker {constellation.kind} {constellation.num_planes}×{constellation.sats_per_plane}"
     parameters = {
         "orbit height": f"{constellation.orbit_height_m / 1e3:g} km",
-        "inclination": f"{constellation.inclination_deg:.4g}°",
+        "inclination": f"{full_angle(constellation.inclination_deg)}°",
     }
     if constellation.kind == "delta":
         parameters["phasing"] = f"{constellation.phasing:g}"
     # The plane spacing of a star depends on the latitude where its seam closes and on the minimum elevation.
     elif constellation.seam_latitude_deg is not None:
-        parameters["seam latitude"] = f"{constellation.seam_latitude_deg:.3g}°"
+        parameters["seam latitude"] = latitude_text(constellation.seam_latitude_deg)
     else:
-        parameters["min. latitude"] = f"{min(config.latitude_range_deg):.3g}°"
+        parameters["min. latitude"] = latitude_text(min(config.latitude_range_deg))
     if constellation.kind == "star" or options.footprints or options.users != "none":
         parameters["min. elevation"] = f"{config.min_elevation_deg:g}°"
     if config.backhaul is not None:

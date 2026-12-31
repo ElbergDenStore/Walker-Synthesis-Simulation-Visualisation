@@ -12,6 +12,7 @@ namespace walkersim {
 
 /// Field strength of a row of N elements relative to its beam's centre, `offset` away from the centre:
 /// sin(N x) / (N sin(x)), with x = pi/2 times the offset.
+/// machinery/channel_table.cpp has the same formula with fewer sines; change both together.
 inline double array_factor(int num_elements, double offset) {
   if (offset == 0) return 1;
   const double x = std::numbers::pi / 2 * offset;

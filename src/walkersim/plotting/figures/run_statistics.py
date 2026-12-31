@@ -18,6 +18,7 @@ from walkersim.plotting.figures.run_titles import (
     region_parameters,
     rx_antenna_text,
 )
+from walkersim.plotting.stated_design import full_angle
 from walkersim.plotting.style import (
     BLUE,
     ORANGE,
@@ -189,7 +190,7 @@ def _constellation_rows(run: SavedRun) -> list[tuple[str, str]]:
         ("Type", f"Walker {constellation.kind.title()}"),
         ("Satellites", f"{constellation.num_sats}"),
         ("Planes × Sats", f"{constellation.num_planes} × {constellation.sats_per_plane}"),
-        ("Inclination", f"{constellation.inclination_deg:.4g}°"),
+        ("Inclination", f"{full_angle(constellation.inclination_deg)}°"),
         ("Orbit Height", f"{constellation.orbit_height_m / 1e3:g} km"),
         ("Min. Elevation", f"{config.min_elevation_deg:g}°"),
     ]

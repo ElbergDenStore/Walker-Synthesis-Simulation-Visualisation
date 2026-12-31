@@ -35,6 +35,7 @@ from walkersim.plotting.figures.report_runs import (
     save_run_figure,
 )
 from walkersim.plotting.figures.run_titles import constellation_name, geometry_parameters, users_text
+from walkersim.plotting.stated_design import full_angle
 from walkersim.plotting.style import COLORMAP, ORANGE, add_colorbar, apply_style, axis_label, figure_title
 from walkersim.results import SavedRun
 
@@ -271,7 +272,7 @@ def _beam_load_title(run: SavedRun, load: BeamLoad, zoom: bool) -> str:
     constellation = config.constellation
     parameters = {
         "orbit height": f"{constellation.orbit_height_m / 1e3:g} km",
-        "inclination": f"{constellation.inclination_deg:.4g}°",
+        "inclination": f"{full_angle(constellation.inclination_deg)}°",
         "min. elevation": f"{config.min_elevation_deg:g}°",
         "transmit gain": f"{run.result.link.setup.tx_gain_dBi:.1f} dBi",
         "active beams": f"{np.count_nonzero(load.users_per_beam)} of {len(load.users_per_beam)}",

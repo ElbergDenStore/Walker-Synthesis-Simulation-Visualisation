@@ -1,15 +1,9 @@
 #include "machinery/satellite_frames.hpp"
 
+#include "machinery/position_block.hpp"
 #include "propagation/velocity.hpp"
 
 namespace walkersim {
-
-namespace {
-
-/// How many time steps one thread asks for at a time. Affects only the speed.
-constexpr std::size_t TIME_STEPS_PER_PROPAGATOR_CALL = 32;
-
-}  // namespace
 
 std::span<const SatelliteFrame> SatelliteFrameBlock::at(std::size_t step) const {
   return std::span(frames).subspan((step - steps.begin) * num_sats, num_sats);
