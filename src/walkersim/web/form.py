@@ -2,25 +2,33 @@
 
 The page asks what a person knows: where, how free the view of the sky is, how many satellites must be there
 at once, how high they fly. The rest has a default that gives a good answer within seconds. What there is to
-choose from is in choices.py. The form and the text under "Advanced" are two views of one search:
-`configuration_from` goes from the answers to the text, `answers_from` the other way.
+choose from is in choices.py.
+
+There is one form for two questions, "How many satellites does it take?" and "How good can N satellites be?".
+They share every answer but two: the first takes the minimum elevation as given and looks for the number of
+satellites, the second does the opposite.
+
+The form and the text under "Advanced" are two views of one search: `configuration_from` goes from the answers
+to the text, `answers_from` the other way.
 """
 
 from collections.abc import Mapping, Sequence
 from dataclasses import asdict, dataclass, replace
 from typing import Any
 
-from walkersim.config import EvenlySpaced, SmallestSearchConfig
-from walkersim.config.smallest_search import EVERY_INCLINATION_deg
+from walkersim.config import BestElevationConfig, EvenlySpaced, SmallestSearchConfig
+from walkersim.config.smallest_search import EVERY_INCLINATION_deg, ZoneSearchConfig
 from walkersim.plotting.plain_words import TERMS
 from walkersim.web.choices import (
     ARRANGEMENT_CHOICES,
     CHOICES,
+    ELEVATION,
     HEIGHT_CHOICES,
     IN_VIEW_CHOICES,
     NUMBERS,
     OWN,
     PLANES_CHOICES,
+    SATELLITES,
     VIEW_CHOICES,
 )
 from walkersim.web.latitude_bands import band_to_search, band_to_show
@@ -32,6 +40,8 @@ from walkersim.web.places import all_places
 class Answers:
     """The answers on the first page. The defaults are the example that the page opens with."""
 
+    question: str = SATELLITES
+    """The key of a `QuestionChoice`."""
     places: tuple[str, ...] = ("Greenland",)
     """Names in the list of places, in its order. Without any, the band is the visitor's own."""
     south_deg: float = 59.8
@@ -40,6 +50,9 @@ class Answers:
     view: str = "normal"
     """The key of a `ViewChoice`, or `OWN` for the angle below."""
     min_elevation_deg: float = 20.0
+    """These two count for `SATELLITES` only, and the next one for `ELEVATION` only."""
+    num_sats: int = 60
+    """How many satellites there are at most."""
     in_view: str = "one"
     """The key of an `InViewChoice`, or `OWN` for the number below."""
     min_satellites_in_view: int = 1
@@ -66,6 +79,9 @@ def read_answers(fields: Mapping[str, str]) -> Answers:
     """
     defaults = asdict(Answers())
     values = {name: fields.get(name, default) for name, default in defaults.items()}
+    # The page hides what belongs to the other question.
+    for name in ("view", "min_elevation_deg") if values["question"] == ELEVATION else ("num_sats",):
+        values[name] = defaults[name]
     # What was chosen from a list goes first: a number that is hidden on the page may be anything.
     if "places" in fields:
         values["places"] = places_in(fields["places"])
@@ -150,7 +166,7 @@ def _check(answers: Answers) -> None:
         raise Refusal(f"The smallest {TERMS.inclination} must not be above the largest.")
 
 
-def configuration_from(answers: Answers) -> SmallestSearchConfig:
+def configuration_from(answers: Answers) -> ZoneSearchConfig:
     """Return the search that the answers describe, or raise a `Refusal` if there can be no such search, for
     example because its planes never come near the place."""
     try:
@@ -165,23 +181,25 @@ def configuration_from(answers: Answers) -> SmallestSearchConfig:
         raise
 
 
-def _configuration_from(answers: Answers) -> SmallestSearchConfig:
+def _configuration_from(answers: Answers) -> ZoneSearchConfig:
     lowest_km, highest_km = float(answers.lowest_km), float(answers.highest_km)
     (kinds,) = [choice.kinds for choice in ARRANGEMENT_CHOICES if choice.key == answers.arrangement]
     inclinations_deg = (answers.lowest_inclination_deg, answers.highest_inclination_deg)
     heights = EvenlySpaced(first=lowest_km, last=highest_km, count=answers.num_heights)
-    return SmallestSearchConfig(
-        kind="both" if len(kinds) == 2 else kinds[0],
-        orbit_heights_km=heights if answers.num_heights > 1 else (lowest_km,),
-        latitude_range_deg=band_to_search(answers.places) or (answers.south_deg, answers.north_deg),
-        min_elevation_deg=answers.min_elevation_deg,
-        min_satellites_in_view=answers.min_satellites_in_view,
-        max_num_planes=None if answers.planes == "any" else answers.most_planes,
-        inclination_range_deg=inclinations_deg if "delta" in kinds else EVERY_INCLINATION_deg,
-    )
+    of_both_questions = {
+        "kind": "both" if len(kinds) == 2 else kinds[0],
+        "orbit_heights_km": heights if answers.num_heights > 1 else (lowest_km,),
+        "latitude_range_deg": band_to_search(answers.places) or (answers.south_deg, answers.north_deg),
+        "min_satellites_in_view": answers.min_satellites_in_view,
+        "max_num_planes": None if answers.planes == "any" else answers.most_planes,
+        "inclination_range_deg": inclinations_deg if "delta" in kinds else EVERY_INCLINATION_deg,
+    }
+    if answers.question == ELEVATION:
+        return BestElevationConfig(num_sats=answers.num_sats, **of_both_questions)
+    return SmallestSearchConfig(min_elevation_deg=answers.min_elevation_deg, **of_both_questions)
 
 
-def answers_from(config: SmallestSearchConfig, places: tuple[str, ...] = ()) -> Answers | None:
+def answers_from(config: ZoneSearchConfig, places: tuple[str, ...] = ()) -> Answers | None:
     """Return the answers that lead to this search, or None if the form cannot express it, for example because
     its heights are not evenly spaced.
 
@@ -191,12 +209,16 @@ def answers_from(config: SmallestSearchConfig, places: tuple[str, ...] = ()) -> 
     lowest_km, highest_km, num_heights = min(heights_km), max(heights_km), len(heights_km)
     is_for_places = band_to_search(places) == config.latitude_range_deg
     south_deg, north_deg = band_to_show(places) if is_for_places else config.latitude_range_deg
+    if isinstance(config, BestElevationConfig):
+        asked = {"question": ELEVATION, "num_sats": config.num_sats}
+    else:
+        view = _key_of(VIEW_CHOICES, "angle_deg", config.min_elevation_deg)
+        asked = {"question": SATELLITES, "view": view, "min_elevation_deg": config.min_elevation_deg}
     answers = Answers(
+        **asked,
         places=places if is_for_places else (),
         south_deg=south_deg,
         north_deg=north_deg,
-        view=_key_of(VIEW_CHOICES, "angle_deg", config.min_elevation_deg),
-        min_elevation_deg=config.min_elevation_deg,
         in_view=_key_of(IN_VIEW_CHOICES, "number", config.min_satellites_in_view),
         min_satellites_in_view=config.min_satellites_in_view,
         height=_key_of(HEIGHT_CHOICES, "heights_km", (lowest_km, highest_km, num_heights)),
@@ -220,7 +242,7 @@ def _key_of(choices: Sequence[Any], name: str, value: object) -> str:
     return next((choice.key for choice in choices if getattr(choice, name) == value), OWN)
 
 
-def _is_same_search(first: SmallestSearchConfig, second: SmallestSearchConfig) -> bool:
+def _is_same_search(first: ZoneSearchConfig, second: ZoneSearchConfig) -> bool:
     """Compare two searches, whether their heights are written as a list or as a range."""
     first, second = (
         replace(config, orbit_heights_km=tuple(config.orbit_height_values_km())) for config in (first, second)

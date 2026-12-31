@@ -5,8 +5,9 @@ import json
 from dataclasses import asdict, dataclass
 from typing import Literal
 
-JobKind = Literal["search", "simulation", "nearest_miss", "explanation", "figures"]
-"""A search; a day with one constellation; the smaller constellation that comes closest to being enough;
+JobKind = Literal["search", "best_elevation", "simulation", "nearest_miss", "explanation", "figures"]
+"""A search for the smallest constellation; one for the highest elevation that so many satellites guarantee;
+a day with one constellation; the smaller constellation that comes closest to being enough;
 why one that a visitor names is not enough; and the figures for engineers of what another job shows to
 everybody. docs/conventions.md says how to add a kind."""
 JobState = Literal["queued", "running", "done", "failed", "cancelled"]

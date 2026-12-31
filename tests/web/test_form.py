@@ -45,6 +45,8 @@ def test_every_place_view_and_height_makes_an_accepted_search_and_comes_back() -
     fields += [{"arrangement": choice.key} for choice in ARRANGEMENT_CHOICES]
     fields += [{"planes": choice.key} for choice in PLANES_CHOICES]
     fields += [{"planes": "own", "most_planes": "7"}]
+    fields += [{"question": "elevation"} | one for one in fields[-20:]]
+    fields += [{"question": "elevation", "num_sats": "24"}]
     fields += [{"lowest_inclination_deg": "30", "highest_inclination_deg": "80.5"}]
     for entered in fields:
         answers = read_answers(entered)

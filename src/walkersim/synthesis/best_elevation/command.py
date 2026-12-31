@@ -8,8 +8,8 @@
 
 The configuration is a `BestElevationConfig`, or one of the main search. The latter gives the region, the
 orbit heights and the limits, its minimum elevation is left out, and `--num-sats` says how many satellites
-there are. What is proven is on disk while the search runs (`progress.py`), and a search that was stopped, also
-because the time that it was given is over, continues where it was.
+there are. What is proven is on disk while the search runs (`progress.py`), and a search that was stopped,
+also because the time that it was given is over, continues where it was.
 """
 
 import argparse

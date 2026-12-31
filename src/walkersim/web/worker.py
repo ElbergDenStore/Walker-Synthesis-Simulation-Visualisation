@@ -205,6 +205,8 @@ class Workers:
                 " It takes long when very many satellites are needed. Fewer are enough if they fly higher, "
                 f"with a smaller {TERMS.minimum_elevation}, or for a narrower {TERMS.latitude_band}."
             )
+        elif job.request.kind == "best_elevation":
+            message += f" It takes long with very many satellites and many {TERMS.orbital_plane}s."
         return message
 
     def _took_too_much_memory(self) -> str:

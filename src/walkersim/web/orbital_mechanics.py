@@ -249,6 +249,23 @@ ENTRIES = (
         moving_picture=PLANES_DRIFT,
     ),
     Entry(
+        "guaranteed-elevation",
+        f"{T.guaranteed_elevation.capitalize()}, and the two questions of this site",
+        (T.guaranteed_elevation,),
+        (
+            "Satellites come and go, so the highest one in your sky stands now higher, now lower. The "
+            f"{T.guaranteed_elevation} of a {T.constellation} is the lowest that this ever gets, at the "
+            f"worst place of the {T.latitude_band} and the worst moment. If you ask for two satellites "
+            f"{T.in_view}, it is that of the second highest.",
+            "This site asks one thing from either end. “How many satellites does it take?” begins with a "
+            f"{T.minimum_elevation} and looks for the fewest satellites that guarantee it. “How good can N "
+            f"satellites be?” begins with their number and looks for the highest {T.elevation} that so many "
+            "can guarantee.",
+            "For Greenland, from 1000 km, 20° take 45 satellites, and 45 satellites can guarantee 20.43°. "
+            "With 60 it is 24.99°. The higher they already stand, the more satellites another degree takes.",
+        ),
+    ),
+    Entry(
         "proven",
         T.proven.capitalize(),
         (T.proven,),

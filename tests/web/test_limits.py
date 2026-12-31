@@ -11,7 +11,8 @@ from walkersim.config import SimulationConfig, SynthesisConfig, load_preset, pre
 from walkersim.config.toml_files import CONFIG_CLASSES
 from walkersim.synthesis.candidates import candidate_grid
 from walkersim.web.configuration_text import AnyConfig
-from walkersim.web.limits import WHAT_IS_RUN, Refusal, check_configuration
+from walkersim.web.field_notes import all_notes
+from walkersim.web.limits import Refusal, check_configuration
 from walkersim.web.search_cost import expected_seconds, num_designs_per_height
 from walkersim.web.settings import ServerSettings, load_settings
 
@@ -49,13 +50,11 @@ def test_a_preset_is_accepted_or_refused_for_its_size(name: str) -> None:
         assert check_configuration(text, SETTINGS).work > 0
 
 
-def test_a_task_that_only_the_command_line_knows_is_refused_with_a_sentence() -> None:
+def test_every_task_of_the_command_line_is_known_and_no_other() -> None:
     best_elevation = (REPOSITORY / "configs/best_elevation.toml").read_text(encoding="utf-8")
-    assert 'does not run task = "find_best_elevation" yet. It runs "find_smallest"' in refusal_of(
-        best_elevation
-    )
+    assert check_configuration(best_elevation, SETTINGS).config.num_sats == 56
     for task, config_class in CONFIG_CLASSES.items():
-        assert (f'"{task}"' in WHAT_IS_RUN) == issubclass(config_class, AnyConfig), task
+        assert issubclass(config_class, AnyConfig) and task in all_notes()
     for wrong in ('task = "x"', "a = 1", "task = [1]"):
         assert "task is" in refusal_of(wrong)
 

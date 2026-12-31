@@ -26,6 +26,11 @@ for file in job["files"]:
   moment. Without it, one is enough.
 </p>
 <p>
+  <code>task = "find_best_elevation"</code> with <code>num_sats = 60</code> in place of <code>min_elevation_deg</code> asks how high so many
+  satellites can always stand. Each of the <code>designs</code> then has a <code>min_elevation_deg</code>, which it guarantees, and a
+  <code>none_reaches_deg</code>, which is proven to be out of reach with as few planes.
+</p>
+<p>
   To search for places instead of latitudes, name one or several as the first page does:
   <code>json={"configuration": text, "places": ["Denmark", "Norway", "Iceland"]}</code>. Their {{ t.latitude_band }} then goes before
   the <code>latitude_range_deg</code> of the configuration. It runs from the smallest to the largest distance from the

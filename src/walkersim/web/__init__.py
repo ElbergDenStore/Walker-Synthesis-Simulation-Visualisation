@@ -12,6 +12,8 @@ What a visitor asks for passes through these files, in this order:
     search_cost.py    how much work a search is, before it is run
     job_types.py      what a job is
     plane_limit.py     the largest number of orbital planes of a search, and one click that raises it
+    about_limit.py    what the first page says about both
+    other_question.py from the result of one of the two questions to the other one
     addresses.py      from where a visitor comes, without keeping the address
     jobs.py           the jobs and who asked for them, kept in a database file (job_tables.py)
     queue_order.py    whose job is next, and about how long the others wait
@@ -32,7 +34,8 @@ Only these files know the web framework:
     app.py            the application, and the pages about the website itself
     start_page.py     the first page
     job_pages.py      the pages of a job and of the queue
-    results.py        what the page of a result needs from the folder of its job
+    results.py        what the page of a result needs from the folder of its job; search_words.py and
+                      elevation_words.py say what a search has found
     api.py            the same as JSON, for scripts
     health.py         whether the website works, for a program that watches it
     page_setup.py     what all pages share: templates, the cookie, the size of a request, security headers

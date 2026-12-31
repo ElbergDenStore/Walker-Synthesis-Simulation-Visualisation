@@ -7,14 +7,15 @@ nothing of their own.
 from dataclasses import replace
 from pathlib import Path
 
-from walkersim.config import SimulationConfig, SmallestSearchConfig, SynthesisConfig
+from walkersim.config import BestElevationConfig, SimulationConfig, SynthesisConfig
+from walkersim.config.smallest_search import SmallestSearchConfig, ZoneSearchConfig
 from walkersim.plotting.plain_words import TERMS
 from walkersim.provenance import git_state, package_versions
 from walkersim.web import job_folder
 from walkersim.web.addresses import AddressNames
 from walkersim.web.configuration_text import as_text, configuration_of, satellites_needed
 from walkersim.web.form import Answers, configuration_from, places_in
-from walkersim.web.job_commands import SMALLEST_DESIGN
+from walkersim.web.job_commands import DESIGN_OF_SEARCH
 from walkersim.web.job_types import DesignChoice, Job, JobRequest, Visitor
 from walkersim.web.jobs import JobStore, QueueLimits
 from walkersim.web.latitude_bands import band_to_search
@@ -27,6 +28,7 @@ from walkersim.web.limits import (
     checked_number,
     mistakes_refused,
 )
+from walkersim.web.other_question import best_elevation_question, smallest_question
 from walkersim.web.plane_limit import with_more_planes
 from walkersim.web.queue_state import QueueWatch
 from walkersim.web.settings import ServerSettings
@@ -89,6 +91,8 @@ class Service:
         config = checked.config
         if isinstance(config, SmallestSearchConfig):
             kind, family = "search", f"search {config.kind}"
+        elif isinstance(config, BestElevationConfig):
+            kind, family = "best_elevation", f"best elevation {config.kind}"
         elif isinstance(config, SynthesisConfig):
             kind, family = "search", f"grid search {config.kind} {config.verification}"
         else:
@@ -142,16 +146,29 @@ class Service:
             raise Refusal(f"This website does not take this search with more {TERMS.orbital_plane}s.")
         return self.ask_with_text(as_text(wider), visitor, search.request.places)
 
-    def with_more_planes(self, search: Job) -> SmallestSearchConfig | None:
+    def with_more_planes(self, search: Job) -> ZoneSearchConfig | None:
         """Return the same search with a larger limit of orbital planes, or without one, if this server takes
         it."""
         config = configuration_of(search.request.configuration)
-        if search.request.kind != "search" or not isinstance(config, SmallestSearchConfig):
+        if search.request.kind not in DESIGN_OF_SEARCH or not isinstance(config, ZoneSearchConfig):
             return None
         return with_more_planes(config, self.settings)
 
+    def ask_best_elevation(self, search: Job, num_sats: object, visitor: Visitor) -> Job:
+        """Queue the question how high so many satellites can always keep one above the region of a search."""
+        question = best_elevation_question(_as_asked(search), num_sats)
+        return self.ask_with_text(as_text(question), visitor, search.request.places)
+
+    def ask_smallest(self, search: Job, min_elevation_deg: object, visitor: Visitor) -> Job:
+        """Queue the question how many satellites it takes for this minimum elevation in the region of a
+        search."""
+        question = smallest_question(_as_asked(search), min_elevation_deg)
+        return self.ask_with_text(as_text(question), visitor, search.request.places)
+
     def ask_nearest_miss(self, search: Job, visitor: Visitor) -> Job:
         """Queue the question why fewer satellites than a search found are not enough."""
+        if search.request.kind != "search":
+            raise Refusal("This can be asked about a search for the smallest constellation only.")
         smallest = job_folder.smallest_in(self.folder_of(search), search.request)
         if smallest is None:
             raise Refusal("The search has not finished, or it has found no design.")
@@ -187,8 +204,9 @@ class Service:
         """Return the job that simulates again what another job shows, and draws every figure of it."""
         if shown.request.kind == "simulation":
             text = shown.request.configuration
-        elif shown.request.kind == "search" and job_folder.is_searched(self.folder_of(shown)):
-            text = (self.folder_of(shown) / SMALLEST_DESIGN).read_text(encoding="utf-8")
+        elif job_folder.is_searched(self.folder_of(shown), shown.request):
+            design = self.folder_of(shown) / DESIGN_OF_SEARCH[shown.request.kind]
+            text = design.read_text(encoding="utf-8")
         else:
             return None
         checked = check_configuration(text, self.settings)
@@ -267,6 +285,15 @@ class Service:
         job = self.store.ask(request, visitor.cookie, self.address_names.name_of(visitor.address))
         self.queue.has_changed()
         return job
+
+
+def _as_asked(search: Job) -> ZoneSearchConfig:
+    """Return the configuration of a search without a grid, without a limit of planes that only this website
+    has set."""
+    config = configuration_of(search.request.configuration)
+    if search.request.kind not in DESIGN_OF_SEARCH or not isinstance(config, ZoneSearchConfig):
+        raise Refusal("This can be asked about a search of the first page only.")
+    return replace(config, max_num_planes=None) if search.request.has_plane_limit_of_site else config
 
 
 def phasing_of(kind: str, num_planes: int, phasing: float | None) -> float | None:

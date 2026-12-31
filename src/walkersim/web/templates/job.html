@@ -43,6 +43,7 @@
 
 {% block main %}
 {% import "parts.html" as parts %}
+{% import "elevation_parts.html" as elevation %}
 <div data-part="job" {% if not job.is_over %}data-live="{{ next_look_s }}"{% endif %}>
   <p class="over">{{ title_of(job) }}</p>
 
@@ -66,14 +67,24 @@
   {{ cancel_button() }}
 
   {% elif job.state == "running" %}
-  {% set smallest = search.smallest if search else none %}
-  {% if smallest %}
+  {% set is_about_elevation = job.request.kind == "best_elevation" %}
+  {% set best = search.best if search and is_about_elevation else none %}
+  {% set smallest = search.smallest if search and not is_about_elevation else none %}
+  {% if best %}
+  <h1 data-number="{{ best.min_elevation_deg }}">At least {{ found.degrees(best.min_elevation_deg) }}</h1>
+  <p class="lead">
+    {{ "A satellite" if needed == 1 else "%d satellites" | format(needed) }} can always stand that high: {{ words.planes_in_words(best.design) }},
+    {{ t.orbit_height }} {{ "%g" | format(best.design.orbit_height_km) }} km. This is {{ t.proven }}{{ ", but a higher answer may still come" if not search.is_finished }}.
+  </p>
+  {% elif smallest %}
   <h1 data-number="{{ smallest.num_sats }}">{{ smallest.num_sats }} satellite{{ " is" if smallest.num_sats == 1 else "s are" }} enough</h1>
   <p class="lead">{{ words.planes_in_words(smallest) }}, {{ t.orbit_height }} {{ "%g" | format(smallest.orbit_height_km) }} km. This is {{ t.proven }}.</p>
   {% else %}
   <h1>{{ doing }} …</h1>
   {% endif %}
-  {% if search %}
+  {% if search and is_about_elevation %}
+  {{ elevation.so_far(found, search, config, is_over=False) }}
+  {% elif search %}
   {{ so_far(is_over=False) }}
   {% if search.is_finished %}<p>All numbers are known. Now it looks for the best {{ t.inclination }} of each.</p>{% endif %}
   {% elif is_grid and job.request.kind == "search" %}
@@ -101,7 +112,14 @@
   {% else %}
   <h1>This did not work</h1>
   <p class="lead">{{ job.message }}</p>
-  {% if search and search.heights %}
+  {% if search and search.heights and job.request.kind == "best_elevation" %}
+  <h2>What was {{ t.proven }} until then</h2>
+  {% if search.best %}
+  <p><strong>At least {{ found.degrees(search.best.min_elevation_deg) }}</strong> can be guaranteed: {{ words.planes_in_words(search.best.design) }},
+    {{ t.orbit_height }} {{ "%g" | format(search.best.design.orbit_height_km) }} km.</p>
+  {% endif %}
+  {{ elevation.so_far(found, search, config, is_over=True) }}
+  {% elif search and search.heights %}
   <h2>What was {{ t.proven }} until then</h2>
   {% if search.smallest %}
   <p><strong>{{ search.smallest.num_sats }} satellites are enough</strong>: {{ words.planes_in_words(search.smallest) }}, {{ t.orbit_height }}

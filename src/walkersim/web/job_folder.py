@@ -13,17 +13,19 @@ from pathlib import Path
 from walkersim.config import SmallestSearchConfig
 from walkersim.plotting.plain_words import TERMS
 from walkersim.plotting.stated_search import StatedDesign, read_stated_designs
+from walkersim.synthesis.best_elevation.result_files import BestElevationResult
+from walkersim.synthesis.best_elevation.result_files import read_search as read_best_elevation
 from walkersim.synthesis.smallest.found_design import FoundDesign
 from walkersim.synthesis.smallest.result_files import SmallestSearchResult, file_name, read_search
 from walkersim.synthesis.sweep_files import SweepResult, read_sweep
 from walkersim.web.configuration_text import configuration_of
 from walkersim.web.job_commands import (
     CONFIGURATION,
+    DESIGN_OF_SEARCH,
     ENGINEERS,
     PICTURES,
     RESULT,
     SEARCH_ASKED_ABOUT,
-    SMALLEST_DESIGN,
 )
 from walkersim.web.job_types import DesignChoice, JobRequest
 from walkersim.web.wording import clock_in_words
@@ -48,7 +50,7 @@ FOLDERS_OF_RESULTS = (
     *SECOND_OF_OLDER_VERSION,
 )
 """The files and folders in the folder of a job that can be downloaded."""
-FoundSearch = SmallestSearchResult | SweepResult
+FoundSearch = SmallestSearchResult | BestElevationResult | SweepResult
 Found = FoundDesign | StatedDesign
 
 
@@ -203,8 +205,10 @@ def printed_by(folder: Path, number: int) -> str:
 def search_in(folder: Path, request: JobRequest) -> FoundSearch | None:
     """Return the search of a job, also while it runs. None for a job of another kind and before its search
     has written anything."""
-    if request.kind != "search" or not (folder / RESULT / "config.toml").is_file():
+    if request.kind not in DESIGN_OF_SEARCH or not (folder / RESULT / "config.toml").is_file():
         return None
+    if request.kind == "best_elevation":
+        return read_best_elevation(folder / RESULT)
     is_grid = not isinstance(configuration_of(request.configuration), SmallestSearchConfig)
     return read_sweep(folder / RESULT) if is_grid else read_search(folder / RESULT)
 
@@ -221,16 +225,20 @@ def size_tried(folder: Path) -> int | None:
     return int(sizes[-1]) if sizes else None
 
 
-def is_searched(folder: Path) -> bool:
+def is_searched(folder: Path, request: JobRequest) -> bool:
     """Return whether the search of a job is over and has found something: the next command has begun. The
     pictures may come later."""
-    return (folder / SMALLEST_DESIGN).is_file() and (folder / "printed-2.txt").is_file()
+    design = DESIGN_OF_SEARCH.get(request.kind)
+    return design is not None and (folder / design).is_file() and (folder / "printed-2.txt").is_file()
 
 
 def designs_in(folder: Path, request: JobRequest) -> list[Found]:
     """Return the designs of the search of a job, lowest orbit first and there the fewest satellites first.
-    After a search without a grid these are all that no other beats in both satellites and planes."""
+    After a search without a grid these are all that no other beats in both satellites and planes; if the
+    number of satellites was given, in both elevation and planes, the fewest planes first."""
     search = search_in(folder, request)
+    if isinstance(search, BestElevationResult):
+        return [rated.design for height in search.heights for rated in height.designs]
     if isinstance(search, SmallestSearchResult):
         return [design for height in search.heights for design in height.designs]
     return [] if search is None else read_stated_designs(folder / RESULT)
@@ -239,18 +247,20 @@ def designs_in(folder: Path, request: JobRequest) -> list[Found]:
 def design_in(
     folder: Path, request: JobRequest, orbit_height_km: float, num_planes: int | None = None
 ) -> Found | None:
-    """Return the design with so many planes at an orbit height, or without `num_planes` the smallest one.
-    None if the search has found no such design."""
-    fitting = (
+    """Return the design with so many planes at an orbit height, or without `num_planes` the one that answers
+    the question there. None if the search has found no such design."""
+    fitting = [
         design
         for design in designs_in(folder, request)
         if design.orbit_height_km == orbit_height_km and num_planes in (None, design.num_planes)
-    )
+    ]
+    if request.kind == "best_elevation":
+        return fitting[-1] if fitting else None  # each has a higher elevation than those before it
     return min(fitting, key=lambda design: design.num_sats, default=None)
 
 
 def smallest_in(folder: Path, request: JobRequest) -> Found | None:
-    """Return the design with the fewest satellites. Of several, the lowest orbit."""
+    """Return the design with the fewest satellites of a search for it. Of several, the lowest orbit."""
     return min(designs_in(folder, request), key=lambda design: design.num_sats, default=None)
 
 

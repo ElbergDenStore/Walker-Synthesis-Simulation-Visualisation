@@ -5,13 +5,14 @@
 <p class="lead">What can stand in the text under “Advanced”. This page is made from the program itself.</p>
 <p>
   The text is in the format TOML: one setting per line, <code>name = value</code>. The line <code>task</code> says
-  whether it is a search (<code>"find_smallest"</code>), the simulation of one constellation (<code>"simulate"</code>), or a grid search
+  whether it is a search for the fewest satellites (<code>"find_smallest"</code>) or for the highest elevation of so many
+  (<code>"find_best_elevation"</code>), the simulation of one constellation (<code>"simulate"</code>), or a grid search
   (<code>"synthesize"</code>), which tries only the constellations that its ranges and counts name.
   A name ends in its unit: <code>_km</code>, <code>_deg</code> for degrees, <code>_s</code> for seconds. This server
   opens no files, so <code>population_file</code> and <code>P618_table_file</code> are refused here.
 </p>
 {% for task, tables in notes.items() %}
-<h2>{{ {"find_smallest": "A search", "simulate": "A simulation", "synthesize": "A grid search"}[task] }}</h2>
+<h2>{{ {"find_smallest": "A search for the fewest satellites", "find_best_elevation": "A search for the highest elevation", "simulate": "A simulation", "synthesize": "A grid search"}[task] }}</h2>
 {% for table in tables %}
 <details {{ "open" if not table.table }}>
   <summary>{{ "[" ~ table.table ~ "]" if table.table else "task = \"" ~ task ~ "\"" }}</summary>

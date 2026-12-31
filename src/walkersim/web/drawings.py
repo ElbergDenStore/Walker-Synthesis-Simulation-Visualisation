@@ -25,6 +25,9 @@ half of each plane is there already."""
 NUM_PLANES = 6
 SATELLITES_IN_PLANE = 8
 
+HIGHEST_IN_SKY = 50.0
+"""The top of the drawing of a person's sky, with room for the satellite."""
+
 EXAMPLE_HEIGHT_m = 1000e3
 EXAMPLE_ELEVATION_deg = 20.0
 """The example of the first page. "Orbital mechanics 101" gives its footprint in kilometres."""
@@ -125,3 +128,11 @@ def _points(along: np.ndarray, crossing: float, inclination: float) -> list[tupl
 
 def _path(x: np.ndarray, y: np.ndarray) -> str:
     return "M" + "L".join(f"{a:.1f} {b:.1f}" for a, b in zip(x, y, strict=True))
+
+
+def in_sky(elevation_deg: float) -> tuple[float, float]:
+    """Return where a satellite at this elevation is drawn in the sky of a person: 100 from them, or nearer if
+    it would be above the drawing. y points down."""
+    direction = np.array([np.cos(np.radians(elevation_deg)), -np.sin(np.radians(elevation_deg))])
+    x, y = direction * min(100, HIGHEST_IN_SKY / max(-direction[1], 1e-9))
+    return float(x), float(y)

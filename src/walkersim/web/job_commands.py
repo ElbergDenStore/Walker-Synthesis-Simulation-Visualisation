@@ -4,7 +4,7 @@ They run in the folder of the job and name only files in it, so no path of the s
 
     configuration.toml       what was asked
     result/                  the folder that the first command writes
-    simulation/              after a search, a day with its smallest constellation
+    simulation/              after a search, a day with its best constellation
     pictures/                what everybody is shown, in plain words. Pictures elsewhere are for engineers
     engineers/               the day once more, with everything that their figures need, and these figures
 """
@@ -24,6 +24,9 @@ RESULT = "result"
 SEARCH_ASKED_ABOUT = "search"
 """The folder that stands for a search in a job that asks about it. It holds the configuration only."""
 SMALLEST_DESIGN = f"{RESULT}/smallest_design.toml"
+BEST_DESIGN = f"{RESULT}/best_design.toml"
+DESIGN_OF_SEARCH = {"search": SMALLEST_DESIGN, "best_elevation": BEST_DESIGN}
+"""For each kind of search, the file with the constellation that its page shows, as a simulation."""
 SEARCHING = "Searching"
 """What the page of a job says during the search itself."""
 PICTURES = "pictures"
@@ -80,7 +83,7 @@ def commands_of(request: JobRequest) -> list[Command]:
 def commands_to_repeat(request: JobRequest) -> list[Command]:
     """Return the commands that make all that the page of a job can show: its own and, where there are any,
     those for the engineers' figures, which are another job. All run in one folder."""
-    configuration = {"search": SMALLEST_DESIGN, "simulation": CONFIGURATION}.get(request.kind)
+    configuration = (DESIGN_OF_SEARCH | {"simulation": CONFIGURATION}).get(request.kind)
     figures = _engineers_figures(configuration, request) if configuration else []
     return [*commands_of(request), *figures]
 
@@ -88,9 +91,7 @@ def commands_to_repeat(request: JobRequest) -> list[Command]:
 def _search(request: JobRequest) -> list[Command]:
     """The numbers come first and are shown at once. Then follows what everybody looks at. What only engineers
     look at is a job of its own."""
-    config = configuration_of(request.configuration)
-    side = side_of(request.places)
-    stand = () if side == "north" else ("--side", side)
+    config, stand = configuration_of(request.configuration), _where_users_stand(request)
     if isinstance(config, SmallestSearchConfig):
         search = ("synthesize", "numerical", CONFIGURATION, "--output", RESULT, *stand)
         commands = [Command(search, SEARCHING, is_essential=True, takes_threads=True, takes_minutes=True)]
@@ -104,18 +105,33 @@ def _search(request: JobRequest) -> list[Command]:
     if len(set(config.orbit_height_values_km())) > 1:
         figure = ("figure", "search", RESULT, "--plain", "--output", PICTURES)
         commands.append(Command(figure, f"Drawing satellites against {TERMS.orbit_height}", SMALLEST_DESIGN))
-    simulate = ("simulate", SMALLEST_DESIGN, "--output", "simulation", "--overwrite")
+    return [*commands, _day(SMALLEST_DESIGN), _maps("simulation", request)]
+
+
+def _best_elevation(request: JobRequest) -> list[Command]:
+    """The same for the highest elevation that so many satellites guarantee. The pictures take it for the
+    minimum elevation."""
+    search = ("synthesize", "best-elevation", CONFIGURATION, "--output", RESULT, *_where_users_stand(request))
     return [
-        *commands,
-        Command(
-            simulate,
-            "Following the satellites for a day",
-            SMALLEST_DESIGN,
-            takes_threads=True,
-            takes_device=True,
-        ),
+        Command(search, SEARCHING, is_essential=True, takes_threads=True, takes_minutes=True),
+        _globe(BEST_DESIGN, request),
+        _day(BEST_DESIGN),
         _maps("simulation", request),
     ]
+
+
+def _where_users_stand(request: JobRequest) -> tuple[str, ...]:
+    """Return the option that puts the users of the pictures on the side of the equator where the places
+    are."""
+    side = side_of(request.places)
+    return () if side == "north" else ("--side", side)
+
+
+def _day(design: str) -> Command:
+    """Return the command that follows the best constellation of a search for a day."""
+    simulate = ("simulate", design, "--output", "simulation", "--overwrite")
+    doing = "Following the satellites for a day"
+    return Command(simulate, doing, design, takes_threads=True, takes_device=True)
 
 
 def _simulation(request: JobRequest) -> list[Command]:
@@ -217,6 +233,7 @@ def _engineers_figures(configuration: str, request: JobRequest) -> list[Command]
 
 COMMANDS_OF_KIND = {
     "search": _search,
+    "best_elevation": _best_elevation,
     "simulation": _simulation,
     "nearest_miss": _nearest_miss,
     "explanation": _explanation,

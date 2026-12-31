@@ -9,6 +9,7 @@ import pytest
 from markupsafe import Markup
 
 from walkersim.constants import EARTH_GRAVITATIONAL_PARAMETER_m3_s2, EARTH_RADIUS_EQUATOR_m
+from walkersim.exact_coverage.exact_check import ZoneRequirement
 from walkersim.geometry.orbit_drift import (
     apogee_drift_deg_per_day,
     geostationary_elevation_deg,
@@ -18,6 +19,8 @@ from walkersim.geometry.orbit_drift import (
 from walkersim.geometry.satellite_view import earth_central_angle_deg
 from walkersim.plotting.figures import apogee_stays, earth_turns, geostationary_view, planes_drift
 from walkersim.plotting.plain_words import TERMS
+from walkersim.synthesis.best_elevation.search import best_elevations
+from walkersim.synthesis.smallest.layouts import STAR_FAMILIES, DeltaFamily
 from walkersim.web import drawings, orbital_mechanics
 from walkersim.web.moving_pictures import APOGEE_STAYS, EARTH_TURNS, GEOSTATIONARY, PLANES_DRIFT
 from walkersim.web.orbital_mechanics import ENTRIES
@@ -143,3 +146,15 @@ def test_the_words_with_the_pictures_say_what_the_pictures_show() -> None:
     assert round(apogee["days_shown"] / 365.25, 1) == 4 and "four years" in APOGEE_STAYS.seen
     for elevation_deg in list(geostationary_view.numbers().values())[1:]:
         assert f"{elevation_deg:.0f}°" in GEOSTATIONARY.seen
+
+
+@pytest.mark.parametrize(("num_sats", "guaranteed"), [(44, None), (45, 20.43), (60, 24.99)])
+def test_what_so_many_satellites_guarantee_over_greenland(num_sats: int, guaranteed: float | None) -> None:
+    zone = ZoneRequirement((59.8, 83.6), min_elevation_deg=0.0 if guaranteed else 20.0)
+    families = DeltaFamily(), STAR_FAMILIES["half-stagger"]
+    found = [best_elevations(zone, 1000e3, family, num_sats).best for family in families]
+    if guaranteed is None:
+        assert found == [None, None]  # so 20 degrees take 45
+        return
+    assert max(rated.min_elevation_deg for rated in found if rated) == guaranteed
+    assert f"{guaranteed}°" in text_of("guaranteed-elevation")

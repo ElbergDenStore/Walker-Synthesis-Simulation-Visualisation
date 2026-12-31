@@ -15,7 +15,7 @@ from functools import lru_cache
 from types import NoneType, UnionType
 from typing import Annotated, Any, Literal, get_args, get_origin, get_type_hints
 
-from walkersim.config import SimulationConfig, SmallestSearchConfig, SynthesisConfig
+from walkersim.config import BestElevationConfig, SimulationConfig, SmallestSearchConfig, SynthesisConfig
 from walkersim.config.plausible import Between
 
 FOR_READERS_OF_THE_SOURCE = "; see the top of this file"
@@ -44,7 +44,7 @@ class ClassNote:
     fields: tuple[FieldNote, ...]
 
 
-@lru_cache(maxsize=3)
+@lru_cache(maxsize=4)
 def notes_of(config_class: type) -> list[ClassNote]:
     """Return the settings of a configuration class and of the tables in it."""
     return _notes(config_class, "")
@@ -127,8 +127,12 @@ def _default(field: dataclasses.Field) -> str:
 
 
 def all_notes() -> dict[str, list[ClassNote]]:
-    """Return the settings of a search, a simulation and a grid search, by the `task` that names them in a
-    file."""
-    classes = {"find_smallest": SmallestSearchConfig, "simulate": SimulationConfig}
-    classes |= {"synthesize": SynthesisConfig}
+    """Return the settings of the two searches, a simulation and a grid search, by the `task` that names them
+    in a file."""
+    classes = {
+        "find_smallest": SmallestSearchConfig,
+        "find_best_elevation": BestElevationConfig,
+        "simulate": SimulationConfig,
+        "synthesize": SynthesisConfig,
+    }
     return {task: notes_of(config_class) for task, config_class in classes.items()}

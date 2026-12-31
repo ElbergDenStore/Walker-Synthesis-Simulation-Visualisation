@@ -1,15 +1,17 @@
 """What a job is called in lists and above its result.
 
-A title names the places, the minimum elevation, the number of satellites that must be in view if it is more
-than one, the orbit height, and whatever else differs from the first page as it opens. So two results with
-different answers have different titles.
+A title names the places, the minimum elevation or the number of satellites, whichever is given, how many
+must be in view if it is more than one, the orbit height, and whatever else differs from the first page as it
+opens. So two results with different answers have different titles.
 """
 
 from walkersim.angle_text import full_angle
-from walkersim.config import SmallestSearchConfig, SynthesisConfig
+from walkersim.config import BestElevationConfig, SynthesisConfig
+from walkersim.config.smallest_search import ZoneSearchConfig
 from walkersim.plotting import plain_words
 from walkersim.plotting.plain_words import TERMS
 from walkersim.web.configuration_text import AnyConfig, configuration_of, satellites_needed
+from walkersim.web.job_commands import DESIGN_OF_SEARCH
 from walkersim.web.job_types import Job, JobRequest
 from walkersim.web.latitude_bands import MOST_NAMES, names_in_words, served_in_words
 from walkersim.web.wording import heights_in_words
@@ -22,10 +24,15 @@ def title_of(job: Job) -> str:
         config = configuration_of(request.configuration)
     except (ValueError, ArithmeticError, TypeError):  # accepted by an older version of the program
         return names_in_words(request.places, MOST_NAMES) or f"A {request.kind} that cannot be read any more"
-    where = f"{_place_of(request, config)}, {TERMS.minimum_elevation} {full_angle(config.min_elevation_deg)}°"
+    given = (
+        f"at most {plain_words.satellites_in_words(config.num_sats)}"
+        if isinstance(config, BestElevationConfig)
+        else f"{TERMS.minimum_elevation} {full_angle(config.min_elevation_deg)}°"
+    )
+    where = f"{_place_of(request, config)}, {given}"
     if (needed := satellites_needed(request)) > 1:
         where += f", {plain_words.at_least_in_view(needed)}"
-    if request.kind == "search":
+    if request.kind in DESIGN_OF_SEARCH:
         heights_km = config.orbit_height_values_km()
         called = TERMS.orbit_height if len(set(heights_km)) == 1 else f"{TERMS.orbit_height}s"
         heights = f"{called} {heights_in_words(heights_km)}"
@@ -54,7 +61,7 @@ def _place_of(request: JobRequest, config: AnyConfig) -> str:
     return names if names == names_in_words(request.places) else f"{names}, {band}"
 
 
-def _what_else_differs(request: JobRequest, config: SynthesisConfig | SmallestSearchConfig) -> list[str]:
+def _what_else_differs(request: JobRequest, config: SynthesisConfig | ZoneSearchConfig) -> list[str]:
     """Return how a search differs from one that was asked for with the first questions only."""
     differences = [] if config.kind == "both" else [f"{plain_words.ARRANGEMENTS[config.kind]}s only"]
     if isinstance(config, SynthesisConfig):

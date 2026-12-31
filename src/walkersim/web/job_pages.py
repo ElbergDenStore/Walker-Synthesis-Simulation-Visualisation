@@ -8,15 +8,14 @@ from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import FileResponse, RedirectResponse, Response, StreamingResponse
 
 from walkersim.config import SynthesisConfig
-from walkersim.synthesis.smallest.result_files import SmallestSearchResult
-from walkersim.web import job_folder, search_words
+from walkersim.web import job_folder
 from walkersim.web.configuration_text import configuration_of, satellites_needed
 from walkersim.web.job_commands import commands_to_repeat
 from walkersim.web.job_types import DesignChoice, Job
 from walkersim.web.limits import checked_number
 from walkersim.web.page_setup import Form, TheJob, TheService, TheVisitor, job_of, page
 from walkersim.web.queue_state import next_look_s
-from walkersim.web.results import kinds_searched, result_page_of
+from walkersim.web.results import answer_in_short, kinds_searched, result_page_of, words_of
 from walkersim.web.service import Service, phasing_of
 
 router = APIRouter(include_in_schema=False)
@@ -69,11 +68,11 @@ def _job_page(
     }
     asked_from = job.request.asked_from
     content["asked_from"] = asked_from if asked_from and service.store.get(asked_from) else None
-    if job.state == "done" or (job.state == "running" and job_folder.is_searched(folder)):
+    if job.state == "done" or (job.state == "running" and job_folder.is_searched(folder, job.request)):
         result = result_page_of(job)
         content |= _figures_for_engineers(job, service) | {"is_open_for_engineers": is_open_for_engineers}
         content |= {"files": job_folder.files_of(folder), "printed": job_folder.printed_by(folder, 1).strip()}
-        return page(request, result.template, **content, **result.content(folder, job))
+        return page(request, result.template, **content, **result.content(folder, job, service.settings))
     return _waiting_page(request, job, is_own, service, content)
 
 
@@ -110,8 +109,8 @@ def _waiting_page(
         elapsed_s=elapsed_s,
         next_look_s=next_look_s(outlook.wait_s if outlook else elapsed_s),
         max_minutes=service.settings.max_minutes,
-        found=search_words,
-        search=search if isinstance(search, SmallestSearchResult) else None,
+        found=words_of(job),
+        search=None if content["is_grid"] else search,
         size_tried=job_folder.size_tried(folder) if content["is_grid"] else None,
     )
 
@@ -135,6 +134,20 @@ def simulate(job: TheJob, form: Form, visitor: TheVisitor, service: TheService) 
 def more_planes(job: TheJob, visitor: TheVisitor, service: TheService) -> Response:
     """Queue the search again with a larger limit of orbital planes, or without one."""
     return RedirectResponse(f"/jobs/{service.ask_with_more_planes(job, visitor).id}", 303)
+
+
+@router.post("/jobs/{job_id}/best-elevation")
+def best_elevation(job: TheJob, form: Form, visitor: TheVisitor, service: TheService) -> Response:
+    """Queue the other question about the region of a search: how good can so many satellites be?"""
+    new = service.ask_best_elevation(job, form.get("num_sats", ""), visitor)
+    return RedirectResponse(f"/jobs/{new.id}", 303)
+
+
+@router.post("/jobs/{job_id}/smallest")
+def smallest(job: TheJob, form: Form, visitor: TheVisitor, service: TheService) -> Response:
+    """Queue it the other way round: how many satellites does it take for this minimum elevation?"""
+    new = service.ask_smallest(job, form.get("min_elevation_deg", ""), visitor)
+    return RedirectResponse(f"/jobs/{new.id}", 303)
 
 
 @router.post("/jobs/{job_id}/nearest-miss")
@@ -196,21 +209,20 @@ def queue(request: Request, visitor: TheVisitor, service: TheService, cancelled:
         was_cancelled=bool(cancelled),
         running=queue.running,
         waiting=queue.waiting,
-        smallest={
-            job.id: _smallest_if_readable(service.folder_of(job), job) for job in own if job.state == "done"
+        answers={
+            job.id: _answer_if_readable(service.folder_of(job), job) for job in own if job.state == "done"
         },
         now=service.store.clock(),
     )
 
 
-def _smallest_if_readable(folder: Path, job: Job) -> job_folder.Found | None:
-    """Return the smallest design of a search for the list of all jobs, which one damaged result must not
-    stop."""
+def _answer_if_readable(folder: Path, job: Job) -> str:
+    """Return the answer of a search for the list of all jobs, which one damaged result must not stop."""
     try:
-        return None if job.request.is_outdated else job_folder.smallest_in(folder, job.request)
+        return "" if job.request.is_outdated else answer_in_short(folder, job)
     except (ValueError, KeyError, TypeError, OSError):
         logger.exception("the designs in %s cannot be read", folder)
-        return None
+        return ""
 
 
 def _number(form: dict[str, str], name: str) -> float:

@@ -7,7 +7,7 @@ on a real day, some visitors ask the same question, and then share one job.
 import random
 from dataclasses import asdict
 
-from walkersim.web.choices import ARRANGEMENT_CHOICES, HEIGHT_CHOICES, PLANES_CHOICES, VIEW_CHOICES
+from walkersim.web.choices import ARRANGEMENT_CHOICES, ELEVATION, HEIGHT_CHOICES, PLANES_CHOICES, VIEW_CHOICES
 from walkersim.web.form import Answers
 from walkersim.web.places import AREAS, all_places
 
@@ -20,6 +20,9 @@ SHARE_OF_HEAVIEST = 0.05
 longest."""
 SHARE_WITH_TWO_IN_VIEW = 0.1
 """Want at least two satellites in view, whatever else they ask."""
+SHARE_OF_OTHER_QUESTION = 0.2
+"""Ask how good so many satellites can be, and not how many it takes."""
+NUMBERS_OF_SATELLITES = (24, 45, 60, 66, 100, 150)
 HEAVIEST = {"places": "The whole Earth", "height": "low", "view": "blocked"}
 
 
@@ -41,6 +44,8 @@ def random_answers(chance: random.Random) -> dict[str, str]:
         chosen |= HEAVIEST
     if chance.random() < SHARE_WITH_TWO_IN_VIEW:
         chosen["in_view"] = "two"
+    if chance.random() < SHARE_OF_OTHER_QUESTION:
+        chosen |= {"question": ELEVATION, "num_sats": chance.choice(NUMBERS_OF_SATELLITES)}
     usual = asdict(Answers()) | {"places": "\n".join(Answers().places)}
     return {name: str(value) for name, value in (usual | chosen).items()}
 

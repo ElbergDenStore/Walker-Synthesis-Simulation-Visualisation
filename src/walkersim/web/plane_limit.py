@@ -8,7 +8,7 @@ visitor can also set a limit of their own, because every plane needs launches of
 
 from dataclasses import replace
 
-from walkersim.config import SmallestSearchConfig
+from walkersim.config.smallest_search import ZoneSearchConfig
 from walkersim.web.search_cost import expected_seconds
 from walkersim.web.settings import ServerSettings
 
@@ -20,14 +20,14 @@ WIDER = (None, 100, 60, 40, 25)
 None is no limit."""
 
 
-def with_limit_if_needed(config: SmallestSearchConfig, settings: ServerSettings) -> SmallestSearchConfig:
+def with_limit_if_needed(config: ZoneSearchConfig, settings: ServerSettings) -> ZoneSearchConfig:
     """Return a search as it is, or with a limit of planes if it has none and would not finish without."""
     if config.max_num_planes is not None or will_finish(config, settings):
         return config
     return replace(config, max_num_planes=LIMIT_OF_SITE)
 
 
-def with_more_planes(config: SmallestSearchConfig, settings: ServerSettings) -> SmallestSearchConfig | None:
+def with_more_planes(config: ZoneSearchConfig, settings: ServerSettings) -> ZoneSearchConfig | None:
     """Return the same search with the largest limit, or none, with which it will finish. None if that is no
     larger one."""
     if config.max_num_planes is None:
@@ -37,6 +37,6 @@ def with_more_planes(config: SmallestSearchConfig, settings: ServerSettings) -> 
     return next((one for one in wider if will_finish(one, settings)), None)
 
 
-def will_finish(config: SmallestSearchConfig, settings: ServerSettings) -> bool:
+def will_finish(config: ZoneSearchConfig, settings: ServerSettings) -> bool:
     """Return whether a search is expected to finish in the time that a job has for it."""
     return expected_seconds(config) <= 60 * settings.minutes_to_finish

@@ -29,6 +29,8 @@ class Terms:
     inclination: str = "inclination"
     elevation: str = "elevation"
     minimum_elevation: str = "minimum elevation"
+    guaranteed_elevation: str = "guaranteed elevation"
+    """What is found if the number of satellites is given: the largest minimum elevation that they meet."""
     in_view: str = "in view"
     """Of a satellite that stands at the minimum elevation or higher: "at least 2 satellites in view"."""
     footprint: str = "footprint"

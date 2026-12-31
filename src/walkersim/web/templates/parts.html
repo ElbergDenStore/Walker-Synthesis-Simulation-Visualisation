@@ -208,9 +208,14 @@ Every {{ t.orbital_plane }} takes rocket launches of its own, so more satellites
 {% endmacro %}
 
 {% macro always_in_view(config, needed, band) %}
-At every moment, at least {{ "one of them has" if needed == 1 else "%d of them have" | format(needed) }} an {{ t.elevation }} of {{ config.min_elevation_deg | angle }}° or more{{ "," if not band.endswith("Pole") or band.startswith("from") }}
-{{ "at every place" if not band.endswith("Pole") or band.startswith("from") }} {{ band }}. This is {{ t.proven }}.
+At every moment, at least {{ "one of them has" if needed == 1 else "%d of them have" | format(needed) }} an {{ t.elevation }} of {{ config.min_elevation_deg | angle }}° or more,
+{{ at_every_place(band) }}. This is {{ t.proven }}.
 {% endmacro %}
+
+{% macro at_every_place(band) -%}
+{# "at every place from 59.8° north to 83.6° north", or "at the North Pole", which is one place #}
+{{ "at every place " if not band.endswith("Pole") or band.startswith("from") }}{{ band }}
+{%- endmacro %}
 
 {% macro empty_between(job, config) %}
 {% if latitude_bands.side_of(job.request.places) == "both" and config.latitude_range_deg[0] > 0 %}

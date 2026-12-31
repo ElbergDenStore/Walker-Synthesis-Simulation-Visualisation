@@ -9,6 +9,7 @@ from collections.abc import Sequence
 
 from walkersim.angle_text import full_angle
 from walkersim.config import SmallestSearchConfig
+from walkersim.config.smallest_search import ZoneSearchConfig
 from walkersim.plotting.plain_words import ARRANGEMENTS, TERMS
 from walkersim.synthesis.smallest.result_files import HeightResult, KindResult, SmallestSearchResult
 
@@ -130,8 +131,8 @@ def every_smaller(config: SmallestSearchConfig) -> str:
     return said
 
 
-def family(config: SmallestSearchConfig) -> list[str]:
-    """Return the constellations among which the search finds the smallest, a sentence for each kind."""
+def family(config: ZoneSearchConfig) -> list[str]:
+    """Return the constellations among which a search finds the best, a sentence for each kind."""
     most = config.max_num_planes
     number = f"any number of {TERMS.orbital_plane}s" if most is None else f"up to {planes(most)}"
     families = {
@@ -143,6 +144,6 @@ def family(config: SmallestSearchConfig) -> list[str]:
     return [families[kind] for kind in config.kinds]
 
 
-def _inclinations(config: SmallestSearchConfig) -> str:
+def _inclinations(config: ZoneSearchConfig) -> str:
     first, last = map(full_angle, config.inclination_range_deg)
     return f"of {first}°" if first == last else f"from {first}° to {last}°"

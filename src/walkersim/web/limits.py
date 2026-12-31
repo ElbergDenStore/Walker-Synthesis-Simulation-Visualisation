@@ -19,7 +19,8 @@ from contextlib import contextmanager
 from dataclasses import dataclass
 from typing import Any
 
-from walkersim.config import BackhaulConfig, SimulationConfig, SmallestSearchConfig, SynthesisConfig
+from walkersim.config import BackhaulConfig, BestElevationConfig, SimulationConfig, SynthesisConfig
+from walkersim.config.smallest_search import LARGEST_NUM_SATS, ZoneSearchConfig
 from walkersim.config.toml_files import config_from_table
 from walkersim.plotting.plain_words import TERMS
 from walkersim.web.configuration_text import AnyConfig, as_text
@@ -46,8 +47,11 @@ TOO_LONG_FORM = (
     f"{TERMS.minimum_elevation}, or fewer satellites {TERMS.in_view} at once"
 )
 """The same for somebody who answered the questions of the first page."""
-
-WHAT_IS_RUN = 'It runs "find_smallest", "simulate" and "synthesize" (/settings says what each means).'
+FEWER_SATELLITES = {
+    TOO_LONG_TEXT: "Use fewer satellites (num_sats), search fewer orbit heights, or lower max_num_planes",
+    TOO_LONG_FORM: f"Choose fewer satellites, fewer {TERMS.orbit_height}s or fewer {TERMS.orbital_plane}s",
+}
+"""What to change in place of these if the number of satellites is given, and so decides how long it takes."""
 
 LARGEST_NUMBER = 1e15
 """No quantity in a configuration comes near this: the largest are frequencies, about 1e11 Hz."""
@@ -58,6 +62,7 @@ LARGEST_COUNTS = {
     "sats_per_plane": 5_000,
     "num_planes_range": 5_000,
     "sats_per_plane_range": 5_000,
+    "num_sats": LARGEST_NUM_SATS,
     "min_num_sats": 1_000_000,
     "target_num_candidates": 100_000,
     "num_start_times": 100,
@@ -143,20 +148,21 @@ def check_configuration(
         table = tomllib.loads(text)
         _check_numbers(table)
         config = config_from_table(table)
-        if not isinstance(config, AnyConfig):  # the package can do more than this website
-            raise Refusal(f'This website does not run task = "{table["task"]}" yet. {WHAT_IS_RUN}')
-        if isinstance(config, SmallestSearchConfig):
-            return _check_smallest_search(config, settings, advice)
+        if isinstance(config, ZoneSearchConfig):
+            return _check_zone_search(config, settings, advice)
         _check_files(config)
         work = _check_work(config, settings, advice)
         return CheckedConfiguration(config, as_text(config), work)
 
 
-def _check_smallest_search(
-    config: SmallestSearchConfig, settings: ServerSettings, advice: str
+def _check_zone_search(
+    config: ZoneSearchConfig, settings: ServerSettings, advice: str
 ) -> CheckedConfiguration:
-    """Return a search, with a limit of orbital planes if it would not finish without."""
+    """Return a search without a grid, with a limit of orbital planes if it would not finish without."""
     _check_num_heights(config, settings)
+    if isinstance(config, BestElevationConfig):
+        _check_limit(config.num_sats, settings.max_satellites, "satellites", "Lower the number")
+        advice = FEWER_SATELLITES[advice]
     searched = with_limit_if_needed(config, settings)
     seconds = _check_time(searched, settings.max_expected_minutes, advice)
     return CheckedConfiguration(
@@ -164,12 +170,12 @@ def _check_smallest_search(
     )
 
 
-def _check_num_heights(config: SynthesisConfig | SmallestSearchConfig, settings: ServerSettings) -> None:
+def _check_num_heights(config: SynthesisConfig | ZoneSearchConfig, settings: ServerSettings) -> None:
     num_heights = len(set(config.orbit_height_values_km()))
     _check_limit(num_heights, settings.max_orbit_heights, f"{TERMS.orbit_height}s", "Search fewer")
 
 
-def _check_time(config: SynthesisConfig | SmallestSearchConfig, max_minutes: float, advice: str) -> float:
+def _check_time(config: SynthesisConfig | ZoneSearchConfig, max_minutes: float, advice: str) -> float:
     """Return how many seconds a search will probably take, or refuse it."""
     seconds = expected_seconds(config)
     if seconds > 60 * max_minutes:

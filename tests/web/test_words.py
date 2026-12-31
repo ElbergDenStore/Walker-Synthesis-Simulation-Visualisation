@@ -14,6 +14,7 @@ def title_with(kind: str = "search", design: DesignChoice | None = None, **field
     """Return the title of a job that was asked for with these answers."""
     answers = read_answers({"places": "The whole Earth", "height": "low"} | fields)
     text = as_text(configuration_from(answers))
+    kind = "best_elevation" if answers.question == "elevation" else kind
     request = JobRequest(kind, text, places=answers.places, design=design)
     return title_of(Job("x", request, "done", 0.0, None, None, 0, ""))
 
@@ -24,6 +25,9 @@ def test_every_answer_that_differs_is_in_the_title() -> None:
         {"places": "Alaska"},
         {"places": "", "south_deg": "10", "north_deg": "20"},
         {"view": "blocked"},
+        {"question": "elevation"},
+        {"question": "elevation", "num_sats": "24"},
+        {"question": "elevation", "planes": "six"},
         {"view": "own", "min_elevation_deg": "25"},
         {"in_view": "two"},
         {"in_view": "own", "min_satellites_in_view": "3"},

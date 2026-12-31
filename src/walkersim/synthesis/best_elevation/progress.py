@@ -5,8 +5,8 @@
     follow = progress.follower_of("delta")
     best_elevations(..., progress.watched(map_in_order), follow=follow)     # tells what is proven, as it goes
 
-`watched` hands out the layouts a few at a time and raises `TimeIsUpError` once the time is over. The file then
-says what is proven until then, and a later search goes on from there.
+`watched` hands out the layouts a few at a time and raises `TimeIsUpError` once the time is over. The file
+then says what is proven until then, and a later search goes on from there.
 """
 
 import math
@@ -30,7 +30,7 @@ from walkersim.synthesis.smallest.progress import SECONDS_BETWEEN_WRITING, TimeI
 
 
 class Progress:
-    """The file of the orbit height that is being searched, always up to date to within a second or a layout."""
+    """The file of the orbit height that is being searched, up to date to within a second or a layout."""
 
     height: HeightResult
     """What is known of it."""

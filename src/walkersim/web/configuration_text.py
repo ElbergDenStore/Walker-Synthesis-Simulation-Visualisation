@@ -12,12 +12,13 @@ from typing import Any
 
 import tomli_w
 
-from walkersim.config import SimulationConfig, SmallestSearchConfig, SynthesisConfig
+from walkersim.config import SimulationConfig, SynthesisConfig
+from walkersim.config.smallest_search import BestElevationConfig, SmallestSearchConfig
 from walkersim.config.toml_files import CONFIG_CLASSES, config_from_table
 from walkersim.web.job_types import JobRequest
 
-AnyConfig = SmallestSearchConfig | SynthesisConfig | SimulationConfig
-"""What a text can describe: a search, a grid search, or a simulation."""
+AnyConfig = SmallestSearchConfig | BestElevationConfig | SynthesisConfig | SimulationConfig
+"""What a text can describe: one of the two searches of the first page, a grid search, or a simulation."""
 LIST_OVER_SEVERAL_LINES = re.compile(r"= \[\n(.*?)\n\]", flags=re.DOTALL)
 """As `tomli_w` writes a list: one item per line, indented, and the bracket on a line of its own."""
 

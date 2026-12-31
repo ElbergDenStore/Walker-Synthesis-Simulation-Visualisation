@@ -581,8 +581,10 @@ def test_a_refused_form_comes_back_as_it_was_sent(idle: TestClient) -> None:
     assert "greatest orbit height" in text_of(page.text)
     assert re.findall(r"<option selected [^>]*>([^<]*)<", page.text) == ["Kenya", "Norway"]
     checked = re.findall(r'name="(\w+)" value="(\w+)" checked', page.text)
-    assert checked == [("view", "open"), ("in_view", "one"), ("height", "own"), ("arrangement", "star")] + [
-        ("planes", "own")
+    assert checked == [("question", "satellites"), ("view", "open"), ("in_view", "one")] + [
+        ("height", "own"),
+        ("arrangement", "star"),
+        ("planes", "own"),
     ]
     values = dict(re.findall(r'<input name="(\w+)" type="number" [^>]*value="([^"]*)"', page.text))
     assert (values["lowest_km"], values["highest_km"], values["most_planes"]) == ("700", "", "7.5")

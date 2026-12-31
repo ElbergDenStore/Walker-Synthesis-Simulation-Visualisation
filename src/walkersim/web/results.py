@@ -1,22 +1,27 @@
-"""What the page of a result shows: for each kind of job its template, and what that needs from the folder."""
+"""What the page of a result shows: for each kind of job its template, and what that needs from the folder and
+from the settings of the server."""
 
 import json
 from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
+from types import ModuleType
 from typing import Any
 
 from walkersim.config import SynthesisConfig
+from walkersim.plotting.plain_words import satellites_in_words
 from walkersim.plotting.stated_search import DURATION_S, StatedDesign
 from walkersim.synthesis.sweep_files import SweepResult
-from walkersim.web import job_folder, search_words
+from walkersim.web import elevation_words, job_folder, search_words
 from walkersim.web.configuration_text import configuration_of, satellites_needed
-from walkersim.web.job_commands import PICTURES
+from walkersim.web.job_commands import DESIGN_OF_SEARCH, PICTURES
 from walkersim.web.job_types import Job
+from walkersim.web.other_question import suggestion_after
 from walkersim.web.search_cost import num_designs_per_height
+from walkersim.web.settings import ServerSettings
 
 
-def _result_of_search(folder: Path, job: Job) -> dict[str, Any]:
+def _result_of_search(folder: Path, job: Job, settings: ServerSettings) -> dict[str, Any]:
     """Return what the page of a search shows, besides what every page of a result does."""
     search = job_folder.search_in(folder, job.request)
     config = configuration_of(job.request.configuration)
@@ -31,11 +36,29 @@ def _result_of_search(folder: Path, job: Job) -> dict[str, Any]:
         "search": search,
         "smallest": smallest,
         "height": height,
+        "other_question": suggestion_after(config, smallest and smallest.num_sats, settings),
         "pictures": job_folder.pictures_of(folder, DURATION_S, config.min_satellites_in_view),
     }
 
 
-def _result_of_grid_search(folder: Path, job: Job) -> dict[str, Any]:
+def _result_of_best_elevation(folder: Path, job: Job, settings: ServerSettings) -> dict[str, Any]:
+    """Return the same for the highest elevation that so many satellites guarantee."""
+    search = job_folder.search_in(folder, job.request)
+    if not search.heights:
+        raise ValueError("nothing of the search is there")
+    config, best = search.config, search.best
+    return {
+        "found": elevation_words,
+        "search": search,
+        "best": best,
+        "height": best and elevation_words.height_of(best, search),
+        "searched": search_words.family(config),
+        "other_question": suggestion_after(config, best and best.min_elevation_deg, settings),
+        "pictures": job_folder.pictures_of(folder, DURATION_S, config.min_satellites_in_view),
+    }
+
+
+def _result_of_grid_search(folder: Path, job: Job, settings: ServerSettings) -> dict[str, Any]:
     """Return the same for a grid search, which somebody described in the text under "Advanced"."""
     config = configuration_of(job.request.configuration)
     search = job_folder.search_in(folder, job.request)
@@ -65,7 +88,7 @@ def _num_undecided(search: SweepResult, smallest: StatedDesign | None) -> int:
     )
 
 
-def _result_of_simulation(folder: Path, job: Job) -> dict[str, Any]:
+def _result_of_simulation(folder: Path, job: Job, settings: ServerSettings) -> dict[str, Any]:
     duration_s = configuration_of(job.request.configuration).duration_s
     details = json.loads((folder / "result/summary.json").read_text(encoding="utf-8"))
     return {
@@ -74,17 +97,17 @@ def _result_of_simulation(folder: Path, job: Job) -> dict[str, Any]:
     }
 
 
-def _result_of_figures(folder: Path, job: Job) -> dict[str, Any]:
+def _result_of_figures(folder: Path, job: Job, settings: ServerSettings) -> dict[str, Any]:
     duration_s = configuration_of(job.request.configuration).duration_s
     return {"pictures": job_folder.pictures_of(folder, duration_s, satellites_needed(job.request))}
 
 
-def _result_of_nearest_miss(folder: Path, job: Job) -> dict[str, Any]:
+def _result_of_nearest_miss(folder: Path, job: Job, settings: ServerSettings) -> dict[str, Any]:
     miss = json.loads((folder / PICTURES / "nearest_miss.json").read_text(encoding="utf-8"))
     return {"miss": miss, "pictures": job_folder.pictures_of(folder, 0, satellites_needed(job.request))}
 
 
-def _result_of_explanation(folder: Path, job: Job) -> dict[str, Any]:
+def _result_of_explanation(folder: Path, job: Job, settings: ServerSettings) -> dict[str, Any]:
     return {"pictures": job_folder.pictures_of(folder, 0, satellites_needed(job.request))}
 
 
@@ -93,12 +116,14 @@ class ResultPage:
     """How the result of one kind of job is shown."""
 
     template: str
-    content: Callable[[Path, Job], dict[str, Any]]
-    """Given the folder of a job, what its template needs besides what `_job_page` gives to all."""
+    content: Callable[[Path, Job, ServerSettings], dict[str, Any]]
+    """Given the folder of a job and the settings of the server, what its template needs besides what
+    `_job_page` gives to all."""
 
 
 RESULTS = {
     "search": ResultPage("search.html", _result_of_search),
+    "best_elevation": ResultPage("best_elevation.html", _result_of_best_elevation),
     "grid search": ResultPage("grid_search.html", _result_of_grid_search),
     "simulation": ResultPage("simulation.html", _result_of_simulation),
     "nearest_miss": ResultPage("nearest_miss.html", _result_of_nearest_miss),
@@ -115,7 +140,29 @@ def result_page_of(job: Job) -> ResultPage:
 
 def kinds_searched(job: Job) -> tuple[str, ...]:
     """Return the kinds of constellation that a job searches, "delta" and "star"."""
-    if job.request.kind != "search":
+    if job.request.kind not in DESIGN_OF_SEARCH:
         return ()
     config = configuration_of(job.request.configuration)
     return (config.kind,) if isinstance(config, SynthesisConfig) else config.kinds
+
+
+def words_of(job: Job) -> ModuleType:
+    """Return the functions that say in words what a search has found, for its page and while it runs."""
+    return elevation_words if job.request.kind == "best_elevation" else search_words
+
+
+def answer_in_short(folder: Path, job: Job) -> str:
+    """Return the answer of a search for a list, "45 satellites at 1000 km" or "24.99° with 60 satellites".
+    Empty if it has none, or if the job is no search."""
+    if job.request.kind == "best_elevation":
+        search = job_folder.search_in(folder, job.request)
+        if search is None or search.best is None:
+            return ""
+        num_sats = search.best.design.num_sats
+        return (
+            f"{elevation_words.degrees(search.best.min_elevation_deg)} with {satellites_in_words(num_sats)}"
+        )
+    smallest = job_folder.smallest_in(folder, job.request)
+    if smallest is None:
+        return ""
+    return f"{satellites_in_words(smallest.num_sats)} at {smallest.orbit_height_km:g} km"

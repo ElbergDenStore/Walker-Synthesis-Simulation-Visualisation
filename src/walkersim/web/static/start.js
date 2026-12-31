@@ -121,6 +121,16 @@ form.addEventListener("change", (event) => {
   follow("answers");
 });
 
+// The two questions are also links at the top of every page. Here they keep the answers that were given.
+for (const link of document.querySelectorAll("header [data-question]")) {
+  link.addEventListener("click", (event) => {
+    event.preventDefault();
+    choose("question", link.dataset.question);
+    follow("answers");
+    window.scrollTo({ top: 0 });
+  });
+}
+
 // When a visitor comes back with the browser's button, the browser fills in the answers again but not the map and the
 // text. On any other arrival the server has made them all fit, or says that the questions cannot show the text.
 const isAsItCame = (input) =>

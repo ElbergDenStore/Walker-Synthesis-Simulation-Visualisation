@@ -9,6 +9,7 @@
 
 {% block main %}
 {% import "parts.html" as parts %}
+{% import "elevation_parts.html" as elevation %}
 {% set band = latitude_bands.served_in_words(job.request.places, config.latitude_range_deg) %}
 {% set by_name = {} %}
 {% for shown in pictures if shown.is_for_everyone %}{% set _ = by_name.update({shown.title: shown}) %}{% endfor %}
@@ -83,6 +84,9 @@ Fewer satellites are enough, and the search is quicker, if they fly higher, with
 {% if job.request.places | length > latitude_bands.MOST_NAMES + 1 %}
 <p>The same satellites cover all of these: {{ latitude_bands.names_in_words(job.request.places) }}.</p>
 {% endif %}
+
+{{ elevation.how_good_are(job, other_question, "%s %s for %s°. With more, they can always stand higher in the sky." | format(
+  "You have found" if height.may_improve else "You need", plain.satellites_in_words(smallest.num_sats), config.min_elevation_deg | angle)) }}
 
 <p data-part="progress" class="progress" {% if is_drawing %}data-live="2"{% else %}hidden{% endif %}>{{ doing if is_drawing }} …</p>
 

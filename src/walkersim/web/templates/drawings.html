@@ -134,3 +134,19 @@
     <text x="0" y="19" text-anchor="middle">63.4°: stays</text></g>
 </svg>
 {% endmacro %}
+
+{% macro sky(satellite, in_the_way="") %}
+{# A person and a satellite in their sky, with what stands `in_the_way` for the two larger angles of the first page. #}
+{% set x, y = satellite %}
+<svg class="sky" viewBox="-14 -58 128 66" aria-hidden="true">
+  <line class="sight" x1="0" y1="-4" x2="{{ '%.1f' | format(x) }}" y2="{{ '%.1f' | format(y - 4) }}"/>
+  <circle class="satellite" cx="{{ '%.1f' | format(x) }}" cy="{{ '%.1f' | format(y - 4) }}" r="3.2"/>
+  {% if in_the_way == "normal" %}
+  <path class="obstacle" d="M52 0v-6h-4l7-11 7 11h-4v6zM74 0v-9l9-7 9 7v9z"/>
+  {% elif in_the_way == "blocked" %}
+  <path class="obstacle" d="M44 0v-20h12v20zM58 0v-28h14v28zM75 0v-23h12v23z"/>
+  {% endif %}
+  <circle class="person" cx="0" cy="-8" r="2.4"/><path class="person" d="M-2.6 0v-5h5.2v5z"/>
+  <line class="ground" x1="-14" y1="0" x2="114" y2="0"/>
+</svg>
+{% endmacro %}

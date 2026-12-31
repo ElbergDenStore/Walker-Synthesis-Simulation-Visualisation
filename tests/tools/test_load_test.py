@@ -87,6 +87,7 @@ def test_the_visitors_use_every_choice_of_the_first_page() -> None:
     assert {fields["height"] for fields in asked} == {choice.key for choice in HEIGHT_CHOICES}
     assert {fields["planes"] for fields in asked} == {choice.key for choice in PLANES_CHOICES}
     assert 0 < sum(fields["in_view"] == "two" for fields in asked) < 100
+    assert 0 < sum(fields["question"] == "elevation" for fields in asked) < 200
     assert any(fields.items() >= HEAVIEST.items() for fields in asked)
 
 

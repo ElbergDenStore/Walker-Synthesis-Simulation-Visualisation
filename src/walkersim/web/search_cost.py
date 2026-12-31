@@ -14,7 +14,7 @@ import math
 
 import numpy as np
 
-from walkersim.config import SmallestSearchConfig, SynthesisConfig
+from walkersim.config import BestElevationConfig, SmallestSearchConfig, SynthesisConfig
 from walkersim.geometry.satellite_view import earth_central_angle_deg
 
 MEAN_NUM_IN_VIEW = 2.2
@@ -67,7 +67,7 @@ def expected_num_sats(config: SynthesisConfig | SmallestSearchConfig, orbit_heig
     return mean_num_in_view * (sin_far - sin_near) / share_of_time / footprint
 
 
-def expected_seconds(config: SmallestSearchConfig | SynthesisConfig) -> float:
+def expected_seconds(config: SmallestSearchConfig | BestElevationConfig | SynthesisConfig) -> float:
     """Return about how long a search takes on one processor, at all its orbit heights together.
 
     A sampled grid search takes far longer than this says, and how long is not known beforehand; its estimate
@@ -75,6 +75,8 @@ def expected_seconds(config: SmallestSearchConfig | SynthesisConfig) -> float:
     """
     if isinstance(config, SynthesisConfig):
         return SECONDS_PER_GRID_LAYOUT * _num_grid_layouts(config)
+    if isinstance(config, BestElevationConfig):
+        return _seconds_for_best_elevation(config)
     seconds, settled_above = 0.0, 0.0
     for orbit_height_km in sorted(set(config.orbit_height_values_km()), reverse=True):
         num_sats = expected_num_sats(config, orbit_height_km)
@@ -89,6 +91,17 @@ def expected_seconds(config: SmallestSearchConfig | SynthesisConfig) -> float:
         proofs = SECONDS_PER_HEIGHT + (num_sats / SATS_THAT_ADD_A_SECOND) ** 2
         seconds += len(config.kinds) * proofs
     return seconds
+
+
+def _seconds_for_best_elevation(config: BestElevationConfig) -> float:
+    n = config.num_sats
+    planes = min(n, config.max_num_planes or n)
+    seconds = 1.0
+    if "delta" in config.kinds:
+        seconds += 0.0018 * n * planes * (1 + n / 300) + 0.3 * n
+    if "star" in config.kinds:
+        seconds += 0.002 * n**2
+    return seconds * len(set(config.orbit_height_values_km()))
 
 
 def _num_deltas(first_size: float, last_size: float, most_planes: int | None) -> float:

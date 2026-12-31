@@ -8,8 +8,26 @@ import math
 from dataclasses import dataclass
 
 from walkersim import _core
+from walkersim.config.smallest_search import LARGEST_NUM_SATS
 from walkersim.plotting.plain_words import ARRANGEMENTS, TERMS
 from walkersim.web.limits import LARGEST_COUNTS
+
+
+@dataclass(frozen=True)
+class QuestionChoice:
+    """One of the two questions that this website answers. The other answers are the same for both, except
+    that each takes as given what the other one looks for."""
+
+    key: str
+    """What the form sends."""
+    name: str
+
+
+SATELLITES, ELEVATION = "satellites", "elevation"
+QUESTION_CHOICES = (
+    QuestionChoice(SATELLITES, "How many satellites does it take?"),
+    QuestionChoice(ELEVATION, "How good can N satellites be?"),
+)
 
 
 @dataclass(frozen=True)
@@ -21,12 +39,6 @@ class ViewChoice:
     name: str
     explanation: str
     angle_deg: float
-
-    @property
-    def satellite_in_picture(self) -> tuple[float, float]:
-        """Where a satellite at this angle is drawn: 100 from the person, with y pointing down."""
-        angle_rad = math.radians(self.angle_deg)
-        return 100 * math.cos(angle_rad), -100 * math.sin(angle_rad)
 
 
 VIEW_CHOICES = (
@@ -124,9 +136,7 @@ PLANES_CHOICES = (
 )
 
 ARRANGEMENT_CHOICES = (
-    ArrangementChoice(
-        "both", "Compare both", "You get the one that needs fewer satellites.", ("delta", "star")
-    ),
+    ArrangementChoice("both", "Compare both", "You get the better one.", ("delta", "star")),
     ArrangementChoice(
         "delta", ARRANGEMENTS["delta"], f"Inclined {TERMS.plane}s, which cross each other.", ("delta",)
     ),
@@ -155,6 +165,7 @@ EXAMPLES = {
 OWN = "own"
 """The key of the choice that has fields of its own to fill in."""
 CHOICES = {
+    "question": ("questions", tuple(choice.key for choice in QUESTION_CHOICES)),
     "view": (f"{TERMS.minimum_elevation}s", (*(choice.key for choice in VIEW_CHOICES), OWN)),
     "in_view": (
         f"numbers of satellites {TERMS.in_view}",
@@ -170,6 +181,7 @@ NUMBERS = {
     "south_deg": ("The southern edge", -90, 90),
     "north_deg": ("The northern edge", -90, 90),
     "min_elevation_deg": (f"The {TERMS.minimum_elevation}", 0, 80),
+    "num_sats": ("The number of satellites", 1, LARGEST_NUM_SATS),
     "min_satellites_in_view": (f"The number of satellites {TERMS.in_view}", 1, _core.LARGEST_RANK),
     "lowest_km": (f"The lowest {TERMS.orbit_height}, in km,", 100, 50_000),
     "highest_km": (f"The greatest {TERMS.orbit_height}, in km,", 100, 50_000),

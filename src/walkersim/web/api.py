@@ -6,6 +6,7 @@ from typing import Any, Literal
 from fastapi import APIRouter
 from pydantic import BaseModel
 
+from walkersim.synthesis.best_elevation.result_files import BestElevationResult
 from walkersim.synthesis.smallest.result_files import SmallestSearchResult
 from walkersim.web import job_folder
 from walkersim.web.configuration_text import satellites_needed
@@ -33,7 +34,19 @@ class NewSimulation(BaseModel):
     orbit_height_km: float
     num_planes: int | None = None
     """Which of the designs at this orbit height, by its number of planes. Without it, the one with the fewest
-    satellites."""
+    satellites, or with the highest elevation if their number was given."""
+
+
+class NewBestElevation(BaseModel):
+    """The other question about the region of a search: how good can so many satellites be?"""
+
+    num_sats: int
+
+
+class NewSmallest(BaseModel):
+    """The other question about the region of a search: how many satellites does it take?"""
+
+    min_elevation_deg: float
 
 
 class NewExplanation(BaseModel):
@@ -91,6 +104,24 @@ def simulate_a_design(
     return _describe(service, service.ask_simulation(job, new.orbit_height_km, visitor, new.num_planes))
 
 
+@router.post("/jobs/{job_id}/best-elevation", status_code=201)
+def ask_how_good_so_many_are(
+    job: TheJob, new: NewBestElevation, visitor: TheVisitor, service: TheService
+) -> dict[str, Any]:
+    """Queue the search for the highest elevation that so many satellites guarantee, with all other settings
+    of a search that was made before."""
+    return _describe(service, service.ask_best_elevation(job, new.num_sats, visitor))
+
+
+@router.post("/jobs/{job_id}/smallest", status_code=201)
+def ask_how_many_it_takes(
+    job: TheJob, new: NewSmallest, visitor: TheVisitor, service: TheService
+) -> dict[str, Any]:
+    """Queue the search for the fewest satellites for a minimum elevation, with all other settings of a search
+    that was made before."""
+    return _describe(service, service.ask_smallest(job, new.min_elevation_deg, visitor))
+
+
 @router.post("/jobs/{job_id}/explanations", status_code=201)
 def explain_a_design(
     job: TheJob, new: NewExplanation, visitor: TheVisitor, service: TheService
@@ -137,7 +168,8 @@ def _describe(service: Service, job: Job) -> dict[str, Any]:
     folder = service.folder_of(job)
     is_known = not job.request.is_outdated
     search = job_folder.search_in(folder, job.request) if is_known else None
-    designs = job_folder.designs_in(folder, job.request) if is_known else []
+    is_best_elevation = isinstance(search, BestElevationResult)
+    designs = job_folder.designs_in(folder, job.request) if is_known and not is_best_elevation else []
     return {
         "id": job.id,
         "kind": job.request.kind,
@@ -149,14 +181,33 @@ def _describe(service: Service, job: Job) -> dict[str, Any]:
         "min_satellites_in_view": satellites_needed(job.request) if is_known else None,
         "page": f"/jobs/{job.id}",
         "queue": asdict(service.queue.now().outlook(job)) if job.state == "queued" else None,
-        "progress": _progress(search) if isinstance(search, SmallestSearchResult) else None,
-        "designs": [asdict(design) for design in designs],
+        "progress": _progress(search)
+        if isinstance(search, SmallestSearchResult | BestElevationResult)
+        else None,
+        "designs": _rated_designs(search) if is_best_elevation else [asdict(design) for design in designs],
         "files": [f"/jobs/{job.id}/files/{name}" for name in job_folder.files_of(folder)],
     }
 
 
-def _progress(search: SmallestSearchResult) -> dict[str, Any]:
-    """Return how far a search is, or was when its time was over."""
+def _rated_designs(search: BestElevationResult) -> list[dict[str, Any]]:
+    """Return the best designs of so many satellites, with the elevation that each guarantees and the one that
+    is proven to be out of reach with as few planes; None if that is not settled."""
+    return [
+        {
+            "min_elevation_deg": rated.min_elevation_deg,
+            "none_reaches_deg": height.none_reaches_deg(rated.design.num_planes)
+            if height.planes_settled is None or rated.design.num_planes <= height.planes_settled
+            else None,
+            **asdict(rated.design),
+        }
+        for height in search.heights
+        for rated in height.designs
+    ]
+
+
+def _progress(search: SmallestSearchResult | BestElevationResult) -> dict[str, Any]:
+    """Return how far a search is, or was when its time was over: up to which size nothing is enough, or up to
+    how many planes everything is settled (None: all)."""
     return {
         "is_finished": search.is_finished,
         "heights": [
@@ -164,7 +215,11 @@ def _progress(search: SmallestSearchResult) -> dict[str, Any]:
                 "orbit_height_km": height.orbit_height_km,
                 "kind": kind.kind,
                 "is_finished": kind.is_finished,
-                "searched_to": kind.searched_to,
+                **(
+                    {"planes_settled": kind.answer.planes_settled}
+                    if isinstance(search, BestElevationResult)
+                    else {"searched_to": kind.searched_to}
+                ),
             }
             for height in search.heights
             for kind in height.kinds

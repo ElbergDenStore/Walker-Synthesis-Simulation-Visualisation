@@ -8,9 +8,10 @@ from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse, RedirectResponse, Response
 
 from walkersim.config import SmallestSearchConfig, preset_path
-from walkersim.plotting.plain_words import TERMS
+from walkersim.config.smallest_search import ZoneSearchConfig
 from walkersim.web import job_folder
 from walkersim.web.about_band import about_band
+from walkersim.web.about_limit import about_limit
 from walkersim.web.choices import (
     ARRANGEMENT_CHOICES,
     EXAMPLES,
@@ -18,6 +19,7 @@ from walkersim.web.choices import (
     IN_VIEW_CHOICES,
     OWN,
     PLANES_CHOICES,
+    QUESTION_CHOICES,
     VIEW_CHOICES,
 )
 from walkersim.web.configuration_text import AnyConfig, as_text, configuration_of
@@ -31,13 +33,7 @@ from walkersim.web.form import (
 )
 from walkersim.web.job_types import Job
 from walkersim.web.latitude_bands import band_to_show
-from walkersim.web.limits import (
-    TOO_LONG_FORM,
-    CheckedConfiguration,
-    Refusal,
-    TooBusy,
-    check_configuration,
-)
+from walkersim.web.limits import TOO_LONG_FORM, Refusal, TooBusy, check_configuration
 from walkersim.web.page_setup import Form, TheService, TheVisitor, job_of, page
 from walkersim.web.places import COMMON_PLACES, OTHER_NAMES, places_by_group
 from walkersim.web.service import Service
@@ -53,9 +49,15 @@ NOT_SHOWN = (
 
 @router.get("/")
 def start(
-    request: Request, service: TheService, preset: str = "", job: str = "", design_km: str = ""
+    request: Request,
+    service: TheService,
+    question: str = "",
+    preset: str = "",
+    job: str = "",
+    design_km: str = "",
 ) -> Response:
-    """Show the questions, filled in with the example, a preset, or a job that is to be changed.
+    """Show the questions, filled in with the example, a preset, or a job that is to be changed. `question` is
+    which of the two is asked (choices.py), if not that of the job.
 
     With `design_km`, the text is the simulation of the smallest design that the job found at this orbit
     height.
@@ -69,6 +71,9 @@ def start(
     else:
         text, places = as_text(configuration_from(Answers())), Answers().places
     shown = _answers_in(configuration_of(text), places)
+    if shown is not None and question in [choice.key for choice in QUESTION_CHOICES]:
+        shown = replace(shown, question=question)
+        text = as_text(configuration_from(shown))
     return _start_page(
         request,
         service,
@@ -118,7 +123,9 @@ def two_views(form: Form, service: TheService) -> JSONResponse:
             checked = check_configuration(form.get("text", ""), service.settings)
             shown = _answers_in(checked.config, places)
             if shown is None:
-                return JSONResponse({"note": NOT_SHOWN, "limit": _about_limit(checked, service)})
+                return JSONResponse(
+                    {"note": NOT_SHOWN, "limit": with_links(about_limit(checked, service.settings))}
+                )
         else:
             shown = read_answers(form)
             checked = check_configuration(as_text(configuration_from(shown)), service.settings, TOO_LONG_FORM)
@@ -129,7 +136,7 @@ def two_views(form: Form, service: TheService) -> JSONResponse:
                 "answers": asdict(shown),
                 "text": as_text(configuration_from(shown)),
                 "note": "",
-                "limit": _about_limit(checked, service),
+                "limit": with_links(about_limit(checked, service.settings)),
                 "about_band": _about(shown),
             }
         )
@@ -137,37 +144,21 @@ def two_views(form: Form, service: TheService) -> JSONResponse:
         return JSONResponse({"problem": str(refusal)})
 
 
-def _about_limit(checked: CheckedConfiguration, service: Service) -> str:
-    """Return, as HTML, what this website will not do of a search for lack of time, before it is asked for.
-    Empty if it will do all."""
-    minutes, said = f"{service.settings.max_minutes:g} minutes", []
-    if checked.has_plane_limit_of_site:
-        said.append(
-            f"This is a large search. With every number of {TERMS.orbital_plane}s, it would not finish in "
-            f"the {minutes} that a search may take here. So this website will look at up to "
-            f"{checked.config.max_num_planes} {TERMS.orbital_plane}s."
-        )
-    if checked.is_too_long_to_finish:
-        said.append(
-            f"It is so large that it will probably not come to its end in {minutes}. You will then see what "
-            f"is {TERMS.proven} until then: mostly a number of satellites that is enough, but not whether "
-            f"fewer are, or not every choice with fewer {TERMS.plane}s."
-        )
-    return with_links(" ".join(said))
-
-
 def _limit_of(answers: Answers, service: Service) -> str:
     """Return the same for the answers with which the page opens. Those that make no search have none."""
     try:
         text = as_text(configuration_from(answers))
-        return _about_limit(check_configuration(text, service.settings), service)
+        return with_links(about_limit(check_configuration(text, service.settings), service.settings))
     except Refusal:
         return ""
 
 
 def _about(answers: Answers) -> list[str]:
     """Return what is said below the map, as HTML: the words of the field are links."""
-    said = about_band(answers.places, (answers.south_deg, answers.north_deg), configuration_from(answers))
+    search = configuration_from(answers)
+    # Whether two constellations need fewer satellites is no question if their number is given.
+    smallest = search if isinstance(search, SmallestSearchConfig) else None
+    said = about_band(answers.places, (answers.south_deg, answers.north_deg), smallest)
     return [with_links(text) for text in said]
 
 
@@ -205,6 +196,7 @@ def _start_page(
         place_groups=places_by_group(),
         other_names=OTHER_NAMES,
         common_places=COMMON_PLACES,
+        question_choices=QUESTION_CHOICES,
         view_choices=VIEW_CHOICES,
         in_view_choices=IN_VIEW_CHOICES,
         height_choices=HEIGHT_CHOICES,
@@ -233,7 +225,7 @@ def _text_of(service: Service, job: Job, design_km: str) -> str:
 
 def _answers_in(config: AnyConfig, places: tuple[str, ...]) -> Answers | None:
     """Return the answers that say the same as a configuration, or None if the questions cannot."""
-    return answers_from(config, places) if isinstance(config, SmallestSearchConfig) else None
+    return answers_from(config, places) if isinstance(config, ZoneSearchConfig) else None
 
 
 def _answers_for(places: tuple[str, ...]) -> Answers:

@@ -17,8 +17,7 @@
     <tr>
       <td><a href="/jobs/{{ job.id }}">{{ title_of(job) }}</a></td>
       <td>{{ {"queued": "waiting", "failed": "did not work"}.get(job.state, job.state) }}</td>
-      <td>{% set design = smallest.get(job.id) %}{% if design %}{{ design.num_sats }} satellites at
-        {{ "%g" | format(design.orbit_height_km) }} km{% endif %}</td>
+      <td>{{ answers.get(job.id, "") }}</td>
     </tr>
     {% endfor %}
   </tbody>
