@@ -56,8 +56,18 @@ class PatternOnDevice:
         self._device, self._pattern = device, pattern
         self.orbit_radius_m = pattern.orbit_radius_m
 
-    def highest_satellite(self, points: np.ndarray) -> np.ndarray:
-        """Return what `Pattern.highest_satellite` returns."""
+    def highest_satellite(self, points: np.ndarray, rank: int = 1) -> np.ndarray:
+        """Return what `Pattern.highest_satellite` returns, for the highest satellite only.
+
+        A satellite that a faulty device names stands at most as high as the highest, so it cannot create
+        coverage. It can stand higher than the second highest, so a proof for more than one satellite in view
+        would rest on the device.
+        """
+        if rank != 1:
+            raise ValueError(
+                f"a device finds the highest satellite, not number {rank} from the top: a requirement of "
+                "more than one satellite in view is checked on the processor only"
+            )
         return self._device.highest_satellites([self._pattern], points, np.zeros(len(points), dtype=np.int32))
 
 
