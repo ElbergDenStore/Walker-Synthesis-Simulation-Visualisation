@@ -12,6 +12,7 @@ from matplotlib import pyplot as plt
 from matplotlib.figure import Figure
 from matplotlib.ticker import MaxNLocator
 
+from walkersim.angle_text import latitude_text
 from walkersim.config import load_preset
 from walkersim.plotting.figures.designs import WalkerDesign
 from walkersim.plotting.figures.output import figure_command
@@ -53,7 +54,7 @@ def draw(
         axis.set_major_locator(MaxNLocator(integer=True))
     add_colorbar(points, axes, "orbit height", "km")
     parameters = {
-        "latitude": f"{south_deg:.1f}° to {north_deg:.1f}°",
+        "latitude": f"{latitude_text(south_deg)} to {latitude_text(north_deg)}",
         "min. elevation": f"{region.min_elevation_deg:g}°",
     }
     axes.set_title(figure_title(subject, parameters))

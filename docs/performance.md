@@ -180,6 +180,8 @@ user has 8.3 satellites above the horizon on average, and for each of them the p
 **Times of the link case shift by 5 to 20 % between builds whose sum over the beams compiles to the same
 instructions.** A build with less work can therefore look slower. The reason was not found; where the lists lie in
 memory is a guess.
+Differences of the `link` case below about 15 % therefore say little: the same source with 16 to 48 bytes of padding takes
+1.44 to 1.71 s on one thread.
 
 ## Attempts
 

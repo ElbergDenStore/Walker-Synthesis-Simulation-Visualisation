@@ -7,6 +7,7 @@ from matplotlib import pyplot as plt
 from matplotlib.axes import Axes
 from matplotlib.figure import Figure
 
+from walkersim.angle_text import full_angle
 from walkersim.constants import EARTH_RADIUS_EQUATOR_m
 from walkersim.geometry.satellite_view import nadir_angle_deg
 from walkersim.plotting.figures.run_maps import throughput_unit
@@ -18,7 +19,6 @@ from walkersim.plotting.figures.run_titles import (
     region_parameters,
     rx_antenna_text,
 )
-from walkersim.plotting.stated_design import full_angle
 from walkersim.plotting.style import (
     BLUE,
     ORANGE,
@@ -112,8 +112,8 @@ def draw_panel(run: SavedRun) -> Figure:
 
     text_axes = figure.add_subplot(grid[1, :])
     text_axes.set_axis_off()
-    _write_column(text_axes, 0.0, 0.17, "Constellation", _constellation_rows(run))
-    _write_column(text_axes, 0.31, 0.19, "Downlink", _link_rows(run))
+    _write_column(text_axes, 0.0, 0.135, "Constellation", _constellation_rows(run))
+    _write_column(text_axes, 0.325, 0.18, "Downlink", _link_rows(run))
     _write_column(text_axes, 0.69, 0.18, "Results", _result_rows(run, unit_size, unit))
     parameters = geometry_parameters(run.config) | region_parameters(run.config) | link_parameters(run)
     title = figure_title(f"run statistics: {constellation_name(run.config)}", parameters)

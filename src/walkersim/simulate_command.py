@@ -4,8 +4,10 @@ import argparse
 import sys
 from pathlib import Path
 
+from walkersim.angle_text import full_angle, latitude_text
 from walkersim.config import SimulationConfig, load_config_or_preset, preset_names
 from walkersim.config.backhaul import describe_backhaul, service_requirement
+from walkersim.config.result_folder import OtherContentError
 from walkersim.coverage import Coverage
 from walkersim.geometry.plane_spacing import latitude_nearest_equator_deg
 from walkersim.geometry.satellite_view import highest_served_latitude_deg
@@ -53,6 +55,9 @@ def main(arguments: list[str] | None = None) -> int:
             num_threads=options.threads,
             device=options.device,
         )
+    except OtherContentError as error:
+        print(f"walkersim simulate: {error}. Add --output DIR to write to another folder", file=sys.stderr)
+        return 1
     except (ValueError, LookupError, OSError) as error:
         print(f"walkersim simulate: {error}", file=sys.stderr)
         return 1
@@ -83,9 +88,9 @@ def warning_if_nobody_is_covered(config: SimulationConfig, coverage: Coverage) -
     nearest_deg = latitude_nearest_equator_deg(config.latitude_range_deg)
     if reach_deg < nearest_deg:
         reason = (
-            f"at an inclination of {orbit.inclination_deg:g} degrees and a height of "
+            f"at an inclination of {full_angle(orbit.inclination_deg)} degrees and a height of "
             f"{orbit.orbit_height_m / 1e3:g} km, satellites serve latitudes up to {reach_deg:.1f} degrees, "
-            f"and the region starts at {nearest_deg:.1f}"
+            f"and the region starts at {latitude_text(nearest_deg)}"
         )
     elif config.backhaul is not None:
         reason = "check the ground stations and links in [backhaul], and the constellation"

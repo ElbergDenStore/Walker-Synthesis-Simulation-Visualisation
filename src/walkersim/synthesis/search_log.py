@@ -5,6 +5,7 @@ which design that is, whether there are others, and how the rest failed. With `-
 line per number of satellites (`rejections.describe_size`).
 """
 
+from walkersim.angle_text import full_angle, latitude_text
 from walkersim.config.backhaul import describe_backhaul, service_requirement
 from walkersim.config.synthesis import SynthesisConfig
 from walkersim.synthesis.evaluation import margin_text
@@ -13,11 +14,11 @@ from walkersim.synthesis.sweep_files import SAMPLED_EVIDENCE, AltitudeResult, Fi
 NOTHING_PASSED = "Every candidate was rejected: no design in the configured ranges covers the region."
 
 DESIGN_HEADS = (
-    f"{'Orbit':>7}  {'Fewest':>10}  {'Design':>9}  {'':>7}  {'Incli-':>7}  {'Designs of':>10}  "
+    f"{'Orbit':>7}  {'Fewest':>10}  {'Design':>9}  {'':>7}  {'Inclination':>17}  {'Designs of':>10}  "
     f"{'Candidates':>10}",
-    f"{'height':>7}  {'satellites':>10}  {'(planes x':>9}  {'Phasing':>7}  {'nation':>7}  {'that size':>10}  "
+    f"{'height':>7}  {'satellites':>10}  {'(planes x':>9}  {'Phasing':>7}  {'':>17}  {'that size':>10}  "
     f"{'tried':>10}",
-    f"{'(km)':>7}  {'':>10}  {'sats)':>9}  {'':>7}  {'(deg)':>7}  {'':>10}  {'':>10}",
+    f"{'(km)':>7}  {'':>10}  {'sats)':>9}  {'':>7}  {'(deg)':>17}  {'':>10}  {'':>10}",
 )
 EXACT_HEADS = (f"{'Margin':>8}", f"{'(deg)':>8}", "")
 SAMPLED_HEADS = (f"{'Rejected in stage':^21}", f"{'1':>9} {'2':>5} {'3':>5}", "")
@@ -44,8 +45,9 @@ def table_head(config: SynthesisConfig) -> str:
         for design, outcome, time in zip(DESIGN_HEADS, outcome_heads, ("", "Time", ""), strict=True)
     ]
     return (
-        f"Searching the smallest Walker {config.kind.capitalize()} for users at latitude {south_deg:.1f} to "
-        f"{north_deg:.1f}, minimum elevation {config.min_elevation_deg:g} degrees,\n"
+        f"Searching the smallest Walker {config.kind.capitalize()} for users at latitude "
+        f"{latitude_text(south_deg)} to {latitude_text(north_deg)}, "
+        f"minimum elevation {config.min_elevation_deg:g} degrees,\n"
         f"at {count_text(num_heights, 'orbit height')}{order}. {how}\n{requirement}\n" + "\n".join(heads)
     )
 
@@ -53,12 +55,12 @@ def table_head(config: SynthesisConfig) -> str:
 def table_row(altitude: AltitudeResult, is_stored: bool = False) -> str:
     """Return the row of one orbit height. `is_stored`: it was read from the folder, not searched now."""
     design = altitude.selected
-    found = f"{'none found':>10}  {'-':>9}  {'-':>7}  {'-':>7}  {'-':>10}"
+    found = f"{'none found':>10}  {'-':>9}  {'-':>7}  {'-':>17}  {'-':>10}"
     if design is not None:
         architecture = f"{design.num_planes} x {design.sats_per_plane}"
         found = (
             f"{design.num_sats:>10}  {architecture:>9}  {design.phasing:>7g}  "
-            f"{design.inclination_deg:>7.2f}  {len(altitude.passing):>10,}"
+            f"{full_angle(design.inclination_deg):>17}  {len(altitude.passing):>10,}"
         )
     if len(altitude.stages) == 1:
         outcome = f"{margin_text(design.margin_deg) if design else '-':>8}"

@@ -115,7 +115,9 @@ class MarginGeometry:
 
     def require_match(self, orbit_radius_m: float, latitude_range: tuple[float, float]) -> None:
         """Raise ValueError unless this geometry is for the orbit radius and the latitudes (radians) of a
-        search. It may be for more latitudes: the rates are then larger than needed, which proves no less."""
+        search. It may be for more latitudes: the rates are then larger than needed, which proves no less.
+
+        A radius of the search, or a number of this geometry, that is not finite raises ArithmeticError."""
         require_finite("an orbit radius", np.array([orbit_radius_m, self.orbit_radius_m]))
         require_finite("a latitude of the geometry", np.array(self.latitude_range))
         if orbit_radius_m != self.orbit_radius_m:
@@ -126,8 +128,8 @@ class MarginGeometry:
         south, north = self.latitude_range
         if latitude_range[0] < south - ROUNDING or latitude_range[1] > north + ROUNDING:
             raise ValueError(
-                f"the latitudes searched, {np.degrees(latitude_range).tolist()} degrees, are not all among "
-                f"those of the geometry, {np.degrees(self.latitude_range).tolist()} degrees"
+                f"the latitudes searched, {_in_degrees(latitude_range)} degrees, are not all among "
+                f"those of the geometry, {_in_degrees(self.latitude_range)} degrees"
             )
 
     def margin(self, sin_elevation: np.ndarray) -> np.ndarray:
@@ -191,6 +193,11 @@ def require_finite(name: str, numbers: np.ndarray | float) -> None:
     """Raise ArithmeticError if one of the numbers is infinite or NaN."""
     if not np.isfinite(numbers).all():
         raise ArithmeticError(f"{name} is not a finite number, so nothing is proven about coverage")
+
+
+def _in_degrees(angles_rad: tuple[float, float]) -> list[float]:
+    """Return angles for a message, without the rounding of a conversion to radians and back."""
+    return np.degrees(angles_rad).round(10).tolist()
 
 
 def ellipsoid_point(latitude_rad: np.ndarray) -> tuple[np.ndarray, np.ndarray, np.ndarray]:

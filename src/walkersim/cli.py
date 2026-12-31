@@ -92,12 +92,26 @@ def commands_in(group: str) -> list[str]:
 
 def there_is_no_command(arguments: list[str], group: str) -> str:
     """Return a message that names the unknown command at the start of `arguments`, and the nearest one."""
-    two_words = " ".join(arguments[:2])
-    typed = two_words if group else arguments[0]
-    # Both are compared, because the misspelt word may be the first of two: "sythesize numerical".
-    nearest = [name for words in (two_words, typed) for name in get_close_matches(words, COMMANDS, n=1)]
-    hint = f" Did you mean {nearest[0]!r}?" if nearest else ""
+    typed = " ".join(arguments[:2]) if group else arguments[0]
+    nearest = nearest_command(arguments)
+    hint = f" Did you mean {nearest!r}?" if nearest else ""
     return f"walkersim: there is no command {typed!r}.{hint}"
+
+
+def nearest_command(arguments: list[str]) -> str | None:
+    """Return the command, or the first word of several, that was probably meant.
+
+    Each word is compared for itself. Compared as a whole, "synthesize frob" would be near every "synthesize".
+    """
+    first = get_close_matches(arguments[0], dict.fromkeys(name.split()[0] for name in COMMANDS), n=1)
+    if not first or first[0] in COMMANDS:
+        return first[0] if first else None
+    second = get_close_matches(
+        " ".join(arguments[1:2]), [name.split()[1] for name in commands_in(first[0])], n=1
+    )
+    if second:
+        return f"{first[0]} {second[0]}"
+    return first[0] if first[0] != arguments[0] else None
 
 
 def usage(group: str = "") -> str:

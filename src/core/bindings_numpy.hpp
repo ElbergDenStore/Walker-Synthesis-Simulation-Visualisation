@@ -2,9 +2,12 @@
 
 #include <pybind11/numpy.h>
 
+#include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <iomanip>
 #include <span>
+#include <sstream>
 #include <stdexcept>
 #include <string>
 #include <vector>
@@ -26,17 +29,39 @@ inline std::span<const std::int32_t> as_span(const IndexArray& array) {
   return {array.data(), static_cast<std::size_t>(array.size())};
 }
 
-/// Refuses an array called `name` in which a number is not from `smallest` to `count` - 1. The kernels use
-/// such numbers as places in their arrays and do not check them.
-inline void check_indices(const char* name, const IndexArray& indices, std::int32_t smallest,
-                          std::size_t count) {
-  const std::int64_t largest = static_cast<std::int64_t>(count) - 1;
-  for (const std::int32_t index : as_span(indices)) {
-    if (index >= smallest && index <= largest) continue;
-    throw std::invalid_argument(std::string(name) + " holds " + std::to_string(index) +
-                                ", but its numbers must be from " + std::to_string(smallest) + " to " +
-                                std::to_string(largest));
+/// One more than the largest 32-bit number: for `index_array` where no nearer limit is known.
+constexpr std::size_t NO_LIMIT = std::size_t{1} << 31;
+
+/// Refuses numbers that are not whole, or not from `smallest` to `count` - 1.
+template <typename Number>
+void check_indices(const char* name, std::span<const Number> numbers, std::int32_t smallest,
+                   std::size_t count) {
+  const double largest = static_cast<double>(count) - 1;
+  for (const double number : numbers) {
+    if (number >= smallest && number <= largest && number == std::trunc(number)) continue;
+    std::ostringstream message;
+    message << std::setprecision(15) << name << " holds " << number
+            << ", but its numbers must be whole and from " << smallest << " to " << largest;
+    throw std::invalid_argument(message.str());
   }
+}
+
+/// Reads places in an array, such as beam numbers, from a NumPy array or a list. The kernels do not check
+/// them, so a number that is not whole, or not from `smallest` to `count` - 1, is refused here.
+///
+/// 32-bit integers, which is what the kernels return, are used without a copy. Others are checked before
+/// they are converted: the conversion would turn 1.7 into 1, and 2^32 into 0.
+inline IndexArray index_array(const char* name, const pybind11::object& values, std::int32_t smallest,
+                              std::size_t count) {
+  if (pybind11::isinstance<IndexArray>(values)) {
+    const IndexArray indices = pybind11::reinterpret_borrow<IndexArray>(values);
+    check_indices(name, as_span(indices), smallest, count);
+    return indices;
+  }
+  const DoubleArray numbers = DoubleArray::ensure(values);
+  if (!numbers) throw std::invalid_argument(std::string(name) + " must be an array of numbers");
+  check_indices(name, as_span(numbers), smallest, count);
+  return IndexArray(numbers);
 }
 
 /// Satellites [satellite, xyz] at one moment, copied into the one array per coordinate that kernels take.

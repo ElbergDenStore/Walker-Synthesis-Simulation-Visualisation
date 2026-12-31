@@ -35,6 +35,14 @@ def test_title_names_every_parameter_and_wraps() -> None:
     )
 
 
+def test_a_long_parameter_moves_the_next_one_to_a_new_line() -> None:
+    parameters = {"orbit height": "1000 km", "inclination": "77.45454545454545°", "min. elevation": "20°"}
+    assert style.figure_title("coverage", parameters).splitlines()[1:] == [
+        "Orbit Height: 1000 km | Inclination: 77.45454545454545°",
+        "Min. Elevation: 20°",
+    ]
+
+
 def test_the_font_is_the_first_installed_one_in_the_list() -> None:
     style.apply_style()
     font_file = font_manager.findfont(font_manager.FontProperties(), fallback_to_default=False)

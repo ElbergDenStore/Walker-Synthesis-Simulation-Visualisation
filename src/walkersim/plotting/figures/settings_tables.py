@@ -6,6 +6,7 @@ Every number is read from the preset `regional_delta`, so the tables cannot disa
 import math
 from pathlib import Path
 
+from walkersim.angle_text import full_angle
 from walkersim.config import SynthesisConfig, load_preset
 from walkersim.plotting.figures.output import figure_command, write_table
 
@@ -37,7 +38,7 @@ def search_space_rows(config: SynthesisConfig) -> str:
         "Number of orbital planes": _range(config.num_planes_range),
         "Satellites per plane": _range(config.sats_per_plane_range),
         "Inclination": (
-            rf"${inclinations.first:g}^{{\circ}}$ to ${inclinations.last:g}^{{\circ}}$ "
+            rf"${full_angle(inclinations.first)}^{{\circ}}$ to ${full_angle(inclinations.last)}^{{\circ}}$ "
             rf"({inclinations.count} steps, ${inclination_step_deg:.4f}^{{\circ}}$)"
         ),
         "Phasing factor": "$0$ to $(P-1)$",
