@@ -1,13 +1,13 @@
 # The website
 
-`walkersim serve` runs a website on which anybody can ask how many satellites it takes to cover a part of the Earth, and
+`walkersim serve` runs a website, "Optimal Walker Constellation Synthesis", on which anybody can ask how many satellites it takes to cover a part of the Earth, and
 gets the smallest constellation with its pictures. When several people ask at once, they wait in a queue.
 
 The website is the command line with a queue in front (decision D56). A job is one `walkersim` command in a process of its
 own, or two searches to compare, followed by the commands that draw the result. The page of a result shows an ordinary result folder, which can be
 downloaded and opened with the command line. The website itself computes, searches and plots nothing.
 
-![The first page: a place, a map with the strip that is served and its mirror image, and pictures of 10, 20 and 30 degrees](images/website_start.png)
+![The first page: a place, a map with the latitude band that is covered and its mirror band, and pictures of 10, 20 and 30 degrees](images/website_start.png)
 
 ## Start it
 
@@ -31,38 +31,39 @@ that are still being sent after 5 seconds are cut off.
 
 ## Use it
 
-1. Choose one place or several, how much of the sky can be seen there, and how high the satellites fly. Every question has an answer
+1. Choose one place or several, the minimum elevation, the orbit height, and a Walker Delta, a Walker Star or both. Every question has an answer
    already, so one click on "Find the smallest number" works.
-   A few letters find a place, and each chosen place is a button that takes it away again ("Several places").
+   Common places are there to tap, a few letters find any other, and each chosen place is a button that takes it away again
+   ("Choosing places").
 2. Wait. The page says how many jobs are ahead and, once similar jobs have finished on this server, about how long that
-   takes. A search shows up to how many satellites, in how many rings, nothing was enough, and each height as it finishes. One that takes longer than
+   takes. A search shows up to how many satellites, in how many orbital planes, nothing was enough, and each height as it finishes. One that takes longer than
    usual says so, and when it will be stopped.
-3. Read the result: the number of satellites, how the rings lie and what the other arrangement would need, and what was tried. The page
+3. Read the result: the number of satellites, their planes and inclination, what the other kind of constellation would need, and what was tried. The page
    opens as soon as the number is known; the pictures come one after the other. "Why not fewer?" shows the smaller
-   constellation that comes closest, at its worst moment. If the largest number of rings may be the reason for the answer, the
-   page says so beside the number, and one click searches again with more ("The limit of rings").
+   constellation that comes closest, at its worst moment. If the largest number of planes may be the reason for the answer, the
+   page says so beside the number, and one click searches again with more ("The limit of planes").
 4. "For engineers" opens the Walker notation with phasing and margin, the configuration, the commands that repeat the job, and
-   the files. The figures in the words of the trade are drawn when somebody asks for them there. "Advanced" on the first page is the search as text. The questions and the text follow each other; the text can
-   say more, for example ground stations or the simulation of one constellation. It is one search, for criss-cross rings (a Walker
-   Delta); the questions search side-by-side rings (a Walker Star) as well.
+   the files. The figures with all symbols and settings are drawn when somebody asks for them there. "Advanced" on the first page is the search as text. The questions and the text follow each other; the text can
+   say more, for example ground stations or the simulation of one constellation. It is one search, for a Walker
+   Delta; the questions search a Walker Star as well.
 
-![The result for Denmark and New Zealand: the number of satellites, how they fly, the strips that they serve, and a picture of them around the Earth](images/website_result.png)
+![The result for Denmark and New Zealand: the number of satellites, their orbits, the latitude bands that they cover, and a picture of them around the Earth](images/website_result.png)
 
 "My searches" lists what was asked for from the same browser. Everybody who has the address of a result can open it; the
 addresses cannot be guessed. A script uses the same jobs as JSON: the page `/scripts` has an example.
 It names places with `"places": ["Denmark", "Norway"]` beside the `configuration`, whose `latitude_range_deg` they replace; `/api/places` lists the names.
 
-**Several places.** One constellation serves them all. The search covers a strip around the whole Earth, from the smallest to the
+**Several places.** One constellation serves them all. The search covers a band around the whole Earth, from the smallest to the
 largest distance from the equator that any of the places has: Denmark (54.6° to 57.8° north) and New Zealand (34.4° to 52.6°
 south) need 34.4° to 57.8°. The side of the equator makes no difference, because half an orbit later every satellite is at the opposite
 point of the Earth (`src/walkersim/geometry/northern_image.py`). The exact check says the same: New Zealand and its mirror image get the
 same 60 satellites with the same margin. So:
 
-- The configuration holds the northern strip, whatever the places. Their names are kept with the job, for its title, for its pictures and for
-  "Change the search". A strip that a visitor sets by hand is searched as it is, in the south or across the equator too.
-- The map shows the strip that was asked for, and lighter its mirror image. The page says what lies there, from the list of places and
+- The configuration holds the northern band, whatever the places. Their names are kept with the job, for its title, for its pictures and for
+  "Change the search". A band that a visitor sets by hand is searched as it is, in the south or across the equator too.
+- The map shows the band that was asked for, and lighter its mirror image. The page says what lies there, from the list of places and
   the map's own share of land.
-- The pictures show the side where the places are: the simulated day has its users in the south, or in both strips (`walkersim synthesize
+- The pictures show the side where the places are: the simulated day has its users in the south, or in both bands (`walkersim synthesize
   designs --side`). The globe is seen from above the middle of the places, or from above the first if they are far apart.
 - What lies between the places is served as well. If two searches would probably need fewer satellites in all, the page says so. It compares
   the numbers that `search_cost.py` expects and speaks up below 80 %. Checked at 20°, one height at a time:
@@ -98,12 +99,12 @@ pictures take about six seconds for every search. Every command starts Python an
 stays in memory would change much. At the equator there is little to search, but dozens of arrangements are enough with the same number
 of satellites, and each is proven.
 
-**The limit of rings.** A search tries every number of rings up to a limit, 25 on the first page. A visitor is never left to find out by
-themselves that this limit was the reason for an answer (`ring_limit.py`): if nothing is found, or if the answer has as many rings
-as were allowed, the page says so in the same place and offers the same search with up to 40 rings, and the waiting page names the limit.
+**The limit of planes.** A search tries every number of orbital planes up to a limit, 25 on the first page. A visitor is never left to find out by
+themselves that this limit was the reason for an answer (`plane_limit.py`): if nothing is found, or if the answer has as many planes
+as were allowed, the page says so in the same place and offers the same search with up to 40 planes, and the waiting page names the limit.
 The numbers behind the 25, in processor time of both arrangements with one process:
 
-| Search | 12 rings | 25 rings | 40 rings |
+| Search | 12 planes | 25 planes | 40 planes |
 |---|---|---|---|
 | Greenland, 1000 km | 48 satellites, 1.4 s | 46, 1.9 s | 46, 2.5 s |
 | Norway, eight heights (at 1200 km) | 36, 6 s | 34, 8 s | 34, 11 s |
@@ -112,14 +113,27 @@ The numbers behind the 25, in processor time of both arrangements with one proce
 | The whole Earth, eight heights, blocked view | none at 500 and 600 km, 47 s | an answer at every height, 188 s | the same, 239 s |
 | Memory of the largest search | 0.2 GB | 0.5 GB | 0.9 GB |
 
-With 25, every choice of the first page has an answer, and none for the whole Earth uses more than 19 rings. 40 rings took off at most
-7 satellites of 143 in these searches, mostly with one to four satellites in a ring, and cost a quarter to three quarters more time: not
+With 25, every choice of the first page has an answer, and none for the whole Earth uses more than 19 planes. 40 planes took off at most
+7 satellites of 143 in these searches, mostly with one to four satellites in a plane, and cost a quarter to three quarters more time: not
 worth it for everybody, but one click for who wants it.
 
-**The words.** Visitors see pictures drawn with `--plain` (`src/walkersim/plotting/plain_words.py`): the same commands and the same
-drawing, with other titles and legends. Only the map of the satellites in view has colours of its own. They are in the folder `pictures/` of a result. The pictures in the words of the trade
+**The words.** The pages use the words of the field, such as orbital plane and inclination, and explain them in one place:
+"Orbital mechanics 101", below every page and closed until somebody opens it or follows one of the words, which are links. Each word is
+written once, in `Terms` in `src/walkersim/plotting/plain_words.py`; the entries are in `src/walkersim/web/orbital_mechanics.py`, and
+`term_links.py` makes the links. A shell is all satellites with one orbit height and one inclination, which is the whole of a constellation
+here; the circle of satellites that follow each other is an orbital plane. Tests fail if a word has no entry, leads nowhere, or if a number in
+the text is wrong. Three entries have a place for a moving picture, with the ids `earth-turns`, `planes-drift` and `apogee-stays`.
+
+Visitors see pictures drawn with `--plain`: the same commands and the same drawing, with titles and legends in the same words. Only the map of
+the satellites in view has colours of its own. They are in the folder `pictures/` of a result. The pictures with all symbols and settings
 are under "For engineers", once somebody has asked for them: a job of its own (`figures`) simulates the day again, with what
-these figures need, and draws them all. `tests/web/test_pages.py` looks for such words on the pages that everybody sees.
+these figures need, and draws them all.
+
+**Choosing places.** Eight common places (`COMMON_PLACES` in `places.py`) are there to tap. The other 356 are shown only when something is typed,
+at most five: names that begin with it, then those in which a later word does, then those that have it inside, then those that begin
+with nearly the same letters, with one mistake for every four letters typed ("swizerland"). Other names count too, such as "Danmark" or "USA". Of
+equals, the shorter name goes first. A chosen place goes away only when somebody takes it away or sets a band of their own. The place that the page
+opens with is marked as an example, and the first choice replaces it.
 
 **Who is next:** the oldest job of the visitor who has waited longest. A visitor waits from the moment they asked or, if one of
 their jobs has finished since, from then on; while a job of theirs runs, they come after everybody who is not being served. So
@@ -169,7 +183,7 @@ decision D57.
   the pictures. A job for Greenland took 12.6 s with one processor and 11.9 s with three, when it searched one arrangement only. With more
   processors, raise `--workers`, one less than there are.
 - *10 minutes, 2 GB.* The most that the first page's choices ask for takes three and a half minutes and 0.5 GB here, and the same with 40
-  rings four and a half minutes and 0.9 GB. A slower machine, or one that others use, may need twice that. 800 000 layouts are about
+  planes four and a half minutes and 0.9 GB. A slower machine, or one that others use, may need twice that. 800 000 layouts are about
   six minutes. The largest simulation with a link takes about two and a half minutes.
 - *The queue.* 60 jobs of at most 10 minutes, three at a time, are at most 200 minutes; ordinary ones are done in five. One address has
   at most 10 of them. 30 requests an hour are many for a person and few for a script, but an office or a mobile network behind one
@@ -180,7 +194,7 @@ decision D57.
 **How much work a search is** (`search_cost.py`). It tries designs from the fewest satellites upwards, so it takes long when many
 satellites are needed. A closed formula, from the area of a footprint and of the band and the time that satellites spend over it,
 estimates how many. The layouts up to that number are counted: a number of planes, of satellites per plane and a phasing, for which all
-inclinations are decided together. Large ones count several times. A job for both arrangements counts both. At 0.4 ms for each, against searches of one arrangement with one process and at most 12 rings,
+inclinations are decided together. Large ones count several times. A job for both kinds of constellation counts both. At 0.4 ms for each, against searches of one kind with one process and at most 12 planes,
 unless said:
 
 | Search (first page, 1000 km and 20° unless said) | Satellites, expected | found | Processor time, expected | measured |
@@ -196,14 +210,14 @@ unless said:
 | Europe without Russia, 550 km | 193 | 240 | 3.2 s | 6.3 s |
 | Norway, 200 km (none found) | 558 | | 14 s | 20 s |
 | The whole Earth, 550 km, 30° (none found) | 569 | | 14 s | 12 s |
-| The whole Earth, 300 km, up to 30 rings of 66 | 759 | 861 | 88 s | 103 s |
+| The whole Earth, 300 km, up to 30 planes of 66 | 759 | 861 | 88 s | 103 s |
 | Kenya, 10° | 12 | 9 | 0.05 s | 14 s |
-| Kenya, up to 25 rings | 13 | 13 | 0.2 s | 16 to 24 s |
-| The whole Earth, 550 km, 30°, up to 25 rings | 569 | 646 | 42 s | 66 s |
-| The whole Earth, side-by-side rings, 550 km | 284 | 252 | 0.2 s | 1.7 s |
+| Kenya, up to 25 planes | 13 | 13 | 0.2 s | 16 to 24 s |
+| The whole Earth, 550 km, 30°, up to 25 planes | 569 | 646 | 42 s | 66 s |
+| The whole Earth, Walker Star, 550 km | 284 | 252 | 0.2 s | 1.7 s |
 
-It is right to a factor of two for criss-cross rings, over a range of 200. Two kinds do not fit. At the equator some designs take far
-longer to decide; side-by-side rings are few, and proving the last one is most of their time. Both are quick enough not to
+It is right to a factor of two for a Walker Delta, over a range of 200. Two kinds do not fit. At the equator some designs take far
+longer to decide; Walker Stars are few, and proving the last one is most of their time. Both are quick enough not to
 matter for the limit, and waiting times are taken from finished jobs. A sampled search takes far longer than its estimate, which is good
 only for comparing it with others; the time limit stops it.
 
@@ -541,7 +555,7 @@ programs, so these numbers are the least that such a machine can do.
   ten times as many should be its limit; that was not tried.
 - (With 150, the pictures seem to come before the number. The two rows are not about the same visitors: some leave at the number.)
 
-The table is from before two changes of the same day. Up to 25 rings are searched in place of 12, so the search for the whole Earth from 550
+The table is from before two changes of the same day. Up to 25 planes are searched in place of 12, so the search for the whole Earth from 550
 km with a blocked view costs 74 s and not 20 s, and ends with an answer. And the pictures for engineers are drawn only for those who ask, so
 an ordinary job costs less, as follows. The test was not run again.
 
@@ -604,8 +618,9 @@ in a job of the website with its public limit of memory. It was not run on a GPU
 `src/walkersim/web/__init__.py` lists the files in the order in which a request passes through them. The queue (`jobs.py`,
 `queue_order.py`, `queue_state.py`), the limits (`limits.py`, `search_cost.py`), the worker (`worker.py`) and the folders
 (`storage.py`) are plain Python and know no web framework. The pages are
-templates in `templates/`, with one stylesheet and three short scripts in `static/`. The pages work without the scripts, except
-that a waiting page reloads as a whole, places are chosen from a plain list, the strip on the map does not move, and the questions and the text under "Advanced" do not
+templates in `templates/`, with one stylesheet and four short scripts in `static/`. The pages work without the scripts, except
+that a waiting page reloads as a whole, places are chosen from a plain list, the band on the map does not move, a link to "Orbital mechanics 101" leads to the closed section where the browser does not open it by
+itself, and the questions and the text under "Advanced" do not
 follow each other: each of the two buttons sends what belongs to it.
 
 `docs/conventions.md` says how to add a question to the first page, and a kind of job.

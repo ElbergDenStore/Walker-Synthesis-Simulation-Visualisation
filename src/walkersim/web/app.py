@@ -23,7 +23,15 @@ from uvicorn.middleware.proxy_headers import ProxyHeadersMiddleware
 
 from walkersim.web import api, field_notes, health, job_pages, start_page
 from walkersim.web.limits import Refusal, TooBusy
-from walkersim.web.page_setup import FORM_OVERHEAD, HERE, BodyLimit, make_guard, make_templates, page
+from walkersim.web.page_setup import (
+    FORM_OVERHEAD,
+    HERE,
+    SITE_NAME,
+    BodyLimit,
+    make_guard,
+    make_templates,
+    page,
+)
 from walkersim.web.service import Service
 from walkersim.web.settings import ServerSettings
 
@@ -34,7 +42,7 @@ def create_app(data_folder: Path, settings: ServerSettings) -> FastAPI:
     """Return the website. Its workers run from the start of the server to its end."""
     # FastAPI's own pages about the interface load scripts from another host; /scripts replaces them.
     app = FastAPI(
-        title="Walker constellations",
+        title=SITE_NAME,
         lifespan=_with_workers,
         docs_url=None,
         redoc_url=None,

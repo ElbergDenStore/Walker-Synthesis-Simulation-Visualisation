@@ -21,7 +21,7 @@ class NewJob(BaseModel):
     configuration: str
     """The text of a configuration file."""
     places: list[str] = []
-    """For a search, names as `/api/places` lists them. Their strip goes before `latitude_range_deg`."""
+    """For a search, names as `/api/places` lists them. Their band goes before `latitude_range_deg`."""
 
 
 class NewSimulation(BaseModel):
@@ -97,10 +97,10 @@ def explain_a_design(
     return _describe(service, service.ask_explanation(job, design, visitor))
 
 
-@router.post("/jobs/{job_id}/more-rings", status_code=201)
-def search_with_more_rings(job: TheJob, visitor: TheVisitor, service: TheService) -> dict[str, Any]:
-    """Queue a search again with a larger limit of rings, for when the limit may have decided the answer."""
-    return _describe(service, service.ask_with_more_rings(job, visitor))
+@router.post("/jobs/{job_id}/more-planes", status_code=201)
+def search_with_more_planes(job: TheJob, visitor: TheVisitor, service: TheService) -> dict[str, Any]:
+    """Queue a search again with a larger limit of orbital planes, for when it may have decided the answer."""
+    return _describe(service, service.ask_with_more_planes(job, visitor))
 
 
 @router.post("/jobs/{job_id}/figures", status_code=201)

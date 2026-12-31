@@ -31,7 +31,9 @@ async function main() {
     const context = await browser.newContext({ viewport, colorScheme, deviceScaleFactor: 2 });
     const page = await context.newPage();
     page.on("pageerror", (error) => seen.errors.push(String(error)));
-    page.on("console", (message) => message.type() === "error" && seen.errors.push(message.text()));
+    // A refused form is answered with the status 422, which the browser reports.
+    page.on("console", (message) => message.type() === "error" && !message.text().includes("status of 422")
+      && seen.errors.push(message.text()));
     page.on("request", (request) => {
       if (!request.url().startsWith(address)) seen.otherHosts.push(request.url());
     });
@@ -48,8 +50,8 @@ async function main() {
     await page.click(`#place-matches [role=option]:text-is("${name}")`);
   };
   const chosenPlaces = (page) => page.locator("#chosen-places button").allTextContents();
-  const waitForStrip = (page, strip) =>
-    page.waitForFunction((text) => document.querySelector("[name=text]").value.includes(text), `latitude_range_deg = [${strip}]`);
+  const waitForBand = (page, band) =>
+    page.waitForFunction((text) => document.querySelector("[name=text]").value.includes(text), `latitude_range_deg = [${band}]`);
 
   // The first person chooses a place in place of the example, and the map and the text follow.
   const first = await open(DESKTOP);
@@ -57,7 +59,7 @@ async function main() {
   await picture(first, "start");
   await addPlace(first, "den", "Denmark");
   await first.waitForFunction(() => document.querySelector("[name=text]").value.includes("54.6"));
-  seen.stripTop = await first.getAttribute("#map .strip:not(.mirrored)", "y");
+  seen.bandTop = await first.getAttribute("#map .band:not(.mirrored)", "y");
 
   // They edit the text, and the questions follow.
   await first.click("#advanced > summary");
@@ -68,7 +70,7 @@ async function main() {
   seen.placeAfterEdit = await first.evaluate(() => [...document.getElementById("places").selectedOptions].map((option) => option.value));
 
   // An example under "Advanced" stays as it came, and so does a text of one's own that is changed and run again. An
-  // emptied field leaves the strip on the map where it was.
+  // emptied field leaves the band on the map where it was.
   const reader = await open(DESKTOP);
   const textOnceLoaded = async () => {
     await reader.waitForLoadState("networkidle");
@@ -82,7 +84,7 @@ async function main() {
   await reader.goto(`${address}/?job=${reader.url().split("/").pop()}`);
   seen.ownText = await textOnceLoaded();
   await reader.goto(address);
-  await reader.click("summary:has-text('Set the strip')");
+  await reader.click("summary:has-text('Set the latitude band')");
   await reader.fill("[name=south_deg]", "");
   await reader.locator("[name=south_deg]").blur();
   seen.southHandle = await reader.locator("#map [data-edge=south_deg] text").textContent();
@@ -105,14 +107,14 @@ async function main() {
     await typist.keyboard.type(name);
     await typist.keyboard.press("Enter");
   }
-  await waitForStrip(typist, "34.4, 71.2");
+  await waitForBand(typist, "34.4, 71.2");
   seen.threePlaces = await chosenPlaces(typist);
   seen.marks = await typist.locator("#map .marks circle").count();
-  seen.stripsAskedFor = await typist.locator("#map .strip.asked").count();
-  seen.about = await typist.innerText("#about-strip");
-  await typist.keyboard.press("Shift+Tab");
+  seen.bandsAskedFor = await typist.locator("#map .band.asked").count();
+  seen.about = await typist.innerText("#about-band");
+  await typist.focus("#chosen-places li:last-child button");
   await typist.keyboard.press("Enter");
-  await waitForStrip(typist, "34.4, 57.8");
+  await waitForBand(typist, "34.4, 57.8");
   await picture(typist, "start-places");
 
   // They search, and come back: with the browser's button, and with the link on the page of the search.
@@ -123,19 +125,19 @@ async function main() {
   const jobOfPlaces = typist.url().split("/").pop();
   seen.titleOfPlaces = await typist.innerText(".over");
   await typist.goBack();
-  await waitForStrip(typist, "34.4, 57.8");
+  await waitForBand(typist, "34.4, 57.8");
   seen.placesAfterBack = await chosenPlaces(typist);
   await typist.goto(`${address}/?job=${jobOfPlaces}`);
   seen.placesOfJob = await chosenPlaces(typist);
 
-  // A strip of one's own takes the places away, and one click brings them back.
-  await typist.click("summary:has-text('Set the strip')");
+  // A band of one's own takes the places away, and one click brings them back.
+  await typist.click("summary:has-text('Set the latitude band')");
   await typist.fill("[name=north_deg]", "60");
   await typist.locator("[name=north_deg]").blur();
-  await waitForStrip(typist, "34.4, 60.0");
-  seen.placesWithOwnStrip = await chosenPlaces(typist);
-  await typist.click("#own-strip button");
-  await waitForStrip(typist, "34.4, 57.8");
+  await waitForBand(typist, "34.4, 60.0");
+  seen.placesWithOwnBand = await chosenPlaces(typist);
+  await typist.click("#own-band button");
+  await waitForBand(typist, "34.4, 57.8");
   seen.placesBroughtBack = await chosenPlaces(typist);
 
   // Fewer combinations, so that this takes seconds.
@@ -149,12 +151,42 @@ async function main() {
   // A second person arrives on a phone while the first search runs, and waits.
   const second = await open(PHONE, "dark");
   await second.goto(address);
+  // Before anything is typed, only the common places are there. A chosen one stays while the next is typed.
+  seen.matchesAtFirst = await second.locator("#place-matches [role=option]:visible").count();
+  await second.click("#common-places button:text-is('India')");
+  await second.click("#place-search");
+  await second.keyboard.type("danmarc");
+  seen.nearMiss = await second.locator("#place-matches [role=option]").allTextContents();
+  await second.fill("#place-search", "an");
+  seen.mostMatches = await second.locator("#place-matches [role=option]").count();
+  seen.whileTyping = await chosenPlaces(second);
+  await second.fill("#place-search", "");
+  await addPlace(second, "den", "Denmark");
+  await addPlace(second, "denmark", "Denmark"); // once more, which must not take it away
+  seen.chosenTwice = await chosenPlaces(second);
+  // Somebody who chooses the place of the example means it, also after Back.
+  await second.goto(`${address}/queue`);
+  await second.goto(address);
+  await addPlace(second, "greenland", "Greenland");
+  await second.goto(`${address}/queue`);
+  await second.goBack();
+  await addPlace(second, "ind", "India");
+  seen.exampleChosen = await chosenPlaces(second);
+  // After a refused form they are still there, and the next one is added to them.
+  await second.click(".more > summary");
+  await second.fill("[name=most_rings]", "1");
+  await second.click("button[value=answers]");
+  await second.waitForSelector(".problem[role=alert]");
+  await addPlace(second, "ice", "Iceland");
+  seen.afterRefusal = await chosenPlaces(second);
+  await second.goto(address);
   await addPlace(second, "den", "Denmark");
   await addPlace(second, "norw", "Norway");
   await addPlace(second, "ice", "Iceland");
-  await waitForStrip(second, "54.6, 71.2");
+  await waitForBand(second, "54.6, 71.2");
   await second.locator("#place-search").blur();
   seen.phoneIsTooWide = await isWiderThanScreen(second);
+  seen.phonePlaces = await chosenPlaces(second);
   await picture(second, "start-phone");
   await second.click(".more > summary");
   await second.fill("[name=most_rings]", "5");
@@ -181,6 +213,15 @@ async function main() {
   seen.phoneIsTooWide ||= await isWiderThanScreen(first);
   await first.setViewportSize(DESKTOP);
 
+  // A word leads to its entry in the closed section, which opens there, and again after it was closed.
+  seen.isOpenAtFirst = await first.locator(".mechanics").evaluate((section) => section.open);
+  for (let time = 0; time < 2; time++) {
+    await first.locator("main a.term[href='#inclination']").first().click();
+    await first.waitForFunction(() => document.querySelector(".mechanics").open);
+    seen.entryTop = await first.locator("#inclination").evaluate((entry) => Math.round(entry.getBoundingClientRect().top));
+    await first.click(".mechanics > summary");
+  }
+
   // They ask why fewer satellites are not enough.
   await first.getByText("comes closest").last().click();
   await first.waitForURL((url) => String(url) !== resultAddress);
@@ -188,6 +229,16 @@ async function main() {
   seen.miss = await first.innerText("h1");
   await first.waitForFunction(() => [...document.images].every((image) => image.naturalWidth > 0));
   await picture(first, "nearest-miss");
+
+  // Without scripts, a link still leads to the section, and places are chosen from a plain list.
+  const plain = await browser.newContext({ viewport: PHONE, javaScriptEnabled: false });
+  const reading = await plain.newPage();
+  await reading.goto(resultAddress);
+  await reading.locator("main a.term[href='#inclination']").first().click();
+  seen.scrolledWithoutScripts = (await reading.locator(".mechanics").boundingBox()).y < PHONE.height;
+  await reading.goto(address);
+  await reading.selectOption("#places", ["Denmark", "India"]);
+  await picture(reading, "start-phone-without-scripts");
 
   console.log(JSON.stringify(seen));
   await browser.close();

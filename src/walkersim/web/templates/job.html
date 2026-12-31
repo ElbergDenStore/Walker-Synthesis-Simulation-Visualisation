@@ -50,11 +50,11 @@
   </p>
   {% if job.request.kind == "search" %}
   <p>
-    It tries one arrangement of satellites after the other, those with the fewest first, until one is enough.
+    It tries one {{ t.constellation }} after the other, those with the fewest satellites first, until one is enough.
     {% if size_tried %}So far, up to {{ size_tried }} satellites in at most
-    {{ config.num_planes_range[1] }} rings were not enough.{% endif %}
+    {{ config.num_planes_range[1] }} {{ t.orbital_plane }}s were not enough.{% endif %}
   </p>
-  {{ parts.arrangements_explained(kinds) }}
+  {{ parts.kinds_shown(kinds) }}
   {% if num_heights_to_search > 1 %}
   <p><progress max="{{ num_heights_to_search }}" value="{{ num_heights_done }}" aria-label="How far the search is"></progress></p>
   {% endif %}
@@ -74,12 +74,12 @@
   <p class="lead">{{ job.message }}</p>
   {% if table and kinds %}
   <p>This was found before:</p>
-  {{ parts.arrangements_explained(kinds) }}
+  {{ parts.kinds_shown(kinds) }}
   {% call(row) parts.counts(table, kinds) %}{% endcall %}
   {{ parts.notes_on_counts(table, kinds, config) }}
   {% elif size_tried %}
   <p>Until then, nothing with up to {{ size_tried }} satellites in at most {{ config.num_planes_range[1] }}
-    rings was enough.</p>
+    {{ t.orbital_plane }}s was enough.</p>
   {% endif %}
   <p><a href="/?job={{ job.id }}">Change it and try again</a></p>
   {% endif %}

@@ -17,6 +17,7 @@ import time
 from dataclasses import dataclass
 from pathlib import Path
 
+from walkersim.plotting.plain_words import TERMS
 from walkersim.web.job_commands import Command, commands_of, files_to_write
 from walkersim.web.job_folder import ERRORS
 from walkersim.web.job_log import log_if_over
@@ -194,7 +195,7 @@ class Workers:
         if job.request.kind == "search":
             message += (
                 " It takes long when very many satellites are needed. Fewer are enough if they fly higher, "
-                "if they count nearer the horizon, or if the strip around the Earth is smaller."
+                f"with a smaller {TERMS.minimum_elevation}, or for a narrower {TERMS.latitude_band}."
             )
         return message
 

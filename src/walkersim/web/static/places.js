@@ -1,4 +1,5 @@
-// The places on the first page: a field to search for one, and the chosen ones as buttons that take them away again.
+// The places on the first page: a few common ones to tap, a field to search for any other, and the chosen ones as
+// buttons that take them away again. Nothing else takes a place away, except a visitor who sets a band of their own.
 //
 // What is chosen is kept in the plain list, the <select> that a page without scripts shows, so the form sends it either
 // way. Whenever a visitor adds or removes a place, the list gets the event "change", which start.js listens to.
@@ -8,8 +9,9 @@ const picker = document.getElementById("place-picker");
 const search = document.getElementById("place-search");
 const matches = document.getElementById("place-matches");
 const chosenList = document.getElementById("chosen-places");
-const ownStrip = document.getElementById("own-strip");
-const takeBack = ownStrip.querySelector("button");
+const commonList = document.getElementById("common-places");
+const ownBand = document.getElementById("own-band");
+const takeBack = ownBand.querySelector("button");
 const example = document.getElementById("place-example");
 const news = document.getElementById("place-news");
 const chosen = () => [...list.selectedOptions];
@@ -19,9 +21,9 @@ picker.hidden = false;
 
 // What start.js uses.
 
-// The strip that the chosen places need, as strips.py works it out: distances from the equator, because satellites serve
+// The band that the chosen places need, as latitude_bands.py works it out: distances from the equator, because satellites cover
 // both sides of it alike. Null if none is chosen.
-export function stripOfPlaces() {
+export function bandOfPlaces() {
   const bands = chosen().map((option) => [Number(option.dataset.south), Number(option.dataset.north)]);
   if (!bands.length) return null;
   const nearest = Math.min(...bands.map(([south, north]) => (south <= 0 && north >= 0 ? 0 : Math.min(Math.abs(south), Math.abs(north)))));
@@ -41,7 +43,7 @@ export function choosePlaces(names) {
   showChosen();
 }
 
-// The visitor has set a strip of their own, so the places no longer count. One click brings them back.
+// The visitor has set a band of their own, so the places no longer count. One click brings them back.
 export function dropPlaces() {
   const names = chosen().map((option) => option.value);
   if (!names.length) return;
@@ -53,20 +55,27 @@ export function dropPlaces() {
 
 export function showChosen() {
   const options = chosen();
-  chosenList.replaceChildren(...options.map((option) => {
-    const button = document.createElement("button");
-    button.type = "button";
-    button.textContent = option.value;
-    button.setAttribute("aria-label", `Remove ${option.value}`);
-    button.addEventListener("click", () => remove(option));
-    const item = document.createElement("li");
-    item.append(button);
-    return item;
-  }));
-  if (options.some((option) => !option.defaultSelected)) delete list.dataset.example;
-  example.hidden = !(list.hasAttribute("data-example") && options.length);
-  ownStrip.hidden = options.length > 0;
+  if (history.state?.hasChosen || options.some((option) => !option.defaultSelected)) delete list.dataset.example;
+  const isExample = list.hasAttribute("data-example") && options.length > 0;
+  chosenList.classList.toggle("example", isExample);
+  chosenList.replaceChildren(...options.map((option) => buttonFor(option, `Remove ${option.value}`, remove)));
+  commonList.replaceChildren(...[...list.options]
+    .filter((option) => option.hasAttribute("data-common") && (isExample || !option.selected))
+    .map((option) => buttonFor(option, `Add ${option.value}`, add)));
+  example.hidden = !isExample;
+  ownBand.hidden = options.length > 0;
   takeBack.hidden = true;
+}
+
+function buttonFor(option, whatItDoes, act) {
+  const button = document.createElement("button");
+  button.type = "button";
+  button.textContent = option.value;
+  button.setAttribute("aria-label", whatItDoes);
+  button.addEventListener("click", () => act(option));
+  const item = document.createElement("li");
+  item.append(button);
+  return item;
 }
 
 // Adding and removing.
@@ -75,14 +84,12 @@ const tellStart = () => list.dispatchEvent(new Event("change", { bubbles: true }
 
 function add(option) {
   if (list.hasAttribute("data-example")) for (const other of chosen()) other.selected = false;
-  delete list.dataset.example;
   option.selected = true;
-  finish(`${option.value} is added.`);
+  finish(`${option.value} is chosen.`);
 }
 
 function remove(option) {
   const position = chosen().indexOf(option);
-  delete list.dataset.example;
   option.selected = false;
   finish(`${option.value} is removed.`);
   const buttons = chosenList.querySelectorAll("button");
@@ -90,26 +97,51 @@ function remove(option) {
 }
 
 function finish(said) {
+  delete list.dataset.example;
+  rememberChoice();
   showChosen();
   news.textContent = said;
   tellStart();
 }
 
+// The browser keeps this with the address, so that on Back what somebody chose is not taken for the example, even if it
+// is the same place. A link within the page makes a new address.
+const rememberChoice = () => history.replaceState({ hasChosen: true }, "");
+window.addEventListener("hashchange", () => list.hasAttribute("data-example") || rememberChoice());
+
 // Searching. The list of matches is below the field while it is open; `marked` is the one that Enter takes.
 
+const MOST_MATCHES = 5;
 let marked = -1;
-const plain = (text) => text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+const plain = (text) => text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().replaceAll("ø", "o").replaceAll("æ", "ae");
 
-// How well a place fits what was typed; smaller is better. Best are names that begin with it, then those in which a
-// later word does, then those that have it somewhere inside. Of equals, the shortest: "nor" is Norway before North America.
+// How well a place fits what was typed; smaller is better. Best are places with a name that begins with it, then those in
+// which a later word does, then those that have it inside, and last those that begin with nearly the same letters, as
+// "Danmarc" for Denmark. Of equals, the shortest name: "nor" is Norway before North America.
 function distance(option, typed) {
-  const names = [option.value.replace(/^The /, ""), ...option.dataset.also.split(", ")].map(plain);
+  const names = [option.value.replace(/^The /, ""), ...option.dataset.also.split(", ").filter(Boolean)].map(plain);
   return Math.min(...names.map((name) => {
     const at = name.indexOf(typed);
-    if (at < 0) return Infinity;
-    const kind = at === 0 ? 0 : ` ${name}`.includes(` ${typed}`) ? 1 : 2;
-    return 1000 * kind + name.length;
+    if (at >= 0) return 1000 * (at === 0 ? 0 : ` ${name}`.includes(` ${typed}`) ? 1 : 2) + name.length;
+    const mistakes = mistakesIn(typed, name);
+    return mistakes <= typed.length / 4 ? 1000 * (2 + mistakes) + name.length : Infinity;
   }));
+}
+
+// How many letters are wrong, missing or too many in what was typed, against the beginning of a name (the distance of
+// Levenshtein). Each round of the loop takes one more letter of the name.
+function mistakesIn(typed, name) {
+  let row = Array.from({ length: typed.length + 1 }, (_, number) => number);
+  let fewest = row.at(-1);
+  for (const letter of name) {
+    const next = [row[0] + 1];
+    for (let at = 1; at <= typed.length; at++) {
+      next.push(Math.min(row[at] + 1, next[at - 1] + 1, row[at - 1] + (typed[at - 1] !== letter)));
+    }
+    row = next;
+    fewest = Math.min(fewest, row.at(-1));
+  }
+  return fewest;
 }
 
 function element(role, text, className) {
@@ -122,27 +154,24 @@ function element(role, text, className) {
 
 function showMatches() {
   const typed = plain(search.value.trim());
-  let found = [...list.options];
-  if (typed) {
-    const distances = new Map(found.map((option) => [option, distance(option, typed)]));
-    found = found.filter((option) => distances.get(option) < Infinity).sort((one, other) => distances.get(one) - distances.get(other));
-  }
-  const shown = [];
-  let group = "";
-  for (const option of found) {
-    // All places stand under their headings; those that match what was typed, best first.
-    if (!typed && option.parentElement.label !== group) shown.push(element("presentation", group = option.parentElement.label, "group"));
+  if (!typed) return hideMatches();
+  const found = [...list.options]
+    .map((option) => ({ option, away: distance(option, typed) }))
+    .filter(({ away }) => away < Infinity)
+    .sort((one, other) => one.away - other.away)
+    .slice(0, MOST_MATCHES);
+  matches.replaceChildren(...found.map(({ option }) => {
     const item = element("option", option.value);
     item.id = `place-${option.index}`;
-    item.setAttribute("aria-selected", option.selected);
-    shown.push(item);
-  }
-  if (!found.length) shown.push(element("presentation", "There is no such place in the list. Try a country, a sea or a larger area.", "group"));
-  matches.replaceChildren(...shown);
+    item.setAttribute("aria-selected", option.selected && !list.hasAttribute("data-example"));
+    return item;
+  }));
+  if (!found.length) matches.append(element("presentation", "There is no such place in the list. Try a country, a sea or a larger area.", "none"));
   matches.hidden = false;
-  matches.scrollTop = 0;
   search.setAttribute("aria-expanded", "true");
-  mark(typed && found.length ? 0 : -1);
+  // On a phone the keyboard covers the lower half, so the field goes to the top.
+  if (matches.getBoundingClientRect().bottom > window.visualViewport.height) search.scrollIntoView();
+  mark(found.length ? 0 : -1);
 }
 
 function hideMatches() {
@@ -165,8 +194,7 @@ function take(item) {
   const option = list.options[Number(item.id.slice("place-".length))];
   search.value = "";
   hideMatches();
-  if (option.selected) remove(option);
-  else add(option);
+  add(option); // which changes nothing if it is chosen already
 }
 
 search.addEventListener("input", showMatches);
