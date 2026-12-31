@@ -181,6 +181,13 @@ def test_the_design_in_the_file_is_the_one_that_was_proven(layout: Layout) -> No
         assert len(row["shift"]) <= 8
 
 
+def test_a_gap_that_is_hard_to_find_does_not_leave_a_layout_undecided() -> None:
+    """The random search for gaps misses the deepest one of this Delta, so only a proof can settle its best
+    inclination."""
+    found = best_design(ZONE, 890e3, delta_layout(69, 1, 19))
+    assert found.margin_deg == pytest.approx(0.1227, abs=1e-3)
+
+
 def test_no_star_of_55_satellites_covers_at_1050_km_with_11_planes() -> None:
     assert best_design(ZONE, 1050e3, NEAR_POLAR.layout(11, 5)).best is None
 

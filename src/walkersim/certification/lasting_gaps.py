@@ -32,7 +32,7 @@ satellites, with m for the corner of the box. If that is negative, no constellat
 import numpy as np
 
 from walkersim.certification.layouts import Layout
-from walkersim.exact_coverage.exact_check import ZoneRequirement
+from walkersim.exact_coverage.exact_check import ZoneRequirement, longitudes_to_search
 from walkersim.exact_coverage.margin import ellipsoid_point, margin_geometry
 from walkersim.exact_coverage.worst_point import Pattern, find_worst_point
 
@@ -106,7 +106,9 @@ class LastingGaps:
             self._pattern(middle_deg),
             self._geometry,
             latitude_range=tuple(np.radians(self._zone.latitude_range_deg).tolist()),
-            longitude_range=(0.0, 2 * np.pi),
+            longitude_range=longitudes_to_search(
+                self._layout.at(self._orbit_height_m, middle_deg), self._zone
+            ),
             phase_range=(0.0, 2 * np.pi / self._layout.sats_per_plane),
             tolerance=np.radians(tolerance_deg),
             stop_at_gap=True,

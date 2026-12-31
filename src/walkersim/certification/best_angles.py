@@ -36,6 +36,8 @@ FINEST_TOLERANCE_deg = 1e-4
 """How exactly the margin of the best design is reported."""
 MARGIN_LOST_BY_ROUNDING_deg = 1e-3
 """What a stored design may give up at most for angles with few decimals."""
+NARROW_BOX_deg = 1e-4
+"""A box so small should have been settled before. From here on, gaps are not looked for at random only."""
 NARROWEST_BOX_deg = 1e-7
 """A layout whose best margin is 0 to within about this is undecided, which is an error."""
 MAX_BOXES = 500_000
@@ -84,8 +86,9 @@ def best_design(zone: ZoneRequirement, orbit_height_m: float, layout: Layout) ->
         largest_deg, widest = gaps.largest_margin_in_box(box.middle_deg, box.half_widths_deg)
         if largest_deg < to_beat_deg:
             continue
-        if gaps.look_for_gaps(box.middle_deg, box.half_widths_deg) >= to_beat_deg:
-            # No gap seems to be left here, so this design is worth a proof.
+        lowest_deg = gaps.look_for_gaps(box.middle_deg, box.half_widths_deg)
+        if lowest_deg >= to_beat_deg or box.half_widths_deg.max() < NARROW_BOX_deg:
+            # Either this design may be the best, or the deepest gap was missed. A proof settles both.
             proven_deg = gaps.prove(box.middle_deg, box.half_widths_deg, layout.margin_tolerance_deg / 5)
             if proven_deg >= 0 and (best_deg is None or proven_deg > margin_deg):
                 best_deg, margin_deg = box.middle_deg, proven_deg
