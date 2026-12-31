@@ -1,8 +1,8 @@
 """Coverage by several satellites at once, by brute force: written for the tests, with nothing of the package.
 
 Orbits from the definition of a Walker Delta, places on WGS84 from the textbook formulas, elevations from the
-local vertical, and the lowest elevation of the k-th highest satellite from many points and a search around the
-worst of them. Angles are in radians, longitudes in axes that do not turn with the Earth.
+local vertical, and the lowest elevation of the k-th highest satellite from many points and a search around
+the worst of them. Angles are in radians, longitudes in axes that do not turn with the Earth.
 """
 
 from dataclasses import dataclass

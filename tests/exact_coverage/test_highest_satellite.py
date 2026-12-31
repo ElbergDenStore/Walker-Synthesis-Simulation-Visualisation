@@ -124,7 +124,8 @@ def test_one_place_under_many_inclinations_equals_a_simulation_of_each() -> None
 
 @pytest.mark.parametrize("rank", [1, 2, 3, 5])
 def test_the_simulation_counts_a_satellite_more_just_below_the_elevation_of_each_rank(rank: int) -> None:
-    """So the elevation that one place gives for a rank is the one that the counting of the simulation uses."""
+    """So the elevation that one place gives for a rank is the one that the counting of the simulation
+    uses."""
     inclinations_deg = np.array([50.0, 70.5, 90.0])
     problem = (np.array([61.0]), np.array([-20.0]), np.array([4321.0]))
     of_rank_deg = _core.best_elevations_deg(

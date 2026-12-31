@@ -51,7 +51,7 @@ def test_with_the_limit_just_above_or_below_the_lowest_elevation_the_verdict_is_
     verdict = check_exactly(as_design(delta), covered, 1e-4)
     assert verdict.is_covered and find_gap(as_design(delta), covered).is_covered
     assert not is_confirmed_by_simulation(as_design(delta), covered, verdict)
-    # The check may know a lower place than the brute force, which can miss one, but not a higher one. It stops
+    # The brute force can miss the lowest place, but the check must not know only a higher one. It stops
     # within 1e-4 degrees of central angle, a few times that in elevation.
     assert lowest_deg - 0.01 <= verdict.best_elevation_deg <= lowest_deg + 5e-4
 

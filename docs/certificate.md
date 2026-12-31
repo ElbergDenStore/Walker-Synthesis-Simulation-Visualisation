@@ -288,6 +288,22 @@ again, so it holds for M_k.
 of a family for k has at least as many satellites as that for k - 1. That it has more is seen, not proven: a design for
 k with one satellite taken away covers for k - 1, but it is no Walker constellation.
 
+**Tested** by the worker who wrote this, with a brute force that shares no code with the check
+(`tests/exact_coverage/several_satellites.py`: orbits, WGS84, elevation from the local vertical, 20 000 points and a
+search around the worst 80):
+
+- 525 random Walker Deltas for k = 1 to 4 (300 to 2500 km, inclinations from 0 to 140 degrees, bands from pole to pole
+  and single parallels). For each, the limit was put 0.0001, 0.001 and 0.03 degrees above the lowest elevation that the
+  brute force met, so that there is a gap for certain. None was called covering, and the simulation counted fewer than k
+  at every gap reported.
+- With the limit 0.001 degrees below that elevation, 480 cover, and the two lowest elevations agree to 0.0009 degrees.
+  In 29 the check found a lower place than the brute force, which the simulation confirmed. The other 16 were undecided
+  after 2 million points. In none of these k was 1, and most have one or two planes: with k above 1 the lowest margin is
+  more often the same along a whole curve of places and times. The searches of the paper's grids at 1000 km for k = 1 to
+  4, Delta and Star, left no design undecided.
+- For k = 1, 2444 designs (every stored one, and smaller ones with gaps) and four whole searches give the same numbers
+  as before the change, to the last bit.
+
 **What does not carry over, or needs care:**
 
 - **The device.** For k = 1 a faulty device can never create coverage, because no satellite it could name stands higher
