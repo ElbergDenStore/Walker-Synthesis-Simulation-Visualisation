@@ -158,13 +158,13 @@ def test_planes_turn_clockwise_from_above_and_only_equal_ones_together() -> None
     drawing = planes_drift.draw(is_moving=True)
     turns_deg = [float(value) for value in re.findall(r'type="rotate"[^>]*values="0;([-\d.]+);', drawing)]
     low, high = (
-        planes_drift.drift_deg_per_day(orbit) for orbit in (planes_drift.LOW_ORBIT, planes_drift.HIGH_ORBIT)
+        planes_drift.drift_deg_per_day(orbit) for orbit in (planes_drift.ORBIT, planes_drift.OTHER_ORBIT)
     )
     assert low < high < 0  # both westward
-    # In SVG clockwise is positive. Southern halves, then northern halves; left picture, then right.
-    expected = [-low * planes_drift.NUM_DAYS] * 5 + [-high * planes_drift.NUM_DAYS]
-    assert turns_deg == pytest.approx([*expected, expected[0], expected[-1]], rel=1e-4)
-    assert planes_drift.angle_between_deg(planes_drift.NUM_DAYS) == pytest.approx(172, abs=0.5)
+    # In SVG clockwise is positive. Left the southern and northern halves of two equal planes, then right.
+    first_deg, other_deg = (-rate * planes_drift.NUM_DAYS for rate in (low, high))
+    assert turns_deg == pytest.approx([first_deg] * 4 + [first_deg, other_deg] * 2, rel=1e-4)
+    assert planes_drift.angle_between_deg(planes_drift.NUM_DAYS) == pytest.approx(90, abs=1)
 
 
 def test_the_apogee_wanders_at_45_degrees_and_stays_at_the_critical_inclination() -> None:

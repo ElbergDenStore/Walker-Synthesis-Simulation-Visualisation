@@ -76,14 +76,14 @@ def draw(is_moving: bool) -> str:
     clock = Clock(DURATION_S, STILL_AT, is_moving)
     days = [days_shown() * step / NUM_LABELS for step in range(NUM_LABELS)]
     parts = []
-    for center, inclination_deg, color in (
-        (LEFT_CENTER, OTHER_INCLINATION_deg, ORANGE),
-        (RIGHT_CENTER, CRITICAL_INCLINATION_deg, BLUE),
+    for center, inclination_deg, name, color in (
+        (LEFT_CENTER, OTHER_INCLINATION_deg, "45°", ORANGE),
+        (RIGHT_CENTER, CRITICAL_INCLINATION_deg, "63.4°", BLUE),
     ):
         latitudes = [_latitude_in_words(apogee_latitude_deg(inclination_deg, day)) for day in days]
         labels = [f"Apogee over {latitude}" for latitude in latitudes]
         parts += [
-            text(center[0], 26, f"Inclination {inclination_deg:.3g}°"),
+            text(center[0], 26, f"Inclination {name}"),
             _equator(center, is_left=center is LEFT_CENTER),
             clock.turning(_ellipse(color), center, apogee_drift(inclination_deg) * days_shown()),
             text(center[0], 260, labels[0], color)

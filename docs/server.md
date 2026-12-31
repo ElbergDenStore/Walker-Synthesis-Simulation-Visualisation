@@ -122,7 +122,8 @@ worth it for everybody, but one click for who wants it.
 written once, in `Terms` in `src/walkersim/plotting/plain_words.py`; the entries are in `src/walkersim/web/orbital_mechanics.py`, and
 `term_links.py` makes the links. A shell is all satellites with one orbit height and one inclination, which is the whole of a constellation
 here; the circle of satellites that follow each other is an orbital plane. Tests fail if a word has no entry, leads nowhere, or if a number in
-the text is wrong. Three entries have a place for a moving picture, with the ids `earth-turns`, `planes-drift` and `apogee-stays`.
+the text is wrong. Three entries have a moving picture
+(`moving_pictures.py`), a stored file that a command makes: `docs/plotting.md`, "The moving pictures of the website".
 
 Visitors see pictures drawn with `--plain`: the same commands and the same drawing, with titles and legends in the same words. Only the map of
 the satellites in view has colours of its own. They are in the folder `pictures/` of a result. The pictures with all symbols and settings

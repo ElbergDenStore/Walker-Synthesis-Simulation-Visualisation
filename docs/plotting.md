@@ -179,7 +179,7 @@ done
 |---|---|---|---|
 | `earth-turns` | the Earth turning under one low orbit, and the band of latitudes that the satellite passes over | 12 s: 15 turns of the satellite, 23.6 hours, 7100 times as fast | `.avif`, 0.45 MB; still: `.jpg` |
 | `geostationary` | how low a geostationary satellite stands in the north, to scale | a still picture | `.svg`, 1 kB |
-| `planes-drift` | two equal orbital planes that turn together, and two unequal ones that drift apart | 10 s: 40 days, 5 days a second | `.svg`, 11 kB; still: `.svg` |
+| `planes-drift` | two equal orbital planes that turn together, and two of different inclination that drift apart | 10 s: 46 days, 6 days a second | `.svg`, 17 kB; still: `.svg` |
 | `apogee-stays` | the apogee of an ellipse at 45 degrees, which wanders, and at 63.4 degrees, where it stays | 12 s: 4 years, 4 months a second | `.svg`, 9 kB; still: `.svg` |
 
 - **Numbers:** the rates come from `walkersim.geometry.orbit_drift`, the satellite of `earth-turns` from SGP4. The `.json`
@@ -202,19 +202,7 @@ done
 </picture>
 ```
 
-Captions that say what each shows and no more:
-
-- `earth-turns`: The orbit stays where it is while the Earth turns under it, so each ground track lies about 24 degrees west
-  of the last. After a day one satellite has passed over a whole band around the globe: low satellites serve a band of latitudes,
-  never one country.
-- `geostationary`: A geostationary satellite goes around once while the Earth turns once, so it stands still in the sky.
-  It is always above the equator, which puts it low in the north: above 81 degrees of latitude it never rises.
-- `planes-drift`: The flattened Earth slowly turns every orbital plane, at a rate set by orbit height and inclination. Planes that
-  share both turn together and keep their spacing; others drift apart within weeks. That is why each shell of Starlink, Kuiper
-  or OneWeb has one height and one inclination.
-- `apogee-stays`: The same flattening turns an elliptical orbit within its plane, so its highest point, the apogee, wanders from
-  north to south. At an inclination of 63.4 degrees it stays. The dots show the satellite every hour: it spends most of its time near
-  the apogee.
+Their captions, and what is read to those who cannot see them, are in `src/walkersim/web/moving_pictures.py`.
 
 `walkersim figure earth-turns --frames-per-turn 2` makes a coarse loop in seconds, to try a change. The common parts are in
 `loop_parts.py`, the globe is drawn in `globe_frames.py`, both in `src/walkersim/plotting/figures/`.

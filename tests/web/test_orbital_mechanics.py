@@ -3,6 +3,7 @@
 import math
 import re
 from dataclasses import astuple
+from pathlib import Path
 
 import numpy as np
 import pytest
@@ -11,9 +12,12 @@ from markupsafe import Markup
 from walkersim.constants import EARTH_RADIUS_EQUATOR_m, EARTH_RADIUS_POLE_m
 from walkersim.geometry.plane_spacing import geocentric_latitude
 from walkersim.geometry.satellite_view import earth_central_angle_deg
+from walkersim.plotting.figures import apogee_stays, earth_turns, geostationary_view, planes_drift
 from walkersim.plotting.plain_words import TERMS
-from walkersim.web import drawings
+from walkersim.web import drawings, orbital_mechanics
+from walkersim.web.moving_pictures import APOGEE_STAYS, EARTH_TURNS, GEOSTATIONARY, PLANES_DRIFT
 from walkersim.web.orbital_mechanics import ENTRIES
+from walkersim.web.page_setup import make_templates
 from walkersim.web.term_links import ANCHORS, with_links
 
 GM_m3_s2 = 3.986004418e14
@@ -129,3 +133,34 @@ def test_text_is_escaped_and_the_longest_word_wins() -> None:
     assert with_links("<b> Latitude bands & bands") == (
         '&lt;b&gt; <a class="term" href="#latitude-band">Latitude bands</a> &amp; bands'
     )
+
+
+def test_every_loop_has_a_still_picture_for_people_who_want_no_motion() -> None:
+    folder = Path(orbital_mechanics.__file__).parent / "static/loops"
+    entries = [entry for entry in ENTRIES if entry.moving_picture]
+    page = make_templates().env.get_template("orbital_mechanics.html").render()
+    assert [entry.moving_picture.name for entry in entries] == ["earth-turns", "planes-drift", "apogee-stays"]
+    for shown in (entry.moving_picture for entry in entries):
+        assert shown.file != shown.still
+        assert (folder / shown.file).is_file() and (folder / shown.still).is_file()
+        place = page.partition(f'<figure class="picture" id="{shown.name}">')[2].partition("</figure>")[0]
+        asks_for_no_motion, moving, fallback = re.findall(r"<(?:source|img)[^>]*>", place)
+        assert "(prefers-reduced-motion: reduce), (scripting: none)" in asks_for_no_motion
+        assert f'srcset="/static/loops/{shown.still}"' in asks_for_no_motion
+        assert f'srcset="/static/loops/{shown.file}"' in moving
+        assert f'src="/static/loops/{shown.still}"' in fallback and 'alt="' in fallback
+
+
+def test_the_words_with_the_pictures_say_what_the_pictures_show() -> None:
+    earth, planes, apogee = (loop.numbers() for loop in (earth_turns, planes_drift, apogee_stays))
+    assert f"{round(earth['speed_up'], -2):.0f} times as fast" in EARTH_TURNS.caption
+    assert f"{earth['min_elevation_deg']:.0f}° or more" in EARTH_TURNS.caption
+    assert f"{planes['angle_after_46_days_deg']:.0f}° apart after 46 days" in PLANES_DRIFT.seen
+    assert round(planes["days_per_second"]) == 6 and "Six days" in PLANES_DRIFT.caption
+    assert round(apogee["days_per_second"] / 30.44) == 4 and "Four months" in APOGEE_STAYS.caption
+    assert round(apogee["days_shown"] / 365.25, 1) == 4 and "four years" in APOGEE_STAYS.seen
+    for name, latitude_deg, _ in geostationary_view.PLACES:
+        # The drawing takes a round Earth. On the ellipsoid the whole degrees are the same.
+        degrees = f"{geostationary_elevation_deg(latitude_deg):.0f}°"
+        assert degrees == f"{geostationary_view.numbers()[f'elevation_{name}_deg']:.0f}°"
+        assert degrees in GEOSTATIONARY.seen

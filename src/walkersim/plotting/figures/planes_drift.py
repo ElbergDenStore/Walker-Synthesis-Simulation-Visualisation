@@ -4,8 +4,8 @@
 
 The flattened Earth turns every orbital plane about its axis, westward for the orbits shown here. How fast
 depends on height and inclination. On the left, two planes with the same height and inclination keep the angle
-between them; on the right, two that differ start together and drift apart. The orbits are those of Starlink's
-first shell and of OneWeb. The rates come from `node_drift_deg_per_day`.
+between them; on the right, two of different inclination start together and drift apart. The rates come from
+`node_drift_deg_per_day`. "Orbital mechanics 101" names the same two orbits in its text.
 
 Each plane is drawn as its orbit, with a hand like that of a clock from the pole to the place where the
 satellites cross the equator northward. The part of an orbit south of the equator is fainter, and hidden by
@@ -33,12 +33,12 @@ from walkersim.plotting.figures.loop_parts import (
 )
 from walkersim.plotting.figures.output import figure_command
 
-LOW_ORBIT = (550.0, 53.0)
-HIGH_ORBIT = (1200.0, 87.9)
+ORBIT = (550.0, 53.0)
+OTHER_ORBIT = (550.0, 70.0)
 """Orbit height in km and inclination in degrees."""
 
-NUM_DAYS = 40
-DAYS_PER_LABEL = 5
+NUM_DAYS = 46
+DAYS_PER_LABEL = 2
 DURATION_S = 10.0
 MOVES_UNTIL = 0.8
 """The planes turn for this share of the loop. Then the last day stands, to be read."""
@@ -60,25 +60,25 @@ def drift_deg_per_day(orbit: tuple[float, float]) -> float:
 
 def angle_between_deg(day: float) -> float:
     """Return how far the two planes on the right have drifted apart."""
-    return abs(drift_deg_per_day(LOW_ORBIT) - drift_deg_per_day(HIGH_ORBIT)) * day
+    return abs(drift_deg_per_day(ORBIT) - drift_deg_per_day(OTHER_ORBIT)) * day
 
 
 def draw(is_moving: bool) -> str:
     """Return the drawing as SVG, moving or as the still picture."""
     clock = Clock(DURATION_S, STILL_AT, is_moving)
     days = range(0, NUM_DAYS + 1, DAYS_PER_LABEL)
-    alike = [(LOW_ORBIT, FIRST_NODE_DEG, BLUE), (LOW_ORBIT, FIRST_NODE_DEG + SECOND_PLANE_DEG, YELLOW)]
-    different = [(LOW_ORBIT, FIRST_NODE_DEG, BLUE), (HIGH_ORBIT, FIRST_NODE_DEG, ORANGE)]
+    alike = [(ORBIT, FIRST_NODE_DEG, BLUE), (ORBIT, FIRST_NODE_DEG + SECOND_PLANE_DEG, YELLOW)]
+    different = [(ORBIT, FIRST_NODE_DEG, BLUE), (OTHER_ORBIT, FIRST_NODE_DEG, ORANGE)]
     return svg_document(
         "Orbital planes seen from above the North Pole",
         [
             text(LEFT_CENTER[0], 24, "Same height and inclination"),
-            text(LEFT_CENTER[0], 44, _orbit_name(LOW_ORBIT), BLUE),
+            text(LEFT_CENTER[0], 44, _orbit_name(ORBIT), BLUE),
             _planes(clock, LEFT_CENTER, alike),
             text(LEFT_CENTER[0], 262, f"always {SECOND_PLANE_DEG:.0f}° apart"),
-            text(RIGHT_CENTER[0], 24, "Height and inclination differ"),
-            text(RIGHT_CENTER[0] - 50, 44, _orbit_name(LOW_ORBIT), BLUE),
-            text(RIGHT_CENTER[0] + 42, 44, _orbit_name(HIGH_ORBIT), ORANGE),
+            text(RIGHT_CENTER[0], 24, "Different inclination"),
+            text(RIGHT_CENTER[0] - 46, 44, _orbit_name(ORBIT), BLUE),
+            text(RIGHT_CENTER[0] + 46, 44, _orbit_name(OTHER_ORBIT), ORANGE),
             _planes(clock, RIGHT_CENTER, different),
             clock.changing_text(
                 RIGHT_CENTER[0],
@@ -149,9 +149,9 @@ def _orbit_halves(orbit: tuple[float, float], node_deg: float, color: str) -> tu
 def numbers() -> dict[str, float]:
     """Return what the loop shows."""
     return {
-        "drift_550km_53deg_deg_per_day": drift_deg_per_day(LOW_ORBIT),
-        "drift_1200km_87.9deg_deg_per_day": drift_deg_per_day(HIGH_ORBIT),
-        "angle_after_40_days_deg": angle_between_deg(NUM_DAYS),
+        "drift_550km_53deg_deg_per_day": drift_deg_per_day(ORBIT),
+        "drift_550km_70deg_deg_per_day": drift_deg_per_day(OTHER_ORBIT),
+        "angle_after_46_days_deg": angle_between_deg(NUM_DAYS),
         "days_per_second": NUM_DAYS / (DURATION_S * MOVES_UNTIL),
         "duration_s": DURATION_S,
     }

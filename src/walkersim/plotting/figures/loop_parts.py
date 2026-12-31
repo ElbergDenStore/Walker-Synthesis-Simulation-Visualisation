@@ -72,12 +72,9 @@ class Clock:
         Positive is counterclockwise, as in mathematics. It stands still from `moves_until` to the end.
         """
         still_deg = -degrees * min(self.still_at / moves_until, 1)
-        motion = self._animate(
-            "animateTransform",
-            'attributeName="transform" type="rotate"',
-            [0, -degrees, -degrees],
-            [0, moves_until, 1],
-        )
+        moments = [(0, 0), (-degrees, moves_until)] + ([(-degrees, 1)] if moves_until < 1 else [])
+        values, shares = zip(*moments, strict=True)
+        motion = self._animate("animateTransform", 'attributeName="transform" type="rotate"', values, shares)
         return (
             f'<g transform="translate({center[0]:g} {center[1]:g})">'
             f'<g transform="rotate({still_deg:.2f})">{content}{motion}</g></g>'
