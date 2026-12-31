@@ -20,6 +20,7 @@ from walkersim.certification.gap_experiments import (
     run_raised_limits,
     run_selected_with_gaps,
 )
+from walkersim.certification.layouts import STAR_FAMILIES
 from walkersim.certification.rejected import reexamine_rejected
 from walkersim.certification.selected_designs import (
     TABLE_HEIGHTS_km,
@@ -56,7 +57,7 @@ def _search(options: argparse.Namespace) -> None:
 
 def _every_layout(options: argparse.Namespace) -> None:
     config = load_config_or_preset(options.config, SynthesisConfig)
-    search_every_layout(config, options.output, options.threads, options.within_ranges)
+    search_every_layout(config, options.output, options.threads, options.within_ranges, options.star)
 
 
 def _designs(options: argparse.Namespace) -> None:
@@ -142,6 +143,13 @@ def _parser() -> argparse.ArgumentParser:
         "--within-ranges",
         action="store_true",
         help="keep to the configuration's ranges of planes, satellites per plane and inclinations",
+    )
+    checks["every-layout"].add_argument(
+        "--star",
+        choices=list(STAR_FAMILIES),
+        default="half-stagger",
+        help="which angles of a Walker Star are open besides the plane spacing: none (default), the shift "
+        "between planes, or that and the inclination from 80 to 100 degrees",
     )
     for name in ("designs", "strict", "false-acceptance", "counts"):
         checks[name].add_argument(
