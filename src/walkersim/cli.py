@@ -37,7 +37,10 @@ COMMANDS = {
         "say why one design of a search does or does not cover the region",
         "walkersim.synthesis.explain:main",
     ),
-    "figure": Command("make a figure or a table of the paper", "walkersim.plotting.figures.command:main"),
+    "figure": Command(
+        "draw the figures of a simulation, or a figure or table of the paper",
+        "walkersim.plotting.figures.command:main",
+    ),
     "view": Command("show a constellation in 3D", "walkersim.plotting.viewer:main"),
 }
 

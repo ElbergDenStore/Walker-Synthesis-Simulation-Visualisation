@@ -33,7 +33,7 @@ SWEEP_HEADER = f"""\
 # The altitude sweep behind the paper's comparison of Walker Delta and Walker Star, run on 2026-05-22.
 # Source: {SWEEP_FILE} at commit {SWEEP_COMMIT} of this repository (tables star_sats and best_delta_sats).
 # Region 54.5833 to 83.6667 degrees north, minimum elevation 20 degrees.
-# walker_star: street-of-coverage formula; walker_delta: selected by the MATLAB gridsearch.
+# walker_star_analytical: street-of-coverage formula; walker_delta: selected by the MATLAB gridsearch.
 """
 GLOBAL_HEADER = """\
 # Walker Deltas for global coverage, found by MATLAB gridsearches in May 2026 (minimum elevation 20 degrees).
@@ -69,7 +69,7 @@ def sweep_csv() -> str:
     }
     lines = []
     for height in sorted(sweep["heights_km"].tolist()):
-        lines.append(_row(height, "walker_star", star_rows[height]))
+        lines.append(_row(height, "walker_star_analytical", star_rows[height]))
         lines.append(_row(height, "walker_delta", delta_rows[height]))
     return SWEEP_HEADER + "\n".join([COLUMNS, *lines]) + "\n"
 

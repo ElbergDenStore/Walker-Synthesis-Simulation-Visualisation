@@ -224,13 +224,13 @@ def test_polar_orbit_is_higher_over_the_south_pole_under_sgp4() -> None:
     ("kind", "orbit_height_km", "design"),
     [
         ("delta", 1000, (4, 14, 2)),
-        ("star", 1000, (4, 16, 2)),
+        ("star", 1000, (4, 16, None)),
         ("delta", 700, (12, 8, 7)),
-        ("star", 700, (6, 17, 3)),
+        ("star", 700, (6, 17, None)),
     ],
 )
 def test_the_views_show_the_smallest_designs(
-    kind: str, orbit_height_km: float, design: tuple[int, int, float]
+    kind: str, orbit_height_km: float, design: tuple[int, int, float | None]
 ) -> None:
     constellation = constellation_views.view_config(kind, orbit_height_km).constellation
     assert constellation.kind == kind

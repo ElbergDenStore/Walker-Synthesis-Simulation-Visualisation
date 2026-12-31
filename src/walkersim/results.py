@@ -37,7 +37,7 @@ from walkersim.users import Users
 
 RESULT_GROUPS = ("users", "coverage", "service", "link")
 
-RESULT_VERSION = 2
+RESULT_VERSION = 3
 """Goes up when the content of a run folder, or what its numbers mean, changes. A folder of another version is
 not read."""
 

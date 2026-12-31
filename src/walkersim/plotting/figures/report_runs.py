@@ -66,7 +66,7 @@ def star_config() -> SimulationConfig:
     return replace(
         preset,
         duration_s=3 * HOUR_S - 1,
-        constellation=replace(preset.constellation, num_planes=5, sats_per_plane=13, phasing=2.5),
+        constellation=replace(preset.constellation, num_planes=5, sats_per_plane=13),
         users=uniform_users(NUM_POPULATION_UES),
         link=replace(preset.link, bandwidth_Hz=250e6, target_PFD_dBW_m2_MHz=-123),
     )

@@ -37,7 +37,6 @@ from walkersim.synthesis.gridsearch import gridsearch
 
 config = replace(
     load_preset("regional_delta"),
-    run_name="regional_delta_1000km_target500",
     target_num_candidates=500,
     min_num_sats=54,
 )

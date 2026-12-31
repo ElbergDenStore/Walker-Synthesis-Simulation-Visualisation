@@ -69,7 +69,7 @@ def test_a_new_sweep_can_replace_the_stored_one(tmp_path: Path) -> None:
     sweep = tmp_path / "sweep.csv"
     sweep.write_text(
         "orbit_height_km,constellation_type,num_planes,sats_per_plane,num_sats,inclination_deg,phasing\n"
-        "1030,walker_star,4,16,64,90,2\n"
+        "1030,walker_star_analytical,4,16,64,90,2\n"
         "1030,walker_delta,4,14,56,75.6,2\n",
         encoding="utf-8",
     )

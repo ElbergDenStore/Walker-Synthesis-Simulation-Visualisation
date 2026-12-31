@@ -102,6 +102,8 @@ class Scene:
         self._options = options
         self._users = users
         self._backhaul = backhaul_from_config(config)
+        self._drawn: dict[str, bool] = {}
+        """Whether the last `draw` showed such an object, by its name in the legend, if it can be absent."""
         self.max_visible_count = self._highest_visible_count() if options.users == "visible_count" else None
 
         plotter.set_background("white")
@@ -181,7 +183,7 @@ class Scene:
         self.plotter.renderer.ResetCameraClippingRange()
 
     def legend_entries(self) -> list[tuple[str, str, Literal["line", "point", "arrow"]]]:
-        """Return name, colour and shape of everything shown, except users coloured by a count."""
+        """Return name, colour and shape of everything drawn last, except users coloured by a count."""
         entries = [("Orbit", ORBIT_COLOR, "line"), ("Satellite", SATELLITE_COLOR, "point")]
         if self._options.flight_directions:
             entries.append(("Flight Direction", ORBIT_COLOR, "arrow"))
@@ -195,9 +197,8 @@ class Scene:
         if self._backhaul is not None:
             entries.append(("Not Connected", NOT_CONNECTED_COLOR, "point"))
             entries.append(("Ground Station", GROUND_STATION_COLOR, "point"))
-            if self._config.backhaul.inter_satellite_links is not None:
-                entries.append(("Link", LINK_COLOR, "line"))
-        return entries
+            entries.append(("Link", LINK_COLOR, "line"))
+        return [entry for entry in entries if self._drawn.get(entry[0], True)]
 
     def visible_counts(self, times_s: np.ndarray) -> np.ndarray:
         """Return how many satellites that can serve each user sees, `[ue, time]`."""
@@ -225,6 +226,11 @@ class Scene:
         colors = np.where(is_connected[:, np.newaxis], to_rgb(SATELLITE_COLOR), to_rgb(NOT_CONNECTED_COLOR))
         self._draw_points("satellites", satellites_m, size=32, scalars=colors, rgb=True)
         links = existing_links(satellites_m, self._backhaul)
+        self._drawn |= {
+            "Satellite": is_connected.any(),
+            "Not Connected": not is_connected.all(),
+            "Link": len(links) > 0,
+        }
         if len(links) > 0:
             self._draw_lines("links", satellites_m[links], LINK_COLOR, width=6)
         else:
@@ -234,6 +240,7 @@ class Scene:
         positions_m = geodetic_to_ecef(self._users.latitude_deg, self._users.longitude_deg)
         num_visible = self.visible_counts(np.array([time_s]))[:, 0]
         if self._options.users == "covered":
+            self._drawn |= {"Covered": (num_visible > 0).any(), "Not Covered": (num_visible == 0).any()}
             colors = np.where(
                 num_visible[:, np.newaxis] > 0, to_rgb(COVERED_COLOR), to_rgb(NOT_COVERED_COLOR)
             )

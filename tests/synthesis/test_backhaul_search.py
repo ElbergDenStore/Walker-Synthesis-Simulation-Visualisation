@@ -83,7 +83,7 @@ def test_a_missing_satellite_is_still_called_that(through_links) -> None:
 
 
 def test_the_log_and_the_statistics_separate_the_reasons(caplog: pytest.LogCaptureFixture) -> None:
-    with caplog.at_level(logging.INFO, logger="walkersim"):
+    with caplog.at_level(logging.DEBUG, logger="walkersim"):
         result = gridsearch(THROUGH_LINKS, ORBIT_HEIGHT_m)
     assert "ground_station_through_links (1 Ground Station at 10°" in caplog.text
     rejected_size = next(size for size in result.sizes if size.num_sats == 54)

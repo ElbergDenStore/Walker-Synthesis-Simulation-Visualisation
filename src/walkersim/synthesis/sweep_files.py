@@ -35,10 +35,10 @@ from walkersim.synthesis.passing_designs import PassingDesign, representative_de
 from walkersim.synthesis.rejections import SizeSummary, size_from_json
 
 SAMPLED_EVIDENCE = (
-    "That a design passes is evidence, not proof: users were tested at sampled places and times, and a gap "
-    "between them goes unnoticed."
+    "This is evidence, not proof: users were tested at sampled places and times, and a gap between them goes "
+    "unnoticed."
 )
-"""Said of every search with a backhaul, for which there is only the sampled test."""
+"""Said wherever a design is reported in which the search found no gap."""
 
 
 @dataclass(frozen=True)
@@ -182,10 +182,9 @@ def write_overview(folder: Path) -> None:
 
     software = [altitude.made_with for altitude in sweep.altitudes]
     summary = {
-        "run_name": sweep.config.run_name,
         "kind": sweep.config.kind,
         "seed": sweep.config.seed,
-        "num_altitudes_in_config": sweep.config.orbit_heights_km.count,
+        "num_altitudes_in_config": len(sweep.config.orbit_height_values_km()),
         "filter_performance": asdict(filter_performance(folder)),
         # One entry, unless the sweep was resumed with other software or another number of threads.
         "made_with": [entry for i, entry in enumerate(software) if entry not in software[:i]],
@@ -201,7 +200,7 @@ def _optimal_constellations(sweep: SweepResult) -> str:
     """Return the table of the smallest constellations, lowest orbit first.
 
     The first seven columns are those of data/optimal_constellations.csv. `constellation_type` is
-    `walker_star` for the street-of-coverage formula, as in that file, and `walker_delta` or
+    `walker_star_analytical` for the street-of-coverage formula, and `walker_delta` or
     `walker_star_numerical` for the result of the search, of which `representative_design` picks one. The last
     three columns describe all designs of that size that passed, whatever their planes and phasing: their
     number, and their lowest and highest inclination.
@@ -216,7 +215,9 @@ def _optimal_constellations(sweep: SweepResult) -> str:
     for altitude in reversed(sweep.altitudes):
         star = _analytical_star(sweep.config, altitude.orbit_height_km)
         if star is not None:
-            writer.writerow([f"{altitude.orbit_height_km:g}", "walker_star", *_columns(star), "", "", ""])
+            writer.writerow(
+                [f"{altitude.orbit_height_km:g}", "walker_star_analytical", *_columns(star), *[""] * 3]
+            )
         if altitude.selected is not None:
             inclinations_deg = [design.inclination_deg for design in altitude.passing]
             band = [len(inclinations_deg), min(inclinations_deg), max(inclinations_deg)]

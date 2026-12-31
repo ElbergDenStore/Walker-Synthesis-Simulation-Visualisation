@@ -1,54 +1,130 @@
-> **A port to C++ and Python is in progress.** This page still describes the MATLAB code.
-> See `STATUS.md` for where the port stands and `PLAN.md` for the plan.
+# walkersim: Walker satellite constellations
 
-# Constellation Synthesis Simulation and Visualisation Matlab Tool
-This tool has been developed to help any constellation designer synthesise constellations, run high fidelity simulations and visualise results from day one.
+This program answers two questions about satellites in low Earth orbit. How few satellites, in how many planes, cover a
+region without a break? And what do users on the ground get from a given constellation: satellites in view, signal,
+interference and throughput? It is a Python package around a C++ core, written for the paper *Optimal Regional LEO Walker
+NTN Constellation Synthesis*, whose region is the Arctic from 55 to 84 degrees north.
 
-## Recommended usage:
-- Clone reposity
-- Run numerical_walker_synthesis
-  - Find find valid constellations for your region of interest. This will make the helper function default_config pull from your constellations.
-- Play around with the example code
-- Modify to suit your specific needs
-    Modify from 100% coverage requirement to max revisit time
+| | |
+|---|---|
+| ![Map of the Arctic with the mean number of satellites that each user sees](docs/images/Map_Mean_Sats.png) | ![Constellation over the North Pole, with links between satellites and four ground stations](docs/images/ground_stations.png) |
+| How many satellites each of 500 users sees on average, from 56 satellites at 1000 km | The same satellites, which reach four ground stations through links between them. All users are covered. |
 
-## Required toolboxes
- - MATLAB tools
-   - Parallel Computing
-   - Satellite Communications
-   - Mapping
-   - Probably more
+## Install
 
-## Repository structure
-- Main scripts in root
-- Functions folder
-  - Link budget, propagators, constellation setup, UE distribution helpers and similar
-- Plotting scripts folder
-  - Highly specific plotting scripts
-- Validator folder
-  - Precision and speed benchmarks
+You need Linux (macOS may work but is not tested), `git`, `make`, a C++20 compiler (GCC 11 or newer, or Clang 14) and
+[uv](https://docs.astral.sh/uv/), which fetches everything else, Python included. To install uv:
 
-## Main Scripts: 
- - Numerical synthesis
- - Analytical Walker-Star (SOC)
- - run constellation simulation
-    - showing how default_config, run test, plot results and show constellation wokrs
+```bash
+curl -LsSf https://astral.sh/uv/install.sh | sh
+```
 
-## Running on external server
-For synthesis and large simulations, external servers can be used. Recommended workflow is VS code and MATLAB extension. 
+Then:
 
-matlab -nosplash -nodesktop -batch "numerical_walker_synthesis"
+```bash
+git clone https://github.com/ElbergDenStore/Walker-Synthesis-Simulation-Visualisation.git
+cd Walker-Synthesis-Simulation-Visualisation
+make
+```
 
-For some functionality a display is needed. Solution is using a virtual display via xvfb and tmux.
+`make` lets uv create a Python environment in `.venv` with the exact versions in `uv.lock`, and compiles the C++ core. It
+takes a minute or two the first time. Run it again after a change to the C++ code; Python code needs no build.
 
-example: xvfb-run -a --server-args="-screen 0 1920x1080x24" matlab -nosplash -nodesktop -batch "numerical_walker_synthesis" > log.txt 
+The program is called `walkersim`. Start it with `uv run walkersim ...` in the repository, or activate the environment
+once per terminal (`source .venv/bin/activate`) and leave `uv run` out.
 
-# Further work
-- Remake the tx gain adjuster to use beam on earth instead of size of antenna consistent across altitudes and frequency
-- function BeamGrid = calculate_hexagonal_beams(G_tx_dBi, f_Hz, orbit_height_m, Min_Elev_deg, target_EIRP_or_PFD, FRF) clean up this code to not accept EIRP. I dont care about bad backward compatibility.
-- Find out why the gain is very low from time to time. beam Gain and interference must be the reason
-- Make all variables follow code style.
-- Coverage simulator is ugly due to the early stopping, but it seems necessary unfortunately... I dont like it
-- Add Uplink functionality
-- Develop satellite focused view?
-- Revive UE focus view from the dead?
+## First steps
+
+**Simulate** a constellation of 56 satellites for six hours, and draw what its users got. The maps download the coastlines
+once.
+
+```bash
+uv run walkersim simulate default_walker_delta
+uv run walkersim figure run runs/default_walker_delta
+```
+
+**Look** at it in 3D. Without `--output` this opens a window in which you can turn the globe and move the time.
+
+```bash
+uv run walkersim view default_walker_delta --users covered --output runs/view.png
+```
+
+**Search** for the smallest constellation: Walker Stars (polar planes) at 500 to 1200 km, then all Walker Deltas (inclined
+planes) with at least 50 satellites at 1000 km. Both take seconds.
+
+```bash
+uv run walkersim synthesize numerical star --orbit-height-km 500:100:1200
+uv run walkersim synthesize numerical configs/single_altitude_search.toml
+```
+
+**Ask why** a smaller design fails. This one has 52 satellites; the answer is the place and time of its first gap, and a
+picture of it.
+
+```bash
+uv run walkersim synthesize explain runs/single_altitude_search --planes 4 --sats-per-plane 13 \
+    --inclination-deg 76.3 --phasing 2 --draw runs/gap.png
+```
+
+The search tests users at sampled places and times. A gap that it finds is real; that it finds none is strong evidence, but
+no proof (`data/sweeps/README.md` says how far it can be trusted).
+
+## Where the results are
+
+| Folder | What is in it |
+|---|---|
+| `runs/default_walker_delta/` | a simulation: `summary.json` (the main numbers), `result.h5` (every array), `config.toml` (all settings) |
+| `runs/default_walker_delta/figures/` | its maps and statistics; the `.json` beside each PNG says how it was made |
+| `runs/star/` | a search: `optimal_constellations.csv` has the smallest design per orbit height |
+
+A run is never overwritten unless you say so. A search that was stopped continues when you give the same command again.
+
+## Your own constellation
+
+Copy a file from `configs/`, change it, and give its name instead of a preset:
+
+```bash
+cp configs/arctic_ground_stations.toml my_constellation.toml
+uv run walkersim simulate my_constellation.toml
+```
+
+| Start from | For |
+|---|---|
+| `configs/arctic_ground_stations.toml` | coverage when satellites must reach a ground station, directly or through links between satellites |
+| `configs/walker_star_ku_example.toml` | a Walker Star with a 12 GHz downlink |
+| `configs/walker_star_ka_12h.toml`, `configs/walker_delta_fr1.toml` | downlinks at 20 and 2.2 GHz |
+| `configs/single_altitude_search.toml` | a search at one orbit height |
+
+Names carry their units (`orbit_height_m`, `frequency_Hz`), and a number that looks like the wrong unit is refused with a
+hint. The classes in `src/walkersim/config/` explain every setting. From Python:
+
+```python
+from walkersim.config import load_config
+from walkersim.simulate import simulate
+
+result = simulate(load_config("my_constellation.toml"))
+print(result.summary["worst_coverage_pct"])
+```
+
+## Where to go next
+
+| | |
+|---|---|
+| `uv run walkersim COMMAND --help` | the options of `simulate`, `synthesize ...`, `figure` and `view` |
+| `uv run walkersim figure --list` | every figure and table of the paper and the report, one command each |
+| [docs/api.md](docs/api.md) | the Python functions on one page |
+| [docs/findings.md](docs/findings.md) | what was found that matters for the paper |
+| [data/sweeps/README.md](data/sweeps/README.md) | the smallest constellations from 500 to 1200 km |
+| [STATUS.md](STATUS.md) | where the work stands |
+| [docs/conventions.md](docs/conventions.md) | how the code is written; `make check` runs all tests (three minutes) |
+
+## Good to know
+
+- The original MATLAB toolkit (`*.m`, `functions/`, `plotting_scripts/`) is still in the repository as the reference, and
+  nothing above needs it. It is removed with the last task of the port, see [PLAN.md](PLAN.md).
+- 3D pictures on a Linux machine without a graphics card need `sudo apt install libosmesa6 libegl1 libgl1`. The warning
+  "bad X server connection" that they print there is harmless.
+- Not included yet: the uplink, and a longest allowed gap instead of continuous coverage as the aim of a search.
+
+## Licence
+
+MIT, see [LICENSE](LICENSE). `third_party/` holds SGP4 (Vallado) and ERFA with licences of their own.

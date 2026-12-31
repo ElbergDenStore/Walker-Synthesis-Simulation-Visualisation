@@ -35,8 +35,8 @@ COMPUTED_LINK_FIELDS = {"G_tx", "Max_P_tx_dBm", "Max_EIRP_dBm", "Max_EIRP_dBm_Hz
 DROPPED_FIELDS = {"Orbit_height_km"}
 DROPPED_LINK_FIELDS = {"Direction", "Tx_type"}
 
-# How MATLAB's gridsearch runs, not what it searches for.
-DROPPED_SYNTHESIS_FIELDS = {"Max_workers", "Worker_stall_timeout_s"}
+# How MATLAB's gridsearch runs and where it writes, not what it searches for.
+DROPPED_SYNTHESIS_FIELDS = {"Max_workers", "Worker_stall_timeout_s", "folder_prefix"}
 
 
 def matlab_fields(config: SimulationConfig) -> dict[str, object]:
@@ -76,7 +76,7 @@ def matlab_link_fields(config: SimulationConfig) -> tuple[dict[str, object], dic
         "B": link.bandwidth_Hz,
         "NF": link.noise_figure_dB,
         "G_rx": link.rx_gain_dBi,
-        "Rx_type": "array" if link.rx_steering_loss else "none",
+        "Rx_type": {"flat_array": "array", "dish": "none"}[link.rx_antenna],
     }
     return fields, downlink_fields
 
@@ -84,6 +84,9 @@ def matlab_link_fields(config: SimulationConfig) -> tuple[dict[str, object], dic
 def assert_same_fields(stored: SimpleNamespace, expected: dict[str, object], not_compared: set[str]) -> None:
     unaccounted = vars(stored).keys() - expected.keys() - not_compared
     assert not unaccounted
+    if expected.get("WalkerStar"):
+        # MATLAB stores a phasing for a star, but places its planes without it. Here a star has none.
+        expected = {name: value for name, value in expected.items() if name != "Phasing"}
     for name, value in expected.items():
         np.testing.assert_array_equal(getattr(stored, name), value, err_msg=name)
 
@@ -166,7 +169,6 @@ def test_synthesis_preset(matlab_reference: LoadReference, preset: str, variable
     stored = getattr(matlab_reference("gridsearch_ladder"), variable).Master_config
     expected = {
         "WalkerStar": config.kind == "star",
-        "folder_prefix": config.run_name,
         "Lat_range_deg": config.latitude_range_deg,
         "Min_elevation_UE": config.min_elevation_deg,
         "Num_Planes": np.arange(config.num_planes_range[0], config.num_planes_range[1] + 1),

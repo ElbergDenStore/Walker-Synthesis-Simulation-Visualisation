@@ -38,7 +38,7 @@ def test_kernel_equals_twin(grid_name: str, has_dish: bool, interference: str) -
     grid = GRIDS[grid_name]()
     link = dataclasses.replace(
         LINK,
-        rx_steering_loss=not has_dish,
+        rx_antenna="dish" if has_dish else "flat_array",
         rx_gain_dBi=12,
         resource_utilisation=0.7,
         interference=interference,
@@ -120,7 +120,7 @@ def test_equal_beams_add_up_and_scale_with_the_resource_utilisation() -> None:
 def wide_beam_interference_dB(angles_deg: list[float], serving: int = 0) -> float:
     """Return interference relative to the carrier, for satellites with one beam as wide as its element and a
     user whose antenna receives alike from the whole sky, but for its element."""
-    link = dataclasses.replace(LINK, rx_gain_dBi=6, rx_steering_loss=True)
+    link = dataclasses.replace(LINK, rx_gain_dBi=6, rx_antenna="flat_array")
     grid = dataclasses.replace(grid_of([0], [0], num_elements=1), elements_face_beam=False)
     signals = signals_of_equatorial_satellites(angles_deg, grid, link, serving)
     difference_dB = signals.interference_EIRP_density_dBm_Hz - signals.carrier_EIRP_density_dBm_Hz

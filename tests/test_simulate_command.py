@@ -1,10 +1,12 @@
 """The command `walkersim simulate`."""
 
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
 
-from walkersim.config import load_config, load_preset
+from tests.quick_presets import quick_preset
+from walkersim.config import load_config, load_preset, save_config
 from walkersim.results import load_run
 from walkersim.simulate_command import main
 
@@ -21,23 +23,42 @@ def test_example_file_runs_into_the_named_folder(tmp_path: Path, capsys: pytest.
     assert "mean_throughput_bit_s" in output
 
 
-def test_preset_runs_into_the_folder_runs(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_preset_runs_into_the_folder_runs(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys) -> None:
     monkeypatch.chdir(tmp_path)
     assert main(["default_walker_delta"]) == 0
     assert load_run("runs/default_walker_delta").config == load_preset("default_walker_delta")
 
     assert main(["default_walker_delta"]) == 1
+    message = capsys.readouterr().err
+    assert "--overwrite" in message and "--output DIR" in message
     assert main(["default_walker_delta", "--overwrite"]) == 0
 
 
 @pytest.mark.parametrize(
     ("name", "message"),
     [
-        ("no_such_preset", "unknown preset 'no_such_preset'"),
-        ("no_such_file.toml", "No such file"),
+        ("no_such_preset", "'no_such_preset' is no preset (default_walker_delta, default_walker_star)"),
+        ("no_such_file.toml", "there is no file no_such_file.toml"),
         ("regional_delta", "describes a search, not a simulation"),
     ],
 )
 def test_a_wrong_name_is_explained(name: str, message: str, capsys: pytest.CaptureFixture[str]) -> None:
     assert main([name]) == 1
     assert message in capsys.readouterr().err
+
+
+def test_a_warning_says_why_nobody_is_covered(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    preset = quick_preset("default_walker_star")
+    for changes, reason in (
+        (
+            {"inclination_deg": 10},
+            "satellites serve latitudes up to 25.7 degrees, and the region",
+        ),
+        ({"num_planes": 1, "sats_per_plane": 1}, "check the number of satellites (1)"),
+    ):
+        constellation = replace(preset.constellation, **changes)
+        save_config(replace(preset, duration_s=60, constellation=constellation), tmp_path / "empty.toml")
+        assert main([str(tmp_path / "empty.toml"), "--output", str(tmp_path / "run"), "--overwrite"]) == 0
+        message = capsys.readouterr().err
+        assert "Warning: no user ever had a satellite" in message
+        assert reason in message

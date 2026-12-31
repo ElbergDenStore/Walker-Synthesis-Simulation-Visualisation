@@ -172,7 +172,7 @@ def main(arguments: Sequence[str] | None = None) -> int:
     search = load_preset("regional_delta")
     zone = ZoneRequirement(search.latitude_range_deg, search.min_elevation_deg, "equator_of_date")
     with ProcessPoolExecutor(options.processes) as processes:
-        heights_km = search.orbit_heights_km.values().tolist()
+        heights_km = search.orbit_height_values_km()
         rows = list(processes.map(partial(row_of_height, zone), heights_km))
     options.output.parent.mkdir(parents=True, exist_ok=True)
     with options.output.open("w", newline="", encoding="utf-8") as file:

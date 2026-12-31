@@ -74,7 +74,9 @@ def _signal_of_one_user(
         to_satellites = (positions_m - user_m) @ east_north_up.T  # [satellite, (east, north, up)]
         range_m = np.linalg.norm(to_satellites, axis=1)
         sight = to_satellites / range_m[:, None]
-        rx_relative_gain = flat_array_relative_gain if link.rx_steering_loss else dish_relative_gain
+        rx_relative_gain = {"flat_array": flat_array_relative_gain, "dish": dish_relative_gain}[
+            link.rx_antenna
+        ]
         for satellite in np.flatnonzero(sight[:, 2] > 0):  # above the horizon
             if satellite == serving:
                 continue

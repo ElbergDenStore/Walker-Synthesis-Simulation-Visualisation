@@ -60,7 +60,7 @@ def test_the_sweep_gives_the_savings_the_paper_states() -> None:
 
 def test_the_stars_in_the_sweep_are_those_computed_for_the_figure() -> None:
     computed = [row.star for row in delta_vs_star.compare(read_deltas(DELTA_SWEEP))]
-    stored = read_designs(DELTA_SWEEP, "walker_star")
+    stored = read_designs(DELTA_SWEEP, "walker_star_analytical")
     assert [architecture(star) for star in stored] == [architecture(star) for star in computed]
 
 

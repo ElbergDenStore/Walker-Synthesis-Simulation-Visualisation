@@ -276,7 +276,7 @@ def test_the_tables_hold_the_passing_designs_and_the_reason_of_every_rejection(t
 
 
 def test_every_tier_is_logged_once(caplog) -> None:
-    with caplog.at_level(logging.INFO, logger="walkersim.synthesis.gridsearch"):
+    with caplog.at_level(logging.DEBUG, logger="walkersim.synthesis.gridsearch"):
         result = gridsearch(SMALL_SEARCH, ORBIT_HEIGHT_m)
     tier_sizes = np.unique(result.candidates["num_sats"])
     assert [record.message.split()[0] for record in caplog.records] == [str(size) for size in tier_sizes]
@@ -295,6 +295,7 @@ def test_a_size_is_summed_up_from_its_rejections() -> None:
             continue
         assert size.median_samples_to_rejection == np.median(rejections["num_samples"])
         assert size.closest.num_samples == rejections["num_samples"].max()
-        assert f"{size.num_sats} satellites: {is_size.sum()} candidates, {size.num_passed} pass; " in (
-            describe_size(size, SMALL_SEARCH.latitude_range_deg)
+        assert (
+            f"{size.num_sats} satellites: {is_size.sum()} candidates, no gap found in {size.num_passed}; "
+            in (describe_size(size, SMALL_SEARCH.latitude_range_deg))
         )

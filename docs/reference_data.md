@@ -512,6 +512,6 @@ and 20 GHz). Datasets `elevation_deg` (71), `frequency_Hz` (3), and `attenuation
 
 ### data/optimal_constellations.csv
 
-One row per altitude and `constellation_type` (`walker_star`, `walker_delta`). Only 1030 km is available. The
+One row per altitude and `constellation_type` (`walker_star_analytical`, `walker_delta`). Only 1030 km is available. The
 converter takes the values from `existing_results.mat`, because Python cannot read the table object in the
 original file.

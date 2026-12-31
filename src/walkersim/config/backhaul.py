@@ -10,9 +10,10 @@ What is configured is what is required, so there is no separate switch that coul
 """
 
 from dataclasses import dataclass
-from typing import Literal
+from typing import Annotated, Literal
 
 from walkersim.config.checks import check, check_choices, check_positive
+from walkersim.config.plausible import Between, check_ranges
 
 ServiceRequirement = Literal["users_only", "ground_station_in_view", "ground_station_through_links"]
 LinkTopology = Literal["grid", "grid_and_seam", "all_in_view"]
@@ -25,13 +26,14 @@ class GroundStationConfig:
     name: str
     latitude_deg: float
     longitude_deg: float
-    height_m: float = 0.0
+    height_m: Annotated[float, Between("-500 m", "9 000 m")] = 0.0
     """Above the WGS84 ellipsoid."""
     min_elevation_deg: float = 10.0
     """The station reaches a satellite only at or above this elevation. It is lower than what users need,
     because a station has a large antenna that turns and a free horizon."""
 
     def __post_init__(self) -> None:
+        check_ranges(self)
         check(self, "latitude_deg", -90 <= self.latitude_deg <= 90, "a latitude")
         check(self, "longitude_deg", -180 <= self.longitude_deg <= 180, "a longitude from -180 to 180")
         check(self, "min_elevation_deg", 0 <= self.min_elevation_deg < 90, "an angle from 0 to below 90")
@@ -45,9 +47,10 @@ class InterSatelliteLinkConfig:
     """Which satellites may link (`walkersim.backhaul.possible_links`). `grid`: each one with its two
     neighbours in the plane and one in each neighbouring plane, but not across the seam of a Walker Star.
     `grid_and_seam`: also any two satellites across that seam. `all_in_view`: any two satellites."""
-    min_grazing_altitude_m: float = 80e3
-    """The lowest point of the line of sight over the WGS84 ellipsoid. Lower, the atmosphere disturbs it."""
-    max_range_m: float | None = None
+    min_grazing_altitude_m: Annotated[float, Between("1 km", "50 000 km", or_zero=True)] = 80e3
+    """The lowest point of the line of sight over the WGS84 ellipsoid. Lower, the atmosphere disturbs it.
+    It must be below the orbit; 0 lets only the Earth itself block a link."""
+    max_range_m: Annotated[float | None, Between("100 km", "200 000 km")] = None
     """Longest link; None for no limit."""
     max_num_hops: int | None = None
     """Most links between the satellite that serves the user and the one a ground station sees; None for no
@@ -55,10 +58,9 @@ class InterSatelliteLinkConfig:
 
     def __post_init__(self) -> None:
         check_choices(self)
-        check(self, "min_grazing_altitude_m", self.min_grazing_altitude_m >= 0, "a value of 0 or more")
-        for field in ("max_range_m", "max_num_hops"):
-            if getattr(self, field) is not None:
-                check_positive(self, field)
+        check_ranges(self)
+        if self.max_num_hops is not None:
+            check_positive(self, "max_num_hops")
 
 
 @dataclass(frozen=True, kw_only=True)

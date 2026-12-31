@@ -2,6 +2,7 @@
 
 import csv
 import json
+import logging
 import os
 import shutil
 import signal
@@ -29,14 +30,13 @@ from walkersim.synthesis.gridsearch import gridsearch
 from walkersim.synthesis.passing_designs import PassingDesign
 from walkersim.synthesis.rejections import NOT_REJECTED
 from walkersim.synthesis.stages import candidate_orbits, stage_samples
-from walkersim.synthesis.sweep import candidates_left, main, parse_heights, sweep
+from walkersim.synthesis.sweep import OtherSearchError, candidates_left, main, sweep
 from walkersim.synthesis.sweep_files import filter_performance, read_sweep
 
 # 54 candidates of 48 to 70 satellites per orbit height, with fewer users and time steps than the real
 # stages.
 SMALL_SWEEP = replace(
     load_preset("regional_delta"),
-    run_name="small",
     orbit_heights_km=EvenlySpaced(first=1100, last=1200, count=5),
     num_planes_range=(4, 5),
     sats_per_plane_range=(12, 14),
@@ -200,7 +200,7 @@ def test_nothing_passes(tmp_path: Path) -> None:
     result = sweep(replace(SMALL_SWEEP, orbit_heights_km=heights), tmp_path)
     assert [altitude.selected for altitude in result.altitudes] == [None, None]
     with (tmp_path / "optimal_constellations.csv").open(newline="") as file:
-        assert {row["constellation_type"] for row in csv.DictReader(file)} == {"walker_star"}
+        assert {row["constellation_type"] for row in csv.DictReader(file)} == {"walker_star_analytical"}
 
 
 def test_the_table_of_constellations(tmp_path: Path) -> None:
@@ -210,7 +210,7 @@ def test_the_table_of_constellations(tmp_path: Path) -> None:
     assert [delta.num_sats for delta in deltas] == [
         altitude.selected.num_sats for altitude in reversed(result.altitudes)
     ]
-    stars = read_designs(tmp_path / "optimal_constellations.csv", "walker_star")
+    stars = read_designs(tmp_path / "optimal_constellations.csv", "walker_star_analytical")
     assert (stars[-1].num_planes, stars[-1].sats_per_plane) == (4, 12)
 
 
@@ -258,7 +258,7 @@ def test_another_configuration_does_not_continue_a_sweep(tmp_path: Path) -> None
     config = replace(SMALL_SWEEP, orbit_heights_km=EvenlySpaced(first=1200, last=1200, count=1))
     sweep(config, tmp_path)
     other = replace(config, seed=2)
-    with pytest.raises(ValueError, match="another configuration"):
+    with pytest.raises(OtherSearchError, match="holds a search with another seed$"):
         sweep(other, tmp_path)
     assert sweep(other, tmp_path, resume=False).config == other
 
@@ -271,13 +271,16 @@ def test_command_line(tmp_path: Path, monkeypatch, capsys) -> None:
         return sweep(replace(SMALL_SWEEP, orbit_heights_km=config.orbit_heights_km), folder)
 
     monkeypatch.setattr(sweep_module, "sweep", record)
-    arguments = ["star", "--output", str(tmp_path), "--threads", "2", "--heights-km", "1100:50:1200"]
+    arguments = ["star", "--output", str(tmp_path), "--threads", "2", "--orbit-height-km", "1100:50:1200"]
     assert main(arguments) == 0
     config, options = calls[0]
     assert config.kind == "star"
     assert options == {"num_threads": 2, "resume": True, "store_candidates": True}
     assert len(read_sweep(tmp_path).altitudes) == 3
-    assert "3 orbit heights" in capsys.readouterr().out
+    printed = capsys.readouterr().out
+    assert "3 orbit heights in " in printed
+    assert "No gap was found among the sampled users in " in printed
+    assert "This is evidence, not proof" in printed
 
 
 def test_the_table_of_candidates_can_be_left_out(tmp_path: Path) -> None:
@@ -291,8 +294,35 @@ def test_command_line_reports_a_wrong_configuration(capsys) -> None:
     assert "describes a simulation" in capsys.readouterr().err
 
 
-def test_heights_as_text() -> None:
-    np.testing.assert_array_equal(parse_heights("500:10:1200").values(), np.arange(500, 1201, 10))
-    np.testing.assert_array_equal(parse_heights("1000").values(), [1000])
-    with pytest.raises(SystemExit):
-        main(["star", "--heights-km", "500:30:1000"])
+def test_a_used_folder_gives_the_way_out(tmp_path: Path, monkeypatch, capsys) -> None:
+    monkeypatch.chdir(tmp_path)
+    heights = EvenlySpaced(first=1150, last=1200, count=2)
+    save_config(replace(SMALL_SWEEP, orbit_heights_km=heights), Path("small.toml"))
+    assert main(["small.toml"]) == 0
+    assert len(read_sweep("runs/small").altitudes) == 2
+    capsys.readouterr()
+    assert main(["small.toml", "--orbit-height-km", "1200"]) == 1
+    message = capsys.readouterr().err
+    assert "runs/small holds a search with another orbit_heights_km" in message
+    assert "--output DIR" in message and "--no-resume" in message
+
+
+def test_any_list_of_heights_can_be_searched(tmp_path: Path) -> None:
+    config = replace(SMALL_SWEEP, orbit_heights_km=(1200.0, 1100.0, 1150.0, 1190.0))
+    result = sweep(config, tmp_path)
+    assert [altitude.orbit_height_km for altitude in result.altitudes] == [1200, 1190, 1150, 1100]
+    assert read_sweep(tmp_path).config == config
+
+
+def test_the_log_has_one_row_per_orbit_height(tmp_path: Path, caplog) -> None:
+    caplog.set_level(logging.INFO, logger="walkersim")
+    config = replace(SMALL_SWEEP, orbit_heights_km=EvenlySpaced(first=1150, last=1200, count=2))
+    result = sweep(config, tmp_path)
+    head, *rows = [record.getMessage() for record in caplog.records]
+    assert "smallest Walker Delta" in head and "at 2 orbit heights" in head
+    assert [row.split()[:2] for row in rows] == [
+        [f"{altitude.orbit_height_km:g}", str(altitude.selected.num_sats)] for altitude in result.altitudes
+    ]
+    caplog.clear()
+    sweep(config, tmp_path)
+    assert all(record.getMessage().endswith("stored") for record in caplog.records[1:])

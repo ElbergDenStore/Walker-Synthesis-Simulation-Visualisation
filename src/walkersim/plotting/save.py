@@ -45,6 +45,8 @@ def save_figure(
     sidecar_text = json.dumps(sidecar, indent=2, default=_to_json)
 
     path.parent.mkdir(parents=True, exist_ok=True)
+    # The layout is fitted while drawing. A map gets its shape in the first drawing, so only the second fits.
+    figure.draw_without_rendering()
     figure.savefig(path, dpi=RESOLUTION_DPI)
     path.with_suffix(".json").write_text(sidecar_text + "\n", encoding="utf-8")
     return path

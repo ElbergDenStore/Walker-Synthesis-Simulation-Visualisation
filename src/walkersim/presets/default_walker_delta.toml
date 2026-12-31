@@ -1,8 +1,8 @@
 # Coverage and Ku-band downlink of the smallest Walker Delta for the paper's latitudes at 1000 km.
-# stored_design() has the smallest ones for other orbit heights.
+# A good first run. stored_design() has the smallest ones for other orbit heights.
 task = "simulate"
 start_time_utc = 2025-06-01T12:00:00Z
-duration_s = 3599  # 1 hour less a second: 60 time steps
+duration_s = 21600  # 6 h
 sample_time_s = 60
 min_elevation_deg = 20
 latitude_range_deg = [54.583333333333336, 83.66666666666667]  # 54°35' N to 83°40' N
@@ -19,8 +19,8 @@ phasing = 2
 
 [users]
 kind = "equal_area"
-num_ues = 6
-longitude_range_deg = [-60, 30]
+num_ues = 500
+longitude_range_deg = [-73.16666666666667, 33.5]  # 73°10' W to 33°30' E, the paper's region
 
 [link]
 frequency_Hz = 12e9
@@ -28,7 +28,7 @@ bandwidth_Hz = 50e6
 target_PFD_dBW_m2_MHz = -115
 rx_gain_dBi = 33
 noise_figure_dB = 5
-rx_steering_loss = true
+rx_antenna = "flat_array"
 resource_utilisation = 1
 share_bandwidth = true
 use_modified_shannon = true

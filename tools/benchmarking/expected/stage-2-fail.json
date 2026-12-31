@@ -1,0 +1,7 @@
+{
+  "passed": false,
+  "num_samples": 1600,
+  "gap_time_step": 1,
+  "gap_ue": 160,
+  "gap_best_elevation_deg": [18.848394197261683]
+}

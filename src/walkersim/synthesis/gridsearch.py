@@ -143,7 +143,7 @@ def gridsearch(
 
     if config.backhaul is not None:
         requirement = service_requirement(config.backhaul)
-        logger.info("Service requirement: %s (%s)", requirement, describe_backhaul(config.backhaul))
+        logger.debug("Service requirement: %s (%s)", requirement, describe_backhaul(config.backhaul))
 
     evaluations: list[Evaluation] = []
     rejections = np.zeros(0, REJECTION_DTYPE)
@@ -161,7 +161,7 @@ def gridsearch(
             evaluations += tier_evaluations
             rejections = np.concatenate([rejections, tier_rejections])
             sizes.append(summarise_size(tier_candidates, tier_rejections, stages, config.latitude_range_deg))
-            logger.info(describe_size(sizes[-1], config.latitude_range_deg))
+            logger.debug(describe_size(sizes[-1], config.latitude_range_deg))
             if sum(size.num_passed for size in sizes) >= config.target_num_candidates:
                 break
 

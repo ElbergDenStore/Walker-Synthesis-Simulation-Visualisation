@@ -37,15 +37,18 @@ def link_config_from_matlab(
     share_bandwidth: bool = True,
     use_modified_shannon: bool = True,
 ) -> LinkConfig:
-    """Return the settings that the link kernels read. PFD and reuse factor are already in the beam grid; the
-    reuse factor of 1 here gives every beam the whole band, as MATLAB does."""
+    """Return the settings that the link kernels read.
+
+    PFD and reuse factor are already in the beam grid. The PFD here is not read, and the reuse factor of 1
+    gives every beam the whole band, as MATLAB does.
+    """
     return LinkConfig(
         frequency_Hz=link_cfg.f,
         bandwidth_Hz=link_cfg.B,
-        target_PFD_dBW_m2_MHz=np.nan,
+        target_PFD_dBW_m2_MHz=-115,
         rx_gain_dBi=link_cfg.G_rx,
         noise_figure_dB=link_cfg.NF,
-        rx_steering_loss="array" in link_cfg.Rx_type,
+        rx_antenna="flat_array" if "array" in link_cfg.Rx_type else "dish",
         resource_utilisation=Cfg.RU if resource_utilisation is None else resource_utilisation,
         share_bandwidth=share_bandwidth,
         use_modified_shannon=use_modified_shannon,
