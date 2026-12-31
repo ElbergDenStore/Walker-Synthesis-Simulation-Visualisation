@@ -30,9 +30,7 @@ def save_figure(
     name as the PNG, ending in `.json`. An older figure is replaced; a JSON file of anything else is not.
     """
     path = Path(path)
-    if path.suffix != ".png":
-        raise ValueError(f"figures are saved as .png only, not {path.name}")
-    check_sidecar(path)
+    check_figure_path(path)
 
     sidecar = {
         "command": command,
@@ -53,11 +51,14 @@ def save_figure(
     return path
 
 
-def check_sidecar(path: Path) -> None:
-    """Raise FileExistsError if the sidecar of the figure `path` would replace a file that is none.
+def check_figure_path(path: Path) -> None:
+    """Raise ValueError or FileExistsError if no figure can be saved as `path`. Ask before a long computation.
 
-    For example `summary.png` in the folder of a simulation would replace its `summary.json`.
+    The name must end in `.png`, and the sidecar must not replace a file that is none: `summary.png` in the
+    folder of a simulation would replace its `summary.json`.
     """
+    if path.suffix != ".png":
+        raise ValueError(f"figures are saved as .png only, not {path.name}")
     sidecar_path = path.with_suffix(".json")
     if sidecar_path.exists() and '"command":' not in sidecar_path.read_text(encoding="utf-8"):
         raise FileExistsError(

@@ -6,6 +6,7 @@ import numpy as np
 from matplotlib import pyplot as plt
 from matplotlib.figure import Figure
 
+from walkersim.angle_text import full_angle, latitude_text
 from walkersim.config import load_preset
 from walkersim.plotting.figures.output import figure_command
 from walkersim.plotting.save import save_figure
@@ -55,9 +56,9 @@ def draw(sweep: WalkerStarSweep) -> Figure:
     total_axes.legend(handles=lines, loc="upper right")
 
     parameters = {
-        "min. latitude": f"{sweep.min_latitude_deg:.1f}°",
+        "min. latitude": latitude_text(sweep.min_latitude_deg),
         "min. elevation": f"{sweep.min_elevation_deg:g}°",
-        "inclination": f"{sweep.inclination_deg:g}°",
+        "inclination": f"{full_angle(sweep.inclination_deg)}°",
     }
     axes.set_title(figure_title("smallest walker star by street of coverage", parameters))
     return figure

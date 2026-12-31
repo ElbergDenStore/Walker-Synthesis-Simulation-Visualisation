@@ -13,6 +13,7 @@ import numpy as np
 from matplotlib import pyplot as plt
 from matplotlib.figure import Figure
 
+from walkersim.angle_text import latitude_text
 from walkersim.config import SynthesisConfig, load_config
 from walkersim.geometry.plane_spacing import latitude_nearest_equator_deg
 from walkersim.plotting.figures.designs import WalkerDesign, read_designs
@@ -72,7 +73,7 @@ def draw(pairs: list[tuple[WalkerStarDesign, WalkerDesign]], config: SynthesisCo
     axes.legend(loc="upper right")
     south_deg, north_deg = config.latitude_range_deg
     parameters = {
-        "latitude": f"{south_deg:.1f}° to {north_deg:.1f}°",
+        "latitude": f"{latitude_text(south_deg)} to {latitude_text(north_deg)}",
         "min. elevation": f"{config.min_elevation_deg:g}°",
     }
     axes.set_title(figure_title("walker star: analytical and numerical", parameters))

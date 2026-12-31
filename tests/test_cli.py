@@ -37,6 +37,9 @@ def test_an_unknown_command_shows_all_commands(
             "no command 'synthesize numericl'. Did you mean 'synthesize numerical'?",
         ),
         ("sythesize explain runs/star", "no command 'sythesize'. Did you mean 'synthesize explain'?"),
+        ("synthesize frob", "there is no command 'synthesize frob'."),
+        ("synthesize tabel runs/star", "no command 'synthesize tabel'. Did you mean 'synthesize table'?"),
+        ("sythesize frob", "there is no command 'sythesize'. Did you mean 'synthesize'?"),
         ("fly me to the moon", "there is no command 'fly'."),
     ],
 )

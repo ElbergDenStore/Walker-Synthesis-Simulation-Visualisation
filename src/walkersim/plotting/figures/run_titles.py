@@ -1,8 +1,8 @@
 """What the title of a figure of a simulation run says about the run."""
 
+from walkersim.angle_text import full_angle, latitude_text
 from walkersim.config import LinkConfig, SimulationConfig
 from walkersim.config.backhaul import describe_backhaul
-from walkersim.plotting.stated_design import full_angle, latitude_text
 from walkersim.results import SavedRun
 from walkersim.users import DISTRIBUTIONS
 

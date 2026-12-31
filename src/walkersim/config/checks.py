@@ -4,6 +4,7 @@ import math
 from datetime import timedelta
 from typing import Any, Literal, get_args, get_origin, get_type_hints
 
+from walkersim.angle_text import full_angle, latitude_text
 from walkersim.geometry.plane_spacing import latitude_nearest_equator_deg
 from walkersim.geometry.satellite_view import highest_served_latitude_deg
 
@@ -62,10 +63,12 @@ def check_inclination_is_in_degrees(config: Any, inclination_deg: float, orbit_h
     reach_deg = highest_served_latitude_deg(orbit_height_m, inclination_deg, config.min_elevation_deg)
     nearest_deg = latitude_nearest_equator_deg(config.latitude_range_deg)
     if 0 < inclination_deg <= math.pi and reach_deg < nearest_deg:
+        inclination = full_angle(inclination_deg)
         raise ValueError(
-            f"inclination_deg = {inclination_deg:g} is {inclination_deg:g} degrees. Such an orbit serves "
-            f"latitudes up to {reach_deg:.0f} degrees, and the region starts at {nearest_deg:.1f}. "
-            f"Did you mean {inclination_deg:g} radians, which is {math.degrees(inclination_deg):.4g}?"
+            f"inclination_deg = {inclination} is {inclination} degrees. Such an orbit serves "
+            f"latitudes up to {reach_deg:.0f} degrees, and the region starts at "
+            f"{latitude_text(nearest_deg)}. "
+            f"Did you mean {inclination} radians, which is {math.degrees(inclination_deg):.4g}?"
         )
 
 

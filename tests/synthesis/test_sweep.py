@@ -311,6 +311,14 @@ def test_a_used_folder_gives_the_way_out(tmp_path: Path, monkeypatch, capsys) ->
     assert "--output DIR" in message and "--no-resume" in message
 
 
+def test_the_table_of_a_simulation_is_not_written(tmp_path: Path, capsys) -> None:
+    save_config(load_preset("default_walker_delta"), tmp_path / "config.toml")
+    assert walkersim_main(["synthesize", "table", str(tmp_path)]) == 1
+    message = capsys.readouterr().err
+    assert f"{tmp_path} holds a simulation. Give the folder of a search" in message
+    assert "--output" not in message
+
+
 @pytest.mark.parametrize("options", [[], ["--no-resume"]])
 def test_a_folder_with_a_simulation_is_left_alone(tmp_path: Path, capsys, options: list[str]) -> None:
     save_config(load_preset("default_walker_delta"), tmp_path / "config.toml")

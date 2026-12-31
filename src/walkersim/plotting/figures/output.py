@@ -5,8 +5,10 @@ from collections.abc import Sequence
 from pathlib import Path
 from typing import Any
 
-from walkersim.plotting.save import git_state
+import numpy as np
+
 from walkersim.plotting.stated_design import PrintedDesign
+from walkersim.provenance import git_state
 
 
 def figure_command(name: str, **options: Any) -> str:
@@ -19,7 +21,7 @@ def figure_command(name: str, **options: Any) -> str:
         if value is not None:
             words += [
                 f"--{option.lower().replace('_', '-')}",
-                f"{value:g}" if isinstance(value, float) else str(value),
+                np.format_float_positional(value, trim="-") if isinstance(value, float) else str(value),
             ]
     return shlex.join(words)
 

@@ -21,6 +21,7 @@ from matplotlib import pyplot as plt
 from matplotlib.collections import PolyCollection
 from matplotlib.figure import Figure
 
+from walkersim.angle_text import full_angle
 from walkersim.config import SimulationConfig, load_preset
 from walkersim.coverage import NO_SATELLITE
 from walkersim.geometry.satellite_view import nadir_angle_deg
@@ -35,7 +36,6 @@ from walkersim.plotting.figures.report_runs import (
     save_run_figure,
 )
 from walkersim.plotting.figures.run_titles import constellation_name, geometry_parameters, users_text
-from walkersim.plotting.stated_design import full_angle
 from walkersim.plotting.style import COLORMAP, ORANGE, add_colorbar, apply_style, axis_label, figure_title
 from walkersim.results import SavedRun
 

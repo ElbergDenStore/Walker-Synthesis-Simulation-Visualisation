@@ -12,6 +12,7 @@
 #include <stdexcept>
 #include <vector>
 
+#include "bindings_backhaul.hpp"
 #include "bindings_numpy.hpp"
 #include "first_gap.hpp"
 #include "machinery/thread_pool.hpp"
@@ -23,8 +24,6 @@ namespace py = pybind11;
 using namespace pybind11::literals;
 
 namespace walkersim {
-
-void check_num_sats(const Backhaul& backhaul, std::size_t num_sats);  // bindings_backhaul.cpp
 
 namespace {
 
@@ -40,12 +39,20 @@ py::array_t<Number> to_numpy(std::vector<Number>&& values, const std::vector<py:
   return py::array_t<Number>(shape, data, free_when_done);
 }
 
+/// Without users or times there is nothing to count, and no fewest number of visible satellites.
+void check_not_empty(const std::vector<GroundUser>& users, const DoubleArray& seconds_since_epoch) {
+  if (users.empty() || seconds_since_epoch.size() == 0) {
+    throw std::invalid_argument("a simulation needs at least one user and one time step");
+  }
+}
+
 /// Runs `simulate_coverage`, `simulate_service` or `find_first_gap` while other Python threads can run.
 template <typename Simulate>
 auto run_simulation(Simulate simulate, const Propagator& propagator, const std::vector<GroundUser>& users,
                     const DoubleArray& seconds_since_epoch, double min_elevation_deg, int num_threads,
                     std::size_t time_steps_per_block, const Backhaul* backhaul) {
-  if (backhaul != nullptr) check_num_sats(*backhaul, propagator.num_sats());
+  check_not_empty(users, seconds_since_epoch);
+  if (backhaul != nullptr) check_links_exist(*backhaul, propagator.num_sats());
   const Simulation simulation = {
       .propagator = propagator,
       .users = users,
@@ -95,20 +102,22 @@ py::dict service(const Propagator& propagator, const DoubleArray& latitude_deg,
 
 py::dict beam_signals(const Propagator& propagator, const BeamPattern& beams, const DoubleArray& latitude_deg,
                       const DoubleArray& longitude_deg, const DoubleArray& seconds_since_epoch,
-                      const IndexArray& serving_satellite, InterferenceSources interference,
+                      const py::object& serving_satellite, InterferenceSources interference,
                       double resource_utilisation, RxAntenna rx_antenna, double rx_gain_dBi, int num_threads,
                       std::size_t time_steps_per_block) {
   const std::vector<GroundUser> users = ground_users(latitude_deg, longitude_deg);
-  if (serving_satellite.ndim() != 2 || serving_satellite.shape(0) != latitude_deg.size() ||
-      serving_satellite.shape(1) != seconds_since_epoch.size()) {
+  check_not_empty(users, seconds_since_epoch);
+  const IndexArray serving =
+      index_array("serving_satellite", serving_satellite, NO_SATELLITE, propagator.num_sats());
+  if (serving.ndim() != 2 || serving.shape(0) != latitude_deg.size() ||
+      serving.shape(1) != seconds_since_epoch.size()) {
     throw std::invalid_argument("serving_satellite must be [ue, time]");
   }
-  check_indices("serving_satellite", serving_satellite, NO_SATELLITE, propagator.num_sats());
   const LinkSimulation simulation = {
       .propagator = propagator,
       .users = users,
       .seconds_since_epoch = as_span(seconds_since_epoch),
-      .serving_satellite = as_span(serving_satellite),
+      .serving_satellite = as_span(serving),
       .beams = beams,
       .interference = {.sources = interference, .resource_utilisation = resource_utilisation},
       .antenna = {.kind = rx_antenna, .gain_dBi = rx_gain_dBi},
