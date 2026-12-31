@@ -49,9 +49,9 @@ The exact check becomes the acceptance test of the search with task 34 (decision
 | MATLAB | Package | Effect on results |
 |---|---|---|
 | Three stages accept a candidate whose worst user is covered at least 99, 99.9 and above 99.999 % of the time, from one random start time. A candidate that was seen to leave a user without a satellite can go on. | A candidate is rejected at its first uncovered sample (D36). It is accepted if it has none in three stages from three start times; with task 34, if the exact check proves that it covers. `configs/delta_sweep_coverage_threshold.toml` has the paper's rule. | With the paper's rule and another seed, the package finds the published size at 70 of 71 heights (18 minutes on two threads), and 120 instead of 110 satellites at 640 km. The published designs have gaps at 38 heights, and the corrected size differs at 17 ([certificate.md](certificate.md)). |
-| The last stage looks for gaps with 2146 users on 22 common parallels. | The same grid; with task 34 the sampled stages use users on latitudes of their own (D41), and the exact check has no users. | The reason why the 38 gaps were not found. |
+| The last stage looks for gaps with 2146 users on 22 common parallels. | The same grid; with task 34 the sampled stages use users on latitudes of their own (D41), and the exact check has no users. | The main reason why the 38 gaps were not found: at 20 of the 38 heights no parallel lies in the band of the gap (`data/certificate/false_acceptance.csv`). |
 | Stage 1 propagates with `fast_walker_ecef.m`, about the Earth's own axis; stages 2 and 3 with the toolbox, about the axis of the year 2000. | One frame for all stages. Stage settings are data, so MATLAB's can be repeated (`stages_of` in `stages.py`). | 2.4 to 4.6 % of the visibility samples of stage 1 differ ([reference_data.md](reference_data.md), `simulator_geometry.mat`). |
-| Stage 1 has 17 time steps (3 h at 660 s, no stop time). | All stages include the stop time, so stage 1 has 18. | A few candidates less enter stage 2. |
+| Stage 1 has 17 time steps (3 h at 660 s, no stop time). | All stages include the stop time, so stage 1 has 18. | Not measured on its own. A longer stage can only reject more. |
 | The start time is random and not recorded. | Drawn from the recorded seed and the candidate's number (D11). | Runs can be repeated, on any number of threads. |
 | Costlier candidates are evaluated ahead of time and cancelled later. | One satellite count after the other (D10). | Stage counts and times differ from the paper's Table 3 ([findings.md](findings.md#a-what-must-change-in-the-paper), 10); the smallest size does not. |
 | Of the designs of the smallest size, the sweep stores the one that a worker finished first. | It stores all of them and shows one by a rule: the fewest planes in a tolerant band of inclinations (D33); with task 34, the largest proven margin (D42). | Same size, but other planes, phasing or inclination in tables and figures. |
@@ -152,7 +152,7 @@ example = load_config("configs/walker_star_ku_example.toml")
 print(as_matlab(example, 0.0)["mean_throughput_bit_s"])  # 77.52e6
 print(simulate(example).summary["mean_throughput_bit_s"])  # 24.51e6
 
-report = star_config()  # 18 332 users; needs 3 GB
+report = star_config()  # 18 332 users; needs 1.6 GB
 toolbox = replace(report, earth_frame="iau_2006", include_stop_time=True)
 print(as_matlab(toolbox, 0.0, equal_EIRP=True)["mean_throughput_bit_s"])  # 59.30e6, as printed in the report
 print(simulate(report).summary["mean_throughput_bit_s"])  # 8.82e6
