@@ -7,12 +7,19 @@ The design is judged again, so nothing but the folder's configuration is needed.
 answer is the worst place and time of all and the margin there. After a sampled search, it is the gap that the
 search found, from the same start times; `--start-times 20` then also tries 20 start times and counts from how
 many no gap is found. For a design at the edge of what covers the region this is a number between 0 and 20.
+
+Of a search without a grid (`walkersim synthesize numerical`), any design can be explained, whether the search
+met it or not. A Walker Star then needs the distance between its planes, as the table of the search prints it:
+
+    walkersim synthesize explain runs/greenland --planes 4 --sats-per-plane 12 --inclination-deg 90 \\
+        --plane-spacing-deg 46.49
 """
 
 import argparse
 import shlex
 import sys
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
+from dataclasses import dataclass
 from pathlib import Path
 
 import numpy as np
@@ -20,20 +27,18 @@ import numpy as np
 from walkersim.angle_text import full_angle
 from walkersim.config.simulation import ConstellationConfig, SimulationConfig, UserConfig
 from walkersim.config.smallest_search import SmallestSearchConfig
-from walkersim.config.synthesis import EvenlySpaced, SynthesisConfig
+from walkersim.config.synthesis import SynthesisConfig
 from walkersim.config.toml_files import load_config
-from walkersim.geometry.plane_spacing import latitude_nearest_equator_deg
-from walkersim.synthesis.candidates import candidate_grid
+from walkersim.exact_coverage.exact_check import Design, ZoneRequirement
+from walkersim.synthesis.candidates import candidate_grid, design_of, zone_of
 from walkersim.synthesis.evaluation import Rejection
-from walkersim.synthesis.explanation import count_start_times_passed, explain_design
+from walkersim.synthesis.exact_gap import constellation_of_design, simulation_of_gap
+from walkersim.synthesis.explanation import count_start_times_passed, explain_design, explain_exactly
+from walkersim.synthesis.gap_picture import draw_gap
 from walkersim.synthesis.height_option import add_orbit_height_option
+from walkersim.synthesis.smallest.layouts import FreeStar
+from walkersim.synthesis.smallest.result_files import zone_of as zone_of_smallest
 from walkersim.synthesis.stages import draw_start_times, stages_of
-from walkersim.users import Users, spiral_users
-
-CAMERA_DISTANCE_M = 9_500e3
-"""From the Earth's centre: near enough to see the footprints around a gap."""
-NUM_USERS_AROUND_GAP = 800
-"""About 240 km apart in the region from 55 to 84 degrees north."""
 
 
 def find_candidate(
@@ -74,94 +79,28 @@ def _describe_ranges(config: SynthesisConfig) -> str:
     )
 
 
-def draw_gap(
-    config: SynthesisConfig,
-    orbit_height_m: float,
-    candidate: np.void,
-    rejection: Rejection,
-    path: Path,
-    command: str,
-    explanation: str,
-) -> None:
-    """Draw the constellation at the moment of a gap, seen from above it.
-
-    `explanation` goes into the JSON file beside the picture.
-
-    After a sampled search the users are those of the stage that found the gap. After an exact one, one user
-    stands at the place found, and others around it show what is covered.
-    """
-    # The viewer needs PyVista, which takes a second to import.
-    from walkersim.plotting.viewer import render_constellation
-    from walkersim.plotting.viewer_scene import Camera, ViewOptions
-
-    simulation = simulation_of(config, orbit_height_m, candidate, rejection)
-    users = None
-    if config.verification == "exact":
-        around = spiral_users(config.latitude_range_deg, config.longitude_range_deg, NUM_USERS_AROUND_GAP)
-        users = Users(
-            np.append(around.latitude_deg, rejection.latitude_deg),
-            np.append(around.longitude_deg, rejection.longitude_deg),
-        )
-        explanation += (
-            f"\nThe last user stands at that place. The {NUM_USERS_AROUND_GAP} others are spread over the "
-            "region to show what is covered; the search did not use them."
-        )
-    render_constellation(
-        simulation,
-        path,
-        command=command,
-        options=ViewOptions(
-            time_s=rejection.seconds_since_start,
-            users="covered",
-            min_satellites_in_view=config.min_satellites_in_view,
-        ),
-        camera=Camera(
-            latitude_deg=rejection.latitude_deg,
-            longitude_deg=rejection.longitude_deg,
-            distance_m=CAMERA_DISTANCE_M,
-        ),
-        users=users,
-        notes=explanation,
-    )
-
-
 def simulation_of(
     config: SynthesisConfig, orbit_height_m: float, candidate: np.void, rejection: Rejection
 ) -> SimulationConfig:
     """Return a simulation of a rejected design in which the gap on record shows.
 
-    After a sampled search it is the stage that found the gap: the same users, from the same start time. An
-    exact search has no users. Its gap is one place at one time, which evenly spread users would mostly miss.
-    So the simulation has a single user, at that place, and two time steps: the start and the time of the gap.
+    After an exact search it is that of `exact_gap.py`. After a sampled one it is the stage that found the
+    gap: the same users, from the same start time.
     """
     if config.verification == "exact":
-        start_time_utc = config.start_time_utc
-        # A configuration takes no step below 1 ms. A gap before that is then met to within half of it, in
-        # which a satellite moves by 4 m.
-        duration_s = max(rejection.seconds_since_start, 1e-3)
-        sample_time_s = duration_s
-        latitude_range_deg = (rejection.latitude_deg, rejection.latitude_deg)
-        # One random place in a region that is a single point is that point.
-        users = UserConfig(
-            kind="random", num_ues=1, longitude_range_deg=(rejection.longitude_deg, rejection.longitude_deg)
-        )
-    else:
-        stage = stages_of(config)[rejection.stage]
-        start_times_utc = draw_start_times(config, int(candidate["index"]), rejection.start_time + 1)
-        start_time_utc = start_times_utc[rejection.start_time]
-        duration_s, sample_time_s = stage.duration_s, config.sample_time_s
-        latitude_range_deg = config.latitude_range_deg
-        users = UserConfig(
-            kind=config.user_layout, num_ues=stage.num_ues, longitude_range_deg=config.longitude_range_deg
-        )
+        return simulation_of_gap(design_of(config, orbit_height_m, candidate), zone_of(config), rejection)
+    stage = stages_of(config)[rejection.stage]
+    start_times_utc = draw_start_times(config, int(candidate["index"]), rejection.start_time + 1)
     return SimulationConfig(
-        start_time_utc=start_time_utc,
-        duration_s=duration_s,
-        sample_time_s=sample_time_s,
+        start_time_utc=start_times_utc[rejection.start_time],
+        duration_s=stage.duration_s,
+        sample_time_s=config.sample_time_s,
         min_elevation_deg=config.min_elevation_deg,
-        latitude_range_deg=latitude_range_deg,
+        latitude_range_deg=config.latitude_range_deg,
         constellation=constellation_of(config, orbit_height_m, candidate),
-        users=users,
+        users=UserConfig(
+            kind=config.user_layout, num_ues=stage.num_ues, longitude_range_deg=config.longitude_range_deg
+        ),
         propagator=config.propagator,
         earth_frame=config.earth_frame,
         backhaul=config.backhaul,
@@ -171,18 +110,8 @@ def simulation_of(
 def constellation_of(
     config: SynthesisConfig, orbit_height_m: float, candidate: np.void
 ) -> ConstellationConfig:
-    """Return a design of a search, for a simulation of your own."""
-    is_star = config.kind == "star"
-    return ConstellationConfig(
-        kind=config.kind,
-        orbit_height_m=orbit_height_m,
-        inclination_deg=float(candidate["inclination_deg"]),
-        num_planes=int(candidate["num_planes"]),
-        sats_per_plane=int(candidate["sats_per_plane"]),
-        phasing=None if is_star else float(candidate["phasing"]),
-        # Said here, so that the planes stay where they are when the simulation has another region.
-        seam_latitude_deg=latitude_nearest_equator_deg(config.latitude_range_deg) if is_star else None,
-    )
+    """Return a design of a grid search, for a simulation of your own."""
+    return constellation_of_design(design_of(config, orbit_height_m, candidate), zone_of(config))
 
 
 def main(arguments: Sequence[str] | None = None) -> int:
@@ -190,15 +119,13 @@ def main(arguments: Sequence[str] | None = None) -> int:
     arguments = sys.argv[1:] if arguments is None else list(arguments)
     options = _parse_arguments(arguments)
     try:
-        config = _config_of_search(options)
+        config = _config_of_search(options.folder)
         heights_km = _orbit_heights_km(config, options.orbit_height_km, options.draw)
-        if options.start_times and config.verification == "exact":
+        if options.start_times and getattr(config, "verification", "exact") == "exact":
             raise ValueError(
                 "--start-times is for sampled searches; this one was exact, which holds for every start"
             )
-        candidate = find_candidate(
-            config, options.planes, options.sats_per_plane, options.inclination_deg, options.phasing
-        )
+        explain = _explainer(config, options)
         if options.draw:
             # Before the design is judged, which can take a while. Matplotlib is imported only to draw.
             from walkersim.plotting.save import check_figure_path
@@ -209,17 +136,22 @@ def main(arguments: Sequence[str] | None = None) -> int:
         return 1
 
     for height_km in heights_km:
-        text, rejection = explain_design(config, height_km * 1e3, candidate)
-        print(text)
-        if options.start_times:
-            num_passed = count_start_times_passed(config, height_km * 1e3, candidate, options.start_times)
-            print(f"No gap is found from {num_passed} of {options.start_times} start times.")
-    if options.draw and rejection is None:
+        explanation = explain(height_km * 1e3)
+        print(explanation.text)
+    if options.draw and explanation.gap is None:
         print("There is no gap to draw.")
     elif options.draw:
         command = shlex.join(["walkersim", "synthesize", "explain", *arguments])
         try:
-            draw_gap(config, heights_km[0] * 1e3, candidate, rejection, options.draw, command, text)
+            draw_gap(
+                explanation.simulation,
+                explanation.zone,
+                explanation.gap,
+                options.draw,
+                command,
+                explanation.text,
+                config.min_satellites_in_view,
+            )
         except OSError as error:
             print(f"walkersim synthesize explain: {error}", file=sys.stderr)
             return 1
@@ -227,41 +159,82 @@ def main(arguments: Sequence[str] | None = None) -> int:
     return 0
 
 
-def _config_of_search(options: argparse.Namespace) -> SynthesisConfig:
-    """Return the grid search in the folder. For a search without a grid it is a grid of the one design."""
-    path = options.folder / "config.toml"
-    config = load_config(path) if path.is_file() else None
+@dataclass(frozen=True)
+class _Explanation:
+    """What is said about a design at one orbit height, and what a picture of its gap needs."""
+
+    text: str
+    gap: Rejection | None
+    simulation: SimulationConfig | None
+    zone: ZoneRequirement | None
+    """None after a sampled search."""
+
+
+def _explainer(
+    config: SynthesisConfig | SmallestSearchConfig, options: argparse.Namespace
+) -> Callable[[float], _Explanation]:
+    """Return the function that judges the design of the options at an orbit height. A ValueError says what is
+    missing in the options."""
     if isinstance(config, SmallestSearchConfig):
-        return _grid_of_one_design(config, options)
-    if not isinstance(config, SynthesisConfig):
+        zone = zone_of_smallest(config)
+
+        def explain(orbit_height_m: float) -> _Explanation:
+            design = _design_without_grid(options, orbit_height_m)
+            text, gap = explain_exactly(design, zone)
+            return _Explanation(text, gap, gap and simulation_of_gap(design, zone, gap), zone)
+
+        _design_without_grid(options, 1e6)  # or the reason why there is none
+        return explain
+
+    if options.plane_spacing_deg is not None:
+        raise ValueError("--plane-spacing-deg is for a search without a grid; a grid search sets it itself")
+    candidate = find_candidate(
+        config, options.planes, options.sats_per_plane, options.inclination_deg, options.phasing
+    )
+
+    def explain_candidate(orbit_height_m: float) -> _Explanation:
+        text, gap = explain_design(config, orbit_height_m, candidate)
+        if options.start_times:
+            num_passed = count_start_times_passed(config, orbit_height_m, candidate, options.start_times)
+            text += f"\nNo gap is found from {num_passed} of {options.start_times} start times."
+        simulation = gap and simulation_of(config, orbit_height_m, candidate, gap)
+        return _Explanation(
+            text, gap, simulation, zone_of(config) if config.verification == "exact" else None
+        )
+
+    return explain_candidate
+
+
+def _design_without_grid(options: argparse.Namespace, orbit_height_m: float) -> Design:
+    """Return the design that the options describe: a Delta with its phasing, a Star with the distance between
+    its planes."""
+    planes, spacing_deg = options.planes, options.plane_spacing_deg
+    if (options.phasing is None) == (spacing_deg is None):
         raise ValueError(
-            f"{options.folder} is not the folder of a search. walkersim synthesize numerical writes "
-            "one, with its config.toml"
+            "say which design it is: a Walker Delta with its --phasing, or a Walker Star with its "
+            "--plane-spacing-deg"
+        )
+    numbers = (orbit_height_m, options.inclination_deg, planes, options.sats_per_plane)
+    if spacing_deg is None:
+        return Design("delta", *numbers, options.phasing)
+    if not 0 < spacing_deg <= 180:
+        raise ValueError(f"--plane-spacing-deg is {spacing_deg:g}, expected an angle above 0, up to 180")
+    return FreeStar("star", *numbers, planes / 2, spacing_deg)
+
+
+def _config_of_search(folder: Path) -> SynthesisConfig | SmallestSearchConfig:
+    path = folder / "config.toml"
+    config = load_config(path) if path.is_file() else None
+    if not isinstance(config, SynthesisConfig | SmallestSearchConfig):
+        raise ValueError(
+            f"{folder} is not the folder of a search. walkersim synthesize numerical writes one, with its "
+            "config.toml"
         )
     return config
 
 
-def _grid_of_one_design(config: SmallestSearchConfig, options: argparse.Namespace) -> SynthesisConfig:
-    if options.phasing is None:
-        raise ValueError(
-            "of a search without a grid, only a Walker Delta can be explained; it needs its --phasing"
-        )
-    return SynthesisConfig(
-        kind="delta",
-        verification="exact",
-        orbit_heights_km=config.orbit_heights_km,
-        latitude_range_deg=config.latitude_range_deg,
-        min_elevation_deg=config.min_elevation_deg,
-        min_satellites_in_view=config.min_satellites_in_view,
-        num_planes_range=(options.planes, options.planes),
-        sats_per_plane_range=(options.sats_per_plane, options.sats_per_plane),
-        inclination_deg=EvenlySpaced(first=options.inclination_deg, last=options.inclination_deg, count=1),
-        target_num_candidates=1,
-    )
-
-
 def _orbit_heights_km(
-    config: SynthesisConfig, chosen_km: list[float] | None, draw: Path | None
+    config: SynthesisConfig | SmallestSearchConfig, chosen_km: list[float] | None, draw: Path | None
 ) -> list[float]:
     """Return the heights to explain: the chosen ones, or the only one of the search."""
     heights_km = chosen_km or config.orbit_height_values_km()
@@ -291,6 +264,12 @@ def _parse_arguments(arguments: Sequence[str]) -> argparse.Namespace:
     )
     parser.add_argument(
         "--phasing", type=float, metavar="F", help="Walker's F, 0 to P - 1; a delta needs it, a star has none"
+    )
+    parser.add_argument(
+        "--plane-spacing-deg",
+        type=float,
+        metavar="D",
+        help="of a star after a search without a grid: the angle between neighbouring planes",
     )
     parser.add_argument(
         "--start-times",

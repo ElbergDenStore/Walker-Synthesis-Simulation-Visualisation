@@ -94,7 +94,7 @@ def _trade_table(height: HeightResult) -> str:
     if len(height.designs) > 1:
         lines[-1] += "   fewest planes"
     lines += ["", *_what_was_not_found(height)]
-    return "\n".join(lines)
+    return "\n".join(lines).rstrip()
 
 
 def _columns(design: FoundDesign) -> str:
@@ -110,7 +110,10 @@ def _columns(design: FoundDesign) -> str:
 
 
 def _what_was_not_found(height: HeightResult) -> list[str]:
-    """Return what is known of still fewer planes, and of each kind for itself."""
+    """Return what is known of still fewer planes, and of each kind for itself. Of a search that was stopped,
+    `_what_is_open` says it."""
+    if not height.is_finished:
+        return []
     lines = []
     fewer = range(1, height.designs[-1].num_planes)
     undecided = [planes for planes in fewer if any(planes in kind.undecided_planes for kind in height.kinds)]
@@ -159,6 +162,8 @@ def _table_of_heights(heights: Sequence[HeightResult]) -> str:
             continue
         others = ", ".join(f"{design.num_sats} in {design.num_planes}" for design in height.designs[1:])
         lines.append(f"  {height.orbit_height_km:>7g}  {_columns(height.designs[0])}  {others}".rstrip())
+    if not all(height.is_finished for height in heights):
+        return "\n".join(lines)
     is_undecided = any(kind.undecided_planes for height in heights for kind in height.kinds)
     doubt = ", or it could not be decided" if is_undecided else ""
     lines += ["", f"Still fewer planes do not cover, with up to twice the fewest satellites{doubt}."]
@@ -169,10 +174,13 @@ def meaning(search: SmallestSearchResult) -> str:
     """Return what is proven, and what may lie outside of what was searched."""
     config, found = search.config, [height for height in search.heights if height.designs]
     if not found:
-        return "Nothing that was searched covers the region."
+        nothing = "Nothing that was searched covers the region."
+        return "\n".join([nothing, *_what_is_open(search)])
     num_undecided = sum(kind.num_undecided for height in search.heights for kind in height.kinds)
     smaller = "Every smaller design of those searched has a gap."
-    if num_undecided:
+    if not search.is_finished:
+        smaller = "\n".join(_what_is_open(search))
+    elif num_undecided:
         smaller = (
             f"Smaller designs may exist: {count_text(num_undecided, 'layout')} could not be decided. "
             "All other smaller ones have a gap."
@@ -191,6 +199,31 @@ def meaning(search: SmallestSearchResult) -> str:
         limit = count_text(config.max_num_planes, "plane")
         sentences.append(f"With more than the {limit} that you allowed, fewer satellites may be enough.")
     return "\n".join(sentences)
+
+
+def _what_is_open(search: SmallestSearchResult) -> list[str]:
+    """Return what a search that was stopped has not settled, a line each; nothing for one that is over."""
+    lines = []
+    for height in search.heights:
+        for kind in height.kinds:
+            if kind.is_finished:
+                continue
+            where = f"{height.orbit_height_km:g} km, {NAMES[kind.kind]}"
+            if kind.searched_to == 0:
+                lines.append(f"{where}: not searched.")
+                continue
+            what = "nothing"
+            if kind.designs:
+                what = f"nothing in fewer than {count_text(kind.designs[-1].num_planes, 'plane')}"
+            lines.append(
+                f"{where}: {what} with up to {count_text(kind.searched_to, 'satellite')} covers. More were "
+                "not tried."
+            )
+    num_missing = len(set(search.config.orbit_height_values_km())) - len(search.heights)
+    if num_missing:
+        were = "was" if num_missing == 1 else "were"
+        lines.append(f"{count_text(num_missing, 'orbit height')} {were} not searched.")
+    return ["The search was stopped before its end.", *lines] if lines else []
 
 
 def is_at_plane_limit(config: SmallestSearchConfig, smallest: FoundDesign | None) -> bool:

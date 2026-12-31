@@ -1,14 +1,16 @@
 """The folder of a search for the smallest constellations.
 
-    config.toml             the configuration heights/1000km.json     one per finished orbit height: the
-    designs of each kind, and how the search went designs.csv             all these designs in one table,
-    lowest orbit first designs/...toml         each design that no other beats in both satellites and planes,
-    as a configuration for
-                            `walkersim simulate` and `walkersim view`: 1000km_delta_4x14.toml has 4 planes of
-                            14
+    config.toml             the configuration
+    heights/1000km.json     one per orbit height: the designs of each kind, and how the search went
+    designs.csv             all these designs in one table, lowest orbit first
+    designs/...toml         each design that no other beats in both satellites and planes, as a configuration
+                            for `walkersim simulate` and `walkersim view`: 1000km_delta_4x14.toml has 4
+                            planes of 14
     smallest_design.toml    a copy of the one with the fewest satellites of all; of several, the lowest orbit
 
-The JSON files are the result. The others are made from them, again after each orbit height.
+The JSON files are the result, and the others are made from them. The file of an orbit height is there as soon
+as its search begins and is written again while it runs (`progress.py`), so whoever reads the folder of a
+running or a stopped search learns what is proven so far.
 """
 
 import csv
@@ -23,6 +25,7 @@ from walkersim.config.smallest_search import SmallestSearchConfig
 from walkersim.config.toml_files import load_config, save_config
 from walkersim.exact_coverage.exact_check import ZoneRequirement
 from walkersim.geometry.northern_image import northern_image_deg
+from walkersim.synthesis.sides import Side, region_on_side
 from walkersim.synthesis.smallest.found_design import FoundDesign, unbeaten
 from walkersim.synthesis.sweep_files import write_atomically
 
@@ -54,6 +57,15 @@ class KindResult:
     num_layouts: int
     """How many were settled at this height; the others had been at a greater one, or are below the bound."""
     search_time_s: float
+    is_finished: bool = True
+    """False while it is searched, and if the search was stopped. `designs` and `searched_to` then say what is
+    proven so far: the first design is the smallest one all the same, but some with fewer planes may be
+    missing. Without a design, `searched_to` satellites or fewer are not enough."""
+
+
+def not_searched_yet(kind: str) -> KindResult:
+    """Return the result of a kind before its search begins: nothing is known."""
+    return KindResult(kind, (), 1, 0, (), 0, (), 0, 0.0, is_finished=False)
 
 
 @dataclass(frozen=True)
@@ -78,15 +90,44 @@ class HeightResult:
         """The design with the fewest satellites, or None if nothing covers."""
         return self.designs[0] if self.designs else None
 
+    @property
+    def is_finished(self) -> bool:
+        """Whether every kind was searched to its end."""
+        return all(kind.is_finished for kind in self.kinds)
+
+    @property
+    def may_improve(self) -> bool:
+        """Whether a smaller design than `smallest` may still be found, or could be if the search went on.
+
+        The first design of a kind is its smallest: sizes are settled in their order. So only a kind without a
+        design can change the answer, as long as it has not come to the size of the smallest one.
+        """
+        if self.smallest is None:
+            return not self.is_finished
+        return any(
+            not kind.is_finished and not kind.designs and kind.searched_to < self.smallest.num_sats - 1
+            for kind in self.kinds
+        )
+
 
 @dataclass(frozen=True)
 class SmallestSearchResult:
-    """A search as read from its folder; unfinished if it has fewer heights than the configuration."""
+    """A search as read from its folder, whether it is over or not."""
 
     folder: Path
     config: SmallestSearchConfig
     heights: tuple[HeightResult, ...]
-    """The finished orbit heights, lowest first."""
+    """The orbit heights whose search has begun, lowest first."""
+
+    @property
+    def is_finished(self) -> bool:
+        """Whether every orbit height was searched to its end. Better margins may still be looked for."""
+        return self.num_heights_finished == len(set(self.config.orbit_height_values_km()))
+
+    @property
+    def num_heights_finished(self) -> int:
+        """How many orbit heights were searched to their end."""
+        return sum(height.is_finished for height in self.heights)
 
     @property
     def smallest(self) -> FoundDesign | None:
@@ -115,12 +156,11 @@ def height_path(folder: Path, orbit_height_km: float) -> Path:
 
 
 def write_height(folder: Path, height: HeightResult) -> None:
-    """Write the file that marks an orbit height as finished, and what follows from all of them."""
+    """Write the file of an orbit height."""
     text = json.dumps(asdict(height), indent=2, allow_nan=False) + "\n"
     write_atomically(
         height_path(folder, height.orbit_height_km), lambda path: path.write_text(text, encoding="utf-8")
     )
-    write_designs(read_search(folder))
 
 
 def read_height(path: Path) -> HeightResult:
@@ -143,8 +183,9 @@ def read_search(folder: Path | str) -> SmallestSearchResult:
     return SmallestSearchResult(folder, load_config(folder / "config.toml"), tuple(heights))
 
 
-def write_designs(search: SmallestSearchResult) -> None:
-    """Write designs.csv, the configurations in designs/, and smallest_design.toml."""
+def write_designs(search: SmallestSearchResult, side: Side | None = None) -> None:
+    """Write designs.csv, the configurations in designs/, and smallest_design.toml. With a `side` of the
+    equator, the users of the simulations stand there."""
     rows = [design for height in search.heights for kind in height.kinds for design in kind.designs]
     if not rows:
         return
@@ -154,12 +195,12 @@ def write_designs(search: SmallestSearchResult) -> None:
     names = set()
     for height in search.heights:
         for design in height.designs:
-            save_config(simulation_of(search.config, design), folder / file_name(design))
+            save_config(simulation_of(search.config, design, side), folder / file_name(design))
             names.add(file_name(design))
     for path in folder.glob("*km_*.toml"):  # the better margin may be that of the other kind
         if path.name not in names:
             path.unlink()
-    smallest = simulation_of(search.config, search.smallest)
+    smallest = simulation_of(search.config, search.smallest, side)
     write_atomically(search.folder / "smallest_design.toml", lambda path: save_config(smallest, path))
 
 
@@ -176,14 +217,23 @@ def write_table(path: Path, designs: Sequence[FoundDesign]) -> None:
         writer.writerows(asdict(design) for design in designs)
 
 
-def simulation_of(config: SmallestSearchConfig, design: FoundDesign) -> SimulationConfig:
-    """Return a day with a design, seen by users all over the region of the search."""
+def simulation_of(
+    config: SmallestSearchConfig, design: FoundDesign, side: Side | None = None
+) -> SimulationConfig:
+    """Return a day with a design, seen by users all over the region of the search, or of the same region on
+    another `side` of the equator."""
+    latitude_range_deg, without_users = region_on_side(config.latitude_range_deg, side)
     return SimulationConfig(
         start_time_utc=ZoneRequirement.start_time_utc,
         duration_s=DURATION_S,
         sample_time_s=SAMPLE_TIME_S,
         min_elevation_deg=config.min_elevation_deg,
-        latitude_range_deg=config.latitude_range_deg,
+        latitude_range_deg=latitude_range_deg,
         constellation=design.constellation(),
-        users=UserConfig(kind="spiral", num_ues=NUM_USERS, longitude_range_deg=(-180.0, 180.0)),
+        users=UserConfig(
+            kind="spiral",
+            num_ues=NUM_USERS,
+            longitude_range_deg=(-180.0, 180.0),
+            excluded_boxes=without_users,
+        ),
     )

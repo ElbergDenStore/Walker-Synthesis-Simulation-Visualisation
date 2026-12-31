@@ -169,7 +169,7 @@ def test_a_shallow_gap_is_a_gap_at_the_time_on_record(layouts_with_an_undecided_
         middle = design_of(config, orbit_height_m, layout[5])
         lowest_deg = check_exactly(middle, zone_of(config), 1e-9).best_elevation_deg
         config = replace(config, min_elevation_deg=lowest_deg + 5e-8)
-        gap = rejection_of(config, middle, check_exactly(middle, zone_of(config), 1e-9))
+        gap = rejection_of(zone_of(config), middle, check_exactly(middle, zone_of(config), 1e-9))
         (row,) = rejection_table([Evaluation(gap, [np.nan], [1], [0.0])])
         assert row["stage"] == 0
         assert_seen_on_record(config, orbit_height_m, layout[5], row)

@@ -15,6 +15,7 @@ from walkersim.config.synthesis import SynthesisConfig
 from walkersim.exact_coverage.exact_check import (
     Design,
     ExactVerdict,
+    ZoneRequirement,
     check_exactly,
     find_gap,
     is_confirmed_by_simulation,
@@ -39,7 +40,7 @@ def evaluate_exactly(config: SynthesisConfig, orbit_height_m: float, candidate: 
     if not (verdict.is_covered or is_confirmed_by_simulation(design, zone, verdict)):
         # The first gap met can be too shallow for two programs to agree on; the deepest place decides.
         verdict = check_exactly(design, zone, MARGIN_TOLERANCE_deg)
-    rejection = None if verdict.is_covered else rejection_of(config, design, verdict)
+    rejection = None if verdict.is_covered else rejection_of(zone, design, verdict)
     if rejection is not None and rejection.stage == UNDECIDED:
         logger.warning("Undecided, %s: %s", margin_range_text(verdict), design)
     return Evaluation(
@@ -51,17 +52,17 @@ def evaluate_exactly(config: SynthesisConfig, orbit_height_m: float, candidate: 
     )
 
 
-def rejection_of(config: SynthesisConfig, design: Design, verdict: ExactVerdict) -> Rejection:
+def rejection_of(zone: ZoneRequirement, design: Design, verdict: ExactVerdict) -> Rejection:
     """Return a verdict that is no proof in the form in which the search records gaps.
 
     It is a gap if both the exact check and the simulation see one at that place.
     """
-    is_gap = verdict.has_gap and is_confirmed_by_simulation(design, zone_of(config), verdict)
+    is_gap = verdict.has_gap and is_confirmed_by_simulation(design, zone, verdict)
     return Rejection(
         stage=0 if is_gap else UNDECIDED,
         start_time=0,
         num_samples=verdict.num_points,
-        start_time_utc=config.start_time_utc,
+        start_time_utc=zone.start_time_utc,
         seconds_since_start=verdict.seconds_since_start,
         latitude_deg=verdict.latitude_deg,
         longitude_deg=verdict.longitude_deg,

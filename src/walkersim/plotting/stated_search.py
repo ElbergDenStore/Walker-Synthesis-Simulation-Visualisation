@@ -25,23 +25,19 @@ import sys
 from collections.abc import Iterable, Sequence
 from dataclasses import asdict, dataclass
 from pathlib import Path
-from typing import Literal, get_args
+from typing import get_args
 
 from walkersim.angle_text import full_angle
 from walkersim.config import SimulationConfig, SynthesisConfig, UserConfig, save_config
 from walkersim.config.result_folder import SEARCH, OtherContentError, check_folder
-from walkersim.config.simulation import ExcludedBox
 from walkersim.exact_coverage.exact_check import Design
-from walkersim.geometry.northern_image import northern_image_deg
 from walkersim.plotting.plain_words import at_least_in_view
 from walkersim.plotting.stated_design import as_printed
 from walkersim.synthesis.candidates import zone_of
 from walkersim.synthesis.explain import constellation_of
+from walkersim.synthesis.sides import Side, region_on_side
 from walkersim.synthesis.smallest.result_files import DURATION_S, NUM_USERS, SAMPLE_TIME_S
 from walkersim.synthesis.sweep_files import AltitudeResult, SweepResult, read_sweep, write_atomically
-
-Side = Literal["south", "both"]
-"""Where users stand if not in the strip that was searched."""
 
 
 @dataclass(frozen=True)
@@ -98,15 +94,7 @@ def simulation_of_design(
     """Return a day with a stated design, seen by users all over the region of the search, or of the same
     region on another `side` of the equator."""
     design = asdict(stated) | {"inclination_deg": float(stated.inclination_deg)}
-    latitude_range_deg, without_users = config.latitude_range_deg, ()
-    if side is not None:
-        nearest_deg, farthest_deg = northern_image_deg(config.latitude_range_deg)
-        latitude_range_deg = (-farthest_deg, 0.0 - nearest_deg if side == "south" else farthest_deg)
-        if side == "both" and nearest_deg > 0:
-            between = ExcludedBox(
-                latitude_range_deg=(-nearest_deg, nearest_deg), longitude_range_deg=(-180.0, 180.0)
-            )
-            without_users = (between,)
+    latitude_range_deg, without_users = region_on_side(config.latitude_range_deg, side)
     return SimulationConfig(
         start_time_utc=config.start_time_utc,
         duration_s=DURATION_S,

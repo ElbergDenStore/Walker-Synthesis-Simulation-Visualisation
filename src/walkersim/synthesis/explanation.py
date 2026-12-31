@@ -9,7 +9,7 @@ from walkersim.angle_text import full_angle
 from walkersim.config.backhaul import describe_backhaul, service_requirement
 from walkersim.config.synthesis import SynthesisConfig
 from walkersim.constants import EARTH_RADIUS_EQUATOR_m
-from walkersim.exact_coverage.exact_check import ExactVerdict, check_exactly
+from walkersim.exact_coverage.exact_check import Design, ExactVerdict, ZoneRequirement, check_exactly
 from walkersim.synthesis.candidates import design_of, zone_of
 from walkersim.synthesis.evaluation import UNDECIDED, Rejection, margin_text
 from walkersim.synthesis.exact_evaluation import (
@@ -19,6 +19,7 @@ from walkersim.synthesis.exact_evaluation import (
 )
 from walkersim.synthesis.sampled_evaluation import evaluate_by_sampling, evaluate_from
 from walkersim.synthesis.search_log import count_text
+from walkersim.synthesis.smallest.layouts import FreeStar
 from walkersim.synthesis.stages import Stage, draw_start_times, stages_of
 from walkersim.synthesis.sweep_files import SAMPLED_EVIDENCE
 
@@ -33,45 +34,49 @@ def explain_design(
     `candidate` is an element of `candidate_grid`. The gap is the worst of all if the search is exact,
     otherwise the first that the samples meet.
     """
-    explain = _explain_exactly if config.verification == "exact" else _explain_by_sampling
-    text, rejection = explain(config, orbit_height_m, candidate)
-    return f"{describe_design(config, orbit_height_m, candidate)}\n{text}", rejection
+    if config.verification == "exact":
+        return explain_exactly(design_of(config, orbit_height_m, candidate), zone_of(config))
+    text, rejection = _explain_by_sampling(config, orbit_height_m, candidate)
+    return f"{describe_design(design_of(config, orbit_height_m, candidate))}\n{text}", rejection
 
 
-def _explain_exactly(
-    config: SynthesisConfig, orbit_height_m: float, candidate: np.void
-) -> tuple[str, Rejection | None]:
-    design = design_of(config, orbit_height_m, candidate)
-    verdict = check_exactly(design, zone_of(config), MARGIN_TOLERANCE_deg)
+def explain_exactly(design: Design, zone: ZoneRequirement) -> tuple[str, Rejection | None]:
+    """Prove that a design covers a zone, or find its worst gap. Return the outcome in words, and the gap."""
+    verdict = check_exactly(design, zone, MARGIN_TOLERANCE_deg)
+    text, rejection = _outcome(design, zone, verdict)
+    return f"{describe_design(design)}\n{text}", rejection
+
+
+def _outcome(design: Design, zone: ZoneRequirement, verdict: ExactVerdict) -> tuple[str, Rejection | None]:
+    needed = zone.min_satellites_in_view
     if verdict.is_covered:
         return (
             "Covers the region: proven for every place and all time, on circular two-body orbits.\n"
             f"The margin is {margin_text(verdict.margin_lower_bound_deg)} degrees: the footprints of the "
             "satellites could shrink by that angle, seen from the Earth's centre. It is smallest at "
-            f"{_place_and_time(config, verdict)}, where the {_deciding_rank(config)} satellite stands at "
+            f"{_place_and_time(zone, verdict)}, where the {_deciding_rank(needed)} satellite stands at "
             f"{verdict.best_elevation_deg:.4f} degrees.",
             None,
         )
-    worst = rejection_of(config, design, verdict)
-    needed = config.min_satellites_in_view
+    worst = rejection_of(zone, design, verdict)
     circle = "without any footprint" if needed == 1 else f"in which nobody had {needed} satellites"
     if worst.stage == UNDECIDED:
         return (
             f"Undecided: the lowest margin is not known better than {margin_range_text(verdict)}, at "
-            f"{_place_and_time(config, verdict)}. It does not count as covering.",
+            f"{_place_and_time(zone, verdict)}. It does not count as covering.",
             None,
         )
     return (
-        f"Fails. The worst gap is at {_place_and_time(config, verdict)}: a user there had "
-        f"{_describe_view(config, worst)}.\n"
+        f"Fails. The worst gap is at {_place_and_time(zone, verdict)}: a user there had "
+        f"{_too_few(needed, worst.best_elevation_deg, zone.min_elevation_deg)}.\n"
         f"The margin is {verdict.lowest_margin_deg:.4f} degrees: the circle around that place "
         f"{circle} has a radius of {-verdict.lowest_margin_deg * KM_PER_DEGREE:.0f} km.",
         worst,
     )
 
 
-def _place_and_time(config: SynthesisConfig, verdict: ExactVerdict) -> str:
-    time_utc = config.start_time_utc + timedelta(seconds=verdict.seconds_since_start)
+def _place_and_time(zone: ZoneRequirement, verdict: ExactVerdict) -> str:
+    time_utc = zone.start_time_utc + timedelta(seconds=verdict.seconds_since_start)
     return (
         f"latitude {verdict.latitude_deg:.2f}, longitude {verdict.longitude_deg:.2f}, first on "
         f"{time_utc:%Y-%m-%d at %H:%M:%S} UTC"
@@ -113,13 +118,17 @@ def count_start_times_passed(
     return sum(evaluation.rejection is None for evaluation in evaluations)
 
 
-def describe_design(config: SynthesisConfig, orbit_height_m: float, candidate: np.void) -> str:
+def describe_design(design: Design) -> str:
     """Return the name of a design, for example "Walker Delta 4 x 14 = 56 satellites, ..."."""
-    phasing = f"phasing {candidate['phasing']:g}, " if config.kind == "delta" else ""
+    phasing = f"phasing {design.phasing:g}, " if design.kind == "delta" else ""
+    spacing = ""
+    if isinstance(design, FreeStar) and design.num_planes > 1:
+        spacing = f"planes {full_angle(design.plane_spacing_deg)} degrees apart, "
     return (
-        f"Walker {config.kind.capitalize()} {candidate['num_planes']} x {candidate['sats_per_plane']} = "
-        f"{candidate['num_sats']} satellites, {phasing}"
-        f"inclination {full_angle(candidate['inclination_deg'])} degrees, at {orbit_height_m / 1e3:g} km"
+        f"Walker {design.kind.capitalize()} {design.num_planes} x {design.sats_per_plane} = "
+        f"{design.num_planes * design.sats_per_plane} satellites, {phasing}"
+        f"inclination {full_angle(design.inclination_deg)} degrees, {spacing}at "
+        f"{design.orbit_height_m / 1e3:g} km"
     )
 
 
@@ -141,12 +150,7 @@ def _describe_view(config: SynthesisConfig, rejection: Rejection) -> str:
     """Return which requirement failed: a satellite that is high enough, or one that is connected."""
     best_deg, limit_deg = rejection.best_elevation_deg, config.min_elevation_deg
     if rejection.num_in_view == 0:
-        needed = config.min_satellites_in_view
-        had = "no satellite" if needed == 1 else f"fewer than {needed} satellites"
-        return (
-            f"{had}: the {_deciding_rank(config)} stood at {best_deg:.4f} degrees, "
-            f"{limit_deg - best_deg:.2g} below the limit of {limit_deg:g}"
-        )
+        return _too_few(config.min_satellites_in_view, best_deg, limit_deg)
     failure = {
         "ground_station_in_view": "none of them in view of a ground station",
         "ground_station_through_links": "none of them connected to a ground station",
@@ -158,8 +162,16 @@ def _describe_view(config: SynthesisConfig, rejection: Rejection) -> str:
     )
 
 
-def _deciding_rank(config: SynthesisConfig) -> str:
+def _too_few(needed: int, best_deg: float, limit_deg: float) -> str:
+    """Return what a user had at a gap, given how high the satellite stood that decides."""
+    had = "no satellite" if needed == 1 else f"fewer than {needed} satellites"
+    return (
+        f"{had}: the {_deciding_rank(needed)} stood at {best_deg:.4f} degrees, "
+        f"{limit_deg - best_deg:.2g} below the limit of {limit_deg:g}"
+    )
+
+
+def _deciding_rank(needed: int) -> str:
     """Return which satellite, counted from the highest, decides whether a place is covered: "highest", or
     "second highest" if two are needed."""
-    rank = config.min_satellites_in_view
-    return {1: "highest", 2: "second highest", 3: "third highest"}.get(rank, f"{rank}th highest")
+    return {1: "highest", 2: "second highest", 3: "third highest"}.get(needed, f"{needed}th highest")

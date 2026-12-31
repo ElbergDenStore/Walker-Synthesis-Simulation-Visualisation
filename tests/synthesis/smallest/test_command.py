@@ -3,6 +3,7 @@
 import json
 from dataclasses import replace
 from pathlib import Path
+from types import SimpleNamespace
 
 import numpy as np
 import pytest
@@ -11,7 +12,9 @@ from walkersim.cli import main as walkersim_main
 from walkersim.config import EvenlySpaced, SmallestSearchConfig, load_config, load_preset, save_config
 from walkersim.exact_coverage.exact_check import ZoneRequirement, check_exactly
 from walkersim.simulate import orbits_from_config, simulate
+from walkersim.synthesis.smallest import progress, search
 from walkersim.synthesis.smallest.command import find_smallest
+from walkersim.synthesis.smallest.layouts import DeltaLayout, Layout
 from walkersim.synthesis.smallest.report import first_answer, meaning, question, tables
 from walkersim.synthesis.smallest.result_files import (
     height_path,
@@ -102,6 +105,61 @@ def test_a_stopped_search_continues(norway: Path, tmp_path: Path) -> None:
     save_config(NORWAY, tmp_path / "part/config.toml")
     find_smallest(NORWAY, tmp_path / "part", num_threads=1)
     assert without_times(tmp_path / "part") == without_times(norway)
+
+
+def test_a_search_that_is_out_of_time_keeps_what_is_proven_and_continues_later(
+    norway: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """The time is over when the Stars of the first height are done and the Deltas are at 30 satellites."""
+    clock = SimpleNamespace(now=0.0)
+    decide = search._decide
+
+    def decided(zone: ZoneRequirement, orbit_height_m: float, layout: Layout):  # noqa: ANN202
+        if isinstance(layout, DeltaLayout) and layout.num_planes * layout.sats_per_plane == 30:
+            clock.now = 1000.0
+        return decide(zone, orbit_height_m, layout)
+
+    monkeypatch.setattr(progress, "time", SimpleNamespace(monotonic=lambda: clock.now))
+    monkeypatch.setattr(search, "_decide", decided)
+    save_config(NORWAY, tmp_path / "norway.toml")
+    arguments = ["synthesize", "numerical", str(tmp_path / "norway.toml"), "--output", str(tmp_path / "part")]
+    assert walkersim_main([*arguments, "--threads", "1", "--max-minutes", "1"]) == 0
+    printed = capsys.readouterr().out
+    assert "1200 km, Walker Delta: nothing with up to 29 satellites covers. More were not tried." in printed
+    assert "1 orbit height was not searched." in printed
+    assert "Every smaller design" not in printed
+
+    stopped = read_search(tmp_path / "part")
+    assert not stopped.is_finished and stopped.num_heights_finished == 0
+    (height,) = stopped.heights
+    assert height.may_improve and height.smallest.kind == "star"
+    assert (tmp_path / "part/smallest_design.toml").is_file()
+
+    monkeypatch.undo()
+    find_smallest(NORWAY, tmp_path / "part", num_threads=1)
+    assert without_times(tmp_path / "part") == without_times(norway)
+
+
+def test_only_a_kind_without_a_design_can_still_improve_the_answer(norway: Path) -> None:
+    height = read_search(norway).heights[1]
+    delta, star = height.kinds
+    assert delta.designs[0].num_sats < star.designs[0].num_sats and not height.may_improve
+    size = star.designs[0].num_sats
+    for searched_to, may_improve in ((0, True), (size - 2, True), (size - 1, False)):
+        running = replace(delta, designs=(), is_finished=False, searched_to=searched_to)
+        assert replace(height, kinds=(running, star)).may_improve == may_improve
+    looks_for_fewer_planes = replace(delta, is_finished=False)
+    assert not replace(height, kinds=(looks_for_fewer_planes, star)).may_improve
+
+
+def test_the_users_of_a_design_stand_on_the_side_that_was_asked_for(tmp_path: Path) -> None:
+    config = replace(NORWAY, orbit_heights_km=(1200.0,), kind="star")
+    find_smallest(config, tmp_path, num_threads=1, side="south")
+    assert load_config(tmp_path / "smallest_design.toml").latitude_range_deg == (-71.2, -58.0)
+    find_smallest(config, tmp_path, num_threads=1, side="both")
+    both = load_config(tmp_path / "smallest_design.toml")
+    assert both.latitude_range_deg == (-71.2, 71.2)
+    assert both.users.excluded_boxes[0].latitude_range_deg == (-58.0, 58.0)
 
 
 def test_margins_that_were_not_looked_for_yet_are_looked_for_later(norway: Path, tmp_path: Path) -> None:
