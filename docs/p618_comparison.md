@@ -1,7 +1,7 @@
 # Atmospheric loss: which P.618 values?
 
 The repository's MATLAB tables give about 40 % more loss than today's MATLAB on average, and up to 80 % more in
-places. This page says why, so that you can decide which values the paper and the report use. All numbers are for 1 % of the
+places. The other way round, today's MATLAB gives about 30 % less. This page says why, so that you can decide which values the paper and the report use. All numbers are for 1 % of the
 year and a station at sea level.
 
 **In short.** Nothing is broken. The older tables follow the previous editions of the ITU recommendations and

@@ -8,14 +8,14 @@ seam may be wider than any street-of-coverage formula allows. The published base
 
 | Stars from | Delta saves | mean | saves nothing at |
 |---|---|---|---|
-| the published formula | -5.0 to 19.2 % (published: "3 % more to 19 % fewer") | 6.1 % | 20 of 71 heights |
+| the published formula | -5.0 to 19.2 % (published: "3 % more to 19 % fewer") | 6.2 % | 20 of 71 heights |
 | the exact formula (`ellipsoidal`, now the default) | -5.9 to 19.2 % | 5.1 % | 23 |
 | **the smallest Star that covers** (recommended) | **-7.8 to 12.5 %** | **2.9 %** | **32** |
 
 The Delta is minimised by a search over everything a Delta can vary. The Star should be too, so the last row is the
 like-for-like comparison. The Deltas are the smallest of the paper's grid that cover by the same exact check
-(`data/certificate/exact_delta_earth_axis.csv`). The published Deltas are too small at 16 of the 71 heights and those of
-the sampled search at 22 (`docs/certificate.md`), so they would flatter the Delta as well.
+(`data/certificate/exact_delta_earth_axis.csv`). The published Deltas are too small at 16 of the 71 heights
+(`docs/certificate.md`), so they would flatter the Delta as well.
 
 ## The formulas
 
@@ -85,9 +85,8 @@ that covers. *Δ*: smallest Walker Delta that covers. All designs and margins: `
 | 790 | 90 | 85 | 85 | 85 | 80 | | 1200 | 52 | 48 | 48 | 48 | 42 |
 | 800-810 | 85 | 85 | 85 | 85 | 80 | | | | | | | |
 
-The stored search over Stars (`data/sweeps/star/`) equals *Ell* except at 520 (154) and 720 km (100). It spaces the planes
-by the formula and varies only their number, and with that spacing both designs leave a gap that its samples missed: the
-best satellite stands 0.0006 and 0.002 degrees below the limit. To find *Min*, the spacing must vary too.
+A search over Stars that spaces the planes by the exact formula and varies only their number gives *Ell* at every height, when the
+exact check decides (`data/certificate/exact_star_earth_axis.csv`). To find *Min*, the spacing must vary too.
 
 ## For the reply to reviewer 1
 

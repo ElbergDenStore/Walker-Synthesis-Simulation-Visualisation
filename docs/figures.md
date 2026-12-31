@@ -30,13 +30,14 @@ was ever committed here, so no match is proven by file hash.
 | `table-walker-comparison` | Table 4 | Stars | none; Deltas as for `delta-vs-star` |
 | `table-global-constellations` | Table 5 | Stars | Delta designs |
 
-Tables 1, 2 and 5 equal the paper in every cell. Table 4 differs in the inclination of three Deltas, Table 3 in every
-number that comes from the search (`docs/findings.md`, 10p).
+Tables 1, 2 and 5 equal the paper in every cell. Tables 3 and 4 show the package's own sweep and Stars, so they differ
+from the paper (`docs/findings.md`, 1, 3 and 10). Figs. 7, 9 and 10 draw Stars by the exact plane spacing, which needs fewer
+satellites than the paper's at 14 of 71 heights (`docs/baseline.md`).
 
 **Which sweep a figure shows.** `delta-vs-star`, `table-walker-comparison`, the four `delta-*` figures and the
 `constellation-delta-*` views read `data/sweeps/regional_delta/optimal_constellations.csv`, a sweep of the port. With
-`--sweep data/paper_delta_sweep.csv` they show MATLAB's sweep behind the published paper; Table 4 then equals the paper
-in every cell. The sidecar names the sweep, its seed and its commit. These files are in the repository only, so an
+`--sweep data/paper_delta_sweep.csv` they show MATLAB's sweep behind the published paper; the Deltas of Table 4 then equal
+the paper's. Its Stars do not at 1000 and 1200 km, where the exact spacing gives 64 and 48 instead of 65 and 52. The sidecar names the sweep, its seed and its commit. These files are in the repository only, so an
 installed package needs `--sweep`.
 
 MATLAB's stored results are CSV files made by `tests/reference/paper_inputs.py`: `data/paper_delta_sweep.csv`, and two in
@@ -49,10 +50,10 @@ can be read.
 
 | Command | Options | Against the report's image |
 |---|---|---|
-| `delta-inclination`, `delta-architecture`, `delta-planes`, `delta-phasing` | `--sweep` | the port's sweep: another size at 520, 740, 780, 840, 920, 1050 and 1120 km (`data/sweeps/README.md` says why), other planes or phasing at more heights, other inclinations at most. With `--sweep data/paper_delta_sweep.csv`: same 71 designs |
-| `constellation-delta-1000`, `-star-1000`, `-delta-700`, `-star-700` | `--sweep` | same constellations at the same instant and from the same side, but the Delta at 1000 km is at 76.64 instead of 76.91 degrees; drawn map instead of satellite photo |
+| `delta-inclination`, `delta-architecture`, `delta-planes`, `delta-phasing` | `--sweep` | the package's sweep: other sizes at some heights (`data/sweeps/README.md` says where and why), other planes, phasing or inclination at more. With `--sweep data/paper_delta_sweep.csv`: same 71 designs |
+| `constellation-delta-1000`, `-star-1000`, `-delta-700`, `-star-700` | `--sweep` | the smallest designs of the package's sweep and of the exact Star formula, at the report's instant and from the same side. The Star at 1000 km has 4 x 16 satellites instead of 5 x 13. Drawn map instead of satellite photo |
 | `seam-tracks`, `seam-gap` | | same |
-| `walker-star-inclined` | | same satellite counts. Stars from the ellipsoidal plane spacing instead of the linearised one (`docs/baseline.md`) |
+| `walker-star-inclined` | | Stars from the ellipsoidal plane spacing instead of the linearised one, so the steps lie at other heights. Of the 71 heights in steps of 10 km, 4 (at 86 degrees) to 16 (at 84) have another count |
 | `steering-loss` | `--orbit-height-km` | same |
 | `array-pattern` | | same |
 | `tx-gain-altitude`, `coverage-area`, `coverage-area-wide`, `payload-power` | | same to the eye; the Earth's radius is the equatorial one instead of 6371 km, which changes area and power by about 0.1 % |
@@ -70,7 +71,7 @@ These simulate what they need, in seconds, or draw an existing run with `--run D
 | `mean-satellites-star`, `mean-satellites-delta` | `--run` | same numbers at all eight latitudes; only the 32 simulated points are coloured |
 | `elevation-histogram` | `--run` | same shape, with a density instead of counts. The report's run is not recorded; it fits the Star 5 x 13 with 2000 users over 24 h |
 | `users-uniform` | `--run` | same |
-| `throughput-uniform` | `--run`, `--seam-latitude-deg` | **about a seventh of the throughput**: beams that keep the PFD target, a third of the band per beam, and more interference (`docs/findings.md`, points 7 and 10a to 10c; note 8) |
+| `throughput-uniform` | `--run`, `--seam-latitude-deg` | **about a seventh of the throughput**: beams that keep the PFD target, a third of the band per beam, and more interference (`docs/findings.md`, 13; note 8) |
 | `interference-reuse-1`, `interference-reuse-3` | `--run` | same pattern, a user in the corner of three beams; **another satellite and time**, since the report's constellation is not known (note 10) |
 | `table-propagators` | | with orbits in the axes of the year 2000, as in the report: SGP4 row equal, Kepler row within 1 cm. About the Earth's own axis: Kepler 1.80, 1.82, 4.17 m; SGP4 16.47, 14 469.77, 15.87 m. No row for MATLAB's numerical propagator |
 | `coverage-gap-overview`, `-zoom`, `-closed` | | **another gap**, as an example: the report's settings are not recorded (note 5) |
@@ -287,8 +288,8 @@ pattern lies mirrored about the north-east diagonal.
 numbers printed in the two throughput images. In all of them every beam has the same EIRP density, -11.97 dBm/Hz:
 until commit `ea81309` (2026-06-14), `calculate_hexagonal_beams.m` took a target above -50 for an EIRP density and gave
 it to every beam. None of them stores the latitude range, so MATLAB spaced the Star's planes for latitude 0. With both, and
-with MATLAB's link model, the port gave every number printed in the image for uniform users to 0.01. That option of the
-command was removed together with MATLAB's link model; it last exists at commit `aa3f15f`. The report calls these two images
+with MATLAB's link model, the port gave every number printed in the image for uniform users to 0.01. `docs/deviations.md` ends with
+the code that repeats it. The report calls these two images
 "Throughput ECDF"; each is the whole statistics panel with histogram, CDF and three text columns.
 
 **Note 9.** The script reads `metrics.SimData`, a field the current simulator no longer returns (it is now
@@ -301,8 +302,8 @@ simulator's, for 38.5 dBi unless `--tx-gain-dbi` says otherwise.
 **Note 10.** Both images show a satellite due north of Aalborg, 20 minutes after the start (t = 12 054 and 11 582, in steps
 of 0.1 s). The script's Walker Delta has none there. Deltas of 3 to 7 planes with 8 to 16 satellites and Stars of 3 to 7
 planes with 10 to 20 were tried, and none matches. The script draws the time of the lowest SIR, which depends on the power of
-the beams and on how many of them count: -5.1 dB at reuse 1 and 4.6 dB at reuse 3 with every co-channel beam of the
-serving satellite, each at the PFD target; -4.0 and 6.2 dB with equal EIRP and 15 beams, as in the report.
+the beams and on how many of them count: -5.2 dB at reuse 1 and 4.6 dB at reuse 3 with every co-channel beam of the
+serving satellite, each at the PFD target; -4.1 and 6.3 dB with equal EIRP and 15 beams, as in the report.
 
 ### Commented-out figures in the report (not counted)
 
