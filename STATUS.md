@@ -72,14 +72,15 @@ Last updated: 2026-12-31. Branch: `claude/inspiring-bell-p4sltp`, pull request 1
   gap in 25 800 recomputed rejections and nine brute-force comparisons; one error in the count of undecided
   designs is fixed (task 49), and a gap on record is now a gap at the time on record. A GPU adds nothing noticeable to such a request; its
   kernel exists and awaits a real GPU.
-- In progress: the smallest Walker Star when it gets the Delta's freedoms (#42). Then the main search without
-  a grid (#53), which also ends the website's limit of rings.
+- In progress: the main search without a grid (#53), which also ends the website's limit of rings; several
+  places at once on the website (#54); at least k satellites at once, proven (#55); a fifth referee on the Star
+  search over three angles.
 - Then: the cut-over (D31; prepared and rehearsed, `port/CUTOVER.md`), and a last read of everything by fresh eyes.
 
 ## What works
 
 Commands: `walkersim simulate`, `walkersim synthesize analytical | numerical | table | explain`,
-`walkersim figure`, `walkersim view`, `walkersim atmosphere`, `walkersim certify`. `make check` runs lint, the build and 2145 tests in about seven minutes (51 skip:
+`walkersim figure`, `walkersim view`, `walkersim atmosphere`, `walkersim certify`. `make check` runs lint, the build and 2174 tests in about eight minutes (51 skip:
 47 need the GPU build, 4 lack inputs; 6 are expected failures that document decisions D27 and D28). CI runs the
 same on every push, and the GPU build as a second job.
 
@@ -136,14 +137,12 @@ reproduce it.
 M7, extensions asked for on 30 December (D29)
 - #31 Benchmark, then a swarm of speed-up attempts (task 30): first round merged; a quiet-machine baseline and
   the stale parts of `docs/performance.md` are left
-- #42 The smallest Walker Star with the Delta's freedoms (task 41)
 
 M8, the website (D56), asked for on 31 December
 - #54 Several places at once on the website (task 53)
 - #55 At least k satellites at once, proven (task 54)
 - #56 The best a given number of satellites can do (task 55; waits for #53 and #55)
-- #53 The main search without a grid: smallest size first, and the trade of planes against satellites (task 52;
-  waits for #42)
+- #53 The main search without a grid: smallest size first, and the trade of planes against satellites (task 52)
 
 M6, cut-over, last (D31)
 - #25 README, deviations, remove MATLAB, final report (task 24)
@@ -176,14 +175,18 @@ Nothing here blocks the work. The first three change what the paper can say.
   |---|---|---|
   | published formula | 5 % more to 19 % fewer, mean 6.1 % fewer (paper: "3 % more to 19 % fewer") | mean 9.6 % fewer |
   | smallest half-stagger Star (polar, any plane spacing; proven) | 8.3 % more to 12.5 % fewer, mean 2.8 % fewer, nothing saved at 32 heights | 0 to 16.1 % fewer, mean 6.5 %, nothing at 7 |
+  | **smallest Star with the Delta's freedoms** (any spacing, any shift between planes, inclination 80 to 100 degrees; proven at all 71 heights, task 41) | **10.2 % more to 12.5 % fewer, mean 2.5 % fewer, nothing saved at 33 heights** | **0 to 16.1 % fewer, mean 6.1 %, nothing at 8** |
 
-  At other limits (reviewer 3), any Delta against the half-stagger Star: 15.5 % fewer at 10 degrees, 6.5 % at
-  20, 0.4 % at 30 (nothing at 39 heights). With up to 25 planes: 12.8, 3.0 and -6.3 %. What decides is the size
-  of the footprint, so "the advantage grows above 900 km" is a statement about 20 degrees only. Reviewer 1's 48
-  satellites at 1200 km are a real design. The half-stagger Star is still not the Star's best: with a free shift
-  between planes two smaller Stars are known (56 instead of 60 at 1050 and 1060 km), so these savings are upper
-  limits until #42 is done. **Yours to decide:** which baseline the paper compares with, and how the conclusion
-  is worded.
+  The last row is the fair one, and `docs/baseline.md` recommends it. The free Star is smaller than the
+  half-stagger Star at only 5 heights (630, 660, 810, 1050 and 1060 km), so the comparison barely moved and no
+  longer needs the words "upper limit" at 20 degrees. From 900 km up the paper's Delta saves 7.1 % on average;
+  below 900 km it needs 1.1 % more. A Delta of any number of planes is never larger than the best Star. A fifth
+  referee is examining the search over three angles behind this row.
+  At other limits (reviewer 3), any Delta against the half-stagger Star (the free Star was searched at 20
+  degrees only, so these stay upper limits): 15.5 % fewer at 10 degrees, 6.5 % at 20, 0.4 % at 30 (nothing at
+  39 heights). With up to 25 planes: 12.8, 3.0 and -6.3 %. What decides is the size of the footprint, so "the
+  advantage grows above 900 km" is a statement about 20 degrees only. Reviewer 1's 48 satellites at 1200 km are
+  a real design. **Yours to decide:** which baseline the paper compares with, and how the conclusion is worded.
 - **"Smallest Walker Delta" needs its limits named.** The grid's limit of 25 planes costs up to 11 satellites
   at 53 of 71 heights; the smaller designs mostly have one satellite per plane (700 km: 99 instead of 100). The
   step of inclination costs 2 satellites at 890 and 1040 km and nothing at the paper's four heights; the range
