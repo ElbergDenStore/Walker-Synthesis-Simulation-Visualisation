@@ -115,14 +115,17 @@ Last updated: 2026-12-31. Branch: `claude/inspiring-bell-p4sltp`, pull request 1
 - The seventh referee's findings are fixed (task 60): with both kinds every row of the table is proven against
   both, an undecided layout is always named, and the files say whether a number is the smallest or only the
   smallest so far.
-- In progress: the website's second question, "How good can N satellites be?" (#62); an eighth referee on the
-  best-elevation search and on those fixes. Then: the benchmark baseline (#31), the cut-over (#25).
+- The website has its second question, "How good can N satellites be?" (D62, task 61): Greenland with 60
+  satellites reads 24.99 degrees, with 25.00 as the proven other side, and what fewer planes cost; from a result
+  of either question the other is one tap.
+- In progress: an eighth referee on the best-elevation search and on the fixes of task 60. Then: the benchmark
+  baseline (#31), the cut-over (#25), and a last read of everything by fresh eyes.
 - Then: the cut-over (D31; prepared and rehearsed, `port/CUTOVER.md`), and a last read of everything by fresh eyes.
 
 ## What works
 
 Commands: `walkersim simulate`, `walkersim synthesize analytical | numerical | table | explain`,
-`walkersim figure`, `walkersim view`, `walkersim atmosphere`, `walkersim certify`. `make check` runs lint, the build and about 2630 tests in ten to eighteen minutes, depending on what else runs (51 skip:
+`walkersim figure`, `walkersim view`, `walkersim atmosphere`, `walkersim certify`. `make check` runs lint, the build and about 2680 tests in ten to eighteen minutes, depending on what else runs (51 skip:
 47 need the GPU build, 4 lack inputs; 6 are expected failures that document decisions D27 and D28). CI runs the
 same on every push, and the GPU build as a second job.
 
@@ -182,7 +185,6 @@ M7, extensions asked for on 30 December (D29)
 
 M8, the website (D56), asked for on 31 December
 - #55 At least k satellites at once, proven (task 54)
-- #62 The website's second question: how good can N satellites be? (task 61)
 - #53 The main search without a grid: smallest size first, and the trade of planes against satellites (task 52)
 
 M6, cut-over, last (D31)
