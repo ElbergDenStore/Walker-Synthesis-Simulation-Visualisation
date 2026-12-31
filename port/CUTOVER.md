@@ -49,8 +49,8 @@ sed -i 's/are in the order of gridsearch\.m: by/are ordered by/' src/walkersim/s
 sed -i '/^# MATLAB: .*\.m\.$/d' configs/*.toml
 
 # Settings for file types that are gone
-sed -i '/^# MATLAB$/,/^temp_ue\/$/d' .gitignore
-sed -i -E '/^\*\.(fig|mat|mdl|mdlp|mex\*|mlapp|mldatx|mlproj|mlx|p|sfx|sldd|slreqx|slmx|sltx|slxc|slx|slxp) /d' .gitattributes
+sed -i '/^# MATLAB$/,/^$/d' .gitignore
+sed -i '/^\*\.fig binary$/,/^$/d' .gitattributes
 sed -i 's/(MATLAB sources, map files, reference data)/(reference data, stored results, documents)/' pyproject.toml
 
 # Instructions for agents
@@ -60,7 +60,7 @@ sed -i -E \
     -e '/^\| The `\.m` files \|/d' \
     -e 's/^\| `port\/matlab_reference\/` \|.*$/| `tests\/reference\/data\/` | MATLAB'"'"'s own results, which the tests compare with. `docs\/reference_data.md` describes them. |/' \
     -e 's/^- Do not change or delete any `\.m` or `\.mat` file before task 24\.$/- Do not change the files in `tests\/reference\/data\/`./' \
-    -e 's/`docs\/conventions\.md` and the MATLAB files the issue names/and `docs\/conventions.md`/' \
+    -e 's/`PLAN\.md`, `docs\/conventions\.md` and the MATLAB files the issue names/`PLAN.md` and `docs\/conventions.md`/' \
     AGENTS.md
 sed -i 's/`PLAN\.md`, `docs\/conventions\.md` and the MATLAB files the issue names/`PLAN.md` and `docs\/conventions.md`/' .github/prompts/resume.prompt.md
 
@@ -69,7 +69,7 @@ sed -i -e 's/^- The original MATLAB toolkit (.*$/- The MATLAB toolkit that this 
     -e 's/^  nothing above needs it\. It is removed with the last task.*$/  `v1.0.0` is the version that the paper cites. `tests\/reference\/data\/` keeps its results, and the tests compare with them./' README.md
 
 # Documents that name MATLAB files as the source of something
-sed -i 's/^MATLAB did, what the package does, and what that does to results\. /&The MATLAB files named here are those of commit `235445d`. /' docs/deviations.md
+sed -i 's/^when they are handed .*`matlab_link\.py` there\.$/&\nThe MATLAB files named below are those of commit `235445d`./' docs/deviations.md
 sed -i 's/^To start the port, use the prompt in `port\/KICKOFF\.md`\.$/The files under `port\/` named in this plan are in the history: `git show 6195ee4:port\/<file>`./' PLAN.md
 ```
 
