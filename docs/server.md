@@ -7,7 +7,7 @@ The website is the command line with a queue in front (decision D56). A job is o
 own, or two searches to compare, followed by the commands that draw the result. The page of a result shows an ordinary result folder, which can be
 downloaded and opened with the command line. The website itself computes, searches and plots nothing.
 
-![The first page: a list of places, a map with the strip that is served, and pictures of 10, 20 and 30 degrees](images/website_start.png)
+![The first page: a place, a map with the strip that is served and its mirror image, and pictures of 10, 20 and 30 degrees](images/website_start.png)
 
 ## Start it
 
@@ -31,8 +31,9 @@ that are still being sent after 5 seconds are cut off.
 
 ## Use it
 
-1. Choose a place, how much of the sky can be seen there, and how high the satellites fly. Every question has an answer
+1. Choose one place or several, how much of the sky can be seen there, and how high the satellites fly. Every question has an answer
    already, so one click on "Find the smallest number" works.
+   A few letters find a place, and each chosen place is a button that takes it away again ("Several places").
 2. Wait. The page says how many jobs are ahead and, once similar jobs have finished on this server, about how long that
    takes. A search shows up to how many satellites, in how many rings, nothing was enough, and each height as it finishes. One that takes longer than
    usual says so, and when it will be stopped.
@@ -45,10 +46,37 @@ that are still being sent after 5 seconds are cut off.
    say more, for example ground stations or the simulation of one constellation. It is one search, for criss-cross rings (a Walker
    Delta); the questions search side-by-side rings (a Walker Star) as well.
 
-![The result: the number of satellites, how they fly, and a picture of them around the Earth](images/website_result.png)
+![The result for Denmark and New Zealand: the number of satellites, how they fly, the strips that they serve, and a picture of them around the Earth](images/website_result.png)
 
 "My searches" lists what was asked for from the same browser. Everybody who has the address of a result can open it; the
 addresses cannot be guessed. A script uses the same jobs as JSON: the page `/scripts` has an example.
+It names places with `"places": ["Denmark", "Norway"]` beside the `configuration`, whose `latitude_range_deg` they replace; `/api/places` lists the names.
+
+**Several places.** One constellation serves them all. The search covers a strip around the whole Earth, from the smallest to the
+largest distance from the equator that any of the places has: Denmark (54.6° to 57.8° north) and New Zealand (34.4° to 52.6°
+south) need 34.4° to 57.8°. The side of the equator makes no difference, because half an orbit later every satellite is at the opposite
+point of the Earth (`src/walkersim/geometry/northern_image.py`). The exact check says the same: New Zealand and its mirror image get the
+same 60 satellites with the same margin. So:
+
+- The configuration holds the northern strip, whatever the places. Their names are kept with the job, for its title, for its pictures and for
+  "Change the search". A strip that a visitor sets by hand is searched as it is, in the south or across the equator too.
+- The map shows the strip that was asked for, and lighter its mirror image. The page says what lies there, from the list of places and
+  the map's own share of land.
+- The pictures show the side where the places are: the simulated day has its users in the south, or in both strips (`walkersim synthesize
+  designs --side`). The globe is seen from above the middle of the places, or from above the first if they are far apart.
+- What lies between the places is served as well. If two searches would probably need fewer satellites in all, the page says so. It compares
+  the numbers that `search_cost.py` expects and speaks up below 80 %. Checked at 20°, one height at a time:
+
+| Places | One search | Two searches | The page advises two |
+|---|---|---|---|
+| Kenya, Norway | 112 | 13 + 42 | yes |
+| Kenya, Norway, 550 km | 252 | 22 + 95 | yes |
+| Kenya, Northern Cyprus | 72 | 13 + 38 | yes |
+| 4.2° to 13.9° (Nigeria), 47.2° to 55.1° (Germany) | 102 | 25 + 40 | yes |
+| The same, 550 km | 252 | 66 + 92 | yes |
+| Greece, Iceland | 75 | 42 + 32 | no |
+| 24.0° to 45.6°, Greenland | 98 | 63 + 46 | no |
+| Denmark, New Zealand | 63 | 39 + 60 | no |
 
 **What a visitor waits for.** From the click until the page shows it, one job at a time on one processor of a shared machine with
 four, on 31 December 2026, with nobody ahead:
@@ -576,17 +604,17 @@ in a job of the website with its public limit of memory. It was not run on a GPU
 `src/walkersim/web/__init__.py` lists the files in the order in which a request passes through them. The queue (`jobs.py`,
 `queue_order.py`, `queue_state.py`), the limits (`limits.py`, `search_cost.py`), the worker (`worker.py`) and the folders
 (`storage.py`) are plain Python and know no web framework. The pages are
-templates in `templates/`, with one stylesheet and two short scripts in `static/`. The pages work without the scripts, except
-that a waiting page reloads as a whole, the strip on the map does not move, and the questions and the text under "Advanced" do not
+templates in `templates/`, with one stylesheet and three short scripts in `static/`. The pages work without the scripts, except
+that a waiting page reloads as a whole, places are chosen from a plain list, the strip on the map does not move, and the questions and the text under "Advanced" do not
 follow each other: each of the two buttons sends what belongs to it.
 
 `docs/conventions.md` says how to add a question to the first page, and a kind of job.
 
 The list of places and the latitudes between which they lie is `data/places.csv`, made from the borders and seas of Natural Earth;
-`places.py` says how, and how to make it again.
+`make_places.py` says how, and makes it again. What else people may type for a place is in `places.py`.
 
 The tests are in `tests/web/`. `test_attacks.py` and `test_server.py` hold what a security review did to the
-website. `test_in_browser.py` lets two people use the website in a real browser and is skipped where there is none. It also makes pictures like those of this page. `website_start_phone.png` is the first page on a phone:
+website. `test_in_browser.py` lets two people use the website in a real browser and is skipped where there is none. It also makes pictures like those of this page. `website_start_phone.png` is the first page on a phone, with three places:
 
 ```bash
 WALKERSIM_PICTURES=/tmp uv run pytest tests/web/test_in_browser.py

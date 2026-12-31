@@ -21,16 +21,18 @@ from walkersim.web.choices import (
 from walkersim.web.limits import Refusal, checked_number, mistakes_refused
 from walkersim.web.places import all_places
 from walkersim.web.ring_limit import FIRST_LIMIT
+from walkersim.web.strips import strip_to_search, strip_to_show
 
 
 @dataclass(frozen=True)
 class Answers:
     """The answers on the first page. The defaults are the example that the page opens with."""
 
-    place: str = "Greenland"
-    """A name in the list of places, or empty for a strip of the visitor's own."""
+    places: tuple[str, ...] = ("Greenland",)
+    """Names in the list of places, in its order. Without any, the strip is the visitor's own."""
     south_deg: float = 59.8
     north_deg: float = 83.6
+    """The strip on the map: as the visitor set it, or what the places need (strips.py)."""
     view: str = "normal"
     """The key of a `ViewChoice`, or `OWN` for the angle below."""
     min_elevation_deg: float = 20.0
@@ -51,16 +53,15 @@ class Answers:
 def read_answers(fields: Mapping[str, str]) -> Answers:
     """Return the answers in the fields of the form, or raise a `Refusal` that says which one to change.
 
-    A field that is missing has its default. A place in the list decides the strip, whatever its edges say.
+    A field that is missing has its default. Places decide the strip, whatever its edges say.
     """
     defaults = asdict(Answers())
     values = {name: fields.get(name, default) for name, default in defaults.items()}
     # What was chosen from a list goes first: a number that is hidden on the page may be anything.
-    place = all_places().get(str(values["place"]))
-    if place is not None:
-        values |= {"south_deg": place.south_deg, "north_deg": place.north_deg}
-    else:
-        values["place"] = ""
+    if "places" in fields:
+        values["places"] = places_in(fields["places"])
+    if values["places"]:
+        values["south_deg"], values["north_deg"] = strip_to_show(values["places"])
     for choice in VIEW_CHOICES:
         if choice.key == values["view"]:
             values["min_elevation_deg"] = choice.angle_deg
@@ -76,6 +77,14 @@ def read_answers(fields: Mapping[str, str]) -> Answers:
     return answers
 
 
+def places_in(field: str) -> tuple[str, ...]:
+    """Return the places that a field names, one on each line, in the order of the list."""
+    names = {name.strip() for name in field.splitlines()} - {""}
+    if unknown := sorted(names - all_places().keys()):
+        raise Refusal(f"There is no place called “{unknown[0]}” in the list. Choose one that is in it.")
+    return tuple(name for name in all_places() if name in names)
+
+
 def _with_a_fitting_number_of_heights(answers: Answers) -> Answers:
     """Two equal heights are one, and a range has at least its two ends, whatever the third field says."""
     if answers.lowest_km == answers.highest_km:
@@ -86,15 +95,15 @@ def _with_a_fitting_number_of_heights(answers: Answers) -> Answers:
 def answers_as_sent(fields: Mapping[str, str]) -> Answers:
     """Return the answers to show again beside a refusal: every one that can be read by itself, whether they
     fit together or not. In place of one that cannot, the example's."""
-    answers = Answers(place="")
+    answers = Answers(places=())
     for name in asdict(answers):
         try:
             answers = _with_answer(answers, name, fields.get(name, ""))
         except Refusal:
             continue
-    place = all_places().get(answers.place)
-    if place is not None:
-        answers = replace(answers, south_deg=place.south_deg, north_deg=place.north_deg)
+    if answers.places:
+        south_deg, north_deg = strip_to_show(answers.places)
+        answers = replace(answers, south_deg=south_deg, north_deg=north_deg)
     return answers
 
 
@@ -103,7 +112,9 @@ def _with_answer(answers: Answers, name: str, sent: str) -> Answers:
     if name in NUMBERS:
         is_whole = isinstance(getattr(answers, name), int)
         return replace(answers, **{name: checked_number(sent, *NUMBERS[name], is_whole=is_whole)})
-    if sent not in (all_places() if name == "place" else CHOICES[name][1]):
+    if name == "places":
+        return replace(answers, places=places_in(sent))
+    if sent not in CHOICES[name][1]:
         raise Refusal(f"There is no such {name}.")
     return replace(answers, **{name: sent})
 
@@ -149,11 +160,12 @@ def _configurations_of(answers: Answers) -> list[SynthesisConfig]:
         first=float(answers.lowest_km), last=float(answers.highest_km), count=answers.num_heights
     )
     tilts = EvenlySpaced(first=answers.first_tilt_deg, last=answers.last_tilt_deg, count=answers.num_tilts)
+    strip = strip_to_search(answers.places) or (answers.south_deg, answers.north_deg)
     delta = SynthesisConfig(
         kind="delta",
         verification="exact",
         orbit_heights_km=heights,
-        latitude_range_deg=(answers.south_deg, answers.north_deg),
+        latitude_range_deg=strip,
         min_elevation_deg=answers.min_elevation_deg,
         num_planes_range=(1, answers.most_rings),
         sats_per_plane_range=(1, answers.most_per_ring),
@@ -172,10 +184,13 @@ def _configurations_of(answers: Answers) -> list[SynthesisConfig]:
     return [configurations[kind] for kind in kinds]
 
 
-def answers_from(config: SynthesisConfig, place: str = "", arrangement: str = "") -> Answers | None:
+def answers_from(
+    config: SynthesisConfig, places: tuple[str, ...] = (), arrangement: str = ""
+) -> Answers | None:
     """Return the answers that lead to this search, or None if the form cannot express it.
 
-    With `arrangement` "both", they are those that lead to this search and the other one, if there are any.
+    `places` are among them if this is the strip that they need. With `arrangement` "both", the answers are
+    those that lead to this search and the other one, if there are any.
     """
     heights_km = config.orbit_height_values_km()
     lowest_km, highest_km, num_heights = min(heights_km), max(heights_km), len(heights_km)
@@ -183,10 +198,12 @@ def answers_from(config: SynthesisConfig, place: str = "", arrangement: str = ""
     named = [
         choice.key for choice in HEIGHT_CHOICES if choice.heights_km == (lowest_km, highest_km, num_heights)
     ]
+    is_for_places = strip_to_search(places) == config.latitude_range_deg
+    south_deg, north_deg = strip_to_show(places) if is_for_places else config.latitude_range_deg
     answers = Answers(
-        place=_place_with_strip(config.latitude_range_deg, place),
-        south_deg=config.latitude_range_deg[0],
-        north_deg=config.latitude_range_deg[1],
+        places=places if is_for_places else (),
+        south_deg=south_deg,
+        north_deg=north_deg,
         view=views[0] if views else OWN,
         min_elevation_deg=config.min_elevation_deg,
         height=named[0] if named else OWN,
@@ -214,13 +231,6 @@ def _lead_to(answers: Answers, config: SynthesisConfig) -> bool:
         return _is_same_search(configurations_of(answers)[0], config)
     except Refusal:
         return False
-
-
-def _place_with_strip(latitude_range_deg: tuple[float, float], place: str) -> str:
-    """Return `place` if it is in the list and has this strip, otherwise nothing."""
-    chosen = all_places().get(place)
-    is_it = chosen is not None and (chosen.south_deg, chosen.north_deg) == latitude_range_deg
-    return place if is_it else ""
 
 
 def _is_same_search(first: SynthesisConfig, second: SynthesisConfig) -> bool:

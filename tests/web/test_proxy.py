@@ -36,7 +36,7 @@ http {{
     include {folder}/walkersim.conf;
 }}
 """
-QUESTION = "changed=answers&place=Denmark"
+QUESTION = "changed=answers&places=Denmark"
 FORM = {"Content-Type": "application/x-www-form-urlencoded"}
 
 pytestmark = pytest.mark.skipif(NGINX is None, reason="nginx is not installed")
@@ -80,7 +80,7 @@ def ask(port: int, method: str, address: str, body: str = "", **headers: str) ->
 def test_the_website_works_behind_the_proxy(proxy: int) -> None:
     assert "How many satellites" in ask(proxy, "GET", "/")[1]
     here = f"http://127.0.0.1:{proxy}"
-    status, _, cookie = ask(proxy, "POST", "/searches", "use=answers&place=Denmark", Origin=here)
+    status, _, cookie = ask(proxy, "POST", "/searches", "use=answers&places=Denmark", Origin=here)
     assert (status, cookie.startswith("visitor=")) == (303, True)
     status, _, _ = ask(proxy, "POST", "/searches", "use=answers", Origin="http://elsewhere.example")
     assert status == 403
@@ -135,7 +135,7 @@ def test_a_visitor_cannot_choose_an_address_through_the_proxy(proxy: int) -> Non
     every request had an address of its own, none would be refused."""
     statuses = []
     for number in range(16):
-        search = f"use=answers&place=&south_deg=10&north_deg={20 + number}"
+        search = f"use=answers&places=&south_deg=10&north_deg={20 + number}"
         statuses.append(ask(proxy, "POST", "/searches", search, X_Forwarded_For=f"192.0.2.{number}")[0])
     assert statuses[:10] == [303] * 10
     assert 429 in statuses[10:]

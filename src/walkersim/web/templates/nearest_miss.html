@@ -19,6 +19,7 @@
   {% if miss.wait_s is none %}lasts for an hour or more{% else %}is over after {{ words.clock_in_words(miss.wait_s) }}{% endif %},
   but it comes back again and again, there and at other places.
 </p>
+{{ parts.mirrored(job) }}
 {% for shown in pictures %}{{ parts.picture(job, shown) }}{% endfor %}
 {{ parts.back_to_search(search) }}
 <details class="engineers">

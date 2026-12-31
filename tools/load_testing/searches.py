@@ -18,13 +18,13 @@ SHARE_OF_LARGE_AREAS = 0.4
 SHARE_OF_HEAVIEST = 0.05
 """Ask for the whole Earth from 550 km with a blocked view. Of the single heights, that takes the search
 longest."""
-HEAVIEST = {"place": "The whole Earth", "height": "low", "view": "blocked"}
+HEAVIEST = {"places": "The whole Earth", "height": "low", "view": "blocked"}
 
 
 def random_answers(chance: random.Random) -> dict[str, str]:
     """Return the fields of the first page's form, as a visitor leaves them."""
     keys = {
-        "place": _places(is_large_area=chance.random() < SHARE_OF_LARGE_AREAS),
+        "places": _places(is_large_area=chance.random() < SHARE_OF_LARGE_AREAS),
         "view": [choice.key for choice in VIEW_CHOICES],
         "height": [choice.key for choice in HEIGHT_CHOICES],
         "arrangement": [choice.key for choice in ARRANGEMENT_CHOICES],
@@ -36,7 +36,8 @@ def random_answers(chance: random.Random) -> dict[str, str]:
     }
     if chance.random() < SHARE_OF_HEAVIEST:
         chosen |= HEAVIEST
-    return {name: str(value) for name, value in (asdict(Answers()) | chosen).items()}
+    usual = asdict(Answers()) | {"places": "\n".join(Answers().places)}
+    return {name: str(value) for name, value in (usual | chosen).items()}
 
 
 def _places(is_large_area: bool) -> list[str]:

@@ -117,6 +117,31 @@
 {% endif %}
 {% endmacro %}
 
+{% macro strip_map(strip, places, id="") %}
+{# The world with the strip that somebody asked for, and lighter its mirror image, which is served as well. With places on
+   both sides of the equator, both were asked for. The caller adds what else belongs into the picture. #}
+{% set height = [strip[1] - strip[0], 0] | max %}
+<svg class="map" {% if id %}id="{{ id }}"{% endif %} viewBox="-180 -90 360 180" role="img"
+  aria-label="Map of the world with the strip that is served, and the same strip on the other side of the equator">
+  <rect class="sea" x="-180" y="-90" width="360" height="180"/>
+  <path class="land" d="{{ land_path() }}"/>
+  <rect class="strip mirrored {{ "asked" if strips.side_of(places) == "both" }}" x="-181" width="362" y="{{ strip[0] }}" height="{{ height }}"/>
+  <rect class="strip asked" x="-181" width="362" y="{{ -strip[1] }}" height="{{ height }}"/>
+  <g class="marks">{% for place in strips.places_named(places) %}<circle class="place" r="2.5" cx="{{ place.view_longitude_deg }}"
+    cy="{{ -place.view_latitude_deg }}"/>{% endfor %}</g>
+  {% if caller is defined %}{{ caller() }}{% endif %}
+</svg>
+{% endmacro %}
+
+{% macro mirrored(job) %}
+{# For a page about one moment north of the equator, when the places are south of it as well or only there. #}
+{% if strips.side_of(job.request.places) != "north" %}
+<p>
+  This was calculated for the north. Half a turn of the satellites later, the same happens as far south of the equator.
+</p>
+{% endif %}
+{% endmacro %}
+
 {% macro back_to_search(search) %}
 {% if search %}<p><a href="/jobs/{{ search }}">Back to the result that this belongs to</a></p>{% endif %}
 {% endmacro %}

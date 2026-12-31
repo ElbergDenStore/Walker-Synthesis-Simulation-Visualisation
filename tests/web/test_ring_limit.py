@@ -15,14 +15,14 @@ from walkersim.web.settings import ServerSettings, load_settings
 
 def request_of(**fields: str) -> JobRequest:
     first, second = configurations_of(read_answers(fields))
-    return JobRequest("search", as_text(first), second_configuration=as_text(second), place="Norway")
+    return JobRequest("search", as_text(first), second_configuration=as_text(second), places=("Norway",))
 
 
 @pytest.mark.parametrize("settings", [ServerSettings(), load_settings(is_public=True)])
 def test_every_choice_can_be_searched_again_with_more_rings(settings: ServerSettings) -> None:
     for view in VIEW_CHOICES:
         for height in HEIGHT_CHOICES:
-            request = request_of(place="The whole Earth", view=view.key, height=height.key)
+            request = request_of(places="The whole Earth", view=view.key, height=height.key)
             wider = with_more_rings(request, settings)
             assert wider is not None, (view.key, height.key)
             assert [configuration_of(text).num_planes_range for text in wider.configurations] == [

@@ -1,6 +1,8 @@
 """The jobs in their database: fair order, one job for equal requests, cancelling, a restart."""
 
+import json
 import sqlite3
+from dataclasses import asdict
 from pathlib import Path
 
 import pytest
@@ -196,7 +198,18 @@ def test_a_file_of_an_older_version_is_brought_up_to_date(tmp_path: Path) -> Non
 
 def test_a_request_comes_back_as_it_was(store: JobStore) -> None:
     request = JobRequest(
-        "explanation", "x = 1", design=DesignChoice(1000.0, 4, 13, 76.3, None), place="Greenland"
+        "explanation", "x = 1", design=DesignChoice(1000.0, 4, 13, 76.3, None), places=("Greenland",)
     )
     job = store.ask(request, "anna")
     assert store.get(job.id).request == request
+
+
+def test_a_job_of_an_older_version_keeps_its_place(store: JobStore) -> None:
+    job = store.ask(request_for("a"), "anna")
+    with sqlite3.connect(store.path) as database:
+        for stored, places in (("Norway", ("Norway",)), (None, ())):
+            old = asdict(request_for("a")) | {"place": stored}
+            del old["places"]
+            database.execute("UPDATE jobs SET request = ?", [json.dumps(old)])
+            database.commit()
+            assert store.get(job.id).request.places == places

@@ -5,24 +5,25 @@ import pytest
 from walkersim.web.configuration_text import as_text
 from walkersim.web.form import configurations_of, read_answers
 from walkersim.web.job_types import DesignChoice, Job, JobRequest
+from walkersim.web.places import all_places
 from walkersim.web.titles import title_of
 from walkersim.web.wording import latitude_on_map, not_quite
 
 
 def title_with(kind: str = "search", design: DesignChoice | None = None, **fields: str) -> str:
     """Return the title of a job that was asked for with these answers."""
-    answers = read_answers({"place": "The whole Earth", "height": "low"} | fields)
+    answers = read_answers({"places": "The whole Earth", "height": "low"} | fields)
     first, *others = map(as_text, configurations_of(answers))
     second = others[0] if others else None
-    request = JobRequest(kind, first, place=answers.place or None, design=design, second_configuration=second)
+    request = JobRequest(kind, first, places=answers.places, design=design, second_configuration=second)
     return title_of(Job("x", request, "done", 0.0, None, None, 0, ""))
 
 
 def test_every_answer_that_differs_is_in_the_title() -> None:
     assert title_with() == "The whole Earth, normal view (20°), 550 km up"
     differences = [
-        {"place": "Alaska"},
-        {"place": "", "south_deg": "10", "north_deg": "20"},
+        {"places": "Alaska"},
+        {"places": "", "south_deg": "10", "north_deg": "20"},
         {"view": "blocked"},
         {"view": "own", "min_elevation_deg": "25"},
         {"height": "compare"},
@@ -34,8 +35,25 @@ def test_every_answer_that_differs_is_in_the_title() -> None:
         {"last_tilt_deg": "80"},
         {"num_tilts": "46"},
     ]
+    ten = list(all_places())[10:20]
+    differences += [
+        {"places": "Denmark\nNorway"},
+        {"places": "Denmark\nNorway\nIceland"},
+        {"places": "\n".join(ten)},
+        {"places": "\n".join([*ten, "Iceland"])},
+    ]
     titles = [title_with(), *(title_with(**fields) for fields in differences)]
     assert len(set(titles)) == len(titles), titles
+
+
+def test_a_title_stays_readable_with_ten_places() -> None:
+    assert title_with(places="Denmark\nNorway\nLapland, in Finland") == (
+        "Denmark, Norway and Lapland, normal view (20°), 550 km up"
+    )
+    ten = "Austria\nBelgium\nDenmark\nFinland\nFrance\nGermany\nIceland\nItaly\nNorway\nSweden"
+    assert title_with(places=ten) == (
+        "Austria, Belgium, Denmark and 7 more, from 36.6° north to 71.2° north, normal view (20°), 550 km up"
+    )
 
 
 def test_two_questions_about_designs_have_two_titles() -> None:

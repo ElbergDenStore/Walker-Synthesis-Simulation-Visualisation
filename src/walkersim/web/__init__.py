@@ -6,6 +6,7 @@ the commands that draw the result. Nothing here computes, searches or plots.
 What a visitor asks for passes through these files, in this order:
 
     choices.py        what the first page offers to choose from
+    strips.py         the one strip that several places need, on either side of the equator
     form.py           the answers to its questions, and the configurations that they make
     limits.py         what a stranger may ask, and the sentence that says why not
     search_cost.py    how much work a search is, before it is run
@@ -37,9 +38,9 @@ Only these files know the web framework:
     page_setup.py     what all pages share: templates, the cookie, the size of a request, security headers
     command.py        `walkersim serve`
 
-Beside them: settings.py (what the owner of the server can change), places.py (the latitudes of countries),
-world_map.py, ring_pictures.py, configuration_text.py and field_notes.py (what every setting means, taken from
-the classes).
+Beside them: settings.py (what the owner of the server can change), places.py (the latitudes of countries;
+make_places.py makes the list), about_strip.py (what is said below the map), world_map.py, ring_pictures.py,
+configuration_text.py and field_notes.py (what every setting means, taken from the classes).
 docs/server.md says how to run it and what strangers can and cannot do; docs/conventions.md, how to add a
 question or a kind of job.
 """

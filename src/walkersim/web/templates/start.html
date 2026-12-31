@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 
-{% block head %}<script src="/static/start.js" defer></script>{% endblock %}
+{% block head %}<link rel="modulepreload" href="/static/places.js"><script src="/static/start.js" type="module"></script>{% endblock %}
 
 {% macro number(name, label, unit, step="any") %}
 <label class="number">{{ label }}
@@ -27,8 +27,8 @@
 {% import "parts.html" as parts %}
 <h1>How many satellites does it take?</h1>
 <p class="lead">
-  Choose a place. You learn how many satellites it takes so that at least one of them is always in the sky above it,
-  day and night, and you see their paths around the Earth.
+  Choose one place or several. You learn how many satellites it takes so that at least one of them is always in the sky
+  above each, day and night, and you see their paths around the Earth.
 </p>
 
 <form id="search" method="post" action="/searches">
@@ -36,27 +36,39 @@
 
   <fieldset>
     <legend>Where do you need them?</legend>
-    <select name="place" aria-label="Place">
-      <option value="" {{ "selected" if not answers.place }}>My own strip, set below the map</option>
-      {% for group, members in place_groups.items() %}
-      <optgroup label="{{ group }}">
-        {% for place in members %}
-        <option {{ "selected" if place.name == answers.place }} data-south="{{ place.south_deg }}"
-          data-north="{{ place.north_deg }}" data-latitude="{{ place.view_latitude_deg }}"
-          data-longitude="{{ place.view_longitude_deg }}">{{ place.name }}</option>
+    {# With scripts, places.js puts the search field in place of the plain list, and the list keeps what is chosen. #}
+    <div id="place-picker" hidden>
+      <ul id="chosen-places" aria-label="Chosen places"></ul>
+      <p id="own-strip" hidden>No place is chosen. The strip is as you have set it below the map.
+        <button type="button" class="link" hidden></button></p>
+      <div class="search">
+        <input id="place-search" type="text" role="combobox" aria-expanded="false" aria-controls="place-matches"
+          aria-autocomplete="list" aria-label="Add a place" placeholder="Add a place: type its name"
+          autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done">
+        <div id="place-matches" role="listbox" aria-label="Places" aria-multiselectable="true" hidden></div>
+      </div>
+      <p id="place-example" class="hint" hidden>Greenland is only an example. The first place that you add replaces it.</p>
+      <p id="place-news" class="unseen" role="status"></p>
+    </div>
+    <div id="plain-places">
+      <p id="plain-places-help">Choose one place or several. With a mouse, hold the key Ctrl (on a Mac ⌘) while you click on
+        another one. Without any, the strip that you set below the map counts.</p>
+      <input type="hidden" name="places" value="">
+      <select id="places" name="places" multiple size="9" aria-label="Places" aria-describedby="plain-places-help"
+        {{ "data-example" if is_example and answers.places }}>
+        {% for group, members in place_groups.items() %}
+        <optgroup label="{{ group }}">
+          {% for place in members %}
+          <option {{ "selected" if place.name in answers.places }} data-south="{{ place.south_deg }}"
+            data-north="{{ place.north_deg }}" data-latitude="{{ place.view_latitude_deg }}"
+            data-longitude="{{ place.view_longitude_deg }}" data-also="{{ other_names.get(place.name, "") }}">{{ place.name }}</option>
+          {% endfor %}
+        </optgroup>
         {% endfor %}
-      </optgroup>
-      {% endfor %}
-    </select>
+      </select>
+    </div>
 
-    {% set chosen = places.get(answers.place) %}
-    <svg id="map" viewBox="-180 -90 360 180" role="img" aria-label="Map of the world with the strip that is served">
-      <rect class="sea" x="-180" y="-90" width="360" height="180"/>
-      <path class="land" d="{{ land }}"/>
-      <rect class="strip" x="-181" width="362" y="{{ -answers.north_deg }}"
-        height="{{ [answers.north_deg - answers.south_deg, 0] | max }}"/>
-      <circle class="place" r="2.5" cx="{{ chosen.view_longitude_deg if chosen else 0 }}"
-        cy="{{ -chosen.view_latitude_deg if chosen else 0 }}" {{ "hidden" if not chosen }}/>
+    {% call parts.strip_map((answers.south_deg, answers.north_deg), answers.places, "map") %}
       <g class="handle" data-edge="north_deg" transform="translate(60 {{ -answers.north_deg }})">
         <circle class="touch" r="16"/><circle r="5"/><path d="M-2-1l2-2 2 2M-2 1l2 2 2-2"/>
         <text x="12" y="12">{{ words.latitude_on_map(answers.north_deg) }}</text>
@@ -65,17 +77,18 @@
         <circle class="touch" r="16"/><circle r="5"/><path d="M-2-1l2-2 2 2M-2 1l2 2 2-2"/>
         <text x="12" y="-4">{{ words.latitude_on_map(answers.south_deg) }}</text>
       </g>
-    </svg>
+    {% endcall %}
+    <div id="about-strip" role="status">{% for text in about_strip %}<p>{{ text }}</p>{% endfor %}</div>
     <p>
-      The satellites will serve the whole coloured strip, all the way around the Earth. They have to: they fly around
-      it while it turns below them. So what counts is how far your place reaches from south to north. How wide it is
-      from west to east makes no difference.
+      The satellites serve the whole strip, all the way around the Earth. They have to: they fly around
+      it while it turns below them. So what counts is how far from the equator your places begin and end. How wide they
+      are from west to east makes no difference.
     </p>
     <p>
       For a ship or a flight, choose the sea below it, or set the strip yourself. Islands far away from the rest of a
-      country or continent are not in its strip, for example the Marshall Islands in that of Oceania.
+      country are places of their own in the list.
     </p>
-    <details {{ "open" if not answers.place }}>
+    <details {{ "open" if not answers.places }}>
       <summary>Set the strip yourself</summary>
       <p>Drag the two round handles on the map, or type how far from the equator the edges are, in degrees. The
         equator is 0, the North Pole 90 and the South Pole −90.</p>
