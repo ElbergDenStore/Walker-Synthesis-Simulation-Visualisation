@@ -21,7 +21,7 @@ Restart=always
 RestartSec=5
 
 # For the website and all jobs together: max_memory_GB x num_workers of the settings, and 2 GB more. If that is reached,
-# Linux ends a job, which goes first by its own wish, and the website goes on.
+# Linux ends a command of a job (every job is marked to go first) and the website goes on.
 MemoryMax=8G
 MemorySwapMax=0
 OOMPolicy=continue
