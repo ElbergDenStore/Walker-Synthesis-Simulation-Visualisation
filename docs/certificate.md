@@ -99,7 +99,17 @@ steps finds them. For the same reason time does not make up for area: a gap of 0
 
 ## Finer sampling, as asked
 
-@STRICT@
+Reviewer 1's first option (f_A = f_T = 1e-4) and reviewer 3's "more ground-based points and shorter simulation time
+steps", by simulation: 21 460 users by 21 460 time steps, 100 times the samples of stage 3 (`strict.csv`, 127 runs).
+
+- **All 71 designs of the paper**, 660 s steps over 164 days: 32 of the 38 designs with a gap were caught, with 2 to 21 478
+  uncovered samples. The six that slipped through have the smallest gaps (540, 620, 850, 970, 1050, 1170 km; at most
+  0.027°). None of the 33 designs that the exact check passes had an uncovered sample.
+- **The table heights**, from three start times and with 10 s steps over 60 hours: the designs at 500 and 700 km fail every
+  time (about 300 and 140 uncovered samples), those at 1000 and 1200 km and the proven designs never.
+- **Finer sampling can still miss a gap.** The same 96 satellites at 700 km, about the Earth's own axis, have a gap of
+  0.078° in 1 % of the time, at a place the simulation confirms. Three runs of 460 million samples, and a fourth with 10 s
+  steps, saw nothing: the gap is always between two of the 70 rows of users. Only the exact check settles this.
 
 ## Smaller designs that were rejected
 
