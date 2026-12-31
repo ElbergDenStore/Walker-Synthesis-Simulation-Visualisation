@@ -63,7 +63,7 @@
 <h2>At every height</h2>
 {% call(row) parts.counts(table, kinds) %}
 {% if row.height_km == smallest.orbit_height_km %}shown on this page
-{% elif row.delta or row.star %}
+{% elif row.get("delta") or row.get("star") %}
 <form method="post" action="/jobs/{{ job.id }}/simulate">
   <input type="hidden" name="orbit_height_km" value="{{ row.height_km }}">
   <button class="link">Draw it too</button>
@@ -132,7 +132,7 @@
   </div>
   <p>
     Simulate the smallest one with other settings:
-    {% for row in table %}{% if row.delta or row.star %}
+    {% for row in table %}{% if row.get("delta") or row.get("star") %}
     <a href="/?job={{ job.id }}&amp;design_km={{ '%g' | format(row.height_km) }}">{{ "%g" | format(row.height_km) }} km</a>{% endif %}
     {% endfor %}
   </p>

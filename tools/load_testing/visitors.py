@@ -99,6 +99,8 @@ class _Visitor:
         job = json.loads(self.browser.get(f"/api{page.address}").text)
         has_failed = job["state"] in ("failed", "cancelled")
         self.visit.ending, self.visit.reason = "failed" if has_failed else "answered", job["message"]
+        if not has_failed and "data-part=" not in page.text:  # plain.html, which stands in for a broken page
+            self.visit.ending, self.visit.reason = "error", "the page of the result could not be made"
 
     def _wait_while(self, page: Answer, must_wait: Callable[[Answer], object]) -> Answer | None:
         """Load the page of a job again as often as it says, with the pictures that are new on it

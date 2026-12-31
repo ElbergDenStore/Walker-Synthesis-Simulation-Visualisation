@@ -133,6 +133,14 @@ def test_both_arrangements_are_searched_and_the_smaller_is_the_answer(anna: Test
     assert re.search(r'name="arrangement" value="both" checked', changed)
 
 
+def test_rings_over_the_poles_alone_have_a_result_page_too(anna: TestClient) -> None:
+    only_star = {"arrangement": "star", "most_rings": "4", "most_per_ring": "12"}
+    job = run(anna, "/searches", {"use": "answers", "place": "Denmark", "view": "open"} | only_star)
+    page = text_of(anna.get(job).text)
+    assert re.search(r"\d+ satellites \d rings of \d+", page)
+    assert "cannot be shown" not in page
+
+
 def test_nobody_reads_a_word_of_the_trade_without_asking_for_it(anna: TestClient, both: str) -> None:
     miss = run(anna, f"{both}/nearest-miss", {})
     for address in (both, miss, "/queue"):
