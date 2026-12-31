@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}For scripts{% endblock %}
+{% block main %}
+<h1>Use this from a script</h1>
+<p class="lead">Everything on this website can be asked for and fetched as JSON.</p>
+<pre>import time
+import requests
+
+server = "{{ address.rstrip("/") }}"
+session = requests.Session()  # keeps the cookie, so that the jobs are yours
+text = open("configuration.toml").read()
+job = session.post(server + "/api/jobs", json={"configuration": text}).json()
+while job["state"] in ("queued", "running"):
+    time.sleep(5)
+    job = session.get(server + "/api/jobs/" + job["id"]).json()
+print(job["state"], job["message"], job["designs"])
+for file in job["files"]:
+    print(server + file)</pre>
+<p>A request that is refused has a status of 400 or more and an <code>error</code> that says why.</p>
+<div class="wide">
+<table>
+  <thead><tr><th>Address</th><th>What it does</th></tr></thead>
+  <tbody>
+    {% for path, methods in paths.items() %}{% for method, about in methods.items() %}
+    <tr><td><code>{{ method | upper }} {{ path }}</code></td><td>{{ about.description }}</td></tr>
+    {% endfor %}{% endfor %}
+  </tbody>
+</table>
+</div>
+<p>The exact form of every request is in <a href="/api/openapi.json">/api/openapi.json</a> (OpenAPI).</p>
+{% endblock %}

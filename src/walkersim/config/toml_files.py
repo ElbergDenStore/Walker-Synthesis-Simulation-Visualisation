@@ -28,13 +28,19 @@ def load_config(path: Path | str) -> SimulationConfig | SynthesisConfig:
         raise FileNotFoundError(f"there is no file {path} (looked in {Path.cwd()})")
     try:
         with open(path, "rb") as file:
-            table = tomllib.load(file)
-        task = table.pop("task", None)
-        if task not in CONFIG_CLASSES:
-            raise ValueError(f"task is {task!r}, expected one of {', '.join(map(repr, CONFIG_CLASSES))}")
-        return _to_dataclass(table, CONFIG_CLASSES[task], prefix="")
+            return config_from_table(tomllib.load(file))
     except ValueError as error:
         raise ValueError(f"{path}: {error}") from error
+
+
+def config_from_table(table: dict[str, Any]) -> SimulationConfig | SynthesisConfig:
+    """Return the configuration that the content of a TOML file describes, or raise a ValueError that says
+    what is wrong in it."""
+    settings = {key: value for key, value in table.items() if key != "task"}
+    task = table.get("task")
+    if task not in list(CONFIG_CLASSES):  # a list, because a task that is itself a list has no hash
+        raise ValueError(f"task is {task!r}, expected one of {', '.join(map(repr, CONFIG_CLASSES))}")
+    return _to_dataclass(settings, CONFIG_CLASSES[task], prefix="")
 
 
 def read_task(path: Path | str) -> str | None:

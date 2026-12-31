@@ -1,0 +1,152 @@
+{# The result of a search: in words, then in pictures, then for engineers. #}
+{% extends "base.html" %}
+{% block title %}{{ words.title_of(job) }}{% endblock %}
+
+{% macro design_fields(design) %}
+<input type="hidden" name="orbit_height_km" value="{{ design.orbit_height_km }}">
+<input type="hidden" name="num_planes" value="{{ design.num_planes }}">
+<input type="hidden" name="sats_per_plane" value="{{ design.sats_per_plane }}">
+<input type="hidden" name="inclination_deg" value="{{ design.inclination_deg }}">
+{% if design.phasing is not none %}<input type="hidden" name="phasing" value="{{ design.phasing }}">{% endif %}
+{% endmacro %}
+
+{% block main %}
+{% import "parts.html" as parts %}
+{% set is_proven = config.verification == "exact" %}
+{% set band = words.band_in_words(config.latitude_range_deg) %}
+<p class="over">{{ words.title_of(job) }}</p>
+
+{% if smallest is none %}
+<h1>No constellation was found</h1>
+<p class="lead">
+  None of the combinations keeps a satellite in view everywhere {{ band }}, at all times.
+</p>
+<p>
+  The search went up to {{ config.num_planes_range[1] }} rings of {{ config.sats_per_plane_range[1] }} satellites. Allow
+  more of them, or let the satellites fly higher, count them nearer the horizon, or choose a narrower band.
+</p>
+<p><a class="button" href="/?job={{ job.id }}">Change the search</a></p>
+
+{% else %}
+<h1>{{ smallest.num_sats }} satellite{{ "" if smallest.num_sats == 1 else "s" }}</h1>
+<p class="lead">
+  {{ words.rings_in_words(smallest) }}, {{ "%g" | format(smallest.orbit_height_km) }} km up.
+</p>
+<p>
+  {% if is_proven %}
+  With them, every place {{ band }} always has a satellite at least {{ "%g" | format(config.min_elevation_deg) }}° above
+  the horizon. This is proven for all times, for satellites on perfect circles.
+  {% elif config.allows_gaps %}
+  This search allows short times without a satellite.
+  {% else %}
+  No gap was found {{ band }}, at the places and times that were tried. That is evidence, not a proof.
+  {% endif %}
+</p>
+
+{% for shown in pictures if shown.is_for_everyone and shown.file.endswith("Globe.png") %}
+{{ parts.picture(job, shown) }}
+{% endfor %}
+
+{% if designs | length > 1 %}
+<h2>At every height</h2>
+<div class="wide">
+<table>
+  <thead><tr><th>Height</th><th>Satellites</th><th>Rings</th><th></th></tr></thead>
+  <tbody>
+    {% for design in designs %}
+    <tr>
+      <td>{{ "%g" | format(design.orbit_height_km) }} km</td>
+      <td>{{ design.num_sats }}</td>
+      <td>{{ words.rings_in_words(design) }}</td>
+      <td>
+        {% if design != smallest %}
+        <form method="post" action="/jobs/{{ job.id }}/simulate">
+          <input type="hidden" name="orbit_height_km" value="{{ design.orbit_height_km }}">
+          <button class="link">Show it</button>
+        </form>
+        {% else %}shown here{% endif %}
+      </td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+</div>
+{% endif %}
+
+{% for shown in pictures if shown.is_for_everyone and not shown.file.endswith("Globe.png") %}
+{{ parts.picture(job, shown) }}
+{% endfor %}
+
+{% if miss is not none %}
+<h2>Why not fewer?</h2>
+<form method="post" action="/jobs/{{ job.id }}/explain">
+  <p>
+    Every smaller combination in this search leaves some place without a satellite at some moment. With
+    {{ miss.num_planes * miss.sats_per_plane }} satellites the best try was {{ miss.num_planes }} rings of
+    {{ miss.sats_per_plane }}.
+  </p>
+  {{ design_fields(miss) }}
+  <button class="quiet">Show me where {{ miss.num_planes * miss.sats_per_plane }} are not enough</button>
+</form>
+{% endif %}
+
+<h2>What was searched</h2>
+<p>
+  {{ "{:,}".format(num_searched) }} combinations at each height: {{ config.num_planes_range[0] }} to
+  {{ config.num_planes_range[1] }} rings, {{ config.sats_per_plane_range[0] }} to {{ config.sats_per_plane_range[1] }}
+  satellites in a ring{% if config.inclination_deg.count > 1 %}, tilted {{ "%g" | format(config.inclination_deg.first) }}°
+  to {{ "%g" | format(config.inclination_deg.last) }}° in {{ config.inclination_deg.count - 1 }} steps{% endif %}.
+  Outside these limits, or between the steps, there may be a smaller one.
+  <a href="/?job={{ job.id }}">Change the search</a>
+</p>
+{% endif %}
+
+<details class="engineers">
+  <summary>For engineers: the numbers, the configuration, the files</summary>
+  {% if smallest is not none %}
+  <h3>Designs</h3>
+  <p>
+    Walker notation: satellites / planes / phasing. The inclination is rounded so that the design covers exactly as
+    printed. The margin is the angle, seen from the Earth's centre, by which every footprint could shrink before a gap
+    opens.{% if not is_proven %} A sampled search proves no margin.{% endif %}
+    Circular two-body orbits{% if config.earth_frame == "equator_of_date" %}, inclinations about the Earth's own axis{% endif %}.
+  </p>
+  <div class="wide">
+  <table>
+    <thead><tr><th>Height</th><th>Walker {{ config.kind | capitalize }}</th><th>Planes × satellites</th>
+      <th>Phasing</th><th>Inclination</th><th>Margin</th><th></th></tr></thead>
+    <tbody>
+      {% for design in designs %}
+      <tr>
+        <td>{{ "%g" | format(design.orbit_height_km) }} km</td>
+        <td>{{ design.num_sats }}/{{ design.num_planes }}/{{ "%g" | format(design.phasing) }}</td>
+        <td>{{ design.num_planes }} × {{ design.sats_per_plane }}</td>
+        <td>{{ "%g" | format(design.phasing) }}</td>
+        <td>{{ design.inclination_deg }}°</td>
+        <td>{{ "%.4f°" | format(design.margin_deg) if design.margin_deg is not none else "none" }}</td>
+        <td><a href="/?job={{ job.id }}&amp;design_km={{ '%g' | format(design.orbit_height_km) }}">simulate with other settings</a></td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {% endif %}
+
+  <h3>Why does a design fail?</h3>
+  <p>Give any design of this search, to see its worst place and time.</p>
+  <form method="post" action="/jobs/{{ job.id }}/explain" class="numbers">
+    <label class="number">Orbit height <span><select name="orbit_height_km">
+      {% for height_km in config.orbit_height_values_km() %}<option value="{{ height_km }}">{{ "%g" | format(height_km) }}</option>{% endfor %}
+    </select> km</span></label>
+    {% for name, label in [("num_planes", "Planes"), ("sats_per_plane", "Satellites per plane"),
+      ("inclination_deg", "Inclination"), ("phasing", "Phasing")] if name != "phasing" or config.kind == "delta" %}
+    <label class="number">{{ label }} <span><input type="number" step="any" required name="{{ name }}"
+      value="{{ miss[name] if miss is not none else '' }}">{{ " °" if name == "inclination_deg" }}</span></label>
+    {% endfor %}
+    <button class="quiet">Explain</button>
+  </form>
+
+  {% for shown in pictures if not shown.is_for_everyone %}{{ parts.picture(job, shown) }}{% endfor %}
+  {{ parts.behind_the_result(job, commands, printed, files) }}
+</details>
+{% endblock %}

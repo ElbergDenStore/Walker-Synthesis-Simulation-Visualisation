@@ -1,0 +1,38 @@
+{# The result of a simulation. #}
+{% extends "base.html" %}
+{% block title %}{{ words.title_of(job) }}{% endblock %}
+{% block main %}
+{% import "parts.html" as parts %}
+{% set orbit = config.constellation %}
+<p class="over">{{ words.title_of(job) }}</p>
+{% if summary.worst_coverage_pct == 100 %}
+<h1>Always a satellite in view</h1>
+{% elif summary.mean_coverage_pct == 0 %}
+<h1>Never a satellite in view</h1>
+{% else %}
+<h1>There are times without a satellite</h1>
+{% endif %}
+<p class="lead">
+  {{ orbit.num_sats }} satellites, {{ orbit.num_planes }} ring{{ "" if orbit.num_planes == 1 else "s" }} of
+  {{ orbit.sats_per_plane }}, {{ "%g" | format(orbit.orbit_height_m / 1000) }} km up, followed for
+  {{ "%g" | format(config.duration_s / 3600) }} hours.
+</p>
+<p>
+  The worst place had a satellite at least {{ "%g" | format(config.min_elevation_deg) }}° above the horizon for
+  {{ "%.6g" | format(summary.worst_coverage_pct) }} % of the time.
+  {% if summary.longest_gap_s %}The longest wait was about {{ words.clock_in_words(summary.longest_gap_s) }}.{% endif %}
+  On average, {{ "%.1f" | format(summary.mean_visible_satellites) }} satellites were in view.
+</p>
+{% for shown in pictures if shown.is_for_everyone %}{{ parts.picture(job, shown) }}{% endfor %}
+<details class="engineers">
+  <summary>For engineers: the numbers, the configuration, the files</summary>
+  <h3>Summary</h3>
+  <table>
+    <tbody>{% for name, value in summary.items() %}
+      <tr><td><code>{{ name }}</code></td><td>{{ "%.6g" | format(value) if value is not none else "none" }}</td></tr>{% endfor %}
+    </tbody>
+  </table>
+  {% for shown in pictures if not shown.is_for_everyone %}{{ parts.picture(job, shown) }}{% endfor %}
+  {{ parts.behind_the_result(job, commands, "", files) }}
+</details>
+{% endblock %}

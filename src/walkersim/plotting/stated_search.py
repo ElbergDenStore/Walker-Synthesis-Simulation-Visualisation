@@ -1,0 +1,165 @@
+"""The command `walkersim synthesize designs`: the designs that a search found, as they are stated.
+
+    walkersim synthesize designs runs/regional_delta
+
+A search stores its designs to many decimals. This command writes them so that a person can use them (D55):
+
+    designs.csv              one row per orbit height, with the inclination rounded as far as the design still
+                             covers, and the margin of exactly the rounded design
+    designs/1000km.toml      the same design as a configuration for `walkersim simulate` and `walkersim view`:
+                             users all over the region, followed for a day
+    smallest_design.toml     a copy of the one with the fewest satellites; of several, the lowest orbit
+
+The files go into the folder of the search. An orbit height at which nothing covers has no row and no file.
+"""
+
+import argparse
+import csv
+import sys
+from collections.abc import Sequence
+from dataclasses import asdict, dataclass
+from pathlib import Path
+
+from walkersim.config import SimulationConfig, SynthesisConfig, UserConfig, save_config
+from walkersim.config.result_folder import SEARCH, check_folder
+from walkersim.exact_coverage.exact_check import Design
+from walkersim.plotting.stated_design import as_printed, full_angle
+from walkersim.synthesis.candidates import zone_of
+from walkersim.synthesis.explain import constellation_of
+from walkersim.synthesis.sweep_files import AltitudeResult, SweepResult, read_sweep
+
+NUM_USERS = 600
+"""Enough for a map without empty areas."""
+DURATION_S = 86_400.0
+"""One day, in which every place meets very nearly every arrangement of the satellites."""
+SAMPLE_TIME_S = 60.0
+
+
+@dataclass(frozen=True)
+class StatedDesign:
+    """One row of designs.csv."""
+
+    orbit_height_km: float
+    kind: str
+    num_sats: int
+    num_planes: int
+    sats_per_plane: int
+    phasing: float
+    inclination_deg: str
+    """As text, because its number of decimals is part of the statement."""
+    margin_deg: float | None
+    """Proven margin of the design with this inclination. None after a sampled search, which proves nothing."""
+
+
+def state_design(config: SynthesisConfig, altitude: AltitudeResult) -> StatedDesign | None:
+    """Return the design found at one orbit height as it is stated, or None if nothing covers there."""
+    found = altitude.selected
+    if found is None:
+        return None
+    inclination, margin_deg = full_angle(found.inclination_deg), None
+    if config.verification == "exact":
+        design = Design(
+            config.kind,
+            altitude.orbit_height_km * 1e3,
+            found.inclination_deg,
+            found.num_planes,
+            found.sats_per_plane,
+            found.phasing,
+        )
+        printed = as_printed(design, zone_of(config))
+        inclination, margin_deg = printed.inclination, printed.verdict.margin_lower_bound_deg
+    return StatedDesign(
+        orbit_height_km=altitude.orbit_height_km,
+        kind=config.kind,
+        num_sats=found.num_sats,
+        num_planes=found.num_planes,
+        sats_per_plane=found.sats_per_plane,
+        phasing=found.phasing,
+        inclination_deg=inclination,
+        margin_deg=margin_deg,
+    )
+
+
+def simulation_of_design(config: SynthesisConfig, stated: StatedDesign) -> SimulationConfig:
+    """Return a day with a stated design, seen by users all over the region of the search."""
+    design = asdict(stated) | {"inclination_deg": float(stated.inclination_deg)}
+    return SimulationConfig(
+        start_time_utc=config.start_time_utc,
+        duration_s=DURATION_S,
+        sample_time_s=SAMPLE_TIME_S,
+        min_elevation_deg=config.min_elevation_deg,
+        latitude_range_deg=config.latitude_range_deg,
+        constellation=constellation_of(config, stated.orbit_height_km * 1e3, design),
+        users=UserConfig(kind="spiral", num_ues=NUM_USERS, longitude_range_deg=config.longitude_range_deg),
+        propagator=config.propagator,
+        earth_frame=config.earth_frame,
+        backhaul=config.backhaul,
+    )
+
+
+def write_designs(search: SweepResult) -> list[StatedDesign]:
+    """Write the files described above into the folder of a search. Return the designs, lowest orbit first."""
+    stated = [state_design(search.config, altitude) for altitude in reversed(search.altitudes)]
+    designs = [design for design in stated if design is not None]
+    if not designs:
+        return []
+    with open(search.folder / "designs.csv", "w", newline="", encoding="utf-8") as file:
+        writer = csv.DictWriter(file, list(asdict(designs[0])), lineterminator="\n")
+        writer.writeheader()
+        writer.writerows(asdict(design) for design in designs)
+
+    (search.folder / "designs").mkdir(exist_ok=True)
+    for design in designs:
+        simulation = simulation_of_design(search.config, design)
+        save_config(simulation, search.folder / "designs" / f"{design.orbit_height_km:g}km.toml")
+    smallest = min(designs, key=lambda design: design.num_sats)
+    save_config(simulation_of_design(search.config, smallest), search.folder / "smallest_design.toml")
+    return designs
+
+
+def read_stated_designs(folder: Path | str) -> list[StatedDesign]:
+    """Read the designs.csv in the folder of a search, lowest orbit first; none if there is no such file."""
+    path = Path(folder) / "designs.csv"
+    if not path.is_file():
+        return []
+    with open(path, newline="", encoding="utf-8") as file:
+        return [
+            StatedDesign(
+                orbit_height_km=float(row["orbit_height_km"]),
+                kind=row["kind"],
+                num_sats=int(row["num_sats"]),
+                num_planes=int(row["num_planes"]),
+                sats_per_plane=int(row["sats_per_plane"]),
+                phasing=float(row["phasing"]),
+                inclination_deg=row["inclination_deg"],
+                margin_deg=float(row["margin_deg"]) if row["margin_deg"] else None,
+            )
+            for row in csv.DictReader(file)
+        ]
+
+
+def main(arguments: Sequence[str] | None = None) -> int:
+    """Run `walkersim synthesize designs` with the arguments after those words."""
+    parser = argparse.ArgumentParser(
+        prog="walkersim synthesize designs",
+        description="State the designs that a search found, with inclinations rounded so that they still "
+        "cover, and write each as a configuration to simulate or view. Nothing is searched again.",
+    )
+    parser.add_argument("folder", type=Path, metavar="DIR", help="folder of a search, finished or not")
+    folder = parser.parse_args(arguments).folder
+    try:
+        check_folder(folder, SEARCH)
+        designs = write_designs(read_sweep(folder))
+    except (ValueError, OSError) as error:
+        print(f"walkersim synthesize designs: {error}", file=sys.stderr)
+        return 1
+    if not designs:
+        print("The search found no design that covers the region.")
+        return 0
+    for design in designs:
+        print(
+            f"{design.orbit_height_km:g} km: {design.num_sats} satellites, Walker {design.kind.capitalize()} "
+            f"{design.num_sats}/{design.num_planes}/{design.phasing:g} at {design.inclination_deg} degrees"
+        )
+    print(f"Wrote {folder / 'designs.csv'} and the simulations in {folder / 'designs'}")
+    return 0

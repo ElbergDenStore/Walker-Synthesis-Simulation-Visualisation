@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}All settings{% endblock %}
+{% block main %}
+<h1>All settings</h1>
+<p class="lead">What can stand in the text under “Advanced”. This page is made from the program itself.</p>
+<p>
+  The text is in the format TOML: one setting per line, <code>name = value</code>. The line <code>task</code> says
+  whether it is a search (<code>"synthesize"</code>) or the simulation of one constellation (<code>"simulate"</code>).
+  A name ends in its unit: <code>_km</code>, <code>_deg</code> for degrees, <code>_s</code> for seconds. This server
+  opens no files, so <code>population_file</code> and <code>P618_table_file</code> are refused here.
+</p>
+{% for task, tables in notes.items() %}
+<h2>{{ "A search" if task == "synthesize" else "A simulation" }}</h2>
+{% for table in tables %}
+<details {{ "open" if not table.table }}>
+  <summary>{{ "[" ~ table.table ~ "]" if table.table else "task = \"" ~ task ~ "\"" }}</summary>
+  <p class="note">{{ table.help }}</p>
+  <dl>
+    {% for field in table.fields %}
+    <dt><code>{{ field.name }}</code> <span>{{ field.expects }}{% if field.default %}; without it: {{ field.default }}{% endif %}</span></dt>
+    <dd class="note">{{ field.help }}</dd>
+    {% endfor %}
+  </dl>
+</details>
+{% endfor %}
+{% endfor %}
+{% endblock %}

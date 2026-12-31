@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block title %}My searches{% endblock %}
+{% block head %}
+{% if running or waiting %}<script src="/static/refresh.js" defer></script>{% endif %}
+{% endblock %}
+{% block main %}
+<div {{ "data-live" if running or waiting }}>
+<h1>My searches</h1>
+{% if own %}
+<div class="wide">
+<table>
+  <thead><tr><th>What</th><th>State</th><th>Result</th></tr></thead>
+  <tbody>
+    {% for job in own %}
+    <tr>
+      <td><a href="/jobs/{{ job.id }}">{{ words.title_of(job) }}</a></td>
+      <td>{{ {"queued": "waiting", "failed": "did not work"}.get(job.state, job.state) }}</td>
+      <td>{% set design = smallest.get(job.id) %}{% if design %}{{ design.num_sats }} satellites at
+        {{ "%g" | format(design.orbit_height_km) }} km{% endif %}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+</div>
+{% else %}
+<p class="lead">You have not asked for anything yet. <a href="/">Start a search</a>.</p>
+{% endif %}
+
+<h2>Everybody's queue</h2>
+{% if running or waiting %}
+<p>People take turns: whoever has waited longest is next, however many searches others have asked for.</p>
+<ol class="queue">
+  {% for job in running %}
+  <li class="running">{{ "Yours" if job.id in own_ids else "Someone else's" }}: running for
+    {{ words.clock_in_words(now - job.started_at) }}</li>
+  {% endfor %}
+  {% for job in waiting %}
+  <li>{{ "Yours" if job.id in own_ids else "Someone else's" }}: waiting for
+    {{ words.clock_in_words(now - job.created_at) }}</li>
+  {% endfor %}
+</ol>
+{% else %}
+<p>Nothing is running or waiting. A new search starts at once.</p>
+{% endif %}
+</div>
+{% endblock %}

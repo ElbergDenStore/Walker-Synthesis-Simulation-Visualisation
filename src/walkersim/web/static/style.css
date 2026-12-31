@@ -1,0 +1,163 @@
+/* The look of the website: black text on paper, one blue, one orange, the figures as the content.
+   The typeface is the serif of the figures. Everything is one column, so a phone needs few rules of its own. */
+
+:root {
+  color-scheme: light dark;
+  --paper: #fcfbf8;
+  --raised: #ffffff;
+  --ink: #1d232b;
+  --soft: #5c6570;
+  --line: #d9d6cd;
+  --blue: #005a96;
+  --on-blue: #ffffff;
+  --orange: #c4430f;
+  --sea: #e9eff3;
+  --land: #c9c6bb;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --paper: #14181d;
+    --raised: #1c2229;
+    --ink: #e8e6e0;
+    --soft: #a2aab3;
+    --line: #363e48;
+    --blue: #7cc0ee;
+    --on-blue: #10202c;
+    --orange: #f5905f;
+    --sea: #1d2832;
+    --land: #4a5058;
+  }
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font: 1.125rem/1.55 "Times New Roman", Tinos, "Liberation Serif", "Nimbus Roman", Times, serif;
+}
+
+header, main, footer { max-width: 46rem; margin: 0 auto; padding: 0 1.25rem; }
+header { display: flex; flex-wrap: wrap; gap: 0 1.5rem; align-items: baseline; padding-top: 1.25rem; }
+header .name { font-weight: bold; color: inherit; margin-right: auto; }
+header a { text-decoration: none; }
+nav { display: flex; gap: 1.25rem; }
+footer { margin-top: 4rem; padding-bottom: 2rem; color: var(--soft); font-size: 0.95rem; }
+footer p { border-top: 1px solid var(--line); padding-top: 1rem; }
+
+/* Text */
+
+h1 { font-size: clamp(2.1rem, 7vw, 3.2rem); line-height: 1.1; margin: 2.5rem 0 0.75rem; letter-spacing: -0.01em; }
+h2 { font-size: 1.5rem; line-height: 1.25; margin: 3rem 0 0.5rem; }
+h3 { font-size: 1.125rem; margin: 2rem 0 0.25rem; }
+p { margin: 0.75rem 0; }
+a { color: var(--blue); text-underline-offset: 0.15em; }
+.lead { font-size: 1.35rem; line-height: 1.45; }
+.over { margin: 2.5rem 0 -1.75rem; color: var(--soft); }
+.problem { border-left: 4px solid var(--orange); padding: 0.5rem 0 0.5rem 1rem; }
+.note { white-space: pre-line; }
+code, pre, textarea { font: 0.95rem/1.5 "DejaVu Sans Mono", Consolas, Menlo, monospace; }
+code { font-size: 0.88em; overflow-wrap: anywhere; }
+pre { overflow-x: auto; padding: 1rem; background: var(--raised); border: 1px solid var(--line); }
+blockquote { margin: 1.5rem 0; padding-left: 1.25rem; border-left: 4px solid var(--orange); white-space: pre-line; }
+
+/* Figures. They are drawn on white, so they lie on a white sheet in the dark as well. */
+
+figure { margin: 2rem 0; }
+figure a { display: block; background: white; border: 1px solid var(--line); }
+figure img { display: block; width: 100%; height: auto; }
+figcaption { margin-top: 0.6rem; color: var(--soft); }
+figcaption strong { color: var(--ink); }
+
+/* Tables */
+
+.wide { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; margin: 1rem 0; font-variant-numeric: lining-nums tabular-nums; }
+th, td { text-align: left; vertical-align: top; padding: 0.45rem 1rem 0.45rem 0; border-bottom: 1px solid var(--line); }
+th { color: var(--soft); font-weight: normal; }
+table form { margin: 0; }
+dt { margin-top: 1rem; }
+dt span { color: var(--soft); }
+dd { margin: 0.15rem 0 0 1.25rem; }
+.queue .running { font-weight: bold; }
+.files { padding-left: 1.25rem; overflow-wrap: anywhere; }
+
+/* Forms */
+
+fieldset { border: 0; border-top: 1px solid var(--line); margin: 2.5rem 0 0; padding: 0; min-width: 0; }
+legend { font-size: 1.5rem; font-weight: bold; line-height: 1.25; padding: 0 1rem 0 0; }
+input, select, textarea, button { font: inherit; color: inherit; }
+input[type="number"], select, textarea {
+  background: var(--raised);
+  border: 1px solid var(--soft);
+  border-radius: 4px;
+  padding: 0.5rem 0.6rem;
+}
+input[type="number"] { width: 7.5rem; }
+input[type="radio"] { accent-color: var(--blue); width: 1.15rem; height: 1.15rem; margin: 0; }
+select[name="place"] { width: 100%; font-size: 1.2rem; margin: 0.75rem 0; }
+textarea { width: 100%; font: 0.95rem/1.5 "DejaVu Sans Mono", Consolas, Menlo, monospace; }
+:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
+
+button, .button {
+  display: inline-block;
+  background: var(--blue);
+  color: var(--on-blue);
+  border: 1px solid var(--blue);
+  border-radius: 4px;
+  padding: 0.6rem 1.25rem;
+  text-decoration: none;
+  cursor: pointer;
+}
+button.quiet, .button.quiet { background: none; color: var(--blue); }
+button.link { background: none; border: 0; padding: 0; color: var(--blue); text-decoration: underline; }
+.go { margin-top: 2.5rem; display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem 1.25rem; }
+.go button { font-size: 1.35rem; }
+.go span { color: var(--soft); }
+
+.numbers { display: flex; flex-wrap: wrap; gap: 0.75rem 1.5rem; align-items: end; margin: 1rem 0; }
+.number span { display: block; white-space: nowrap; }
+
+.choices { display: grid; grid-template-columns: repeat(auto-fit, minmax(11.5rem, 1fr)); gap: 0.75rem; margin: 1rem 0; }
+.choice {
+  position: relative;
+  display: block;
+  padding: 0.8rem 0.9rem;
+  background: var(--raised);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  line-height: 1.35;
+  cursor: pointer;
+}
+.choice:has(:checked) { border-color: var(--blue); box-shadow: inset 0 0 0 1px var(--blue); }
+.choice strong { display: block; padding-right: 1.6rem; }
+.choice input { position: absolute; top: 0.95rem; right: 0.9rem; }
+.own { display: none; }
+fieldset:has(input[value="own"]:checked) .own { display: flex; }
+
+details { margin: 1.25rem 0; }
+summary { cursor: pointer; color: var(--blue); }
+.more, .advanced, .engineers { border-top: 1px solid var(--line); padding-top: 1rem; margin-top: 2.5rem; }
+.more > summary, .advanced > summary, .engineers > summary { font-size: 1.2rem; }
+progress { width: 100%; accent-color: var(--blue); }
+
+/* The map and the little pictures of the sky */
+
+#map { display: block; width: 100%; height: auto; border: 1px solid var(--line); }
+#map .sea { fill: var(--sea); }
+#map .land { fill: var(--land); }
+#map .band { fill: var(--orange); fill-opacity: 0.28; stroke: var(--orange); stroke-width: 0.8; }
+#map .place { fill: var(--ink); stroke: var(--paper); stroke-width: 0.8; }
+#map .place[hidden] { display: none; }
+#map .handle { cursor: ns-resize; touch-action: none; fill: var(--orange); }
+#map .handle .touch { fill: transparent; }
+#map .handle path { fill: none; stroke: var(--paper); stroke-width: 0.8; }
+
+.sky { display: block; width: 100%; height: auto; margin-bottom: 0.4rem; }
+.sky .ground { stroke: var(--ink); stroke-width: 1; }
+.sky .sight { stroke: var(--orange); stroke-width: 1; stroke-dasharray: 3 2; }
+.sky .satellite { fill: var(--orange); }
+.sky .person { fill: var(--ink); }
+.sky .obstacle { fill: var(--land); }

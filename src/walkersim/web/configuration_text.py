@@ -1,0 +1,46 @@
+"""A configuration as text that a person reads and edits.
+
+`walkersim.config.save_config` writes every setting. Here those that have their default value are left out, and
+a list is on one line, so that a search is about ten lines.
+"""
+
+import dataclasses
+import re
+from typing import Any
+
+import tomli_w
+
+from walkersim.config import SimulationConfig, SynthesisConfig
+from walkersim.config.toml_files import CONFIG_CLASSES
+
+LIST_OVER_SEVERAL_LINES = re.compile(r"= \[\n(.*?)\n\]", flags=re.DOTALL)
+"""As `tomli_w` writes a list: one item per line, indented, and the bracket on a line of its own."""
+
+
+def as_text(config: SimulationConfig | SynthesisConfig) -> str:
+    """Return the configuration as TOML. Two equal configurations have the same text."""
+    task = next(name for name, config_class in CONFIG_CLASSES.items() if isinstance(config, config_class))
+    text = tomli_w.dumps({"task": task, **_without_defaults(config)})
+    return LIST_OVER_SEVERAL_LINES.sub(_on_one_line, text)
+
+
+def _on_one_line(several_lines: re.Match[str]) -> str:
+    items = " ".join(line.strip() for line in several_lines[1].splitlines())
+    return f"= [{items.rstrip(',')}]"
+
+
+def _without_defaults(config: Any) -> dict[str, Any]:
+    """Return the settings that differ from their default, nested classes as tables."""
+    return {
+        field.name: _to_toml(getattr(config, field.name))
+        for field in dataclasses.fields(config)
+        if getattr(config, field.name) != field.default
+    }
+
+
+def _to_toml(value: Any) -> Any:
+    if dataclasses.is_dataclass(value):
+        return _without_defaults(value)
+    if isinstance(value, tuple):
+        return [_to_toml(item) for item in value]
+    return value
