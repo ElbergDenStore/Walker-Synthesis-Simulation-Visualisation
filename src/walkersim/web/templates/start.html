@@ -4,7 +4,7 @@
 
 {% macro number(name, label, unit, step="any") %}
 <label class="number">{{ label }}
-  <span><input name="{{ name }}" type="number" step="{{ step }}" value="{{ answers[name] }}"> {{ unit }}</span>
+  <span><input name="{{ name }}" type="number" step="{{ step }}" value="{{ sent.get(name, answers[name]) }}"> {{ unit }}</span>
 </label>
 {% endmacro %}
 
@@ -53,7 +53,7 @@
       <rect class="sea" x="-180" y="-90" width="360" height="180"/>
       <path class="land" d="{{ land }}"/>
       <rect class="band" x="-181" width="362" y="{{ -answers.north_deg }}"
-        height="{{ answers.north_deg - answers.south_deg }}"/>
+        height="{{ [answers.north_deg - answers.south_deg, 0] | max }}"/>
       <circle class="place" r="2.5" cx="{{ chosen.view_longitude_deg if chosen else 0 }}"
         cy="{{ -chosen.view_latitude_deg if chosen else 0 }}" {{ "hidden" if not chosen }}/>
       <g class="handle" data-edge="north_deg" transform="translate(60 {{ -answers.north_deg }})">

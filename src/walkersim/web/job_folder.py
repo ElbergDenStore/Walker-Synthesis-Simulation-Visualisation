@@ -5,6 +5,7 @@ from a visitor is never made into a path: it is looked up in the list of files t
 """
 
 import zipfile
+from collections.abc import Iterator
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -13,6 +14,8 @@ from walkersim.synthesis.sweep_files import AltitudeResult, read_sweep
 from walkersim.web.job_types import DesignChoice
 
 ALL_FILES = "everything.zip"
+"""The address of all files in one, which is made while it is sent (`packed`) and never stored."""
+PIECE_BYTES = 1024**2
 FOLDERS_OF_RESULTS = ("result", "simulation", "search")
 
 
@@ -87,15 +90,41 @@ def files_of(folder: Path) -> list[str]:
 
 def file_named(folder: Path, name: str) -> Path | None:
     """Return the path of a file that a visitor asks for, or None if the list has no such name."""
-    offered = [*files_of(folder), *([ALL_FILES] if (folder / ALL_FILES).is_file() else [])]
-    return folder / name if name in offered else None
+    return folder / name if name in files_of(folder) else None
 
 
-def pack(folder: Path) -> None:
-    """Put all results into one file to download. The folder in it opens with the command line."""
-    with zipfile.ZipFile(folder / ALL_FILES, "w", zipfile.ZIP_DEFLATED) as archive:
+class _Outgoing:
+    """What `zipfile` has written and nobody has taken yet."""
+
+    def __init__(self) -> None:
+        self._pieces: list[bytes] = []
+
+    def write(self, piece: bytes) -> int:
+        self._pieces.append(bytes(piece))
+        return len(piece)
+
+    def flush(self) -> None:
+        pass
+
+    def take(self) -> bytes:
+        taken, self._pieces = b"".join(self._pieces), []
+        return taken
+
+
+def packed(folder: Path) -> Iterator[bytes]:
+    """Return all results as one zip file, piece by piece. The folder in it opens with the command line.
+
+    The files are not compressed: pictures cannot be, and it would cost the server time for every download.
+    """
+    outgoing = _Outgoing()
+    with zipfile.ZipFile(outgoing, "w", zipfile.ZIP_STORED) as archive:
         for name in files_of(folder):
-            archive.write(folder / name, f"walkersim/{name}")
+            entry = zipfile.ZipInfo.from_file(folder / name, f"walkersim/{name}")
+            with open(folder / name, "rb") as source, archive.open(entry, "w") as target:
+                while piece := source.read(PIECE_BYTES):
+                    target.write(piece)
+                    yield outgoing.take()
+    yield outgoing.take()
 
 
 def pictures_of(folder: Path) -> list[Picture]:

@@ -67,7 +67,11 @@ def clock_in_words(duration_s: float) -> str:
 
 def title_of(job: Job) -> str:
     """Return what a job is about, in a few words."""
-    request, config = job.request, configuration_of(job.request.configuration)
+    request = job.request
+    try:
+        config = configuration_of(request.configuration)
+    except (ValueError, ArithmeticError, TypeError):  # accepted by an older version of the program
+        return request.place or f"A {request.kind} that cannot be read any more"
     where = request.place or f"Latitudes {band_in_words(config.latitude_range_deg)}"
     if request.kind == "search":
         rings = ", rings over the poles" if config.kind == "star" else ""

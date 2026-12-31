@@ -13,15 +13,10 @@ import pytest
 from tests.web.conftest import request_for, wait_until
 from walkersim.web.job_types import Job
 from walkersim.web.jobs import JobStore
+from walkersim.web.processes import PROCESS_NUMBER, stop_left_over_process
 from walkersim.web.settings import ServerSettings
-from walkersim.web.worker import (
-    ERRORS,
-    PROCESS_NUMBER,
-    UNEXPECTED,
-    Workers,
-    message_for_visitor,
-    stop_left_over_process,
-)
+from walkersim.web.storage import Storage
+from walkersim.web.worker import ERRORS, NO_ROOM, UNEXPECTED, Workers, message_for_visitor
 
 FOREVER = "time.sleep(600)"
 StandIn = Callable[[str], tuple[str, ...]]
@@ -38,7 +33,9 @@ def start(tmp_path: Path, store: JobStore, stand_in: StandIn) -> Iterator[Callab
     started = []
 
     def make(body: str, **settings: float) -> Workers:
-        workers = Workers(store, tmp_path / "jobs", ServerSettings(**settings), stand_in(body))
+        (tmp_path / "jobs").mkdir(exist_ok=True)
+        limits = ServerSettings(**settings)
+        workers = Workers(store, Storage(store, tmp_path / "jobs", limits), limits, stand_in(body))
         workers.start()
         started.append(workers)
         return workers
@@ -130,11 +127,39 @@ def test_too_much_memory_or_too_large_a_file_ends_the_job(
     assert store.get(job.id).state == "failed"
 
 
+@pytest.mark.skipif(sys.platform != "linux", reason="memory is measured on Linux only")
+def test_the_memory_limit_is_for_all_processes_of_a_job_together(store: JobStore, start: Callable) -> None:
+    """Three processes of about 250 MB each: none is above the limit of 500 MB, but together they are."""
+    job = store.ask(request_for("one"), "anna")
+    child = "import time; x = bytearray(b'x' * 230_000_000); time.sleep(600)"
+    start_child = f"import subprocess; subprocess.Popen([sys.executable, '-c', {child!r}])\n"
+    start(3 * start_child + FOREVER, max_memory_GB=0.5)
+    wait_until(lambda: is_over(store, job), 60)
+    assert "more than 0.5 GB of memory" in store.get(job.id).message
+
+
+@pytest.mark.skipif(sys.platform != "linux", reason="only Linux has this number")
+def test_the_system_ends_a_job_before_the_website(store: JobStore, start: Callable, tmp_path: Path) -> None:
+    job = store.ask(request_for("one"), "anna")
+    start(FOREVER)
+    number = tmp_path / "jobs" / job.id / PROCESS_NUMBER
+    wait_until(lambda: number.exists() and number.read_text())
+    assert Path(f"/proc/{number.read_text()}/oom_score_adj").read_text().strip() == "1000"
+
+
+def test_a_job_does_not_start_on_a_full_disk(store: JobStore, start: Callable, tmp_path: Path) -> None:
+    job = store.ask(request_for("one"), "anna")
+    start("", min_free_disk_GB=1e9)
+    wait_until(lambda: is_over(store, job))
+    assert (store.get(job.id).state, store.get(job.id).message) == ("failed", NO_ROOM)
+    assert not (tmp_path / "jobs" / job.id).exists()
+
+
 def test_two_workers_run_two_jobs_at_once(store: JobStore, start: Callable) -> None:
     for name in ("one", "two"):
         store.ask(request_for(name), "anna")
     start(FOREVER, num_workers=2)
-    wait_until(lambda: len(store.running()) == 2)
+    wait_until(lambda: len(store.now().running) == 2)
 
 
 def test_old_results_are_deleted_with_their_folders(store: JobStore, start: Callable, tmp_path: Path) -> None:

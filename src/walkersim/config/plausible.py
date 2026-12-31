@@ -75,14 +75,17 @@ ORBIT_HEIGHT = Between("100 km", "50 000 km")
 def check_ranges(config: Any) -> None:
     """Raise ValueError if a field declared as `Annotated[..., Between(...)]` holds an implausible number.
 
-    A field that is None is left out. If a field holds several numbers, each one is checked.
+    A field that is None is left out. If a field holds several numbers, each one is checked. Of evenly spaced
+    values, all lie between the first and the last, so those two are enough: a range of any length is checked
+    without being made.
     """
     for field, field_type in get_type_hints(type(config), include_extras=True).items():
         value = getattr(config, field)
         if get_origin(field_type) is not Annotated or value is None:
             continue
         plausible = next(note for note in get_args(field_type) if isinstance(note, Between))
-        numbers = value.values() if hasattr(value, "values") else value  # `EvenlySpaced` has values()
+        is_range = hasattr(value, "values")  # `EvenlySpaced`
+        numbers = (value.first, value.last) if is_range else value
         for number in np.atleast_1d(numbers).tolist():
             mistake = plausible.mistake(number, _unit_of(field))
             if mistake is not None:

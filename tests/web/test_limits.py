@@ -10,6 +10,7 @@ from tests.web.conftest import SMALL_SEARCH
 from walkersim.config import SynthesisConfig, preset_names, preset_path
 from walkersim.synthesis.candidates import candidate_grid
 from walkersim.web.limits import Refusal, check_configuration, num_designs_per_height
+from walkersim.web.search_cost import expected_work
 from walkersim.web.settings import ServerSettings, load_settings
 
 SETTINGS = ServerSettings()
@@ -27,7 +28,7 @@ def test_a_search_is_accepted_and_written_again() -> None:
     assert "script" not in checked.text
     again = check_configuration(checked.text, SETTINGS)
     assert (again.config, again.text) == (checked.config, checked.text)
-    assert checked.work == 2 * num_designs_per_height(checked.config)
+    assert checked.work == expected_work(checked.config) > 0
 
 
 @pytest.mark.parametrize("kind", ["delta", "star"])
@@ -135,10 +136,30 @@ def test_the_limits_come_from_the_settings_file(tmp_path: Path) -> None:
             load_settings(path)
 
 
-def test_the_document_lists_every_setting_with_its_default() -> None:
+def test_the_document_lists_every_setting_with_both_its_values() -> None:
     document = (Path(__file__).parents[2] / "docs/server.md").read_text(encoding="utf-8")
-    rows = dict(re.findall(r"^\| `(\w+)` \| ([\d_.]+) \|", document, flags=re.MULTILINE))
-    assert {name: float(default) for name, default in rows.items()} == dataclasses.asdict(ServerSettings())
+    rows = re.findall(r"^\| `(\w+)` \| ([\d_.]+|none) \| ([\d_.]*) \|", document, flags=re.MULTILINE)
+    laptop = {name: "" if value == "none" else float(value) for name, value, _ in rows}
+    changed = {name: float(value) for name, _, value in rows if value}
+    assert laptop == dataclasses.asdict(ServerSettings())
+    assert laptop | changed == dataclasses.asdict(load_settings(is_public=True))
+
+
+def test_a_file_of_the_owner_goes_before_the_public_settings(tmp_path: Path) -> None:
+    path = tmp_path / "settings.toml"
+    path.write_text('max_waiting = 7\nproxy_address = "::1"\n', encoding="utf-8")
+    settings = load_settings(path, is_public=True)
+    assert (settings.max_waiting, settings.proxy_address) == (7, "::1")
+    assert settings.max_minutes == load_settings(is_public=True).max_minutes < ServerSettings().max_minutes
+    for wrong in (
+        'proxy_address = "*"',
+        'proxy_address = "10.0.0.0/8"',
+        "proxy_address = 1",
+        "max_minutes = nan",
+    ):
+        path.write_text(wrong, encoding="utf-8")
+        with pytest.raises(ValueError, match="settings.toml"):
+            load_settings(path)
 
 
 def test_a_checked_search_is_a_search() -> None:

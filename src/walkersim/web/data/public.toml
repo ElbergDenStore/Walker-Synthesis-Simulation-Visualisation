@@ -1,0 +1,14 @@
+# The limits of a site for everybody: `walkersim serve --public`. What is not here has its default (settings.py).
+# docs/server.md says why these. Change them in a file of your own: --public --settings FILE
+
+max_minutes = 10
+min_free_disk_GB = 5
+
+max_waiting_per_visitor = 5
+max_waiting_per_address = 10
+max_waiting = 60
+max_requests_per_address_per_hour = 30
+
+max_designs_per_height = 1_000_000
+max_search_work = 6_000_000
+max_satellites = 2_000

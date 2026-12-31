@@ -1,6 +1,8 @@
 """The first page: the questions, and the same search as text under "Advanced"."""
 
+from collections.abc import Mapping
 from dataclasses import asdict
+from types import MappingProxyType
 
 from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse, RedirectResponse, Response
@@ -13,13 +15,14 @@ from walkersim.web.form import (
     OWN,
     VIEW_CHOICES,
     Answers,
+    answers_as_sent,
     answers_from,
     configurations_of,
     read_answers,
 )
 from walkersim.web.job_types import Job
 from walkersim.web.limits import Refusal, TooBusy, check_configuration
-from walkersim.web.page_setup import Form, TheService, Visitor, job_of, page
+from walkersim.web.page_setup import Form, TheService, TheVisitor, job_of, page
 from walkersim.web.places import all_places
 from walkersim.web.service import Service
 from walkersim.web.wording import configuration_of
@@ -52,7 +55,7 @@ def start(
 
 
 @router.post("/searches")
-def ask(request: Request, form: Form, visitor: Visitor, service: TheService) -> Response:
+def ask(request: Request, form: Form, visitor: TheVisitor, service: TheService) -> Response:
     """Queue what the button stands for: the answers, or the text under "Advanced"."""
     text = form.get("text", "")
     try:
@@ -67,7 +70,7 @@ def ask(request: Request, form: Form, visitor: Visitor, service: TheService) -> 
     except Refusal as refusal:
         status = 429 if isinstance(refusal, TooBusy) else 422
         note = "Correct the text and run it again." if form.get("use") == "text" else ""
-        return _start_page(request, _as_typed(form), text, str(refusal), note, status)
+        return _start_page(request, answers_as_sent(form), text, str(refusal), note, status, sent=form)
     return RedirectResponse(f"/jobs/{jobs[0].id}" if len(jobs) == 1 else "/queue", 303)
 
 
@@ -91,14 +94,24 @@ def two_views(form: Form, service: TheService) -> JSONResponse:
 
 
 def _start_page(
-    request: Request, answers: Answers, text: str, problem: str = "", note: str = "", status: int = 200
+    request: Request,
+    answers: Answers,
+    text: str,
+    problem: str = "",
+    note: str = "",
+    status: int = 200,
+    sent: Mapping[str, str] = MappingProxyType({}),
 ) -> Response:
-    """Return the first page. `problem` is why the last request was refused, `note` is said about the text."""
+    """Return the first page. `problem` is why the last request was refused, `note` is said about the text.
+
+    After a refusal, `sent` holds the fields as they came, so that a wrong one is shown as it was typed.
+    """
     return page(
         request,
         "start.html",
         status,
         answers=answers,
+        sent=sent,
         text=text,
         problem=problem,
         note=note,
@@ -123,11 +136,3 @@ def _text_of_design(service: Service, job: Job, design_km: str) -> str:
 def _answers_in(config: SynthesisConfig | SimulationConfig, place: str) -> Answers | None:
     """Return the answers that say the same as a configuration, or None if the questions cannot."""
     return answers_from(config, place) if isinstance(config, SynthesisConfig) else None
-
-
-def _as_typed(form: dict[str, str]) -> Answers:
-    """Return the answers to show again beside a message, or the example if they cannot be read."""
-    try:
-        return read_answers(form)
-    except Refusal:
-        return Answers()

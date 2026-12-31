@@ -16,7 +16,7 @@
 
 {% block main %}
 {% import "parts.html" as parts %}
-<div {{ "data-live" if not job.is_over }}>
+<div {% if not job.is_over %}data-live="{{ next_look_s }}"{% endif %}>
   <p class="over">{{ words.title_of(job) }}</p>
 
   {% if job.state == "queued" %}

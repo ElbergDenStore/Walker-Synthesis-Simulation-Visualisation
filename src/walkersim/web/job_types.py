@@ -10,6 +10,16 @@ JobState = Literal["queued", "running", "done", "failed", "cancelled"]
 
 
 @dataclass(frozen=True)
+class Visitor:
+    """Somebody who asks for something."""
+
+    cookie: str
+    """The random text that their browser keeps."""
+    address: str = ""
+    """The network address they come from."""
+
+
+@dataclass(frozen=True)
 class DesignChoice:
     """One constellation of a search, for the question why it does not cover the region."""
 

@@ -4,7 +4,7 @@
 {% if running or waiting %}<script src="/static/refresh.js" defer></script>{% endif %}
 {% endblock %}
 {% block main %}
-<div {{ "data-live" if running or waiting }}>
+<div {% if running or waiting %}data-live="5"{% endif %}>
 <h1>My searches</h1>
 {% if own %}
 <div class="wide">

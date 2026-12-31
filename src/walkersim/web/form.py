@@ -11,8 +11,7 @@ from collections.abc import Mapping
 from dataclasses import asdict, dataclass, replace
 
 from walkersim.config import EvenlySpaced, SynthesisConfig
-from walkersim.config.plausible import ORBIT_HEIGHT
-from walkersim.web.limits import Refusal
+from walkersim.web.limits import LARGEST_COUNTS, Refusal, checked_number, mistakes_refused
 from walkersim.web.places import all_places
 
 
@@ -61,6 +60,9 @@ HEIGHT_CHOICES = (
 )
 OWN = "own"
 """The key of the choice that has fields of its own to fill in."""
+VIEW_KEYS = (*(choice.key for choice in VIEW_CHOICES), OWN)
+HEIGHT_KEYS = (*(choice.key for choice in HEIGHT_CHOICES), OWN)
+ARRANGEMENTS = ("delta", "star", "both")
 
 
 @dataclass(frozen=True)
@@ -88,20 +90,21 @@ class Answers:
     num_tilts: int = 91
 
 
-NAMES = {
-    "south_deg": "The southern edge",
-    "north_deg": "The northern edge",
-    "min_elevation_deg": "The angle above the horizon",
-    "lowest_km": "The lowest height",
-    "highest_km": "The greatest height",
-    "num_heights": "The number of heights",
-    "most_rings": "The largest number of rings",
-    "most_per_ring": "The largest number of satellites in a ring",
-    "first_tilt_deg": "The smallest tilt",
-    "last_tilt_deg": "The largest tilt",
-    "num_tilts": "The number of tilts",
+NUMBERS = {
+    "south_deg": ("The southern edge", -90, 90),
+    "north_deg": ("The northern edge", -90, 90),
+    "min_elevation_deg": ("The angle above the horizon", 0, 80),
+    "lowest_km": ("The lowest height, in km,", 100, 50_000),
+    "highest_km": ("The greatest height, in km,", 100, 50_000),
+    "num_heights": ("The number of heights", 1, LARGEST_COUNTS["count"]),
+    "most_rings": ("The largest number of rings", 2, LARGEST_COUNTS["num_planes"]),
+    "most_per_ring": ("The largest number of satellites in a ring", 1, LARGEST_COUNTS["sats_per_plane"]),
+    "first_tilt_deg": ("The smallest tilt", 0, 180),
+    "last_tilt_deg": ("The largest tilt", 0, 180),
+    "num_tilts": ("The number of tilts", 1, LARGEST_COUNTS["count"]),
 }
-"""What a message calls each number."""
+"""What a message calls each number, and the smallest and largest that it can be. How much of it this server
+takes is a question for limits.py."""
 
 
 def read_answers(fields: Mapping[str, str]) -> Answers:
@@ -111,9 +114,7 @@ def read_answers(fields: Mapping[str, str]) -> Answers:
     """
     defaults = asdict(Answers())
     values = {name: fields.get(name, default) for name, default in defaults.items()}
-    for name in NAMES:
-        values[name] = _number(name, values[name], type(defaults[name]))
-
+    # What was chosen from a list goes first: a number that is hidden on the page may be anything.
     place = all_places().get(str(values["place"]))
     if place is not None:
         values |= {"south_deg": place.south_deg, "north_deg": place.north_deg}
@@ -126,58 +127,79 @@ def read_answers(fields: Mapping[str, str]) -> Answers:
         if choice.key == values["height"]:
             lowest_km, highest_km, num_heights = choice.heights_km
             values |= {"lowest_km": lowest_km, "highest_km": highest_km, "num_heights": num_heights}
+    for name, (called, lowest, highest) in NUMBERS.items():
+        is_whole = isinstance(defaults[name], int)
+        values[name] = checked_number(values[name], called, lowest, highest, is_whole=is_whole)
     answers = Answers(**values)
     _check(answers)
     return answers
 
 
-def _number(name: str, value: object, number_type: type) -> float | int:
-    """Return what was typed as a number. A decimal comma is accepted."""
-    try:
-        number = float(str(value).strip().replace(",", "."))
-    except ValueError:
-        number = math.nan
-    if not math.isfinite(number):
-        raise Refusal(f"{NAMES[name]} must be a number.")
-    if number_type is int and not number.is_integer():
-        raise Refusal(f"{NAMES[name]} must be a whole number.")
-    return number_type(number)
+def answers_as_sent(fields: Mapping[str, str]) -> Answers:
+    """Return the answers to show again beside a refusal: every one that can be read by itself, whether they
+    fit together or not. In place of one that cannot, the example's."""
+    answers = Answers(place="")
+    for name in asdict(answers):
+        try:
+            answers = _with_answer(answers, name, fields.get(name, ""))
+        except Refusal:
+            continue
+    place = all_places().get(answers.place)
+    if place is not None:
+        answers = replace(answers, south_deg=place.south_deg, north_deg=place.north_deg)
+    return answers
+
+
+def _with_answer(answers: Answers, name: str, sent: str) -> Answers:
+    """Return the answers with one of them as it was sent, or raise a `Refusal` if that is none."""
+    if name in NUMBERS:
+        is_whole = isinstance(getattr(answers, name), int)
+        return replace(answers, **{name: checked_number(sent, *NUMBERS[name], is_whole=is_whole)})
+    choices = {
+        "place": all_places(),
+        "view": VIEW_KEYS,
+        "height": HEIGHT_KEYS,
+        "arrangement": ARRANGEMENTS,
+    }[name]
+    if sent not in choices:
+        raise Refusal(f"There is no such {name}.")
+    return replace(answers, **{name: sent})
 
 
 def _check(answers: Answers) -> None:
-    """Refuse answers that make no search, in the words of the form. The loader checks everything again."""
-    if not -90 <= answers.south_deg <= answers.north_deg <= 90:
+    """Refuse answers that make no search together. The loader checks everything again."""
+    if answers.south_deg > answers.north_deg:
         raise Refusal(
-            "The southern edge must be south of the northern edge, and both between -90 (the South Pole) and "
-            "90 (the North Pole)."
+            "The southern edge must be south of the northern edge. South of the equator the numbers are "
+            "negative: the South Pole is -90."
         )
-    if answers.view not in {OWN, *(choice.key for choice in VIEW_CHOICES)}:
+    if answers.view not in VIEW_KEYS:
         raise Refusal("Choose one of the views of the sky.")
-    if not 0 <= answers.min_elevation_deg <= 80:
-        raise Refusal("The angle above the horizon must be between 0 and 80 degrees.")
-    if answers.height not in {OWN, *(choice.key for choice in HEIGHT_CHOICES)}:
+    if answers.height not in HEIGHT_KEYS:
         raise Refusal("Choose one of the heights.")
-    if ORBIT_HEIGHT.mistake(answers.lowest_km, "km") or ORBIT_HEIGHT.mistake(answers.highest_km, "km"):
-        raise Refusal(f"The satellites can fly {ORBIT_HEIGHT.lowest} to {ORBIT_HEIGHT.highest} high.")
     if answers.lowest_km > answers.highest_km:
         raise Refusal("The lowest height must not be above the greatest height.")
     if answers.num_heights == 1 and answers.lowest_km != answers.highest_km:
         raise Refusal("To search one height only, give the same number as the lowest and the greatest.")
-    if answers.arrangement not in ("delta", "star", "both"):
+    if answers.arrangement not in ARRANGEMENTS:
         raise Refusal("Choose one of the arrangements of the rings.")
-    if not 0 <= answers.first_tilt_deg <= answers.last_tilt_deg <= 180:
-        raise Refusal("The tilts must be between 0 and 180 degrees, the smallest first.")
+    if answers.first_tilt_deg > answers.last_tilt_deg:
+        raise Refusal("The smallest tilt must not be above the largest.")
     if answers.num_tilts == 1 and answers.first_tilt_deg != answers.last_tilt_deg:
         raise Refusal("To search one tilt only, give the same number as the smallest and the largest.")
-    for name in ("num_heights", "most_per_ring", "num_tilts"):
-        if getattr(answers, name) < 1:
-            raise Refusal(f"{NAMES[name]} must be 1 or more.")
-    if answers.most_rings < 2:
-        raise Refusal(f"{NAMES['most_rings']} must be 2 or more.")
 
 
 def configurations_of(answers: Answers) -> list[SynthesisConfig]:
-    """Return the search that the answers describe, or the two searches of `both`, the Delta first."""
+    """Return the search that the answers describe, or the two searches of `both`, the Delta first.
+
+    Raises a `Refusal` if there can be no such search, for example because its rings never come near the
+    place.
+    """
+    with mistakes_refused():
+        return _configurations_of(answers)
+
+
+def _configurations_of(answers: Answers) -> list[SynthesisConfig]:
     heights = EvenlySpaced(
         first=float(answers.lowest_km), last=float(answers.highest_km), count=answers.num_heights
     )
@@ -232,7 +254,7 @@ def answers_from(config: SynthesisConfig, place: str = "") -> Answers | None:
         )
     try:
         (same,) = configurations_of(answers)
-    except (ValueError, ArithmeticError):
+    except Refusal:
         return None
     return answers if _is_same_search(same, config) else None
 

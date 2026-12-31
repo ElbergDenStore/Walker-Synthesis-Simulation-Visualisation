@@ -8,10 +8,13 @@ from dataclasses import replace
 from pathlib import Path
 from typing import IO
 
-from walkersim.web.settings import load_settings
+from walkersim.web.settings import ServerSettings, load_settings
 
 MAX_CONNECTIONS = 200
 """More visitors at the same moment are told to come back."""
+SECONDS_TO_FINISH = 5
+"""When the server stops, requests that take longer are cut off. Otherwise one slow visitor could keep it
+running."""
 HOW_TO_INSTALL = (
     "walkersim serve needs FastAPI, Jinja2 and uvicorn. Install them with: uv sync --extra web, or "
     "pip install 'walkersim[web]'"
@@ -31,7 +34,7 @@ def main(arguments: Sequence[str] | None = None) -> int:
         print(f"{HOW_TO_INSTALL} (missing: {error.name})", file=sys.stderr)
         return 1
     try:
-        settings = load_settings(options.settings)
+        settings = load_settings(options.settings, is_public=options.public)
         if options.workers is not None:
             settings = replace(settings, num_workers=options.workers)
         options.data.mkdir(parents=True, exist_ok=True)
@@ -40,6 +43,7 @@ def main(arguments: Sequence[str] | None = None) -> int:
         print(f"walkersim serve: {error}", file=sys.stderr)
         return 1
     print(f"The website is at http://{options.host}:{options.port}  Stop it with Ctrl+C.", flush=True)
+    _say_what_is_unusual(options, settings)
     with lock:
         uvicorn.run(
             create_app(options.data.resolve(), settings),
@@ -48,8 +52,23 @@ def main(arguments: Sequence[str] | None = None) -> int:
             log_level="warning",
             server_header=False,
             limit_concurrency=MAX_CONNECTIONS,
+            timeout_graceful_shutdown=SECONDS_TO_FINISH,
+            proxy_headers=False,  # `create_app` believes the one proxy that the settings name, and no other
         )
     return 0
+
+
+def _say_what_is_unusual(options: argparse.Namespace, settings: ServerSettings) -> None:
+    """Point out a combination of options that is probably a mistake."""
+    if options.public and not settings.proxy_address:
+        print(
+            "No proxy_address is set, so a visitor is where the connection comes from. Behind a proxy that "
+            "is the same for everybody, and they would share the limits of one (docs/server.md)."
+        )
+    if options.host not in ("127.0.0.1", "localhost", "::1") and not options.public:
+        print(
+            "Others can reach this server, and its limits are those of a laptop. For a public site: --public"
+        )
 
 
 def _lock(data: Path) -> IO[str]:
@@ -86,6 +105,9 @@ def _parser() -> argparse.ArgumentParser:
         "--workers", type=int, metavar="N", help="jobs that run at the same time (default: from the settings)"
     )
     parser.add_argument(
-        "--settings", type=Path, metavar="FILE", help="TOML file with the limits of this server"
+        "--public", action="store_true", help="the limits of a site for everybody, in place of a laptop's"
+    )
+    parser.add_argument(
+        "--settings", type=Path, metavar="FILE", help="TOML file with limits that differ from these"
     )
     return parser

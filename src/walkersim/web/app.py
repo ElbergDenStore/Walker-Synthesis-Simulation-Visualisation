@@ -14,13 +14,15 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import APIRouter, FastAPI, Request
+from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse, PlainTextResponse, Response
 from fastapi.staticfiles import StaticFiles
 from starlette.exceptions import HTTPException
+from uvicorn.middleware.proxy_headers import ProxyHeadersMiddleware
 
 from walkersim.web import api, field_notes, job_pages, start_page
 from walkersim.web.limits import Refusal, TooBusy
-from walkersim.web.page_setup import HERE, make_guard, make_templates, page
+from walkersim.web.page_setup import FORM_OVERHEAD, HERE, BodyLimit, make_guard, make_templates, page
 from walkersim.web.service import Service
 from walkersim.web.settings import ServerSettings
 
@@ -39,11 +41,18 @@ def create_app(data_folder: Path, settings: ServerSettings) -> FastAPI:
     )
     app.state.service = Service(data_folder, settings)
     app.state.templates = make_templates()
-    app.middleware("http")(make_guard(settings.max_text_bytes))
+    max_bytes = settings.max_text_bytes * FORM_OVERHEAD
+    # The one that is added last meets a request first.
+    app.add_middleware(BodyLimit, max_bytes=max_bytes)
+    app.middleware("http")(make_guard(max_bytes))
+    if settings.proxy_address:
+        # Then a visitor's address, and whether they speak HTTPS, are what the proxy says, if it is the proxy.
+        app.add_middleware(ProxyHeadersMiddleware, trusted_hosts=[settings.proxy_address])
     app.mount("/static", StaticFiles(directory=HERE / "static"), name="static")
     for part in (start_page.router, job_pages.router, api.router, router):
         app.include_router(part)
     app.add_exception_handler(Refusal, _refused)
+    app.add_exception_handler(RequestValidationError, _not_understood)
     app.add_exception_handler(HTTPException, _not_there)
     app.add_exception_handler(Exception, _unexpected)
     return app
@@ -77,6 +86,15 @@ def robots() -> Response:
 
 async def _refused(request: Request, refusal: Refusal) -> Response:
     return _problem(request, str(refusal), 429 if isinstance(refusal, TooBusy) else 422)
+
+
+async def _not_understood(request: Request, error: RequestValidationError) -> Response:
+    """Say what is wrong with the JSON of a script, without repeating what it sent."""
+    problems = []
+    for one in error.errors():
+        where = ".".join(str(part) for part in one["loc"] if part != "body")
+        problems.append(f"{where}: {one['msg']}" if where else one["msg"])
+    return _problem(request, "; ".join(problems), 422)
 
 
 async def _not_there(request: Request, error: HTTPException) -> Response:

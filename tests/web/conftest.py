@@ -1,13 +1,18 @@
 """What the tests of the website share: small searches, and a program that stands in for `walkersim`."""
 
+import signal
+import socket
+import subprocess
 import sys
 import time
 from collections.abc import Callable, Iterator
+from contextlib import contextmanager
 from pathlib import Path
 
 import pytest
 
 from walkersim.web.job_types import JobRequest
+from walkersim.web.worker import PROGRAM
 
 SMALL_SEARCH = """
 task = "synthesize"
@@ -41,6 +46,36 @@ def wait_until(condition: Callable[[], object], seconds: float = 20.0) -> None:
     while not condition():
         assert time.monotonic() < ends_at, "waited too long"
         time.sleep(0.02)
+
+
+def free_port() -> int:
+    """Return the number of a port on which nobody listens."""
+    with socket.socket() as free:
+        free.bind(("127.0.0.1", 0))
+        return free.getsockname()[1]
+
+
+def is_listening(port: int) -> bool:
+    with socket.socket() as attempt:
+        return attempt.connect_ex(("127.0.0.1", port)) == 0
+
+
+@contextmanager
+def running_server(data: Path, *options: str) -> Iterator[tuple[int, subprocess.Popen]]:
+    """Start `walkersim serve` as a person does, give its port and process, and stop it at the end."""
+    port = free_port()
+    arguments = [*PROGRAM, "serve", "--port", str(port), "--data", str(data), *options]
+    server = subprocess.Popen(arguments, stdout=subprocess.DEVNULL)
+    try:
+        wait_until(lambda: server.poll() is not None or is_listening(port), 60)
+        assert server.poll() is None, "the server has stopped"
+        yield port, server
+        if server.poll() is None:
+            server.send_signal(signal.SIGINT)
+            server.wait(30)
+    finally:
+        server.kill()
+        server.wait()
 
 
 @pytest.fixture
