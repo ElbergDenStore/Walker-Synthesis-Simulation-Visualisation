@@ -15,10 +15,10 @@ SHARE_THAT_KEEPS_AN_ANSWER = 0.5
 """Of the visitors, for each question. The others choose any of the answers, this one included."""
 SHARE_OF_LARGE_AREAS = 0.4
 """Of the visitors who choose another place."""
-SHARE_OF_IMPOSSIBLE = 0.05
-"""Ask for the whole Earth from 550 km with a blocked view. The first page allows too few satellites for that,
-which takes the search longest to find out."""
-IMPOSSIBLE = {"place": "The whole Earth", "height": "low", "view": "blocked"}
+SHARE_OF_HEAVIEST = 0.05
+"""Ask for the whole Earth from 550 km with a blocked view. Of the single heights, that takes the search
+longest."""
+HEAVIEST = {"place": "The whole Earth", "height": "low", "view": "blocked"}
 
 
 def random_answers(chance: random.Random) -> dict[str, str]:
@@ -34,8 +34,8 @@ def random_answers(chance: random.Random) -> dict[str, str]:
         for name, answers in keys.items()
         if chance.random() > SHARE_THAT_KEEPS_AN_ANSWER
     }
-    if chance.random() < SHARE_OF_IMPOSSIBLE:
-        chosen |= IMPOSSIBLE
+    if chance.random() < SHARE_OF_HEAVIEST:
+        chosen |= HEAVIEST
     return {name: str(value) for name, value in (asdict(Answers()) | chosen).items()}
 
 

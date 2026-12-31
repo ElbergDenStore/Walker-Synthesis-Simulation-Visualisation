@@ -24,10 +24,11 @@
 {% endmacro %}
 
 {% block main %}
+{% import "parts.html" as parts %}
 <h1>How many satellites does it take?</h1>
 <p class="lead">
   Choose a place. You learn how many satellites it takes so that at least one of them is always in the sky above it,
-  day and night, and you see how they fly.
+  day and night, and you see their paths around the Earth.
 </p>
 
 <form id="search" method="post" action="/searches">
@@ -58,9 +59,11 @@
         cy="{{ -chosen.view_latitude_deg if chosen else 0 }}" {{ "hidden" if not chosen }}/>
       <g class="handle" data-edge="north_deg" transform="translate(60 {{ -answers.north_deg }})">
         <circle class="touch" r="16"/><circle r="5"/><path d="M-2-1l2-2 2 2M-2 1l2 2 2-2"/>
+        <text x="12" y="12">{{ words.latitude_on_map(answers.north_deg) }}</text>
       </g>
       <g class="handle" data-edge="south_deg" transform="translate(-60 {{ -answers.south_deg }})">
         <circle class="touch" r="16"/><circle r="5"/><path d="M-2-1l2-2 2 2M-2 1l2 2 2-2"/>
+        <text x="12" y="-4">{{ words.latitude_on_map(answers.south_deg) }}</text>
       </g>
     </svg>
     <p>
@@ -145,12 +148,13 @@
       {% for choice in arrangement_choices %}
       <label class="choice">
         <input type="radio" name="arrangement" value="{{ choice.key }}" {{ "checked" if choice.key == answers.arrangement }}>
+        {% if choice.kinds | length == 1 %}{{ parts.rings_picture(choice.key) }}{% endif %}
         <strong>{{ choice.name }}</strong> {{ choice.explanation }}
       </label>
       {% endfor %}
     </div>
     <p>
-      How much tilted rings may be tilted. At 0° a ring lies above the equator, at 90° it passes over the poles.
+      How much criss-cross rings may lean. At a tilt of 0° a ring lies above the equator, at 90° it passes over the poles.
     </p>
     <div class="numbers">
       {{ number("first_tilt_deg", "Smallest tilt", "°") }}
@@ -160,7 +164,8 @@
   </details>
 
   <p class="go"><button name="use" value="answers">Find the smallest number</button>
-    <span>The number mostly comes within seconds, the pictures a little later. Low satellites take longer.</span></p>
+    <span>The number mostly comes within seconds, the pictures a little later. The whole Earth from low satellites takes
+      minutes.</span></p>
   <p id="form-problem" class="problem" role="status" hidden></p>
 
   <section class="meaning">
@@ -168,7 +173,8 @@
     <ul>
       <li>It is certain: at every place in the strip, at every moment, a satellite is high enough. This is calculated
         for all places and all times, not tried out at some.</li>
-      <li>“Smallest” means the smallest of all the arrangements that were tried. The result says which these were.</li>
+      <li>“Smallest” means the smallest of all the arrangements that were tried. The result says which these were, and
+        offers to try more.</li>
       <li>The rings are perfect circles and no satellite ever breaks. In reality it takes some more.</li>
       <li>It is about seeing a satellite, not about how fast the internet from it is.</li>
     </ul>
@@ -187,7 +193,7 @@
     <p><button class="quiet" name="use" value="text">Run this text</button></p>
     <p>Or start from an example:</p>
     <ul>
-      {% for preset, about in presets.items() %}
+      {% for preset, about in examples.items() %}
       <li><a href="/?preset={{ preset }}">{{ preset }}</a>: {{ about }}</li>
       {% endfor %}
     </ul>

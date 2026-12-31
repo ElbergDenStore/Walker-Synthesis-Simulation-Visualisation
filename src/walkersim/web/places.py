@@ -1,6 +1,7 @@
 """The places a visitor can choose, and the latitudes between which each one lies.
 
-The list is data/places.csv, made from the borders of Natural Earth (1:50 million) by
+The list is data/places.csv, made from the borders of Natural Earth (1:50 million; the parts of
+countries 1:10 million) by
 
     python -m walkersim.web.places
 
@@ -25,7 +26,12 @@ SMALL_SHARE, FAR_AWAY_DEG = 1e-3, 5.0
 left out."""
 POLAR_CIRCLE_DEG = 66.6
 TROPIC_DEG = 23.4
-AREAS, COUNTRIES, SEAS = GROUPS = ("Large areas", "Countries and territories", "Seas and oceans")
+AREAS, COUNTRIES, REGIONS, SEAS = GROUPS = (
+    "Large areas",
+    "Countries and territories",
+    "Parts of countries, and landscapes",
+    "Seas and oceans",
+)
 KINDS_OF_SEA = ("ocean", "sea", "gulf", "bay", "channel", "strait")
 LEAST_KNOWN_RANK = 3
 """Natural Earth ranks what is on a map from 0, the oceans, to 4, such as the Bay of Plenty."""
@@ -36,6 +42,27 @@ ARMS_OF_SEAS = {
     "Mediterranean Sea": ("Adriatic Sea", "Tyrrhenian Sea"),
 }
 """What most people count as part of a sea, and Natural Earth does not."""
+PROVINCES = {
+    "Northern Norway": ("Norway", ("Nordland", "Troms", "Finnmark")),
+    "Northern Sweden": ("Sweden", ("Norrbotten", "Västerbotten")),
+    "Lapland, in Finland": ("Finland", ("Lapland",)),
+    "Northern Canada": ("Canada", ("Yukon", "Northwest Territories", "Nunavut")),
+    "Quebec": ("Canada", ("Québec",)),
+    "British Columbia": ("Canada", ("British Columbia",)),
+    "California": ("United States of America", ("California",)),
+    "Florida": ("United States of America", ("Florida",)),
+    "Texas": ("United States of America", ("Texas",)),
+    "Bavaria": ("Germany", ("Bayern",)),
+}
+"""Regions that people ask for, as a country and its provinces in Natural Earth."""
+SIBERIA = ("Siberia and the Russian Far East", "Russia", ("Siberian", "Far Eastern"))
+"""The same by the larger regions to which Natural Earth counts the provinces."""
+PARTS_WITH_A_NAME = (
+    *("Alaska", "Hawaii", "England", "Scotland", "Wales", "Northern Ireland", "Tasmania", "Hokkaido"),
+    *("Sicily", "Sardinia", "Corsica", "Balearic Islands", "Canary Islands", "Madeira", "Galapagos Islands"),
+)
+"""Parts of countries that Natural Earth keeps apart itself."""
+LANDSCAPES = ("Alps", "Amazon basin", "Andes", "Himalayas", "Sahara")
 KINDS_OF_COUNTRY = ("Sovereign country", "Country", "Geo unit", "Dependency", "Disputed")
 
 
@@ -90,12 +117,10 @@ def make_places_file() -> None:
         *_continents(records),
     ]
     with open(PLACES_FILE, "w", newline="", encoding="utf-8") as file:
-        file.write(
-            "# Made by: python -m walkersim.web.places, from Natural Earth 1:50 million (public domain)\n"
-        )
+        file.write("# Made by: python -m walkersim.web.places, from Natural Earth (public domain)\n")
         writer = csv.DictWriter(file, list(asdict(areas[0])), lineterminator="\n")
         writer.writeheader()
-        writer.writerows(asdict(place) for place in [*areas, *countries, *_seas()])
+        writer.writerows(asdict(place) for place in [*areas, *countries, *_regions(), *_seas()])
 
 
 def _countries(records: Iterable[Any]) -> list[Place]:
@@ -142,6 +167,43 @@ def _continents(records: Iterable[Any]) -> list[Place]:
     return [_place(called[name], members[name], AREAS) for name in names]
 
 
+def _regions() -> list[Place]:
+    """Return the parts of countries and the landscapes that people ask for."""
+    from cartopy.io import shapereader
+
+    def records(category: str, name: str) -> list[Any]:
+        return list(shapereader.Reader(shapereader.natural_earth("10m", category, name)).records())
+
+    provinces = records("cultural", "admin_1_states_provinces")
+    outlines = {
+        name: [
+            one.geometry
+            for one in provinces
+            if one.attributes["admin"] == country and one.attributes["name"] in members
+        ]
+        for name, (country, members) in PROVINCES.items()
+    }
+    name, country, regions = SIBERIA
+    outlines[name] = [
+        one.geometry
+        for one in provinces
+        if one.attributes["admin"] == country and one.attributes["region"] in regions
+    ]
+    for one in records("cultural", "admin_0_map_subunits"):
+        if one.attributes["SUBUNIT"] in PARTS_WITH_A_NAME:
+            outlines[one.attributes["SUBUNIT"]] = [one.geometry]
+    for one in records("physical", "geography_regions_polys"):
+        if one.attributes["NAME_EN"] in LANDSCAPES:
+            outlines.setdefault(one.attributes["NAME_EN"], []).append(one.geometry)
+
+    places = []
+    for name in sorted(outlines, key=_sorting_key):
+        parts = [part for outline in outlines[name] for part in getattr(outline, "geoms", [outline])]
+        middle = max(parts, key=_true_area).representative_point()
+        places.append(_place_of_outline(name, REGIONS, _band(parts), middle))
+    return places
+
+
 def _seas() -> list[Place]:
     """Return the oceans, and the seas and gulfs that many people know."""
     from cartopy.io import shapereader
@@ -163,17 +225,21 @@ def _seas() -> list[Place]:
         south_deg, north_deg = min(part.bounds[1] for part in parts), max(part.bounds[3] for part in parts)
         middle = max(own, key=_true_area).representative_point()
         if north_deg - south_deg >= THINNEST_SEA_DEG:
-            seas.append(
-                Place(
-                    name,
-                    SEAS,
-                    south_deg=math.floor(south_deg * 10) / 10,
-                    north_deg=math.ceil(north_deg * 10) / 10,
-                    view_latitude_deg=round(middle.y, 1),
-                    view_longitude_deg=round(middle.x, 1),
-                )
-            )
+            seas.append(_place_of_outline(name, SEAS, (south_deg, north_deg), middle))
     return seas
+
+
+def _place_of_outline(name: str, group: str, band_deg: tuple[float, float], middle: Any) -> Place:
+    """Return a place that is looked at above `middle`, a point."""
+    south_deg, north_deg = band_deg
+    return Place(
+        name,
+        group,
+        south_deg=math.floor(south_deg * 10) / 10,
+        north_deg=math.ceil(north_deg * 10) / 10,
+        view_latitude_deg=round(middle.y, 1),
+        view_longitude_deg=round(middle.x, 1),
+    )
 
 
 def _place(name: str, records: list[Any], group: str = COUNTRIES) -> Place:

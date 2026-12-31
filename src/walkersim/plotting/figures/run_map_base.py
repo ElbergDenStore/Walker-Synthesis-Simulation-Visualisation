@@ -29,6 +29,8 @@ PLATE = ccrs.PlateCarree()
 HIGH_LATITUDE_DEG = 25.0
 SMALLEST_HEIGHT_TO_WIDTH = 0.25
 """Of a map, in degrees. A narrower region is shown with its surroundings."""
+SMALLEST_POLAR_MAP_DEG = 75.0
+"""A polar map reaches at least from the pole to this latitude, also if the region is only the pole."""
 
 COASTLINE_COLOR = "#333333"
 WHITE_EDGE = [patheffects.withStroke(linewidth=2, foreground="white")]
@@ -107,7 +109,8 @@ def shown_latitudes_deg(
     south_deg, north_deg = latitude_range_deg
     is_high_latitude = _is_high_latitude(latitude_range_deg)
     if is_high_latitude and _goes_half_way_around(longitude_range_deg):
-        return (south_deg, 90.0) if south_deg > 0 else (-90.0, north_deg)
+        nearest_equator_deg = min(abs(south_deg), abs(north_deg), SMALLEST_POLAR_MAP_DEG)
+        return (nearest_equator_deg, 90.0) if south_deg > 0 else (-90.0, -nearest_equator_deg)
     west_deg, east_deg = longitude_range_deg
     missing_deg = SMALLEST_HEIGHT_TO_WIDTH * (east_deg - west_deg) - (north_deg - south_deg)
     if missing_deg <= 0 or is_high_latitude:

@@ -8,8 +8,17 @@ looks like is decided in one place, whatever its words are; only its text comes 
 from walkersim.angle_text import full_angle
 from walkersim.config import SimulationConfig
 
-ARRANGEMENTS = {"delta": "Tilted rings", "star": "Rings over the poles"}
-"""The two ways to arrange the rings: a Walker Delta and a Walker Star."""
+ARRANGEMENTS = {"delta": "Criss-cross rings", "star": "Side-by-side rings"}
+"""The two ways to arrange the rings: a Walker Delta and a Walker Star. They are not named after the
+tilt, because criss-cross rings can pass over the poles too."""
+
+ARRANGEMENTS_EXPLAINED = {
+    "delta": "All rings lean by the same angle, each in another direction, so they cross each other like the "
+    "threads of a ball of wool.",
+    "star": "The rings stand upright and meet over both poles, like the lines between the segments of an "
+    "orange. Neighbours fly side by side in the same direction, all but the first ring and the last.",
+}
+"""What a person can picture. Every page says this before it uses the names."""
 
 LEGEND = {
     "Orbit": "Path of the satellites",
@@ -21,21 +30,18 @@ LEGEND = {
 """Of the 3D view, by the names that engineers read. What is not here has the same name for everybody."""
 
 
-def rings_in_words(kind: str, num_planes: int, sats_per_plane: int, inclination: str) -> str:
+def rings_in_words(num_planes: int, sats_per_plane: int, inclination: str) -> str:
     """Return for example "4 rings of 14 satellites, tilted 76.91°". `inclination` is in degrees, as text."""
     if float(inclination) == 0:  # all rings are the same one then
         return f"one ring of {num_planes * sats_per_plane} satellites above the equator"
     rings = "1 ring" if num_planes == 1 else f"{num_planes} rings"
     satellites = "1 satellite" if sats_per_plane == 1 else f"{sats_per_plane} satellites"
-    if kind == "star" and float(inclination) == 90:
-        return f"{rings} of {satellites} over the poles"
-    return f"{rings} of {satellites}, tilted {inclination}°"
+    where = " over the poles" if float(inclination) == 90 else f", tilted {inclination}°"
+    return f"{rings} of {satellites}{where}"
 
 
 def constellation_in_words(config: SimulationConfig) -> str:
     """Return for example "4 rings of 14 satellites, tilted 76.91°, 1000 km up"."""
     orbit = config.constellation
-    rings = rings_in_words(
-        orbit.kind, orbit.num_planes, orbit.sats_per_plane, full_angle(orbit.inclination_deg)
-    )
+    rings = rings_in_words(orbit.num_planes, orbit.sats_per_plane, full_angle(orbit.inclination_deg))
     return f"{rings[0].upper()}{rings[1:]}, {orbit.orbit_height_m / 1e3:g} km up"

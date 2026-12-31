@@ -20,6 +20,7 @@ from walkersim.web.choices import (
 )
 from walkersim.web.limits import Refusal, checked_number, mistakes_refused
 from walkersim.web.places import all_places
+from walkersim.web.ring_limit import FIRST_LIMIT
 
 
 @dataclass(frozen=True)
@@ -40,7 +41,7 @@ class Answers:
     num_heights: int = 1
     arrangement: str = "both"
     """The key of an `ArrangementChoice`."""
-    most_rings: int = 12
+    most_rings: int = FIRST_LIMIT
     most_per_ring: int = 60
     first_tilt_deg: float = 0.0
     last_tilt_deg: float = 90.0

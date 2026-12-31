@@ -5,9 +5,10 @@ import json
 from dataclasses import asdict, dataclass
 from typing import Literal
 
-JobKind = Literal["search", "simulation", "nearest_miss", "explanation"]
-"""A search; a day with one constellation; the smaller constellation that comes closest to being enough; and
-why one that a visitor names is not enough. docs/conventions.md says how to add a kind."""
+JobKind = Literal["search", "simulation", "nearest_miss", "explanation", "figures"]
+"""A search; a day with one constellation; the smaller constellation that comes closest to being enough;
+why one that a visitor names is not enough; and the figures for engineers of what another job shows to
+everybody. docs/conventions.md says how to add a kind."""
 JobState = Literal["queued", "running", "done", "failed", "cancelled"]
 
 
@@ -51,6 +52,8 @@ class JobRequest:
     second_configuration: str | None = None
     """Of a search that is made as well: the same question for the other arrangement of the rings. The answer
     is then the smaller of the two results."""
+    asked_from: str | None = None
+    """The id of the search on whose page this was asked for, to link back to it."""
 
     @property
     def configurations(self) -> tuple[str, ...]:

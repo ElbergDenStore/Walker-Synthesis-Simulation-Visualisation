@@ -82,9 +82,10 @@ def test_only_what_a_gpu_can_do_is_given_to_it() -> None:
     assert on_gpu("simulation", with_link) == []
     assert on_gpu("simulation", without_link) == ["simulate"]
     assert on_gpu("search", SMALL_SEARCH) == ["simulate"]
-    simulate = commands_of(JobRequest("simulation", without_link))[0]
-    assert "--store-service" in simulate.arguments_on(1, "")
-    assert "--store-service" not in simulate.arguments_on(1, "gpu")
+    # A GPU cannot say which satellite serves whom, which two of the engineers' figures show.
+    assert on_gpu("figures", without_link) == []
+    simulate = commands_of(JobRequest("figures", without_link))[0]
+    assert "--store-service" in simulate.arguments_on(1, "gpu")
 
 
 def test_a_server_does_not_start_with_a_gpu_that_is_not_there(tmp_path: Path) -> None:

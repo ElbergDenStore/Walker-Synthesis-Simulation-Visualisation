@@ -7,7 +7,7 @@ one, such as another height, add it here.
 import math
 from dataclasses import dataclass
 
-from walkersim.plotting.plain_words import ARRANGEMENTS
+from walkersim.plotting.plain_words import ARRANGEMENTS, ARRANGEMENTS_EXPLAINED
 from walkersim.web.limits import LARGEST_COUNTS
 
 
@@ -73,16 +73,29 @@ ARRANGEMENT_CHOICES = (
     ArrangementChoice(
         "delta",
         ARRANGEMENTS["delta"],
-        "Spread evenly around the Earth. Engineers call this a Walker Delta.",
+        f"{ARRANGEMENTS_EXPLAINED['delta']} Engineers call this a Walker Delta.",
         ("delta",),
     ),
     ArrangementChoice(
         "star",
         ARRANGEMENTS["star"],
-        "They cross at the poles like the segments of an orange: a Walker Star.",
+        f"{ARRANGEMENTS_EXPLAINED['star']} Engineers call this a Walker Star.",
         ("star",),
     ),
 )
+
+EXAMPLES = {
+    "regional_delta": "the smallest groups of satellites for the north, from 54.6° to 83.7°, at 71 heights "
+    "(criss-cross rings).",
+    "star": "the same for side-by-side rings.",
+    "global_delta": "the smallest groups for the strip from the equator to 30° north, at eight heights.",
+    "iris2": "a search from 30° to 60° north at two very different heights, 1200 and 8000 km: those of "
+    "IRIS², Europe's plan for satellites of its own.",
+    "default_walker_delta": "no search: six hours with 56 satellites in criss-cross rings over the north, "
+    "and how fast people there get data.",
+    "default_walker_star": "the same with side-by-side rings.",
+}
+"""The texts to start from under "Advanced", by the names of the package's presets, and what each does."""
 
 OWN = "own"
 """The key of the choice that has fields of its own to fill in."""

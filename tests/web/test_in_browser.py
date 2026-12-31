@@ -13,6 +13,7 @@ from pathlib import Path
 import pytest
 
 from tests.web.conftest import running_server
+from walkersim.config import preset_path
 
 VISIT = Path(__file__).with_name("visit.js")
 CAN_START_A_BROWSER = """
@@ -47,6 +48,10 @@ def test_two_people_search_wait_and_read_their_results(address: str, tmp_path: P
     assert not seen["phoneIsTooWide"]
     assert seen["stripTop"] == "-57.8"  # the map followed the list: the northern edge of Denmark
     assert seen["placeAfterEdit"] == "Denmark"
+    assert seen["example"] == preset_path("iris2").read_text(encoding="utf-8")
+    assert "latitude_range_deg = [10.0, 20.0]" in seen["ownText"]
+    assert seen["southHandle"] == "59.8° N"
+    assert seen["handlesAfterBack"] == ["60.9° N", "54.6° N"]
     assert "Someone else's: running" in seen["queue"] and "Yours: waiting" in seen["queue"]
     assert seen["result"] == "24 satellites"
     assert seen["words"].startswith("2 rings of 12 satellites, tilted")

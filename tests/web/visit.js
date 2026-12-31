@@ -11,6 +11,17 @@ const { existsSync } = require("fs");
 const [address, folder] = process.argv.slice(2);
 const DESKTOP = { width: 1000, height: 900 };
 const PHONE = { width: 390, height: 844 };
+const OWN_TEXT = `task = "synthesize"
+kind = "delta"
+verification = "exact"
+orbit_heights_km = [1000]
+latitude_range_deg = [10, 20]
+min_elevation_deg = 10
+num_planes_range = [2, 3]
+sats_per_plane_range = [2, 3]
+inclination_deg = { first = 30, last = 40, count = 3 }
+target_num_candidates = 1
+`;
 const INSTALLED = "/opt/pw-browsers/chromium";
 
 async function main() {
@@ -45,6 +56,36 @@ async function main() {
   await first.locator("[name=text]").blur();
   await first.waitForFunction(() => document.querySelector("[name=view][value=open]").checked);
   seen.placeAfterEdit = await first.inputValue("[name=place]");
+
+  // An example under "Advanced" stays as it came, and so does a text of one's own that is changed and run again. An
+  // emptied field leaves the strip on the map where it was.
+  const reader = await open(DESKTOP);
+  const textOnceLoaded = async () => {
+    await reader.waitForLoadState("networkidle");
+    return reader.inputValue("[name=text]");
+  };
+  await reader.goto(`${address}/?preset=iris2`);
+  seen.example = await textOnceLoaded();
+  await reader.fill("[name=text]", OWN_TEXT);
+  await reader.click("button[value=text]");
+  await reader.waitForURL("**/jobs/*");
+  await reader.goto(`${address}/?job=${reader.url().split("/").pop()}`);
+  seen.ownText = await textOnceLoaded();
+  await reader.goto(address);
+  await reader.click("summary:has-text('Set the strip')");
+  await reader.fill("[name=south_deg]", "");
+  await reader.locator("[name=south_deg]").blur();
+  seen.southHandle = await reader.locator("#map [data-edge=south_deg] text").textContent();
+  await reader.waitForSelector("#form-problem:visible");
+
+  // Back with the browser's button: the answers are as they were left, and the map and the text fit them.
+  await reader.goto(address);
+  await reader.selectOption("[name=place]", "Scotland");
+  await reader.waitForFunction(() => document.querySelector("[name=text]").value.includes("54.6"));
+  await reader.goto(`${address}/scripts`);
+  await reader.goBack();
+  await reader.waitForFunction(() => document.querySelector("[name=text]").value.includes("54.6"));
+  seen.handlesAfterBack = await reader.locator("#map .handle text").allTextContents();
 
   // Fewer combinations, so that this takes seconds.
   await first.click(".more > summary");
