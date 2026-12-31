@@ -1,4 +1,4 @@
-"""The smallest polar Star, and the numbers that docs/baseline.md states."""
+"""The smallest half-stagger Star, and the numbers that docs/baseline.md states."""
 
 import csv
 from pathlib import Path
@@ -6,9 +6,11 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from walkersim.exact_coverage.exact_check import ZoneRequirement
+from walkersim.certification import star_baseline
+from walkersim.certification.every_layout import best_design
+from walkersim.certification.layouts import StarLayout
+from walkersim.exact_coverage.exact_check import ZoneRequirement, check_exactly
 from walkersim.geometry.plane_spacing import designed_seam_ratio
-from walkersim.synthesis import star_baseline
 from walkersim.synthesis.analytical import design_walker_star
 
 TABLE = Path(__file__).parents[2] / "data/baseline/walker_star.csv"
@@ -48,16 +50,28 @@ def test_the_smallest_star_needs_fewer_satellites_than_the_formula_at_32_heights
 @pytest.mark.parametrize("orbit_height_km", [960, 1200])
 def test_the_stored_rows_are_computed_again(rows, orbit_height_km: int) -> None:
     stored = next(row for row in rows if row["orbit_height_km"] == str(orbit_height_km))
-    computed = star_baseline.row_of_height(REGION, orbit_height_km)
-    for name, value in computed.items():
-        # The search stops within 0.001 degrees of the lowest margin and 0.01 of the best spacing.
-        assert float(value) == pytest.approx(float(stored[name]), abs=0.011), name
+    for name, value in star_baseline.formula_columns(REGION, orbit_height_km).items():
+        # The search stops within 0.001 degrees of the lowest margin.
+        assert float(value) == pytest.approx(float(stored[name]), abs=0.0011), name
 
 
 def test_a_wide_seam_lets_a_smaller_star_cover_at_1180_km() -> None:
-    smallest = star_baseline.smallest_polar_star(1180e3, REGION)
-    assert (smallest.num_planes, smallest.sats_per_plane) == (4, 12)
+    smallest = best_design(REGION, 1180e3, StarLayout(4, 12))
     assert design_walker_star(1180e3, 54 + 35 / 60, 20).num_sats == 52
-    seam_ratio = 180 / smallest.node_spacing_deg - 3
+    seam_ratio = 180 / smallest.best.plane_spacing_deg - 3
     assert seam_ratio > 1.2 * designed_seam_ratio(1180e3, 90, 12, 54 + 35 / 60, 20)
-    assert star_baseline.lowest_margin_deg(smallest.orbits(1180e3), 12, REGION) > 0.3
+    assert smallest.margin_deg > 0.3
+
+
+@pytest.mark.parametrize(
+    ("orbit_height_km", "layout", "spacing_deg"),
+    [(570, StarLayout(7, 19), 26.6203), (720, StarLayout(5, 19), 36.4009)],
+)
+def test_the_table_has_the_stars_that_cover_at_almost_one_spacing_only(
+    rows, orbit_height_km: int, layout: StarLayout, spacing_deg: float
+) -> None:
+    """The spacings are those that an independent search with other code found."""
+    assert check_exactly(layout.at(orbit_height_km * 1e3, spacing_deg), REGION).is_covered
+    stored = next(row for row in rows if row["orbit_height_km"] == str(orbit_height_km))
+    assert int(stored["smallest_num_sats"]) == layout.num_planes * layout.sats_per_plane
+    assert float(stored["smallest_node_spacing_deg"]) == pytest.approx(spacing_deg, abs=0.003)

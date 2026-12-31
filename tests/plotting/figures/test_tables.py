@@ -160,6 +160,6 @@ def test_filter_performance_needs_a_sweep_folder(tmp_path: Path) -> None:
         filter_performance_table.make(tmp_path, tmp_path)
 
 
-def test_global_constellations() -> None:
-    rows = map(global_constellations.table_row, global_constellations.HEIGHTS_KM)
+def test_the_published_global_constellations_equal_the_paper() -> None:
+    rows = [global_constellations.table_row(height, "paper") for height in global_constellations.HEIGHTS_KM]
     assert cells("\n".join(rows)) == cells(PAPER_GLOBAL_CONSTELLATIONS)

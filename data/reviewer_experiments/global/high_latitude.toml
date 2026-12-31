@@ -1,0 +1,10 @@
+task = "synthesize"
+kind = "delta"
+verification = "exact"
+orbit_heights_km = [500, 700, 1000, 1200]
+latitude_range_deg = [54.583333333333336, 90]
+min_elevation_deg = 20
+num_planes_range = [1, 25]
+sats_per_plane_range = [1, 40]
+inclination_deg = { first = 70, last = 82, count = 121 }
+target_num_candidates = 1

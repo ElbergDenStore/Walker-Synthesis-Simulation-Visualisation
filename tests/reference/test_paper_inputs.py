@@ -52,7 +52,7 @@ def test_satellites_in_view_agree_with_the_stored_matlab_curves(
     star, delta, low_latitude, high_latitude = stored.avg_visible_mat[
         :, :, list(stored.altitudes_km).index(orbit_height_km)
     ].T
-    simulated = visibility_by_latitude(global_constellations(orbit_height_km))
+    simulated = visibility_by_latitude(global_constellations(orbit_height_km, "paper"))
 
     np.testing.assert_array_equal(simulated.latitude_deg, stored.probe_lats)
     np.testing.assert_allclose(simulated.star, star, rtol=0, atol=0.02)

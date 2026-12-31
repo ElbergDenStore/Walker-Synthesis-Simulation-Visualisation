@@ -12,6 +12,7 @@ from pathlib import Path
 
 from walkersim.certification.brute_force import compare
 from walkersim.certification.corrected_counts import write_corrected_counts
+from walkersim.certification.every_layout import search_every_layout
 from walkersim.certification.exact_search import search_exactly, write_rows
 from walkersim.certification.gap_experiments import (
     paper_zone,
@@ -26,10 +27,10 @@ from walkersim.certification.selected_designs import (
     check_designs_strictly,
     selected_designs,
 )
-from walkersim.config.presets import load_preset
+from walkersim.certification.star_baseline import write_baseline
+from walkersim.config.presets import load_config_or_preset, load_preset
 from walkersim.config.synthesis import SynthesisConfig
 from walkersim.exact_coverage.exact_check import EARTH_AXIS_FRAME, PAPER_FRAME
-from walkersim.synthesis.star_baseline import write_baseline
 
 
 def main(argv: Sequence[str] | None = None) -> int:
@@ -38,7 +39,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(message)s")
     try:
         options.run(options)
-    except (ValueError, OSError) as error:
+    except (ArithmeticError, ValueError, OSError) as error:
         print(f"walkersim certify: {error}", file=sys.stderr)
         return 1
     return 0
@@ -51,6 +52,11 @@ def _delta_search() -> SynthesisConfig:
 
 def _search(options: argparse.Namespace) -> None:
     search_exactly(load_preset(options.preset), options.frame, options.output, options.threads)
+
+
+def _every_layout(options: argparse.Namespace) -> None:
+    config = load_config_or_preset(options.config, SynthesisConfig)
+    search_every_layout(config, options.output, options.threads, options.within_ranges)
 
 
 def _designs(options: argparse.Namespace) -> None:
@@ -75,6 +81,10 @@ def _rejected(options: argparse.Namespace) -> None:
 
 CHECKS: dict[str, tuple[str, Callable[[argparse.Namespace], None]]] = {
     "search": ("smallest covering design per orbit height, decided exactly", _search),
+    "every-layout": (
+        "smallest constellation of any planes, phasing, inclination and spacing; continues if stopped",
+        _every_layout,
+    ),
     "designs": ("exact verdict for the paper's designs and the stored sweeps", _designs),
     "strict": ("sampled check with f_A = f_T = 1e-4; continues if stopped", _strict),
     "masks": (
@@ -99,7 +109,7 @@ CHECKS: dict[str, tuple[str, Callable[[argparse.Namespace], None]]] = {
         lambda o: compare(300, 0, o.output),
     ),
     "baseline": (
-        "the Walker Star of each plane-spacing rule and the smallest that covers (docs/baseline.md)",
+        "the Walker Star of each plane-spacing rule beside the smallest half-stagger Star (docs/baseline.md)",
         lambda o: write_baseline(o.output, o.threads),
     ),
 }
@@ -124,6 +134,14 @@ def _parser() -> argparse.ArgumentParser:
         choices=[PAPER_FRAME, EARTH_AXIS_FRAME],
         default=EARTH_AXIS_FRAME,
         help="axes in which the orbits are given: those of the year 2000, or the Earth's own (default)",
+    )
+    checks["every-layout"].add_argument(
+        "config", help="the kind, region, minimum elevation and orbit heights: a .toml file or a preset"
+    )
+    checks["every-layout"].add_argument(
+        "--within-ranges",
+        action="store_true",
+        help="keep to the configuration's ranges of planes, satellites per plane and inclinations",
     )
     for name in ("designs", "strict", "false-acceptance", "counts"):
         checks[name].add_argument(

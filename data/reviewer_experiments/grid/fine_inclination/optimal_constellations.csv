@@ -1,0 +1,9 @@
+orbit_height_km,constellation_type,num_planes,sats_per_plane,num_sats,inclination_deg,phasing,margin_deg,num_passing,min_passing_inclination_deg,max_passing_inclination_deg
+500,walker_star_analytical,8,21,168,90.0,4.0,,,,
+500,walker_delta,23,7,161,77.5,16.0,0.0274,10,77.45,77.54
+700,walker_star_analytical,6,17,102,90.0,3.0,,,,
+700,walker_delta,20,5,100,78.87,14.0,0.0699,31,78.7,79.0
+1000,walker_star_analytical,4,16,64,90.0,2.0,,,,
+1000,walker_delta,4,14,56,76.92,2.0,0.1951,104,76.18,77.21
+1200,walker_star_analytical,4,12,48,90.0,2.0,,,,
+1200,walker_delta,7,6,42,72.59,2.0,0.3075,138,71.65,73.02

@@ -1,0 +1,5 @@
+orbit_height_km,num_sats,num_planes,sats_per_plane,phasing,inclination_deg,margin_deg
+1200,44,44,1,37,73.856004,0.1224
+1000,56,4,14,2,76.924291,0.1962
+700,100,20,5,14,78.866751,0.0713
+500,176,22,8,15,80.821709,0.0011

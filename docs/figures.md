@@ -23,14 +23,16 @@ was ever committed here, so no match is proven by file hash.
 | `gridsearch-planes`, `gridsearch-inclination`, `gridsearch-phasing` | Fig. 8a, 8b, 8c | drawing only | none; a stored search of the port: `data/gridsearch/regional_delta_1000km_target500/`, or `--result` |
 | `delta-vs-star` | Fig. 9 | Stars | none; Deltas from a stored sweep of the port, or `--sweep CSV` |
 | `star-validation` | Fig. 10 | drawing only | none; a stored sweep of the port: `data/sweeps/star/`, or `--sweep DIR` |
-| `coverage-vs-population` | Fig. 11 | satellites in view, Star design | Delta designs, population per latitude |
+| `coverage-vs-population` | Fig. 11 | satellites in view, Star design | population per latitude; Deltas as for `table-global-constellations` |
 | `table-search-space` | Table 1 | read from the preset | |
 | `table-filter-stages` | Table 2 | read from the preset | |
 | `table-filter-performance` | Table 3 | the sums | none; counts and times of `data/sweeps/regional_delta/`, or `--sweep DIR`. The caption says which rule made the numbers. An exact search has rows for rejected and proven designs instead of stages; a sampled search that rejects at the first gap gets a column more, the samples per candidate; one with coverage thresholds has the paper's columns |
 | `table-walker-comparison` | Table 4 | Stars | none; Deltas as for `delta-vs-star` |
-| `table-global-constellations` | Table 5 | Stars | Delta designs |
+| `table-global-constellations` | Table 5 | Stars | none; Deltas from the exact searches in `data/reviewer_experiments/global/`. `--designs any-planes` lifts the limit of 25 planes, `--designs paper` shows MATLAB's Deltas |
+| `elevation-limits`, `saving-vs-footprint`, `table-elevation-limits` | new, for reviewer 3 | the sums | none; exact searches in `data/reviewer_experiments/elevation_limits/` |
 
-Tables 1, 2 and 5 equal the paper in every cell. Tables 3 and 4 show the package's own sweep and Stars, so they differ
+Tables 1 and 2 equal the paper in every cell, and so does Table 5 with `--designs paper`; without it, the table has Deltas
+that cover (`docs/findings.md`, 5). Tables 3 and 4 show the package's own sweep and Stars, so they differ
 from the paper (`docs/findings.md`, 1, 3 and 10). Figs. 7, 9 and 10 draw Stars by the exact plane spacing, which needs fewer
 satellites than the paper's at 14 of 71 heights (`docs/baseline.md`).
 

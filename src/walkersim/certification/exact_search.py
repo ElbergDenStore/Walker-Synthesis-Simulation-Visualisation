@@ -174,3 +174,11 @@ def write_rows(path: Path, rows: list[dict]) -> None:
         writer.writeheader()
         writer.writerows(rows)
     os.replace(partial_path, path)
+
+
+def read_rows(path: Path) -> list[dict[str, str]]:
+    """Return the rows that `write_rows` wrote, or none if there is no such file."""
+    if not path.exists():
+        return []
+    with open(path, newline="", encoding="utf-8") as file:
+        return list(csv.DictReader(file))

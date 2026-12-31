@@ -1,0 +1,10 @@
+task = "synthesize"
+kind = "star"
+verification = "exact"
+orbit_heights_km = [500, 700, 1000, 1200]
+latitude_range_deg = [0, 90]
+min_elevation_deg = 20
+num_planes_range = [1, 40]
+sats_per_plane_range = [1, 60]
+inclination_deg = { first = 90, last = 90, count = 1 }
+target_num_candidates = 1
