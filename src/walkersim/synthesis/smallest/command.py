@@ -2,6 +2,7 @@
 
     result = find_smallest(load_preset("greenland"), "runs/greenland")
     result.smallest                 # the fewest satellites
+    result.answer_is                # "the smallest", or what else may be said of it (`search_result.py`)
     result.heights[0].designs       # what fewer planes cost
 
 The numbers come first: at every orbit height, from the greatest to the lowest, the smallest design of each
@@ -38,7 +39,6 @@ from walkersim.synthesis.smallest.result_files import (
     KindResult,
     SmallestSearchResult,
     height_path,
-    not_searched_yet,
     read_height,
     read_search,
     write_designs,
@@ -46,6 +46,7 @@ from walkersim.synthesis.smallest.result_files import (
     zone_of,
 )
 from walkersim.synthesis.smallest.search import FamilySearch, with_larger_margin
+from walkersim.synthesis.smallest.search_result import not_searched_yet
 from walkersim.synthesis.sweep import OtherSearchError
 from walkersim.synthesis.sweep_files import write_atomically
 
@@ -121,16 +122,24 @@ def _search_heights(
             progress.begin(height_km, [not_searched_yet(kind) for kind in config.kinds])
         elif not all(kind.is_finished for kind in stored.values()):
             progress.begin(height_km, list(stored.values()))
-        searched = []
+        to_search = []
         for kind in sorted(config.kinds, key=QUICKEST_FIRST.index):
             if kind in stored:
                 _continue_after(searches[kind], stored[kind])
             if kind not in stored or not stored[kind].is_finished:
-                searched.append(KindAtHeight(searches[kind], kind, height_km, progress))
+                to_search.append(kind)
+        searched = [
+            KindAtHeight(searches[kind], kind, height_km, progress, come_next=to_search[number:])
+            for number, kind in enumerate(to_search, start=1)
+        ]
         # The smallest of every kind first: then the answer is known. What fewer planes cost can take longer.
         for one in searched:
             one.find_next()
+        sizes = [kind.designs[0].num_sats for kind in stored.values() if kind.designs]
+        sizes += [one.smallest.num_sats for one in searched if one.smallest is not None]
         for one in searched:
+            # The choice is made between both kinds, so neither is searched further than the other.
+            searches[one.kind].smallest_known = min(sizes, default=math.inf)
             while one.find_next():
                 pass
 
@@ -216,6 +225,13 @@ def main(arguments: Sequence[str] | None = None) -> int:
         return 1
     except (ValueError, OSError) as error:
         print(f"walkersim synthesize numerical: {error}", file=sys.stderr)
+        return 1
+    except ArithmeticError as error:
+        print(
+            f"walkersim synthesize numerical: a check of the program on itself failed: {error}. So there is "
+            "no answer. This is a fault of the program and not of the question; please report it.",
+            file=sys.stderr,
+        )
         return 1
     print("\n\n".join(filter(None, ["", tables(search), meaning(search)])).removeprefix("\n"))
     if search.smallest is not None:

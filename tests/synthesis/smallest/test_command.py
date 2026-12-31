@@ -252,9 +252,14 @@ def test_the_presets_ask_without_limits() -> None:
         ({"inclination_range_deg": (60.0, 90.0), "kind": "star"}, "a Walker Star here is polar"),
         ({"inclination_range_deg": (0.0, 1.2)}, "radians"),
         ({"orbit_heights_km": (1.0,)}, "expected 100 km"),
+        ({"min_elevation_deg": 89.9}, "at most 89.8 for a search over several orbit heights"),
         ({"kind": "polar"}, "expected one of 'delta', 'star', 'both'"),
     ],
 )
 def test_impossible_questions_are_refused(change: dict, message: str) -> None:
     with pytest.raises(ValueError, match=message):
         replace(NORWAY, **change)
+
+
+def test_one_orbit_height_may_ask_for_an_elevation_near_the_zenith() -> None:
+    assert replace(NORWAY, min_elevation_deg=89.9, orbit_heights_km=(1200.0,)).min_elevation_deg == 89.9

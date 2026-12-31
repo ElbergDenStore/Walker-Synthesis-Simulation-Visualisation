@@ -21,7 +21,7 @@ from typing import Any
 
 from walkersim.synthesis.parallel import MapInOrder
 from walkersim.synthesis.sides import Side
-from walkersim.synthesis.smallest.found_design import FoundDesign
+from walkersim.synthesis.smallest.found_design import FoundDesign, as_undecided
 from walkersim.synthesis.smallest.layouts import Layout
 from walkersim.synthesis.smallest.report import first_answer
 from walkersim.synthesis.smallest.result_files import (
@@ -102,12 +102,26 @@ class Progress:
 class KindAtHeight:
     """The search of one kind at one orbit height, a design at a time."""
 
-    def __init__(self, search: FamilySearch, kind: str, height_km: float, progress: Progress) -> None:
-        self._search, self._kind, self._height_km, self._progress = search, kind, height_km, progress
+    def __init__(
+        self,
+        search: FamilySearch,
+        kind: str,
+        height_km: float,
+        progress: Progress,
+        come_next: Sequence[str] = (),
+    ) -> None:
+        """The kinds that `come_next` are searched after this one, and may need fewer satellites."""
+        self._search, self.kind, self._height_km, self._progress = search, kind, height_km, progress
+        self._come_next = come_next
         self._to_come = search.designs_at(height_km * 1e3)
         self._found: list[FoundDesign] = []
         self._seconds, self._begin_s = 0.0, 0.0
         self._is_over = False
+
+    @property
+    def smallest(self) -> FoundDesign | None:
+        """The smallest design, which is the first one found."""
+        return self._found[0] if self._found else None
 
     def find_next(self) -> bool:
         """Look for the next design, the smallest one first and then those with fewer planes. Write what is
@@ -125,14 +139,14 @@ class KindAtHeight:
         self._seconds = result.search_time_s
         self._progress.has_found(result)
         if len(self._found) == (0 if self._is_over else 1):
-            logger.info(first_answer(self._height_km, result))
+            logger.info(first_answer(self._height_km, result, self._come_next))
         return not self._is_over
 
     def _known(self, searched_to: int) -> KindResult:
         """Return what is known, given the size up to which all is settled."""
         search = self._search
         return KindResult(
-            kind=self._kind,
+            kind=self.kind,
             designs=tuple(self._found),
             lower_bound=None if math.isinf(search.lower_bound) else int(search.lower_bound),
             searched_to=searched_to,
@@ -142,4 +156,6 @@ class KindAtHeight:
             num_layouts=search.num_layouts,
             search_time_s=self._seconds + time.perf_counter() - self._begin_s,
             is_finished=self._is_over,
+            undecided_layouts=tuple(map(as_undecided, search.undecided + search.undecided_with_fewer_planes)),
+            is_complete_at_any_size=search.is_complete_at_any_size,
         )

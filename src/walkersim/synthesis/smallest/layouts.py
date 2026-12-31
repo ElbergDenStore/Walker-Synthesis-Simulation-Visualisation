@@ -14,7 +14,7 @@ are open too.
 
 A layout is the whole numbers, with a range for each angle; an angle that is not open has a range of width 0.
 T satellites can be split into P planes only if P divides T, and the phasing goes from 0 to P - 1, so all
-layouts of one size can be listed. `smallest_design.py` searches them.
+layouts of one size can be listed. `search.py` goes through them, and `best_angles.py` settles each.
 """
 
 import math
@@ -96,6 +96,10 @@ class DeltaLayout(Layout):
     margin_tolerance_deg = 1e-3
     """How far the margin that a search reports may be below the largest one of the layout."""
 
+    def __str__(self) -> str:
+        numbers = f"{self.num_planes} x {self.sats_per_plane}"
+        return f"a Walker Delta of {numbers} satellites with phasing {self.phasing}"
+
     def at(self, orbit_height_m: float, angles_deg: Sequence[float]) -> Design:
         """Return the constellation with these three angles, of which two are fixed."""
         inclination_deg = float(angles_deg[2])
@@ -118,6 +122,9 @@ class StarLayout(Layout):
     """Coarser than for a Delta. The worst places of a polar Star lie along whole curves, so that its margin
     takes a hundred times as many points; and near the best Star, spacing and shift can make up for each
     other, so that many Stars are almost as good."""
+
+    def __str__(self) -> str:
+        return f"a Walker Star of {self.num_planes} x {self.sats_per_plane} satellites"
 
     def at(self, orbit_height_m: float, angles_deg: Sequence[float]) -> FreeStar:
         """Return the constellation with these three angles."""
