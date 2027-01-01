@@ -7,7 +7,7 @@ import pytest
 
 from tests.exact_coverage.several_satellites import Delta, lowest_elevation
 from walkersim.exact_coverage.exact_check import Design, ZoneRequirement, check_exactly
-from walkersim.synthesis.best_elevation.search import ElevationAnswer, best_elevations, one_step_above, rated
+from walkersim.synthesis.best_elevation.search import ElevationAnswer, best_elevations, one_step_above, rate
 from walkersim.synthesis.parallel import parallel_map
 from walkersim.synthesis.smallest.layouts import STAR_FAMILIES, DeltaFamily
 from walkersim.synthesis.smallest.search import FamilySearch
@@ -137,7 +137,7 @@ def test_a_rated_design_uses_up_its_margin() -> None:
     for limit_deg in (0.0, 12.34, 20.0, 20.39):
         zone = ZoneRequirement((54.58, 83.67), limit_deg)
         margin_deg = check_exactly(design, zone, 1e-4).margin_lower_bound_deg
-        assert rated(design, zone, margin_deg).min_elevation_deg == 20.39
+        assert rate(design, zone, margin_deg).min_elevation_deg == 20.39
 
 
 def test_where_the_main_search_is_undecided_the_two_sides_are_further_apart() -> None:

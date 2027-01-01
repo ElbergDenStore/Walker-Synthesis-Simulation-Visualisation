@@ -73,8 +73,8 @@ def turns_per_day_under_plane(orbit_height_m: ArrayLike, inclination_deg: ArrayL
     A whole number means that the ground track closes after one such day and repeats. A turn is counted from
     one northward crossing of the equator to the next. The flattened Earth moves that crossing within the
     plane at the rate at which it turns an ellipse, so the satellite gains n + (3/4) J2 n (Re/p)^2 (5 cos^2(i)
-    - 1) on it. The small change of n itself, below 0.1 %, is left out, as in the propagator
-    (`sgp4_propagator`).
+    - 1) on it. The small change of n itself is left out, as in the propagator (`sgp4_propagator`): at most
+    0.14 % at 400 km, above the equator, and below 0.1 % from 27 degrees of inclination upwards.
     """
     orbit_radius_m = EARTH_RADIUS_EQUATOR_m + np.asarray(orbit_height_m)
     mean_motion_deg_per_day = np.degrees(_mean_motion_rad_s(orbit_radius_m)) * SECONDS_PER_DAY

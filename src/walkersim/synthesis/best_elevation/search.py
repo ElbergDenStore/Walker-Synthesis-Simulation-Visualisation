@@ -124,10 +124,16 @@ class ElevationAnswer:
         """The design that guarantees the highest elevation."""
         return self.designs[-1] if self.designs else None
 
+    @property
+    def is_tight(self) -> bool:
+        """Whether `best` is proven to be the best of this family: none reaches one step more."""
+        return self.best is not None and is_a_step_below(self.best, self.none_reaches_deg())
+
     def none_reaches_deg(self, num_planes: float = math.inf) -> float:
         """Return an elevation that is proven to be out of reach with up to `num_planes` planes: `STEP_deg`
-        above the best design, or a little more where a question could not be decided. Where not all of them
-        are settled, it is `HIGHEST_deg`, which nothing reaches."""
+        above the best design with so few, or a little more where a question could not be decided. Without
+        such a design it is the elevation where the search began, or a little more. Where not all numbers of
+        planes are settled, it is `HIGHEST_deg`, which nothing reaches."""
         if self.planes_settled is not None and num_planes > self.planes_settled:
             return HIGHEST_deg
         return [limit.elevation_deg for limit in self.limits if limit.num_planes <= num_planes][-1]
@@ -136,6 +142,12 @@ class ElevationAnswer:
 def one_step_above(elevation_deg: float) -> float:
     """Return the next hundredth of a degree."""
     return round(elevation_deg + STEP_deg, 2)
+
+
+def is_a_step_below(rated: RatedDesign, none_reaches_deg: float) -> bool:
+    """Return whether a design is the best of those of which none reaches an elevation: the two sides of the
+    answer are then one step apart. If not, what lies between was not decided."""
+    return none_reaches_deg <= one_step_above(rated.min_elevation_deg)
 
 
 def best_elevations(
@@ -153,8 +165,9 @@ def best_elevations(
 
     Designs that do not guarantee the minimum elevation of `zone`, a whole hundredth, are of no interest.
     `map_in_order` may share out the work over several processors; the result does not depend on it. `follow`
-    is told what is proven, after each number of planes and each better design. If the search is stopped there
-    with an exception, it goes on later from what it said last, given as `known`.
+    is told what is proven, after each number of planes and each group of layouts with a better design; a
+    group is all with one number of planes and of satellites per plane. If the search is stopped with an
+    exception, it goes on later from what `follow` was told last, given as `known`.
     """
     search = _Search(zone, orbit_height_m, family, map_in_order, known)
     fewest_planes, most_planes = family.num_planes_range
@@ -162,7 +175,7 @@ def best_elevations(
         fewest_planes = max(fewest_planes, known.planes_settled + 1)
     for num_planes in range(int(fewest_planes), int(min(most_planes, num_sats)) + 1):
         for sats_per_plane in _sats_per_plane(num_sats, num_planes, family, uses_all):
-            if num_planes * sats_per_plane < search.fewest_satellites:
+            if num_planes * sats_per_plane < search.lower_bound:
                 continue
             if search.settle(num_planes, family.layouts(num_planes, sats_per_plane)):
                 follow(search.answer(planes_settled=num_planes - 1))
@@ -211,9 +224,7 @@ class _Search:
         if self.limits and self.limits[-1].num_planes == num_planes:
             self.limits.pop()
         self.limits.append(PlaneLimit(num_planes, zone.min_elevation_deg))
-        self.fewest_satellites = fewest_satellites(
-            zone, self._orbit_height_m, self._family.inclination_range_deg
-        )
+        self.lower_bound = fewest_satellites(zone, self._orbit_height_m, self._family.inclination_range_deg)
         """No smaller constellation does what is asked now, nor anything higher."""
 
     def settle(self, num_planes: int, layouts: Sequence[Layout]) -> bool:
@@ -271,15 +282,17 @@ def _settle(asked: ZoneRequirement, orbit_height_m: float, layout: Layout) -> _S
         )
         if better.best is not None and better.margin_deg > result.margin_deg:
             result = better
-        best, step_deg = rated(result.best, asked, result.margin_deg), STEP_deg
+        best, step_deg = rate(result.best, asked, result.margin_deg), STEP_deg
         asked = _at(asked, one_step_above(best.min_elevation_deg))
     return _SettledLayout(best, asked.min_elevation_deg)
 
 
-def rated(design: Design, zone: ZoneRequirement, margin_deg: float) -> RatedDesign:
-    """Return the highest whole hundredth of a degree that a design guarantees, proven at that elevation.
+def rate(design: Design, zone: ZoneRequirement, margin_deg: float) -> RatedDesign:
+    """Return a design with the highest whole hundredth of a degree that its margin allows, proven at that
+    elevation.
 
-    The design is known to cover `zone` with this margin, an angle at the Earth's centre. A margin is the
+    The design is known to cover `zone` with this margin, an angle at the Earth's centre. If the margin given
+    is smaller than the true one, the design may guarantee a little more than is returned. A margin is the
     difference of one function of the limit and of the elevation of the satellite
     (`exact_coverage/margin.py`), so it says how high that satellite stands: the elevation at which `margin`
     returns it. The check at that elevation is made afresh all the same.
@@ -294,8 +307,8 @@ def rated(design: Design, zone: ZoneRequirement, margin_deg: float) -> RatedDesi
     return RatedDesign(zone.min_elevation_deg, as_found(design, margin_deg))
 
 
-def fewest_at(zone: ZoneRequirement, orbit_height_m: float, family: Family) -> int | None:
-    """Return a number of satellites below which none of the family meets the requirement of `zone`.
-    None if no number is enough."""
-    fewest = fewest_satellites(zone, orbit_height_m, family.inclination_range_deg)
-    return None if math.isinf(fewest) else int(fewest)
+def lower_bound_at(zone: ZoneRequirement, orbit_height_m: float, family: Family) -> int | None:
+    """Return a number of satellites below which none of the family meets the requirement of `zone`. More may
+    be needed. None if no number is enough."""
+    lower_bound = fewest_satellites(zone, orbit_height_m, family.inclination_range_deg)
+    return None if math.isinf(lower_bound) else int(lower_bound)

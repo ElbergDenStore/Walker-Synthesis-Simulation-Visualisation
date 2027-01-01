@@ -37,8 +37,8 @@ class FoundDesign:
         return f"{self.num_sats}/{self.num_planes}/{self.phasing:g}"
 
     @property
-    def angles(self) -> str:
-        """The angles in words, in full."""
+    def angles_in_words(self) -> str:
+        """The angles with all their decimals: "90 degrees, planes 46.49 degrees apart"."""
         spacing = ""
         if self.plane_spacing_deg is not None and self.num_planes > 1:
             spacing = f", planes {full_angle(self.plane_spacing_deg)} degrees apart"
@@ -61,9 +61,12 @@ class FoundDesign:
     def constellation(self) -> ConstellationConfig:
         """Return the design for a simulation or the viewer."""
         seam_ratio = None
-        if self.kind == "star":
-            # A single plane has no neighbour, and any ratio places it alike.
-            seam_ratio = 180 / self.plane_spacing_deg - (self.num_planes - 1) if self.num_planes > 1 else 1.0
+        if self.kind == "star" and self.num_planes == 1:
+            seam_ratio = 1.0  # a single plane has no neighbour, and any ratio places it alike
+        elif self.kind == "star":
+            # P planes have P - 1 distances between them, and the seam is what these leave of 180 degrees. The
+            # ratio is the seam divided by one distance.
+            seam_ratio = 180 / self.plane_spacing_deg - (self.num_planes - 1)
         return ConstellationConfig(
             kind=self.kind,
             orbit_height_m=self.orbit_height_km * 1e3,

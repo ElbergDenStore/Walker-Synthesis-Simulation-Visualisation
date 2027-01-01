@@ -6,7 +6,13 @@
     best_elevations(..., progress.watched(map_in_order), follow=follow)     # tells what is proven, as it goes
 
 `watched` hands out the layouts a few at a time and raises `TimeIsUpError` once the time is over. The file
-then says what is proven until then, and a later search goes on from there.
+then says what the search has told, and a later search goes on from there.
+
+**What a stopped search keeps.** The search tells what is proven after each group of layouts, which is all
+with one number of planes and of satellites per plane: `best_elevations` says when. Designs that the group
+under way had found already are not kept, and the later search finds them again. It could not go on in the
+middle of a group: from a better design it would ask the rest at a higher elevation, come to other angles of
+the same quality, and so end with another result than a search that was never stopped.
 """
 
 import math
@@ -16,13 +22,9 @@ from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
-from walkersim.synthesis.best_elevation.result_files import (
-    HeightResult,
-    read_search,
-    write_designs,
-    write_height,
-)
+from walkersim.synthesis.best_elevation.result_files import read_search, write_designs, write_height
 from walkersim.synthesis.best_elevation.search import ElevationAnswer
+from walkersim.synthesis.best_elevation.search_result import HeightResult
 from walkersim.synthesis.parallel import MapInOrder
 from walkersim.synthesis.sides import Side
 from walkersim.synthesis.smallest.layouts import Layout
@@ -30,7 +32,8 @@ from walkersim.synthesis.smallest.progress import SECONDS_BETWEEN_WRITING, TimeI
 
 
 class Progress:
-    """The file of the orbit height that is being searched, up to date to within a second or a layout."""
+    """The file of the orbit height that is being searched, up to date to within a second, or to within a
+    group of layouts if one takes longer."""
 
     height: HeightResult
     """What is known of it."""

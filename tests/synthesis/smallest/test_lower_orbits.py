@@ -8,7 +8,7 @@ import pytest
 from walkersim.constants import EARTH_RADIUS_EQUATOR_m
 from walkersim.exact_coverage.exact_check import Design, ZoneRequirement, check_exactly
 from walkersim.propagation import sgp4_propagator, walker_delta_orbits
-from walkersim.synthesis.best_elevation.search import rated
+from walkersim.synthesis.best_elevation.search import rate
 from walkersim.synthesis.smallest.lower_orbits import LOWER_BY_m, elevation_lost_deg, margin_lost_deg
 
 PAPER = (54.58, 83.67)
@@ -33,7 +33,7 @@ def test_a_lower_constellation_guarantees_so_much_less(height_km: int, design: D
             design.phasing,
         )
         margin_deg = check_exactly(lower, horizon, 1e-4).margin_lower_bound_deg
-        guaranteed_deg.append(rated(lower, horizon, margin_deg).min_elevation_deg)
+        guaranteed_deg.append(rate(lower, horizon, margin_deg).min_elevation_deg)
     before_deg, after_deg = guaranteed_deg
     lost_deg = elevation_lost_deg(height_km * 1e3, before_deg)
     # Each of the two elevations is rounded down to a hundredth, and the Earth is not a ball.

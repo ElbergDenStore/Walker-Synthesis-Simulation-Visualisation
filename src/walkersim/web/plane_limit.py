@@ -22,8 +22,10 @@ None is no limit."""
 
 
 def with_limit_if_needed(config: ZoneSearchConfig, settings: ServerSettings) -> ZoneSearchConfig:
-    """Return a search as it is, or with a limit of planes if it has none and would not finish without."""
-    if config.max_num_planes is not None or will_finish(config, settings):
+    """Return a search as it is, or with a limit of planes if it has none and would not finish without.
+
+    One for Walker Stars only gets none, because a limit does not make it quicker (`search_cost.py`)."""
+    if config.max_num_planes is not None or "delta" not in config.kinds or will_finish(config, settings):
         return config
     return replace(config, max_num_planes=LIMIT_OF_SITE)
 
@@ -45,7 +47,8 @@ def will_finish(config: ZoneSearchConfig, settings: ServerSettings) -> bool:
 
 def most_satellites(config: BestElevationConfig, settings: ServerSettings) -> int:
     """Return the largest number of satellites, rounded down to tens, of which this website can find out how
-    good they are from one orbit height: with the visitor's limit of planes, or its own.
+    good they are from one orbit height: with the visitor's limit of planes, or its own. If it has no time for
+    10 either, 1, which takes none.
 
     What a search with more has found when its time is over is no answer: it has come to a few planes only,
     and says less of 500 satellites than a finished one says of 250.

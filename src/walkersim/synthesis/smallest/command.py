@@ -79,8 +79,8 @@ def find_smallest(
     """Search every orbit height of `config` and write the results to `folder`.
 
     With `resume`, orbit heights that the folder holds finished are not searched again; the folder must then
-    have been made with an equal configuration. Without it, they are deleted. `num_threads` is how many
-    processors to use, by default all. The result does not depend on it.
+    have been made with an equal configuration. Without it, all that an earlier search left is deleted.
+    `num_threads` is how many processors to use, by default all. The result does not depend on it.
 
     After `max_minutes` the search ends and returns what is proven until then: see `is_finished` of the
     result, of an orbit height and of a kind. `side` puts the users in the simulations of the designs on
@@ -172,7 +172,9 @@ def _look_for_larger_margins(
 
 
 def _prepare_folder(config: SmallestSearchConfig, folder: Path, resume: bool) -> None:
-    """Create the folder with its configuration, or check that an existing one belongs to this search."""
+    """Create the folder with its configuration, or check that an existing one belongs to this search.
+
+    Without `resume`, all results of an earlier search are deleted."""
     check_folder(folder, SMALLEST_SEARCH)
     config_path = folder / "config.toml"
     if resume and config_path.exists():
@@ -182,8 +184,10 @@ def _prepare_folder(config: SmallestSearchConfig, folder: Path, resume: bool) ->
         if different:
             raise OtherSearchError(f"{folder} holds a search with another {', '.join(different)}")
     else:
-        for height_file in (folder / "heights").glob("*km.json"):
-            height_file.unlink()
+        old_files = [*(folder / "heights").glob("*km.json"), *(folder / "designs").glob("*km_*.toml")]
+        old_files += [folder / name for name in ("answer.json", "designs.csv", "smallest_design.toml")]
+        for path in old_files:
+            path.unlink(missing_ok=True)
         folder.mkdir(parents=True, exist_ok=True)
         write_atomically(config_path, lambda path: save_config(config, path))
     (folder / "heights").mkdir(exist_ok=True)
@@ -272,7 +276,7 @@ def _parser() -> argparse.ArgumentParser:
         "sides of it, where the constellation serves them just as well (default: the region of the search)",
     )
     parser.add_argument(
-        "--no-resume", action="store_true", help="delete the finished orbit heights in the folder"
+        "--no-resume", action="store_true", help="delete what an earlier search left in the folder"
     )
     parser.add_argument(
         "--verbose",

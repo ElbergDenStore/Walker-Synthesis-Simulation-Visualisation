@@ -104,7 +104,7 @@ Fewer satellites are enough, and the search is quicker, if they fly higher, with
   {{ parts.why_fewer_planes() }} This is the choice{% if several_heights %} at {{ "%g" | format(height.orbit_height_km) }} km{% endif %}, from the
   fewest satellites to the fewest {{ t.plane }}s:
 </p>
-{{ parts.designs_table(job, designs, with_height=False, shown=smallest) }}
+{{ parts.designs_table(job, designs, choice_at=height, shown=smallest) }}
 <p>{{ found.about_the_choice(height) }}</p>
 {% else %}
 <h2>With fewer {{ t.orbital_plane }}s?</h2>
@@ -134,7 +134,7 @@ Fewer satellites are enough, and the search is quicker, if they fly higher, with
 <div data-part="heights">{{ parts.picture_or_not_yet(job, by_name, "Satellites needed at each %s" | format(t.orbit_height), is_drawing) }}</div>
 <details>
   <summary>All choices at every height</summary>
-  {% for one in search.heights if one.designs %}{{ parts.designs_table(job, one.designs, with_height=True, shown=smallest) }}{% endfor %}
+  {% for one in search.heights if one.designs %}{{ parts.designs_table(job, one.designs, shown=smallest) }}{% endfor %}
 </details>
 {% endif %}
 

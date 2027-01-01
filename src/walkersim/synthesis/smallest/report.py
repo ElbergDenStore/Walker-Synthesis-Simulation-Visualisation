@@ -8,9 +8,8 @@ from walkersim.config.smallest_search import SmallestSearchConfig, ZoneSearchCon
 from walkersim.synthesis.evaluation import margin_text
 from walkersim.synthesis.search_log import count_text, duration_text
 from walkersim.synthesis.smallest.found_design import FoundDesign
-from walkersim.synthesis.smallest.lower_orbits import LOWER_BY_m, margin_lost_deg
+from walkersim.synthesis.smallest.lower_orbits import NOT_A_LIMIT, LOWER_BY_m, margin_lost_deg
 from walkersim.synthesis.smallest.open_questions import (
-    NAMES,
     listed_layouts,
     listed_planes,
     too_close_to_call,
@@ -19,13 +18,15 @@ from walkersim.synthesis.smallest.open_questions import (
 )
 from walkersim.synthesis.smallest.search import LARGEST_SIZE_IN_TRADE
 from walkersim.synthesis.smallest.search_result import (
+    NONE_FOUND_SOME_UNDECIDED,
+    NONE_SO_FAR,
     SMALLEST_SO_FAR,
     THE_SMALLEST,
     HeightResult,
     KindResult,
     SmallestSearchResult,
 )
-from walkersim.synthesis.smallest.those_searched import joined, one_searched
+from walkersim.synthesis.smallest.those_searched import NAMES, joined, one_searched
 
 HEADS = (
     "Satellites  Planes x each  Kind   Phasing  Inclination  Planes apart     Margin",
@@ -50,8 +51,8 @@ def _satellites_needed(config: SmallestSearchConfig) -> str:
     return "a satellite" if number == 1 else f"at least {number} satellites"
 
 
-def family_in_words(config: SmallestSearchConfig) -> str:
-    """Return the constellations among which the search finds the smallest."""
+def family_in_words(config: ZoneSearchConfig) -> str:
+    """Return the constellations among which a search finds the best, for the command."""
     planes = "any number of planes"
     if config.max_num_planes is not None:
         planes = f"up to {count_text(config.max_num_planes, 'plane')}, as you asked"
@@ -106,7 +107,7 @@ def _whether_fewer_are(result: KindResult) -> str:
 def _end_of_vain_search(result: KindResult) -> str:
     if result.lower_bound is None:
         return "no such orbit comes near enough to every latitude"
-    if result.searched_to == 0:
+    if result.never_covers:
         return "however many satellites each plane holds"
     return f"with up to {result.searched_to} satellites"
 
@@ -122,21 +123,20 @@ def _trade_table(height: HeightResult) -> str:
     """Return the designs that no other beats in both satellites and planes."""
     if not height.designs:
         return "\n".join(too_close_to_call(height))
+    designs = [f"  {_columns(design)}" for design in height.designs]
+    designs[0] += f"   fewest satellites{'' if height.answer_is == THE_SMALLEST else ' found'}"
+    if len(designs) > 1:
+        designs[-1] += f"   fewest planes{'' if height.has_fewest_planes else ' found'}"
     lines = [
         f"The choice at {height.orbit_height_km:g} km: fewer satellites or fewer planes.",
         "",
         *(f"  {heads}" for heads in HEADS),
+        *designs,
+        "",
+        _claim_of_the_choice(height),
+        *too_close_to_call(height),
+        *_what_was_not_found(height),
     ]
-    lines += [f"  {_columns(design)}" for design in height.designs]
-    undecided = [layout for _, layout in height.undecided]
-    is_fewest = height.answer_is == THE_SMALLEST
-    lines[4] += f"   fewest satellites{'' if is_fewest else ' found'}"
-    if len(height.designs) > 1:
-        is_fewest = height.is_finished and not any(
-            layout.num_planes < height.designs[-1].num_planes for layout in undecided
-        )
-        lines[-1] += f"   fewest planes{'' if is_fewest else ' found'}"
-    lines += ["", _claim_of_the_choice(height), *too_close_to_call(height), *_what_was_not_found(height)]
     return "\n".join(lines).rstrip()
 
 
@@ -147,7 +147,7 @@ def _claim_of_the_choice(height: HeightResult) -> str:
     if height.answer_is == SMALLEST_SO_FAR:
         return "Every line covers, but none is proven to be the fewest: one kind was not searched as far."
     limit = "at any number of" if math.isinf(height.complete_up_to) else f"up to {height.complete_up_to}"
-    doubt = " Both hold but for these exceptions:" if height.undecided else ""
+    doubt = "" if height.every_line_is_fewest else " Both hold but for these exceptions:"
     return (
         "Each line is the fewest satellites, of all constellations searched, for its number of planes or "
         f"fewer.\nThe choice is complete {limit} satellites.{doubt}"
@@ -167,24 +167,21 @@ def _columns(design: FoundDesign) -> str:
 
 
 def _what_was_not_found(height: HeightResult) -> list[str]:
-    """Return what is known of still fewer planes, and of each kind for itself. Of a search that was stopped,
-    `what_is_open` says it."""
+    """Return what is known of still fewer planes, and of each kind for itself. `too_close_to_call` names
+    those that are undecided, and of a search that was stopped, `what_is_open` says it all."""
     if not height.is_finished:
         return []
-    lines = []
-    fewer = range(1, height.designs[-1].num_planes)
-    undecided = {layout.num_planes for _, layout in height.undecided}
-    never = [planes for planes in fewer if all(kind.never_covers_with(planes) for kind in height.kinds)]
-    not_enough = [planes for planes in fewer if planes not in never and planes not in undecided]
-    if never:
-        hold = "it holds" if never == [1] else "they hold"
+    lines, fewer = [], height.fewer_planes
+    if fewer.never_cover:
+        hold = "it holds" if fewer.never_cover == (1,) else "they hold"
         lines.append(
-            f"With {listed_planes(never)} none of those searched covers, however many satellites {hold}."
+            f"With {listed_planes(fewer.never_cover)} none of those searched covers, however many satellites "
+            f"{hold}."
         )
-    if not_enough:
+    if fewer.not_enough:
         lines.append(
-            f"With {listed_planes(not_enough)} none of those searched with up to {height.complete_up_to} "
-            "satellites covers. More were not tried."
+            f"With {listed_planes(fewer.not_enough)} none of those searched with up to "
+            f"{height.complete_up_to} satellites covers. More were not tried."
         )
     if len(height.kinds) > 1:
         lines += [f"{NAMES[kind.kind]} alone: {_smallest_of_kind(kind)}." for kind in height.kinds]
@@ -219,18 +216,19 @@ def _table_of_heights(heights: Sequence[HeightResult]) -> str:
         for height in heights
         for line in too_close_to_call(height)
     ]
-    if not all(height.is_finished for height in heights):
-        return "\n".join([*lines, "", *exceptions]).rstrip()
     found = [height for height in heights if height.designs]
-    is_all_proven = not exceptions and all(height.answer_is != SMALLEST_SO_FAR for height in found)
+    if not found or not all(height.is_finished for height in heights):
+        return "\n".join([*lines, "", *exceptions]).rstrip()
+    but_for = "" if all(height.every_line_is_fewest for height in found) else ", but for the exceptions below"
     lines += [
         "",
         "Each number is the fewest satellites, of all constellations searched, for its number of planes or "
-        f"fewer{'' if is_all_proven else ', but for the exceptions below'}.",
+        f"fewer{but_for}.",
     ]
     if all(height.complete_up_to >= LARGEST_SIZE_IN_TRADE * height.smallest.num_sats for height in found):
         lines.append(
-            "With still fewer planes, none of those searched with up to twice the fewest satellites covers."
+            "With still fewer planes, none of those searched with up to twice the fewest satellites covers"
+            f"{but_for}."
         )
     return "\n".join([*lines, *exceptions])
 
@@ -239,14 +237,15 @@ def meaning(search: SmallestSearchResult) -> str:
     """Return what is proven, and what may lie outside of what was searched."""
     config, found = search.config, [height for height in search.heights if height.designs]
     if not found:
-        nothing = f"No {one_searched(config)} covers the region."
-        if any(kind.undecided_layouts for height in search.heights for kind in height.kinds):
-            nothing = "Nothing was found that covers the region, but not everything could be decided."
-        else:
-            nothing = "\n".join([nothing, *map(_sizes_tried, search.heights)])
-        return "\n".join([nothing, *what_is_open(search)])
+        if search.answer_is == NONE_SO_FAR:
+            return "\n".join(["No constellation was found that covers the region.", *what_is_open(search)])
+        if search.answer_is == NONE_FOUND_SOME_UNDECIDED:
+            return "Nothing was found that covers the region, but not everything could be decided."
+        return "\n".join(
+            [f"No {one_searched(config)} covers the region.", *map(_sizes_tried, search.heights)]
+        )
     in_doubt = [line for height in found for line in why_smaller_ones_may_cover(height)]
-    if in_doubt:
+    if in_doubt and all(height.answer_is != SMALLEST_SO_FAR for height in found):
         in_doubt.append("All other smaller designs of those searched have a gap.")
     elif all(height.answer_is == THE_SMALLEST for height in found):
         in_doubt.append("Every smaller design of those searched has a gap.")
@@ -281,7 +280,7 @@ def _about_the_margin(config: SmallestSearchConfig, smallest: FoundDesign) -> st
     return (
         "The margin is the angle by which every footprint could shrink. Real orbits rise and fall by some "
         f"km.\nIf all satellites flew {LOWER_BY_m / 1e3:g} km lower, that would use up about {lost_deg:.2f} "
-        f"degrees of it at {height_km:g} km.\nA larger margin was looked for, not ruled out."
+        f"degrees of it at {height_km:g} km.\n{NOT_A_LIMIT} A larger margin was looked for, not ruled out."
     )
 
 

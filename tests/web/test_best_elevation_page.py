@@ -21,13 +21,14 @@ from tests.web.test_pages import (
 )
 from walkersim.config import BestElevationConfig, SmallestSearchConfig, load_config
 from walkersim.synthesis.best_elevation.report import BETWEEN_IS_OPEN
-from walkersim.synthesis.best_elevation.result_files import (
-    HeightResult,
-    KindResult,
-    not_searched_yet,
-    write_height,
+from walkersim.synthesis.best_elevation.result_files import write_height
+from walkersim.synthesis.best_elevation.search import (
+    ElevationAnswer,
+    HIGHEST_deg,
+    PlaneLimit,
+    RatedDesign,
 )
-from walkersim.synthesis.best_elevation.search import ElevationAnswer, PlaneLimit, RatedDesign
+from walkersim.synthesis.best_elevation.search_result import HeightResult, KindResult, not_searched_yet
 from walkersim.synthesis.smallest.found_design import FoundDesign
 from walkersim.web.app import create_app
 from walkersim.web.configuration_text import configuration_of
@@ -56,7 +57,7 @@ def kind_result(kind: str, planes_settled: int | None, *designs: tuple[float, Fo
 
 
 def height_result(*kinds: KindResult, is_finished: bool = True) -> HeightResult:
-    height = HeightResult(1000.0, kinds, None, 0.0, 0.0, {}, is_finished)
+    height = HeightResult(1000.0, kinds, None, HIGHEST_deg, 0.0, {}, is_finished)
     if not is_finished or height.best is None:
         return height
     none_reaches_deg = height.none_reaches_deg()
@@ -236,7 +237,7 @@ def stopped(service: object, job: str, height: HeightResult) -> None:
 
 
 SO_FAR = height_result(
-    not_searched_yet("delta", 0.0, 9), kind_result("star", None, (22.54, STAR)), is_finished=False
+    not_searched_yet("delta", 9), kind_result("star", None, (22.54, STAR)), is_finished=False
 )
 FURTHER = height_result(
     kind_result("delta", 14, (24.99, DELTA)), kind_result("star", None, (22.54, STAR)), is_finished=False
@@ -281,7 +282,7 @@ def test_a_stopped_search_shows_what_is_proven(idle: TestClient, state: str) -> 
     assert "No constellation of those searched" not in text
     assert ("This did not work Something went wrong" in text) == (state == "failed")
     check_words_of_the_field(page)
-    nothing = height_result(kind_result("delta", 3), not_searched_yet("star", 0.0, 9), is_finished=False)
+    nothing = height_result(kind_result("delta", 3), not_searched_yet("star", 9), is_finished=False)
     stopped(service, job, nothing)
     text = text_of(said_to_everybody(idle.get(job).text))
     assert "No Walker Delta of those searched with up to 3 orbital planes is enough." in text
@@ -322,4 +323,4 @@ def test_what_could_not_be_decided_and_what_exactly_so_many_do_is_said() -> None
 
 def test_the_suggested_numbers_are_round_and_larger() -> None:
     assert [more_satellites(number) for number in (1, 13, 45, 112, 314)] == [10, 20, 60, 150, 450]
-    assert [higher_elevation(deg) for deg in (None, 0.08, 20.39, 24.99, 79.5)] == [10, 5, 25, 30, 80]
+    assert [higher_elevation(deg) for deg in (0.08, 20.39, 24.99, 79.5)] == [5, 25, 30, 85]

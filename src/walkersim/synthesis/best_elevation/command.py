@@ -29,12 +29,8 @@ from walkersim.provenance import git_state, package_versions
 from walkersim.synthesis.best_elevation.one_height import nothing_known, search_height
 from walkersim.synthesis.best_elevation.progress import Progress
 from walkersim.synthesis.best_elevation.report import answer, meaning, question, tables
-from walkersim.synthesis.best_elevation.result_files import (
-    BestElevationResult,
-    read_height,
-    read_search,
-    write_designs,
-)
+from walkersim.synthesis.best_elevation.result_files import read_height, read_search, write_designs
+from walkersim.synthesis.best_elevation.search_result import BestElevationResult
 from walkersim.synthesis.height_option import add_orbit_height_option, as_config_value
 from walkersim.synthesis.parallel import parallel_map
 from walkersim.synthesis.sides import Side
@@ -59,7 +55,8 @@ def find_best_elevation(
     """Search every orbit height of `config`, the greatest first, and write the results to `folder`.
 
     With `resume`, what the folder already holds is not searched again; the folder must then have been made
-    with an equal configuration. Without it, that is deleted. `num_threads` is how many processors to use, by
+    with an equal configuration. Without it, all that an earlier search left is deleted: its orbit
+    heights, finished or not, and its designs. `num_threads` is how many processors to use, by
     default all. The result does not depend on it.
 
     After `max_minutes` the search ends and returns what is proven until then: see `is_finished` of the
@@ -87,7 +84,10 @@ def find_best_elevation(
 
 
 def _prepare_folder(config: BestElevationConfig, folder: Path, resume: bool) -> None:
-    """Create the folder with its configuration, or check that an existing one belongs to this search."""
+    """Create the folder with its configuration, or check that an existing one belongs to this search.
+
+    Without `resume`, all results of an earlier search are deleted. A folder with files but no `config.toml`
+    is refused by `check_folder`."""
     check_folder(folder, BEST_ELEVATION)
     config_path = folder / "config.toml"
     if resume and config_path.exists():
@@ -204,6 +204,6 @@ def _parser() -> argparse.ArgumentParser:
         "sides of it, where the constellation serves them just as well (default: the region of the search)",
     )
     parser.add_argument(
-        "--no-resume", action="store_true", help="delete the finished orbit heights in the folder"
+        "--no-resume", action="store_true", help="delete what an earlier search left in the folder"
     )
     return parser

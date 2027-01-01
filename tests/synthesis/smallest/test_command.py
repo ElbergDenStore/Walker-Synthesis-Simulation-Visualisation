@@ -270,3 +270,13 @@ def test_impossible_questions_are_refused(change: dict, message: str) -> None:
 
 def test_one_orbit_height_may_ask_for_an_elevation_near_the_zenith() -> None:
     assert replace(NORWAY, min_elevation_deg=89.9, orbit_heights_km=(1200.0,)).min_elevation_deg == 89.9
+
+
+def test_starting_again_leaves_nothing_of_the_earlier_search(tmp_path: Path) -> None:
+    config = replace(NORWAY, orbit_heights_km=(1200.0,), kind="star")
+    find_smallest(config, tmp_path, num_threads=1)
+    assert (tmp_path / "smallest_design.toml").is_file()
+    never = replace(config, max_num_planes=1)  # one polar plane leaves a gap with any number of satellites
+    assert find_smallest(never, tmp_path, num_threads=1, resume=False).smallest is None
+    assert not (tmp_path / "smallest_design.toml").exists() and not (tmp_path / "designs.csv").exists()
+    assert not list((tmp_path / "designs").glob("*.toml"))

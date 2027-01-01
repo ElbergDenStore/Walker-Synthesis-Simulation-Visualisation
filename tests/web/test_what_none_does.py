@@ -18,8 +18,8 @@ from walkersim.config import BestElevationConfig
 from walkersim.plotting.plain_words import ARRANGEMENTS, TERMS
 from walkersim.synthesis.best_elevation import report as elevation_report
 from walkersim.synthesis.best_elevation.command import find_best_elevation
-from walkersim.synthesis.best_elevation.result_files import BestElevationResult, HeightResult, KindResult
 from walkersim.synthesis.best_elevation.search import PlaneLimit
+from walkersim.synthesis.best_elevation.search_result import BestElevationResult, HeightResult, KindResult
 from walkersim.synthesis.smallest import report as smallest_report
 from walkersim.synthesis.smallest import search_result
 from walkersim.synthesis.smallest.found_design import UndecidedLayout

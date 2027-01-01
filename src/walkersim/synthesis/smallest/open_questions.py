@@ -53,13 +53,14 @@ def what_is_open(search: SmallestSearchResult) -> list[str]:
             if kind.searched_to == 0:
                 lines.append(f"{where}: not searched.")
                 continue
-            what = "none of those searched"
-            if kind.designs:
-                what += f" in fewer than {count_text(kind.designs[-1].num_planes, 'plane')}"
-            lines.append(
-                f"{where}: {what} with up to {count_text(kind.searched_to, 'satellite')} covers. More were "
-                "not tried."
+            fewer = (
+                f" in fewer than {count_text(kind.designs[-1].num_planes, 'plane')}" if kind.designs else ""
             )
+            size = f"with up to {count_text(kind.searched_to, 'satellite')}"
+            said = f"none of those searched{fewer} {size} covers."
+            if kind.undecided_in_fewer_planes:
+                said = f"{size}, none{fewer} was found that covers, but some are too close to call."
+            lines.append(f"{where}: {said} More were not tried.")
     num_missing = len(set(search.config.orbit_height_values_km())) - len(search.heights)
     if num_missing:
         were = "was" if num_missing == 1 else "were"
@@ -77,5 +78,6 @@ def listed_layouts(kind: str, layouts: Sequence[UndecidedLayout]) -> str:
 
 
 def listed_planes(planes: Sequence[int]) -> str:
+    """Return for example "1, 2 or 4 planes", each number by itself."""
     numbers = [str(number) for number in planes]
     return f"{joined(numbers, 'or')} {'plane' if numbers == ['1'] else 'planes'}"

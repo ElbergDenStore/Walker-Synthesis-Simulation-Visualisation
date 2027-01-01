@@ -1,17 +1,25 @@
 """What a search for the highest elevation has found, in words: for its result, and while it runs.
 
-The numbers are those of the files that the search writes (`synthesis/best_elevation/result_files.py`). It
-settles the constellations in the order of their number of orbital planes, so whatever comes later has more
-planes and a higher elevation. The second side of an answer, that nothing guarantees a certain elevation, is
-always the search's own number. The templates call all of this `found`.
+What is proven is decided in `synthesis/best_elevation/search_result.py`; here it is only said. The numbers
+are those of the files that the search writes (`synthesis/best_elevation/result_files.py`). It settles the
+constellations in the order of their number of orbital planes, so whatever comes later has more planes and a
+higher elevation. The second side of an answer, that nothing guarantees a certain elevation, is always the
+search's own number. The templates call all of this `found`.
 """
 
 from walkersim.config import BestElevationConfig
 from walkersim.plotting.plain_words import ARRANGEMENTS, TERMS, satellites_in_words
 from walkersim.synthesis.best_elevation.report import BETWEEN_IS_OPEN, compared_with_best
-from walkersim.synthesis.best_elevation.result_files import BestElevationResult, HeightResult, KindResult
-from walkersim.synthesis.best_elevation.search import RatedDesign, one_step_above
-from walkersim.synthesis.smallest.lower_orbits import LOWER_BY_m, elevation_lost_deg
+from walkersim.synthesis.best_elevation.search import RatedDesign
+from walkersim.synthesis.best_elevation.search_result import (
+    NO_ORBIT_COMES_NEAR,
+    SOME_UNDECIDED,
+    BestElevationResult,
+    HeightResult,
+    HORIZON_deg,
+    KindResult,
+)
+from walkersim.synthesis.smallest.lower_orbits import NOT_A_LIMIT, LOWER_BY_m, elevation_lost_deg
 from walkersim.synthesis.smallest.those_searched import has_limits, one_searched
 from walkersim.web.search_words import only_these, planes
 
@@ -25,7 +33,7 @@ def degrees(elevation_deg: float) -> str:
 
 
 def in_the_sky(config: BestElevationConfig) -> str:
-    """Return what the satellites guarantee, up to the number of degrees: "one of them always stands"."""
+    """Return what the satellites guarantee, up to the number of degrees: "one always stands"."""
     needed = config.min_satellites_in_view
     return "one always stands" if needed == 1 else f"{needed} always stand"
 
@@ -33,19 +41,14 @@ def in_the_sky(config: BestElevationConfig) -> str:
 def nothing_reaches(height: HeightResult, config: BestElevationConfig) -> str:
     """Return the second side of the answer: which elevation none of those searched guarantees. Only for a
     search that `is_answered`."""
-    limit_deg = height.none_reaches_deg()
-    at_most = f"at most {satellites_in_words(config.num_sats)}"
-    return f"{_none(config, at_most)} guarantees {degrees(limit_deg)}.{_doubt(height.best, limit_deg)}"
+    none = _none(config, f"at most {satellites_in_words(config.num_sats)}")
+    doubt = "" if height.has_proven_best else f" {BETWEEN_IS_OPEN}"
+    return f"{none} guarantees {degrees(height.none_reaches_deg())}.{doubt}"
 
 
 def _none(config: BestElevationConfig, satellites: str) -> str:
     """Return the beginning of a sentence about what none does, with every limit of the search."""
     return f"No {one_searched(config, satellites, degrees='°')}"
-
-
-def _doubt(rated: RatedDesign, none_reaches_deg: float) -> str:
-    is_tight = none_reaches_deg <= one_step_above(rated.min_elevation_deg)
-    return "" if is_tight else f" {BETWEEN_IS_OPEN}"
 
 
 def _keeps_enough(config: BestElevationConfig) -> str:
@@ -61,7 +64,7 @@ def with_all(height: HeightResult, config: BestElevationConfig) -> str:
     exactly = f"exactly {satellites_in_words(config.num_sats)}"
     limit_deg = height.none_that_uses_all_reaches_deg
     fewer = f"The best one needs only {best.design.num_sats} of your {config.num_sats} satellites."
-    if height.uses_all is None and limit_deg == 0:
+    if height.uses_all is None and limit_deg == HORIZON_deg:
         return f"{fewer} {_none(config, exactly)} {_keeps_enough(config)}."
     if height.uses_all is None:
         return (
@@ -69,11 +72,12 @@ def with_all(height: HeightResult, config: BestElevationConfig) -> str:
             f"call. {_none(config, exactly)} guarantees {degrees(limit_deg)}."
         )
     all_of_them = height.uses_all.design
+    doubt = "" if height.has_proven_best_of_all_satellites else f" {BETWEEN_IS_OPEN}"
     return (
-        f"{fewer} With {exactly}, the best of those searched guarantees "
+        f"{fewer} With {exactly}, the best {'that was found' if doubt else 'of those searched'} guarantees "
         f"{degrees(height.uses_all.min_elevation_deg)}, {compared_with_best(height)}, in "
         f"{planes(all_of_them.num_planes)} of {all_of_them.sats_per_plane}. {_none(config, exactly)} "
-        f"guarantees {degrees(limit_deg)}.{_doubt(height.uses_all, limit_deg)}"
+        f"guarantees {degrees(limit_deg)}.{doubt}"
     )
 
 
@@ -90,18 +94,24 @@ def comparison(height: HeightResult) -> str:
         found = f"One {TERMS.orbital_plane} does best here, which is the simplest {own}"
     if not other.is_finished:
         return f"{found}. Not every {name} was searched."
-    if other.answer.best is None and other.answer.none_reaches_deg() > 0:
+    if other.answer.best is None and other.answer.none_reaches_deg() > HORIZON_deg:
         return f"{found}. No {name} was found that always keeps enough satellites above the horizon."
     if other.answer.best is None:
         return f"{found}. No {name} of those searched always keeps enough satellites above the horizon."
     guaranteed = degrees(other.answer.best.min_elevation_deg)
-    return f"{found}. The best {name} of those searched guarantees {guaranteed}."
+    searched = "of those searched" if other.answer.is_tight else "that was found"
+    return f"{found}. The best {name} {searched} guarantees {guaranteed}."
 
 
 def about_the_lines(height: HeightResult) -> str:
     """Return what may be said of every line of the table of elevations against orbital planes."""
-    if height.is_settled(height.best.design.num_planes):
+    if height.every_line_is_best:
         return f"Each line is the best of those searched with as many {TERMS.plane}s or fewer."
+    if height.is_settled(height.best.design.num_planes):
+        return (
+            f"Each line is {TERMS.proven}, but not each to be the best of those searched with as many "
+            f"{TERMS.plane}s or fewer: for some it is too close to call."
+        )
     beyond = f" with more than {planes(height.planes_settled)}" if height.planes_settled else ""
     return (
         f"Each line is {TERMS.proven}, but not everything{beyond} was searched, so there may be better ones."
@@ -112,15 +122,14 @@ def fewer_planes(height: HeightResult, config: BestElevationConfig) -> list[str]
     """Return what is proven of the numbers of orbital planes in the table and of fewer, where it is not one
     step above what the table says; a sentence each."""
     said = []
-    fewer = height.designs[0].design.num_planes - 1
-    if fewer and height.is_settled(fewer):
-        limit_deg = height.none_reaches_deg(fewer)
-        none = f"With {planes(1) if fewer == 1 else f'{planes(fewer)} or fewer'}, none of those searched"
-        said.append(
-            f"{none} {_keeps_enough(config)}."
-            if limit_deg == 0
-            else f"{none} guarantees {degrees(limit_deg)}. Whether one guarantees less is too close to call."
-        )
+    if (fewer := height.limit_with_fewer_planes) is not None:
+        number = f"{planes(fewer.num_planes)}{'' if fewer.num_planes == 1 else ' or fewer'}"
+        none = f"With {number}, none of those searched"
+        if fewer.elevation_deg == HORIZON_deg:
+            said.append(f"{none} {_keeps_enough(config)}.")
+        else:
+            limit = degrees(fewer.elevation_deg)
+            said.append(f"{none} guarantees {limit}. Whether one guarantees less is too close to call.")
     said += [
         f"With up to {planes(limit.num_planes)}, none of those searched guarantees "
         f"{degrees(limit.elevation_deg)}. {BETWEEN_IS_OPEN}"
@@ -131,8 +140,8 @@ def fewer_planes(height: HeightResult, config: BestElevationConfig) -> list[str]
 
 
 def what_is_open(height: HeightResult, is_over: bool) -> list[str]:
-    """Return how far the search has come at an orbit height, a sentence for each kind of constellation:
-    while it runs, or with `is_over` because it was stopped."""
+    """Return how far the search has come at an orbit height, a sentence for each kind of constellation, also
+    for one that is finished: while it runs, or with `is_over` because it was stopped."""
     return [_how_far(kind, is_over) for kind in height.kinds]
 
 
@@ -140,29 +149,31 @@ def _how_far(kind: KindResult, is_over: bool) -> str:
     name, settled = ARRANGEMENTS[kind.kind], kind.answer.planes_settled
     if kind.is_finished:
         return f"No {name} of those searched guarantees {degrees(kind.answer.none_reaches_deg())}."
+    if settled == 0 and kind.answer.designs:
+        return f"{name}s: only begun."
     if settled == 0:
         return f"{name}s: {'not searched' if is_over else 'not begun yet'}."
     limit_deg = kind.answer.none_reaches_deg(settled)
     known = (
         f"No {name} of those searched with up to {planes(settled)} "
-        f"{'is enough' if limit_deg == 0 else f'guarantees {degrees(limit_deg)}'}."
+        f"{'is enough' if limit_deg == HORIZON_deg else f'guarantees {degrees(limit_deg)}'}."
     )
     return f"{known} {'More were not searched to the end.' if is_over else 'More are being searched.'}"
 
 
 def too_few(height: HeightResult, config: BestElevationConfig) -> str:
     """Return why there is no elevation to tell at an orbit height that was searched to its end."""
-    bounds = [kind.fewest_at_horizon for kind in height.kinds]
-    if bounds == [None] * len(bounds):
+    if height.why_no_answer == NO_ORBIT_COMES_NEAR:
         return (
             f"No number of satellites is enough. No {one_searched(config, degrees='°')} has {TERMS.orbit}s "
             f"that come near enough to every {TERMS.latitude}."
         )
     none = _none(config, f"at most {satellites_in_words(config.num_sats)}")
-    if (limit_deg := height.none_reaches_deg()) > 0:
-        return f"Nothing was found, but some are too close to call. {none} guarantees {degrees(limit_deg)}."
+    if height.why_no_answer == SOME_UNDECIDED:
+        limit = degrees(height.none_reaches_deg())
+        return f"Nothing was found, but some are too close to call. {none} guarantees {limit}."
     said = f"{none} {_keeps_enough(config)} at every place."
-    fewest = min(bound for bound in bounds if bound is not None)
+    fewest = height.fewest_at_horizon
     return f"{said} That takes at least {fewest}." if fewest > config.num_sats else said
 
 
@@ -170,7 +181,7 @@ def heading_without_answer(search: BestElevationResult) -> str:
     """Return the heading of the page if nothing was found. That so many satellites are not enough is said
     only if no limit was set and everything was decided."""
     config = search.config
-    if any(height.none_reaches_deg() > 0 for height in search.heights):
+    if any(height.why_no_answer == SOME_UNDECIDED for height in search.heights):
         return f"No {TERMS.constellation} was found that is enough"
     if has_limits(config):
         return f"No {TERMS.constellation} of those searched is enough"
@@ -178,12 +189,14 @@ def heading_without_answer(search: BestElevationResult) -> str:
 
 
 def if_lower(rated: RatedDesign) -> str:
-    """Return what the guaranteed elevation of a design would lose in real orbits."""
+    """Return how much lower the elevation would be that a design guarantees, if all its satellites flew
+    `LOWER_BY_m` lower. That is the size of what real orbits cost, and not a limit of it
+    (`synthesis/smallest/lower_orbits.py`)."""
     lost_deg = elevation_lost_deg(rated.design.orbit_height_km * 1e3, rated.min_elevation_deg)
     reached = degrees(rated.min_elevation_deg)
     return (
         f"Real {TERMS.orbit}s rise and fall by some kilometres. If all satellites flew "
-        f"{LOWER_BY_m / 1e3:g} km lower, the {reached} would be about {degrees(lost_deg)} less."
+        f"{LOWER_BY_m / 1e3:g} km lower, the {reached} would be about {degrees(lost_deg)} less. {NOT_A_LIMIT}"
     )
 
 

@@ -1,12 +1,17 @@
 """How long a search takes, before it is run. The limits and the waiting times are based on it.
 
 A search for the smallest constellation settles sizes from the fewest satellites upwards until a number is
-enough. So it takes long
-if many satellites are needed: from a low orbit, for a wide band, for several in view, or if satellites count
-only high in the sky. A closed formula gives about how many are needed (`expected_num_sats`), and from that
-follows how many layouts are smaller. A layout is a number of planes, of satellites in each and a phasing; all
-its inclinations are settled together. A search for the highest elevation is told the number of satellites, so
-nothing has to be guessed (`_seconds_for_best_elevation`).
+enough. So it takes long if many satellites are needed: from a low orbit, for a wide band, for several in
+view, or if satellites count only high in the sky. A closed formula gives about how many are needed
+(`expected_num_sats`), and from that follows how many layouts are smaller. A layout is a number of planes, of
+satellites in each and a phasing; all its inclinations are settled together. A search for the highest
+elevation is told the number of satellites, so nothing has to be guessed (`_seconds_for_best_elevation`).
+
+**A limit of planes** shortens the search for Deltas, whose layouts grow with the number of planes. For Stars
+the estimate leaves it out. A Star has a single layout for each number of planes, and those with more than 25
+take little time: with up to 25 planes and without a limit, the best elevation of 300 satellites over the
+whole Earth took 325 and 326 seconds, and the fewest satellites from 30 degrees upwards 47 and 58. Only for a
+limit of a few planes is the estimate clearly too long.
 
 The numbers were fitted to measured searches; docs/server.md compares the two. The unit is a second of one
 processor of the machine on which they were measured.
@@ -112,7 +117,8 @@ def _seconds_for_best_elevation(config: BestElevationConfig) -> float:
     It goes through every number of planes with nearly all satellites, whatever the orbit height is. A Delta
     has as many phasings as planes, so its layouts grow with the number of satellites times that of planes. To
     these comes the proof of each better design, which grows with its satellites. A Star has one phasing, but
-    the best distance between its planes takes long to prove for a wide band.
+    the best distance between its planes takes long to prove for a wide band, with few planes above all. So a
+    limit of planes does not count for Stars (see above).
     """
     num_sats, num_planes = config.num_sats, min(config.num_sats, config.max_num_planes or config.num_sats)
     near_deg, far_deg = northern_image_deg(config.latitude_range_deg)
@@ -145,7 +151,8 @@ def _num_deltas(first_size: float, last_size: float, most_planes: int | None) ->
 
 def _num_stars(first_size: float, last_size: float) -> float:
     """Return the same for Walker Stars, which have one layout for each number of planes: the number of
-    divisors of a size, on average about its logarithm."""
+    divisors of a size, on average about its logarithm. A limit of planes saves little (see above) and is left
+    out."""
     return (last_size - first_size) * math.log(last_size + 1)
 
 
