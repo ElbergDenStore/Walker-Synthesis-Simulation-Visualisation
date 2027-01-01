@@ -111,7 +111,10 @@ The documents were audited against the stored files on 1 January and corrected (
   to 60 degrees south from 800 km, 0.56 degrees too low at the worst moment): 20 start times turn the Earth under the
   same pattern of satellites and see no more of it than one. The design that is shown now first passes a closer look at
   one whole repeat of its pattern (`synthesis/closer_look.py`); 15 answers were then checked by a program of its own
-  and none had a gap. No number given before changed. Every other sampled search still has the weakness: task 69.
+  and none had a gap. No number given before changed. A cold read of the closer look then found that it leaves out
+  a sliver of the pattern (0.5 to 2 %) for a Delta with phasing above 0, so that 5 of 2133 designs were reported 0.01
+  to 0.07 degrees better than they are, and that it is not enough for a region that is not all longitudes (the
+  website always uses all). Both, and the same weakness in every other sampled search, are task 69, under way.
 - **"Orbital mechanics 101" shows why north and south are not alike on real orbits** (task 67): the flattening first,
   then the slow shift from J3, with a fourth moving picture; and an entry on what SGP4 has and leaves out.
 - **What real constellations show** (D65, task 68; `docs/real_constellations.md`, `walkersim real-constellations`):
