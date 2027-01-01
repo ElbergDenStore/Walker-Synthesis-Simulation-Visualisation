@@ -22,6 +22,9 @@ Fewer satellites are enough, and the search is quicker, if they fly higher, with
 {% endmacro %}
 
 <p class="over">{{ title_of(job) }}</p>
+{% if config.test_with_sgp4 and smallest is none %}
+<p>So there was nothing to test with {{ t.sgp4 }}: its test begins with what is enough on perfect circles.</p>
+{% endif %}
 
 {% if smallest is none and not search.is_finished %}
 <h1>No answer in {{ "%g" | format(search_minutes) }} minutes</h1>
@@ -53,9 +56,19 @@ Fewer satellites are enough, and the search is quicker, if they fly higher, with
 <p>{{ what_helps() }}</p>
 
 {% else %}
+{% if sgp4 %}
+{% import "sgp4_parts.html" as sgp4_parts %}
+<h1>{{ sgp4_words.headline(sgp4) }}</h1>
+{{ sgp4_parts.answer(job, config, sgp4, sgp4_words, smallest) }}
+<h2>On perfect circles, {{ t.proven }}: {{ smallest.num_sats }} satellite{{ "" if smallest.num_sats == 1 else "s" }}</h2>
+{% else %}
 <h1>{{ smallest.num_sats }} satellite{{ "" if smallest.num_sats == 1 else "s" }}</h1>
+{% endif %}
 <p class="lead">{{ words.planes_in_words(smallest) }}, {{ t.orbit_height }} {{ "%g" | format(smallest.orbit_height_km) }} km.</p>
 
+{% if config.test_with_sgp4 and not sgp4 %}
+<div class="limit"><p>There is no answer with {{ t.sgp4 }}: the time was over before its test was. What follows is for perfect circles.</p></div>
+{% endif %}
 {% if found.far_fewer_planes(height) %}<p>{{ found.far_fewer_planes(height) }}</p>{% endif %}
 {% if whether_fewer %}<div class="limit"><p>{{ whether_fewer }}</p></div>{% endif %}
 {% if not search.is_finished %}
@@ -210,6 +223,8 @@ Fewer satellites are enough, and the search is quicker, if they fly higher, with
   </p>
   {% endif %}
   {% endif %}
+
+  {% if sgp4 %}{{ sgp4_parts.for_engineers(sgp4) }}{% endif %}
 
   <h3>Why does a design fail?</h3>
   <p>

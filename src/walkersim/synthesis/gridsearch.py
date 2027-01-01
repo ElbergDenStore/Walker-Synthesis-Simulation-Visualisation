@@ -19,13 +19,14 @@ import numpy as np
 
 from walkersim.config.backhaul import describe_backhaul, service_requirement
 from walkersim.config.synthesis import SynthesisConfig
-from walkersim.synthesis.candidates import candidate_grid, tiers
+from walkersim.synthesis.candidates import candidate_grid, parts_with_equal_planes, tiers
+from walkersim.synthesis.confirmation import confirm_the_one_shown
 from walkersim.synthesis.exact_evaluation import EXACT_STAGE
 from walkersim.synthesis.gridsearch_result import GridsearchResult
 from walkersim.synthesis.layout_evaluation import evaluate_layout, layouts_of
 from walkersim.synthesis.outcomes import Outcomes, joined, nothing_known, outcomes_of
 from walkersim.synthesis.parallel import MapInOrder, parallel_map
-from walkersim.synthesis.rejections import SizeSummary, describe_size, summarise_size
+from walkersim.synthesis.rejections import NOT_REJECTED, SizeSummary, describe_size, summarise_size
 from walkersim.synthesis.sampled_evaluation import evaluate_by_sampling
 from walkersim.synthesis.stages import Stage, stages_of
 
@@ -43,7 +44,7 @@ def gridsearch(
 
     The search ends after the tier in which `config.target_num_candidates` candidates in total have passed, or
     at the end of the grid. All candidates of that tier are evaluated, so more than the target may be
-    returned.
+    returned; with `config.stop_at_fewest_planes`, all of that tier with as many planes or fewer.
 
     `candidates` are the rows of `candidate_grid(config)` to search, in its order, if the others are known to
     fail; by default those with at least `config.min_num_sats` satellites. If a constellation is left out that
@@ -61,13 +62,16 @@ def gridsearch(
     sizes: list[SizeSummary] = []
     with parallel_map(num_threads) as map_in_order:
         for tier in tiers(grid):
-            of_this_size = evaluate_tier(map_in_order, grid[tier])
+            num_wanted = config.target_num_candidates - sum(size.num_passed for size in sizes)
+            parts = parts_with_equal_planes(grid[tier]) if config.stop_at_fewest_planes else [grid[tier]]
+            of_this_size = _evaluate_until_enough(partial(evaluate_tier, map_in_order), parts, num_wanted)
             outcomes.append(of_this_size)
+            tried = grid[tier][: len(of_this_size.rejections)]
             sizes.append(
-                summarise_size(grid[tier], of_this_size.rejections, stage_names, config.latitude_range_deg)
+                summarise_size(tried, of_this_size.rejections, stage_names, config.latitude_range_deg)
             )
             logger.debug(describe_size(sizes[-1], config.latitude_range_deg))
-            if sum(size.num_passed for size in sizes) >= config.target_num_candidates:
+            if sizes[-1].num_passed >= num_wanted:
                 break
 
     all_outcomes = joined([nothing_known(0, len(stage_names)), *outcomes])
@@ -82,6 +86,20 @@ def gridsearch(
         sizes=tuple(sizes),
         wall_time_s=time.perf_counter() - begin_s,
     )
+
+
+def _evaluate_until_enough(
+    evaluate: Callable[[np.ndarray], Outcomes], parts: Sequence[np.ndarray], num_wanted: int
+) -> Outcomes:
+    """Evaluate the parts of a tier one after the other, until `num_wanted` candidates have passed."""
+    outcomes: list[Outcomes] = []
+    num_passed = 0
+    for part in parts:
+        outcomes.append(evaluate(part))
+        num_passed += np.count_nonzero(outcomes[-1].rejections["stage"] == NOT_REJECTED)
+        if num_passed >= num_wanted:
+            break
+    return joined(outcomes)
 
 
 def _how_to_evaluate(
@@ -100,5 +118,9 @@ def _how_to_evaluate(
         logger.debug("Service requirement: %s (%s)", requirement, describe_backhaul(config.backhaul))
     stages = tuple(stages_of(config) if stages is None else stages)
     names = tuple(stage.name for stage in stages)
-    evaluate = partial(evaluate_by_sampling, config, orbit_height_m, stages)
-    return names, lambda map_in_order, tier: outcomes_of(map_in_order(evaluate, tier))
+    if config.num_confirming_start_times == 0:
+        evaluate = partial(evaluate_by_sampling, config, orbit_height_m, stages)
+        return names, lambda map_in_order, tier: outcomes_of(map_in_order(evaluate, tier))
+    evaluate = partial(evaluate_by_sampling, config, orbit_height_m, stages[:-1])
+    confirm = partial(confirm_the_one_shown, config, orbit_height_m, stages)
+    return names, lambda map_in_order, tier: confirm(tier, outcomes_of(map_in_order(evaluate, tier)))

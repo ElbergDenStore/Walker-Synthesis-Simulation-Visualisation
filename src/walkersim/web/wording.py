@@ -13,6 +13,7 @@ from walkersim.plotting import plain_words
 from walkersim.plotting.plain_words import TERMS
 from walkersim.plotting.stated_search import StatedDesign
 from walkersim.synthesis.smallest.found_design import FoundDesign
+from walkersim.synthesis.smallest.sgp4_answer import DesignFound
 
 
 def latitude_in_words(latitude_deg: float) -> str:
@@ -50,10 +51,10 @@ def heights_in_words(heights_km: list[float]) -> str:
     return f"{lowest:g} km" if lowest == highest else f"{lowest:g} to {highest:g} km"
 
 
-def planes_in_words(design: FoundDesign | StatedDesign) -> str:
+def planes_in_words(design: FoundDesign | StatedDesign | DesignFound) -> str:
     """Return for example "4 orbital planes of 14 satellites, inclination 76.91°"."""
     inclination = design.inclination_deg
-    if isinstance(design, FoundDesign):
+    if not isinstance(design, StatedDesign):
         inclination = full_angle(design.inclination_deg)
     return plain_words.planes_in_words(design.num_planes, design.sats_per_plane, inclination)
 

@@ -209,6 +209,45 @@ many satellites are needed, so a job that follows a design of a search keeps the
 counts all satellites in view, whatever is needed; its shares of coverage and its gaps count from one satellite on, so the page of
 such a day speaks of the fewest that were in view instead.
 
+**Orbits with SGP4.** "How are the orbits calculated?" has two answers: perfect circles, proven, which is the default, and "also with SGP4,
+tested" (decision D64). The job is the same command with `test_with_sgp4 = true` in its configuration. When everything is proven for circles, it lays
+a grid around the proven designs and searches it with SGP4 and sampled places (`sgp4_grid.py` and `sgp4_test.py` in
+`src/walkersim/synthesis/smallest/` have the rule and its reasons):
+
+| | The grid | Why |
+|---|---|---|
+| Satellites | from 10 % below the smallest proven number to 25 % above; the first size that passes ends the search | In the south SGP4 can need fewer: the most seen is 95 in place of 100. What lies above costs nothing |
+| Planes | all up to 25, or up to those of the smallest proven design if the grid then stays below 100 000 designs | More planes make the grid of the Deltas large. The page says when the smallest proven one was left out |
+| Inclination of a Delta | 5° to either side of the proven ones, in steps of 1/8° | A design with more than 0.0625° of margin cannot fall between two steps; SGP4 takes 0.08° at 1000 km and 0.12° at 550 km. In seven grids 10° to 18° wide, every layout that passed did so within 4.7° of the proven ones |
+| Distance between the planes of a Star | a seam of 0.5 to 1 times the other distances, in steps of at most half a degree | The one open angle of a polar Star. It costs little |
+
+Both kinds of constellation are searched, the second only for fewer satellites than the first has found. Designs pass two short stages from three start times. Of
+the smallest size and its fewest planes, one design then has to pass the long stage from 20 start times: 2146 places at 42 940 moments, over 16 days from each. If a gap
+turns up, the next one is tested. The satellites form the same pattern again within an orbit, so a longer test would see nothing new, only more moments in between.
+
+The result begins with the answer for SGP4 and what was tested, compares it with the proven one, and says what the exact check makes of the same design on
+circles. Nothing about SGP4 is called proven. SGP4 makes satellites fly about 7 km lower over the far north and higher over the far south, so the two
+sides of the equator are not alike: places in the south are tested there, and for places on both sides the northern band is taken, the harder one. New
+Zealand takes 55 satellites with SGP4; the same band in the north 60.
+
+| From one orbit height, 20° | Proven for circles | With SGP4 | That design on circles | The proof | The test | Designs tested |
+|---|---|---|---|---|---|---|
+| Greenland, 1000 km | 45 in 9 planes | 45 in 9 | covers, margin 0.188° | 3.5 s | 7.8 s | 17 876 |
+| The paper's region, 1000 km | 56 in 4 | 56 in 4 | covers, 0.124° | 2.7 s | 6.8 s | 12 136 |
+| The whole Earth, 550 km | 252 in 12 | 252 in 12 | has a gap, 19.998° at the equator | 183 s | 27 s | 1 268 |
+| Greenland, 550 km | 118 in 118 | 126 in 6 | covers, 0.122° | 18 s | 32 s | 70 657 |
+
+Measured on one processor of a shared machine on 1 January 2027, with the command. On the website with its public limits, from the click to both answers: 11, 12, 75 and 56 s. The
+whole Earth gets the limit of 25 planes there, which makes its proof quicker. Each of these designs was tested again with 10 007 other places every 43.7 seconds for 5
+days from two other dates: no gap.
+
+- **What would take too long.** The test is part of the estimate. If the search would not finish, it gets the limit of 25 planes, and if that is not enough, it is
+  refused: the test comes last, so a search that is stopped says nothing of SGP4.
+- **Several orbit heights.** The test is done at that of the answer only. The first page says so.
+- **Two or more in view** cannot be tested: a sampled search looks for places without any satellite. The page says to choose one of the two.
+- **The second question** does not offer it. Its answer is an elevation to a hundredth of a degree, and each elevation would take a grid of its own. The page says so, and to ask the
+  first question with the angle that was found.
+
 **Choosing places.** Eight common places (`COMMON_PLACES` in `places.py`) are there to tap. The other 356 are shown only when something is typed,
 at most five: names that begin with it, then those in which a later word does, then those that have it inside, then those that begin
 with nearly the same letters, with one mistake for every four letters typed ("swizerland"). Other names count too, such as "Danmark" or "USA". Of

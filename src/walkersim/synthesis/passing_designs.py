@@ -18,6 +18,8 @@ class PassingDesign:
     margin_deg: float | None = None
     """Proven margin: no place has a smaller one at any time (`Evaluation.margin_deg`). None if the design was
     accepted because no sampled user met a gap."""
+    seam_ratio: float | None = None
+    """Of a Star whose configuration gives values for it, `SynthesisConfig.seam_ratio`."""
 
 
 SMALLEST_TOLERANT_BAND = 3

@@ -58,6 +58,13 @@ def what_it_holds_for(
     )
 
 
+def spare_in_words(margin_deg: float) -> str:
+    """Return a margin as a distance on the ground, rounded down: "about 23 km" or "less than 0.1 km"."""
+    spare_km = _on_the_ground_km(margin_deg)
+    spare_km = rounded_spare(spare_km, _num_decimals(spare_km))
+    return f"about {spare_km:g} km" if spare_km > 0 else "less than 0.1 km"
+
+
 def _on_the_ground_km(angle_deg: float) -> float:
     """Return an angle at the Earth's centre as a distance on the ground."""
     return math.radians(angle_deg) * EARTH_RADIUS_EQUATOR_m / 1e3

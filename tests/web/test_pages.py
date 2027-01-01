@@ -588,6 +588,7 @@ def test_a_refused_form_comes_back_as_it_was_sent(idle: TestClient) -> None:
     checked = re.findall(r'name="(\w+)" value="(\w+)" checked', page.text)
     assert checked == [("question", "satellites"), ("view", "open"), ("in_view", "one")] + [
         ("height", "own"),
+        ("orbits", "circles"),
         ("arrangement", "star"),
         ("planes", "own"),
     ]

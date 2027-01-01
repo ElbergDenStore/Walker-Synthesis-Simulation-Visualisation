@@ -59,6 +59,7 @@ LARGEST_COUNTS = {
     "count": 10_000,
     "num_planes": 5_000,
     "max_num_planes": 5_000,
+    "max_num_sats": 1_000_000,
     "sats_per_plane": 5_000,
     "num_planes_range": 5_000,
     "sats_per_plane_range": 5_000,
@@ -66,6 +67,7 @@ LARGEST_COUNTS = {
     "min_num_sats": 1_000_000,
     "target_num_candidates": 100_000,
     "num_start_times": 100,
+    "num_confirming_start_times": 27,
     "num_ues": 10_000_000,
     "seed": 2**63,
     "frequency_reuse_factor": 1_000,
@@ -164,6 +166,13 @@ def _check_zone_search(
         _check_num_sats(config, settings)
         advice = FEWER_SATELLITES[advice]
     searched = with_limit_if_needed(config, settings)
+    if getattr(searched, "test_with_sgp4", False) and not will_finish(searched, settings):
+        # The test comes after the proof, so a search that is stopped says nothing of SGP4.
+        raise Refusal(
+            f"With the test with {TERMS.sgp4}, this search would probably take "
+            f"{_minutes_in_words(expected_seconds(searched))}, {NOT_SURE}. {advice}. Or search with perfect "
+            "circles only."
+        )
     seconds = _check_time(searched, settings.max_expected_minutes, TOO_LONG, settings.search_minutes, advice)
     return CheckedConfiguration(
         searched, as_text(searched), seconds, searched != config, not will_finish(searched, settings)

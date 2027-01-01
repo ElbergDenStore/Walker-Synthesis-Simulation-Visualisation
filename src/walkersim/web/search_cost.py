@@ -54,6 +54,12 @@ equally good, and each takes a proof."""
 SHARE_FOR_EXACTLY_SO_MANY = 0.15
 """If fewer satellites do better than all, it also looks for the best that uses all."""
 
+SECONDS_PER_SAT_WITH_SGP4, SECONDS_PER_SAT_OF_DELTAS = 0.10, 0.08
+SATS_THAT_DOUBLE_TESTS = 67
+"""Of the test with SGP4 after a search (`_seconds_with_sgp4`): the thorough test of the design that is shown,
+and the grid of the Deltas, whose tests take longer with more satellites. The grid of the Stars takes hardly
+any."""
+
 SECONDS_PER_GRID_LAYOUT = 0.0004
 SATS_OF_ONE_GRID_LAYOUT = 3000
 """Of a grid search: looking at so many satellites, at all inclinations of a layout together, takes as long as
@@ -108,6 +114,16 @@ def expected_seconds(config: SmallestSearchConfig | BestElevationConfig | Synthe
             seconds += SECONDS_PER_STAR * per_layout * _num_stars(*sizes)
         proofs = SECONDS_PER_HEIGHT + (num_sats / SATS_THAT_ADD_A_SECOND) ** 2
         seconds += len(config.kinds) * proofs
+    return seconds + (_seconds_with_sgp4(config) if config.test_with_sgp4 else 0)
+
+
+def _seconds_with_sgp4(config: SmallestSearchConfig) -> float:
+    """Return about how long the test with SGP4 takes that follows a search, at the orbit height that needs
+    the fewest satellites (`synthesis/smallest/sgp4_grid.py`)."""
+    num_sats = expected_num_sats(config, max(config.orbit_height_values_km()))
+    seconds = SECONDS_PER_SAT_WITH_SGP4 * num_sats
+    if "delta" in config.kinds:
+        seconds += SECONDS_PER_SAT_OF_DELTAS * num_sats * (1 + num_sats / SATS_THAT_DOUBLE_TESTS)
     return seconds
 
 
@@ -166,7 +182,8 @@ def _num_grid_layouts(config: SynthesisConfig) -> float:
 
     num_layouts = 0.0
     for orbit_height_km in config.orbit_height_values_km():
-        largest_tried = np.minimum(expected_num_sats(config, orbit_height_km) // num_planes, most)
+        last_size = min(expected_num_sats(config, orbit_height_km), config.max_num_sats or math.inf)
+        largest_tried = np.minimum(last_size // num_planes, most)
         num_sizes = np.maximum(largest_tried - fewest + 1, 0)
         mean_num_sats = num_planes * (fewest + largest_tried) / 2
         num_looked_at = mean_num_sats * config.inclination_deg.count
@@ -175,10 +192,15 @@ def _num_grid_layouts(config: SynthesisConfig) -> float:
 
 
 def num_designs_per_height(config: SynthesisConfig) -> int:
-    """Return how many rows `candidate_grid` makes. A Delta with P planes has P phasings, a Star one."""
+    """Return how many rows `candidate_grid` makes. A Delta with P planes has P phasings, a Star one, but
+    there may be several distances between its planes."""
     first, last = config.num_planes_range
-    num_layouts = last - first + 1
-    if config.kind == "delta":
-        num_layouts = (first + last) * num_layouts // 2
+    num_planes = np.arange(first, last + 1)
     fewest, most = config.sats_per_plane_range
-    return num_layouts * (most - fewest + 1) * config.inclination_deg.count
+    largest = np.full_like(num_planes, most)
+    if config.max_num_sats is not None:
+        largest = np.minimum(largest, config.max_num_sats // num_planes)
+    per_size = num_planes if config.kind == "delta" else np.ones_like(num_planes)
+    if config.seam_ratio is not None:
+        per_size = np.where(num_planes > 1, config.seam_ratio.count, 1)
+    return int(np.sum(per_size * np.maximum(largest - fewest + 1, 0))) * config.inclination_deg.count

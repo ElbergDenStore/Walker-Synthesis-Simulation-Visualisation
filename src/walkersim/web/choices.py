@@ -135,6 +135,30 @@ PLANES_CHOICES = (
     PlanesChoice("three", "At most 3", "As the satellites of Galileo have.", 3),
 )
 
+
+@dataclass(frozen=True)
+class OrbitsChoice:
+    """How the orbits are calculated."""
+
+    key: str
+    """What the form sends."""
+    name: str
+    explanation: str
+
+
+CIRCLES, SGP4 = "circles", "sgp4"
+ORBITS_CHOICES = (
+    OrbitsChoice(
+        CIRCLES, f"Perfect circles, {TERMS.proven}", "The answer holds for every place and every moment."
+    ),
+    OrbitsChoice(
+        SGP4,
+        f"Also with {TERMS.sgp4}, tested",
+        "The model with which real satellites are followed. You get a second answer beside the first, "
+        "tested at many places and moments. Takes about ten seconds longer, more for large answers.",
+    ),
+)
+
 ARRANGEMENT_CHOICES = (
     ArrangementChoice("both", "Compare both", "You get the better one.", ("delta", "star")),
     ArrangementChoice(
@@ -173,6 +197,7 @@ CHOICES = {
     ),
     "height": (f"{TERMS.orbit_height}s", (*(choice.key for choice in HEIGHT_CHOICES), OWN)),
     "planes": (f"numbers of {TERMS.orbital_plane}s", (*(choice.key for choice in PLANES_CHOICES), OWN)),
+    "orbits": (f"ways to calculate the {TERMS.orbit}s", tuple(choice.key for choice in ORBITS_CHOICES)),
     "arrangement": (f"kinds of {TERMS.constellation}", tuple(choice.key for choice in ARRANGEMENT_CHOICES)),
 }
 """The questions with a list to choose from: what a message calls the list, and the keys in it."""

@@ -22,6 +22,7 @@ from walkersim.plotting.plain_words import TERMS
 from walkersim.web.choices import (
     ARRANGEMENT_CHOICES,
     CHOICES,
+    CIRCLES,
     ELEVATION,
     HEIGHT_CHOICES,
     IN_VIEW_CHOICES,
@@ -29,6 +30,7 @@ from walkersim.web.choices import (
     OWN,
     PLANES_CHOICES,
     SATELLITES,
+    SGP4,
     VIEW_CHOICES,
 )
 from walkersim.web.latitude_bands import band_to_search, band_to_show
@@ -61,6 +63,8 @@ class Answers:
     lowest_km: float = 1000.0
     highest_km: float = 1000.0
     num_heights: int = 1
+    orbits: str = CIRCLES
+    """The key of an `OrbitsChoice`. It counts for `SATELLITES` only."""
     arrangement: str = "both"
     """The key of an `ArrangementChoice`."""
     planes: str = "any"
@@ -80,7 +84,8 @@ def read_answers(fields: Mapping[str, str]) -> Answers:
     defaults = asdict(Answers())
     values = {name: fields.get(name, default) for name, default in defaults.items()}
     # The page hides what belongs to the other question.
-    for name in ("view", "min_elevation_deg") if values["question"] == ELEVATION else ("num_sats",):
+    of_satellites = ("view", "min_elevation_deg", "orbits")
+    for name in of_satellites if values["question"] == ELEVATION else ("num_sats",):
         values[name] = defaults[name]
     # What was chosen from a list goes first: a number that is hidden on the page may be anything.
     if "places" in fields:
@@ -162,6 +167,11 @@ def _check(answers: Answers) -> None:
             raise Refusal(f"Choose one of the {called}.")
     if answers.lowest_km > answers.highest_km:
         raise Refusal(f"The lowest {TERMS.orbit_height} must not be above the greatest.")
+    if answers.orbits == SGP4 and answers.min_satellites_in_view > 1:
+        raise Refusal(
+            f"The test with {TERMS.sgp4} only looks for places without any satellite. Choose “At least one” "
+            f"satellite {TERMS.in_view}, or perfect circles."
+        )
     if answers.lowest_inclination_deg > answers.highest_inclination_deg:
         raise Refusal(f"The smallest {TERMS.inclination} must not be above the largest.")
 
@@ -196,7 +206,11 @@ def _configuration_from(answers: Answers) -> ZoneSearchConfig:
     }
     if answers.question == ELEVATION:
         return BestElevationConfig(num_sats=answers.num_sats, **of_both_questions)
-    return SmallestSearchConfig(min_elevation_deg=answers.min_elevation_deg, **of_both_questions)
+    return SmallestSearchConfig(
+        min_elevation_deg=answers.min_elevation_deg,
+        test_with_sgp4=answers.orbits == SGP4,
+        **of_both_questions,
+    )
 
 
 def answers_from(config: ZoneSearchConfig, places: tuple[str, ...] = ()) -> Answers | None:
@@ -214,6 +228,7 @@ def answers_from(config: ZoneSearchConfig, places: tuple[str, ...] = ()) -> Answ
     else:
         view = _key_of(VIEW_CHOICES, "angle_deg", config.min_elevation_deg)
         asked = {"question": SATELLITES, "view": view, "min_elevation_deg": config.min_elevation_deg}
+        asked["orbits"] = SGP4 if config.test_with_sgp4 else CIRCLES
     answers = Answers(
         **asked,
         places=places if is_for_places else (),

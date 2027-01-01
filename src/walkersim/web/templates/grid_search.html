@@ -128,7 +128,7 @@
     printed. The margin is the angle, seen from the Earth's centre, by which every footprint could shrink before a gap
     opens.{% if needed > 1 %} A gap is a place and time with fewer than {{ needed }} satellites at or above the minimum elevation, so the
     margin is that of the {{ plain.rank_in_words(needed) }} satellite.{% endif %}{% if not is_proven %} A sampled search proves no margin.{% endif %}
-    Circular two-body orbits{% if config.earth_frame == "equator_of_date" %}, inclinations about the Earth's own axis{% endif %}.
+    {{ "Orbits with SGP4, without air drag" if config.propagator == "sgp4" else "Circular two-body orbits" }}{% if config.earth_frame == "equator_of_date" %}, inclinations about the Earth's own axis{% endif %}.
   </p>
   <div class="wide">
   <table>

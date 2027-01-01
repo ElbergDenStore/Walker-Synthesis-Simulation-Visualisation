@@ -137,6 +137,15 @@ class SynthesisConfig:
     tries all candidates of that size, so it can return more."""
     min_num_sats: int = 0
     """Candidates with fewer satellites are not tried."""
+    max_num_sats: int | None = None
+    """Candidates with more satellites are not tried. None: whatever the ranges allow."""
+    seam_ratio: EvenlySpaced | None = None
+    """Of a Walker Star: how far apart its planes are, as the distance at the seam, where they move in
+    opposite directions, divided by that between the others. P planes are then 180 / (P - 1 + ratio) degrees
+    apart. None: one distance, from the street-of-coverage formula."""
+    stop_at_fewest_planes: bool = False
+    """Whether the search may stop within a size. It then tries each size from the fewest planes upwards, and
+    ends at the first number of planes at which enough constellations in total have passed."""
     longitude_range_deg: tuple[float, float] = (-180.0, 180.0)
     start_time_utc: datetime = datetime(2025, 6, 1, tzinfo=UTC)
     """The time from which `exact` counts the time of a gap. For `sampled`, the middle of the window from
@@ -155,6 +164,10 @@ class SynthesisConfig:
     num_start_times: int = 3
     """A candidate must pass every stage from each of this many random start times. A design at the edge of
     what covers the region has rare, short gaps, which one start time can miss."""
+    num_confirming_start_times: int = 0
+    """With more than 0, the last stage, which takes nearly all the time, is for the design that is shown
+    only, from so many more random start times. The others pass after the stages before it. If a gap turns up,
+    the design is rejected and the next one is tested. 0: every candidate must pass every stage."""
     start_time_window_s: Annotated[float, Between("0 s", "3 660 days")] = 172_800.0
     """Length of the window of start times, 48 h; 0 starts every candidate at `start_time_utc`."""
     seed: int = 0
@@ -178,6 +191,14 @@ class SynthesisConfig:
             check(self, field, 1 <= smallest <= largest, "[smallest, largest], at least 1")
         check_ranges(self)
         check_positive(self, "target_num_candidates", "num_start_times")
+        check(self, "num_confirming_start_times", self.num_confirming_start_times >= 0, "0 or more")
+        if self.max_num_sats is not None:
+            is_range = self.max_num_sats >= max(self.min_num_sats, 1)
+            check(self, "max_num_sats", is_range, "at least 1 and at least min_num_sats")
+        if self.seam_ratio is not None:
+            check(self, "seam_ratio", self.kind == "star", "none, because only a star has a seam")
+            smallest_ratio = min(self.seam_ratio.first, self.seam_ratio.last)
+            check(self, "seam_ratio", smallest_ratio > 0, "values above 0")
         heights_km = self.orbit_heights_km
         if isinstance(heights_km, EvenlySpaced):  # its ends are enough here, however many lie between them
             heights_km = (heights_km.first, heights_km.last)

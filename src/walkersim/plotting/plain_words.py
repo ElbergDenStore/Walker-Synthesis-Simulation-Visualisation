@@ -50,6 +50,8 @@ class Terms:
     ground_track: str = "ground track"
     mirror_band: str = "mirror band"
     proven: str = "proven"
+    sgp4: str = "SGP4"
+    """The usual model of real satellites. What it finds is tested, never proven."""
 
 
 TERMS = Terms()
