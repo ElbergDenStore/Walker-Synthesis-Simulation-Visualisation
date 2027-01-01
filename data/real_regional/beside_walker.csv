@@ -1,0 +1,7 @@
+# A real system, and the fewest satellites of a Walker constellation for the same latitudes.
+# Commit: 71324b7d468f335dbf8757c17bd8f9bf8780842e, with uncommitted changes
+system,south_deg,north_deg,west_deg,east_deg,min_elevation_deg,num_sats,walker_height_km,walker_sats,walker_sats_are_fewest
+ASBM,65.0,90.0,-180.0,180.0,20.0,2,1000,36,True
+Meridian,40.0,90.0,-180.0,180.0,20.0,5,1000,82,True
+O3b,0.0,40.0,-180.0,180.0,20.0,30,1000,75,True
+Michibiki,30.0,45.0,125.0,150.0,50.0,6,1000,561,False

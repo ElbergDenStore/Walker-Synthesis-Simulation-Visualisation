@@ -1,0 +1,35 @@
+# Two groups of today's satellites of one name, of different inclination: how fast the planes of the second turn against those of the first, from J2.
+# Commit: 71324b7d468f335dbf8757c17bd8f9bf8780842e, with uncommitted changes
+name,first,num_first,second,num_second,planes_drift_deg_per_day,satellites_run_ahead_deg_per_day,planes_alike
+HULIANWANG DIGUI,"1150.0 km, 50°",171,"1165.0 km, 86.5°",60,3.2469,-23.4,False
+PRAETORIAN SDA_,"941.3 km, 81.48°",12,"949.7 km, 81.3°",9,-0.0155,-8.5,False
+PRAETORIAN SDA_,"941.3 km, 81.48°",12,"947.4 km, 81.3°",8,-0.0165,-6.2,False
+STARLINK,"463.0 km, 53.16°",3449,"485.0 km, 43°",3140,-0.9635,-21.2,False
+STARLINK,"463.0 km, 53.16°",3449,"462.5 km, 97.29°",1459,5.6638,-10.1,False
+STARLINK,"463.0 km, 53.16°",3449,"472.5 km, 70°",832,2.0212,-19.0,False
+STARLINK,"463.0 km, 53.16°",3449,"353.9 km, 43°",331,-1.3574,140.8,False
+STARLINK,"485.0 km, 43°",3140,"462.5 km, 97.29°",1459,6.6273,11.1,False
+STARLINK,"485.0 km, 43°",3140,"472.5 km, 70°",832,2.9846,2.2,False
+STARLINK,"485.0 km, 43°",3140,"355.5 km, 53.16°",318,0.6968,154.2,False
+STARLINK,"485.0 km, 43°",3140,"471.0 km, 53.16°",183,0.9827,11.5,False
+STARLINK,"462.5 km, 97.29°",1459,"472.5 km, 70°",832,-3.6426,-8.9,False
+STARLINK,"462.5 km, 97.29°",1459,"353.9 km, 43°",331,-7.0212,150.9,False
+STARLINK,"462.5 km, 97.29°",1459,"355.5 km, 53.16°",318,-5.9304,143.1,False
+STARLINK,"462.5 km, 97.29°",1459,"471.0 km, 53.16°",183,-5.6446,0.4,False
+STARLINK,"472.5 km, 70°",832,"353.9 km, 43°",331,-3.3786,159.8,False
+STARLINK,"472.5 km, 70°",832,"355.5 km, 53.16°",318,-2.2878,152.0,False
+STARLINK,"472.5 km, 70°",832,"471.0 km, 53.16°",183,-2.002,9.3,False
+STARLINK,"353.9 km, 43°",331,"355.5 km, 53.16°",318,1.0908,-7.8,False
+STARLINK,"353.9 km, 43°",331,"471.0 km, 53.16°",183,1.3766,-150.5,False
+YAOGAN,"1087.8 km, 63.39°",30,"559.5 km, 35°",26,-3.5097,-142.5,False
+YAOGAN,"1087.8 km, 63.39°",30,"500.0 km, 35°",26,-3.6953,-71.9,False
+YAOGAN,"1087.8 km, 63.39°",30,"519.7 km, 45°",13,-2.7845,-100.6,False
+YAOGAN,"1087.8 km, 63.39°",30,"847.9 km, 85.99°",12,2.1221,-121.9,False
+YAOGAN,"1087.8 km, 63.39°",30,"516.3 km, 34.99°",10,-3.6443,-91.4,False
+YAOGAN,"559.5 km, 35°",26,"519.7 km, 45°",13,0.7252,41.9,False
+YAOGAN,"559.5 km, 35°",26,"847.9 km, 85.99°",12,5.6318,20.6,False
+YAOGAN,"500.0 km, 35°",26,"519.7 km, 45°",13,0.9108,-28.8,False
+YAOGAN,"500.0 km, 35°",26,"847.9 km, 85.99°",12,5.8174,-50.0,False
+YAOGAN,"519.7 km, 45°",13,"847.9 km, 85.99°",12,4.9066,-21.3,False
+YAOGAN,"519.7 km, 45°",13,"516.3 km, 34.99°",10,-0.8598,9.3,False
+YAOGAN,"847.9 km, 85.99°",12,"516.3 km, 34.99°",10,-5.7664,30.5,False

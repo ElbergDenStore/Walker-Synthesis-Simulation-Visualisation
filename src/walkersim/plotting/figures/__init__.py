@@ -308,6 +308,41 @@ FIGURES = {
         "satellites of a real shell in view, against longitude and latitude",
         "real_constellations.make_zonal",
     ),
+    "real-24-hours": FigureEntry(
+        "docs/real_regional_constellations.md",
+        "lowest elevation and tracks of three systems that go around once a day",
+        "real_regional_maps.make_24_hours",
+    ),
+    "real-ellipses": FigureEntry(
+        "docs/real_regional_constellations.md",
+        "lowest elevation and tracks of five systems on long ellipses",
+        "real_regional_maps.make_ellipses",
+    ),
+    "real-bands": FigureEntry(
+        "docs/real_regional_constellations.md",
+        "lowest elevation of GLONASS and O3b, which serve bands of latitudes",
+        "real_regional_maps.make_bands",
+    ),
+    "real-low-tracks": FigureEntry(
+        "docs/real_regional_constellations.md",
+        "the tracks of two low satellites that repeat",
+        "real_regional_maps.make_low_tracks",
+    ),
+    "real-track-places": FigureEntry(
+        "docs/real_regional_constellations.md",
+        "where the tracks of navigation satellites lie, flown and left alone",
+        "real_in_step.make_track_places",
+    ),
+    "real-followers": FigureEntry(
+        "docs/real_regional_constellations.md",
+        "low satellites that follow each other on one track",
+        "real_in_step.make_followers",
+    ),
+    "real-sun": FigureEntry(
+        "docs/real_regional_constellations.md",
+        "planes that turn with the Sun: height, inclination and local time",
+        "real_in_step.make_sun",
+    ),
     "repeating-tracks": FigureEntry(
         "docs/real_constellations.md",
         "time in view of a satellite whose ground track repeats, by longitude and latitude",

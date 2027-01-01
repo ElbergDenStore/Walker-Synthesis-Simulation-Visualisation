@@ -1,0 +1,9 @@
+# Payloads of one kind of orbit, May 2024 to March 2025: how many, how many were flown, and how many of both kept a ground track that repeats.
+# Commit: 71324b7d468f335dbf8757c17bd8f9bf8780842e, with uncommitted changes
+kind,num_payloads,num_flown,num_flown_and_held,num_left_alone,num_left_alone_and_held
+"inclined, 24 hours",43,22,22,21,3
+long ellipse,285,134,15,151,6
+"low, Sun-synchronous",1353,1249,76,104,1
+"low, other",9433,8121,12,1312,24
+"medium height, round",349,157,116,192,101
+"over the equator, 24 hours",1269,554,484,715,28
