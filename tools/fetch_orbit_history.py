@@ -2,10 +2,14 @@
 
     python3 tools/fetch_orbit_history.py today runs/orbit_history     # 6 MB and a few seconds
     python3 tools/fetch_orbit_history.py series runs/orbit_history    # 0.6 GB, 1.6 GB on disk, about a minute
-    python3 tools/fetch_orbit_history.py all runs/orbit_history       # both
+    python3 tools/fetch_orbit_history.py catalogue runs/orbit_history # 10 MB, for the regional survey
+    python3 tools/fetch_orbit_history.py all runs/orbit_history       # all three
 
 `today` takes the orbits of today and the record of solar activity from CelesTrak, which asks not to be
 queried for the same file more than once in two hours.
+
+`catalogue` takes the orbits of all active satellites, and CelesTrak's list of every object with its kind, its
+owner and whether it works.
 
 `series` takes a year of element sets from Figshare. They are in a zip archive of 10.5 GB, most of it other
 data (positions every few minutes of each satellite). A zip archive has its list of files at the end, so this
@@ -34,6 +38,10 @@ CELESTRAK_GROUPS = {
 # Not the two-line format: it has no room for catalogue numbers of six digits and leaves those satellites out.
 ELEMENTS_URL = "https://celestrak.org/NORAD/elements/gp.php?GROUP={group}&FORMAT=csv"
 SOLAR_URL = "https://celestrak.org/SpaceData/SW-All.csv"
+CATALOGUE_URLS = {
+    "satcat.csv": "https://celestrak.org/pub/satcat.csv",
+    "active.csv": ELEMENTS_URL.format(group="active"),
+}
 SERIES_URL = "https://ndownloader.figshare.com/files/55333235"
 SERIES_FOLDER_IN_ARCHIVE = "data/TLE/"
 BLOCK_BYTES = 32 * 1024 * 1024
@@ -92,10 +100,19 @@ def fetch_today(folder: Path) -> None:
     files = {
         f"today_{name}.csv": ELEMENTS_URL.format(group=group) for group, name in CELESTRAK_GROUPS.items()
     }
-    for file_name, url in (files | {"SW-All.csv": SOLAR_URL}).items():
+    _fetch_files(folder, files | {"SW-All.csv": SOLAR_URL})
+
+
+def fetch_catalogue(folder: Path) -> None:
+    """Save the list of all objects as `satcat.csv`, and the orbits of all active ones as `active.csv`."""
+    _fetch_files(folder, CATALOGUE_URLS)
+
+
+def _fetch_files(folder: Path, files: dict[str, str]) -> None:
+    for file_name, url in files.items():
         with urllib.request.urlopen(url, timeout=TIMEOUT_s) as answer:
             content = answer.read()
-        if file_name.startswith("today") and b"NORAD_CAT_ID" not in content:
+        if file_name != "SW-All.csv" and b"NORAD_CAT_ID" not in content:
             raise SystemExit(f"CelesTrak did not send element sets for {file_name}: {content[:200]!r}")
         (folder / file_name).write_bytes(content)
         print(f"{folder / file_name}: {len(content) / 1e6:.1f} MB")
@@ -122,14 +139,17 @@ def fetch_series(folder: Path) -> None:
 def main(arguments: list[str] | None = None) -> int:
     """Run the command with the arguments after its name."""
     parser = argparse.ArgumentParser(
-        description="Download what docs/real_constellations.md is measured from."
+        description="Download what docs/real_constellations.md and docs/real_regional_constellations.md are "
+        "measured from."
     )
-    parser.add_argument("what", choices=("today", "series", "all"))
+    parser.add_argument("what", choices=("today", "catalogue", "series", "all"))
     parser.add_argument("folder", type=Path)
     options = parser.parse_args(arguments)
     options.folder.mkdir(parents=True, exist_ok=True)
     if options.what in ("today", "all"):
         fetch_today(options.folder)
+    if options.what in ("catalogue", "all"):
+        fetch_catalogue(options.folder)
     if options.what in ("series", "all"):
         fetch_series(options.folder)
     return 0

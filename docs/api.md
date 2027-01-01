@@ -501,6 +501,36 @@ From `walkersim.orbit_history.repeating_tracks`. What a place gains from satelli
 | `time_in_view(track, latitude_deg, longitude_deg, min_elevation_deg)` | the share of the time that one satellite is in view, `[latitude, longitude]` |
 | `longest_mean_over_width(share, width)` | the mean share of a region at the best longitude for it |
 
+Which real satellites keep a ground track, and what real regional systems serve: `docs/real_regional_constellations.md`. On the command line, `walkersim
+real-constellations DIR --only regional --output DIR`.
+
+From `walkersim.orbit_history.payloads`.
+
+| Name | What it does |
+|---|---|
+| `read_payloads(path)` | every `Payload` of the catalogue, by number |
+| `read_payload_series(folder, payloads)` | the element sets of all of them through the year |
+
+From `walkersim.orbit_history.track_hold`.
+
+| Name | What it does |
+|---|---|
+| `track_history(sets)` | `TrackHistory` of one satellite: `turns_per_day`, and the longitude of its track at every set for a cycle of so many turns and days |
+| `best_held_cycle(history)` | the `HeldCycle` that it keeps best, with the `band_deg` it stayed in and the `chance` of that |
+
+From `walkersim.orbit_history.held_tracks`.
+
+| Name | What it does |
+|---|---|
+| `track_satellites(sets, payloads)` | a `TrackedSatellite` for each payload, with `is_held` and `is_flown` |
+
+From `walkersim.orbit_history.service`. Ellipses and high orbits included.
+
+| Name | What it does |
+|---|---|
+| `positions_ecef(sets, days)` | SGP4 positions of real satellites, one element set each, `[time, satellite, xyz]` |
+| `service_over(positions_m, num_needed)` | `Service` on a grid of the whole Earth: lowest elevation over the time, mean number in view, distance |
+
 ## Figures
 
 From `walkersim.plotting.save`.

@@ -87,6 +87,13 @@ AVAILABLE_FIGURES = {
     "real-places": "real_places",
     "real-planes": "real_planes",
     "real-zonal": "real_zonal",
+    "real-24-hours": "real_24_hours",
+    "real-ellipses": "real_ellipses",
+    "real-bands": "real_bands",
+    "real-low-tracks": "real_low_tracks",
+    "real-track-places": "real_track_places",
+    "real-followers": "real_followers",
+    "real-sun": "real_sun",
     "repeating-tracks": "repeating_tracks",
     "regional-designs": "regional_designs",
 }

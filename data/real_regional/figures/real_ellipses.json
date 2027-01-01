@@ -1,0 +1,20 @@
+{
+  "command": "walkersim figure real-ellipses",
+  "config": {
+    "tables": "data/real_regional"
+  },
+  "seed": null,
+  "notes": "Calculated with SGP4 from CelesTrak's element sets of 1 January 2027; docs/real_regional_constellations.md says how and with what limits.",
+  "git": {
+    "commit": "69fa9cbe55d7630d4ccdb0e86156b2e5e9b37527",
+    "dirty": false
+  },
+  "versions": {
+    "python": "3.13.18",
+    "walkersim": "0.1.0",
+    "numpy": "2.6.0",
+    "scipy": "1.18.1",
+    "matplotlib": "3.11.2"
+  },
+  "created_utc": "2027-01-01T21:39:36+00:00"
+}

@@ -1,0 +1,23 @@
+# Distance between where an element set puts a satellite and where a later one puts it, at the moment of the later one; over all pairs of the eleven months that are about so many days apart.
+# Commit: c4a44f0688b66ce0f788264fc5cae22c0031b3ad
+name,after_days,num_pairs,distance_km_p10,distance_km_median,distance_km_p90
+QZS-2 (MICHIBIKI-2),1.0,131,0.2,0.4,1.0
+QZS-2 (MICHIBIKI-2),7.0,111,1.0,2.2,4.4
+IRNSS-1B,1.0,112,0.1,0.4,1.0
+IRNSS-1B,7.0,94,1.2,3.3,124.0
+ARKTIKA-M 1,1.0,56,0.4,1.2,2.4
+ARKTIKA-M 1,7.0,58,1.8,7.2,30.7
+MERIDIAN 9,1.0,224,0.4,1.2,2.5
+MERIDIAN 9,7.0,221,3.1,9.1,22.5
+NAVSTAR 68 (USA 242),1.0,203,0.1,0.3,0.5
+NAVSTAR 68 (USA 242),7.0,207,0.6,1.4,2.4
+COSMOS 2522 [GLONASS-M],1.0,151,0.1,0.3,0.7
+COSMOS 2522 [GLONASS-M],7.0,201,0.3,1.3,2.3
+GSAT0219 (GALILEO 23),1.0,41,0.1,0.4,1.1
+GSAT0219 (GALILEO 23),7.0,56,0.7,1.4,3.0
+BEIDOU-3 M1,1.0,109,0.1,0.2,0.4
+BEIDOU-3 M1,7.0,54,0.6,1.4,3.2
+XMM-NEWTON,1.0,9,3.6,8.6,16.9
+XMM-NEWTON,7.0,10,44.0,80.7,156.5
+LANDSAT 8,1.0,334,0.3,1.2,4.8
+LANDSAT 8,7.0,323,12.0,26.5,67.9
