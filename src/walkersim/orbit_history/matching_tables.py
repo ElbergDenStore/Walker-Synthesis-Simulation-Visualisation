@@ -34,20 +34,20 @@ def write_matching(output: Path) -> list[Path]:
     return [
         write_rows(
             output / "matching_planes.csv",
-            [_matching_row(*shell, by_deg) for shell in SHELLS for by_deg in STEEPER_BY_deg],
+            [matching_row(*shell, by_deg) for shell in SHELLS for by_deg in STEEPER_BY_deg],
             "Calculated: at which height planes of another inclination turn as fast as those of a shell, and "
             "at which height satellites go around as fast.",
         ),
         write_rows(
             output / "shells_in_step.csv",
-            [row for shell in SHELLS for row in _in_step_rows(*shell)],
+            [row for shell in SHELLS for row in in_step_rows(*shell)],
             "Calculated: the one second shell, from 300 to 2000 km, whose planes turn as fast as those of "
             "the first and whose satellites make 'turns_second' turns in 'turns_first' of the first.",
         ),
     ]
 
 
-def _matching_row(height_m: float, inclination_deg: float, by_deg: float) -> Row:
+def matching_row(height_m: float, inclination_deg: float, by_deg: float) -> Row:
     """Return the heights for planes and for satellites of a second shell. The first is empty where planes
     turn the other way, or the height would be inside the Earth."""
     other_deg = round(inclination_deg + by_deg, 3)
@@ -77,7 +77,8 @@ def _matching_row(height_m: float, inclination_deg: float, by_deg: float) -> Row
     return row
 
 
-def _in_step_rows(height_m: float, inclination_deg: float) -> list[Row]:
+def in_step_rows(height_m: float, inclination_deg: float) -> list[Row]:
+    """Return a row for each shell that keeps step with a given one in whole turns of both."""
     rows = []
     for turns_second, turns_first in TURNS_OF_BOTH:
         found = shell_in_step(height_m, inclination_deg, turns_second / turns_first)

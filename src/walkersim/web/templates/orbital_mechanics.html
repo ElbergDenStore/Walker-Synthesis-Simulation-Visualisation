@@ -24,7 +24,9 @@
     {{ drawings[entry.drawing]() }}
     {% endif %}
     {% filter with_links(entry.anchor) %}{% for text in entry.text %}<p>{{ text }}</p>{% endfor %}{% endfilter %}
-
+    {% if entry.source and repository_address %}
+    <p>Where the numbers come from: <a href="{{ repository_address }}/blob/HEAD/{{ entry.source.path }}">{{ entry.source.title }}</a></p>
+    {% endif %}
     {% if entry.picture_below %}{{ stored_picture(entry.picture_below) }}{% endif %}
   </section>
   {% endfor %}

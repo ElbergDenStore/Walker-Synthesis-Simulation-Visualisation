@@ -58,7 +58,7 @@ def test_the_time_in_view_is_that_of_positions_followed_all_along_the_track(turn
             up = geodetic_to_ecef(latitude, longitude, 1e6) - place_m
             sight_m = satellite_m - place_m
             elevation_deg = np.degrees(
-                np.arcsin(sight_m @ up / np.linalg.norm(sight_m, axis=1) / np.linalg.norm(up))
+                np.arcsin(np.clip(sight_m @ up / np.linalg.norm(sight_m, axis=1) / np.linalg.norm(up), -1, 1))
             )
             assert share[row, column] == pytest.approx((elevation_deg >= min_elevation_deg).mean(), abs=5e-4)
 

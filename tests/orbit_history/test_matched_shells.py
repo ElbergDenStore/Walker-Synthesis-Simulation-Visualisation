@@ -56,6 +56,17 @@ def test_shells_that_meet_again_after_15_and_14_turns():
     assert other.node_deg_per_day == pytest.approx(one.node_deg_per_day, abs=0.01)
 
 
+def test_an_ellipse_for_one_degree_of_inclination_would_hit_the_ground():
+    """The rate grows by 1 / (1 - e^2)^2, which makes up for a plane one degree steeper at e = 0.11."""
+    axis_m = EARTH_RADIUS_EQUATOR_m + 547.44e3
+    eccentricity = np.sqrt(1 - np.sqrt(np.cos(np.radians(54.054)) / np.cos(np.radians(53.054))))
+    ellipse, circle = (
+        node_drift_deg_per_day(axis_m, *orbit) for orbit in ((eccentricity, 54.054), (0, 53.054))
+    )
+    assert ellipse == pytest.approx(circle)
+    assert axis_m * eccentricity == pytest.approx(750e3, abs=10e3)
+
+
 def test_no_shell_turns_as_fast_if_it_would_have_to_be_flatter_than_the_equator():
     """A plane near the equator turns fastest of all at its height, and higher up none turns as fast."""
     assert shell_in_step(500e3, 2, turns_ratio=14 / 15) is None

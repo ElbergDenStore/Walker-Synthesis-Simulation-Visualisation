@@ -1,5 +1,5 @@
 # Satellites of one shell in view of a place, 1 May 2024 and the 28 days from then.
-# Commit: ef9a7ae7a4c7acb0986f54c2dcb750b78ba7f2b1
+# Commit: ed557453c76eefd5de9f2d44eed48f0834dd5389, with uncommitted changes
 constellation,shell,min_elevation_deg,latitude_deg,longitude_deg,mean_first_day,mean_28_days,fewest_28_days
 STARLINK,"540.0 km, 53.22°",25.0,0.0,-180.0,6.1229,6.0621,1
 STARLINK,"540.0 km, 53.22°",25.0,0.0,-170.0,6.0722,6.0633,1

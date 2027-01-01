@@ -1,10 +1,10 @@
 # Calculated, not measured: holding 'what' to 'allowed' for 'days' needs 'needs'.
-# Commit: ef9a7ae7a4c7acb0986f54c2dcb750b78ba7f2b1
+# Commit: ed557453c76eefd5de9f2d44eed48f0834dd5389, with uncommitted changes
 what,allowed_deg,days,needs
-planes of 53.22 deg beside those of 53.05 deg,0,for ever,height 539.9 km
-planes of 43.00 deg beside those of 53.05 deg,0,for ever,height 946.8 km
-planes of 70.00 deg beside those of 53.05 deg,0,for ever,height -483.0 km
-planes of 97.66 deg beside those of 53.05 deg,0,for ever,impossible: it turns the other way
+planes of 53.217 deg beside those of 53.054 deg,0,for ever,height 539.9 km
+planes of 43.000 deg beside those of 53.054 deg,0,for ever,height 946.8 km
+planes of 70.000 deg beside those of 53.054 deg,0,for ever,impossible: the height would be inside the Earth
+planes of 97.660 deg beside those of 53.054 deg,0,for ever,impossible: they turn the other way
 planes of two shells,1,365,mean height right to 1208 m
 satellites at their places along the orbit,0.1,30,mean height right to 2.8 m
 satellites at their places along the orbit,1,30,mean height right to 28 m
