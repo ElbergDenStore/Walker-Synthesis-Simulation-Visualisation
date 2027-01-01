@@ -94,8 +94,9 @@ satellites, and for engineers the numbers and commands. It speaks the field's la
 
 The documents were audited against the stored files on 1 January and corrected (task 62).
 
-**Two tasks are open**, both asked for on 1 January: SGP4 as a choice of the synthesis (#67), and the 101 showing why
-north and south are not alike (#68). A last read of the newest code by fresh eyes found sentences on the website
+**One task is open**, asked for on 1 January: SGP4 as a choice of the synthesis (#67). "Orbital mechanics 101" now
+shows why north and south are not alike on real orbits (task 67): the flattening first, then the slow shift from J3,
+with a fourth moving picture. A last read of the newest code by fresh eyes found sentences on the website
 that said more than was proven (a range of plane numbers that included one never shown to fail; "the best" where a
 question stayed open). They are corrected, and each decision about a result is now written once and asked by both the
 command line and the website (task 64). What is left is yours: "Needs the user" below, first of all merging the pull
@@ -158,7 +159,6 @@ reproduce it.
 ## Next tasks
 
 - #67 SGP4 as a choice of the synthesis, on the website and the command line (task 66)
-- #68 Orbital mechanics 101 shows why north and south are not alike: J2, then J3 (task 67)
 
 New work starts as a GitHub issue; `python3 tools/tasks.py` lists the open ones.
 
@@ -291,6 +291,16 @@ Nothing here blocks the work. The first three change what the paper can say.
   circular orbits of equal height with every satellite working, shows what 7 km lower would cost, marks the designs
   without room for that, and offers the search for a slightly higher elevation. The public limits (8 minutes for a
   search, 10 for a job with its pictures) are in `web/data/public.toml`.
+- **The "7 km lower" of the website is the shift from J2 and J3 alone**, which is also all that SGP4 has of the
+  Earth's field (with J4). An integration with the terms up to J9, whose values were typed from memory and not checked
+  against a source, gives 6.4 to 6.7 km at 75 degrees, 9.0 to 9.5 km for polar orbits and a small or reversed shift
+  near 66 degrees. The site says that its number shows the size of the effect and is not a limit. Say if the number
+  should follow the inclination with the further terms; their values must then be taken from a source first.
+- **SGP4 is not every perturbation** (your message of 1 January: "I expect sgp4 to include all the perturbations").
+  It has J2, J3 and J4, no further terms, no Sun or Moon at these heights, and air drag is set to zero for a Walker
+  design. A propagator that integrates the orbit with the full field, air, Sun and Moon would be a new backend
+  behind the existing interface, sampled like SGP4 and slower; it needs your choices (mass and area for drag, solar
+  activity, station keeping). Not built; say if you want it.
 - **When you merge the pull request, use a merge commit, not a squash.** The reference fixtures and several
   documents name commits that exist only on this branch (`6195ee4`, the MATLAB export) or in the history
   (`235445d`, the last commit of the MATLAB toolkit; `5ac575c`; tag `v1.0.0`). A squash would leave those names
