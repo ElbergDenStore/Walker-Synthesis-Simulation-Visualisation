@@ -40,6 +40,9 @@ Last updated: 2027-01-01. Branch: `claude/inspiring-bell-p4sltp`, pull request 1
   to evaluate something from historic tles or something or what can we do to show evidence of zonal regions making
   more sense?" (D65, task 68.) The cloud environment was given CelesTrak and Figshare for it.
 - 2027-01-01, on the evidence from real constellations: "yes do the search for regional designs too" (D67, task 71).
+- 2027-01-01, evening: "please spend way more effort into regional designs, but i dont want it in the website or in
+  the paper i think. But i would like to see whats possible. And all real constellations that are regional instead of
+  zonal. or syncronised between orbital altitudes and inclinations and so on" (D68, tasks 72 to 76, milestone M10).
 - 2026-12-30, later: "if you see something stupid, dont port stupidity, i need you to be intelligent and
   reflective not just doing tasks fast. This is what the subagents are for, you need to think." Hence D35 and
   D36 in `PLAN.md`: right by default, MATLAB's behaviour only as explicit inputs of the reference tests.
@@ -207,6 +210,10 @@ reproduce it.
 
 - #72 The search for regional designs (task 71, D67): built and merged; what its referee and cold read found is being corrected
 - #73 Regional designs for the outline of a country, and on orbits above 90 degrees of inclination (task 72); starts when #72 is closed
+- #74 The real constellations that are regional or held in step across heights and inclinations, measured (task 73)
+- #75 What is possible for a region on ellipses and geosynchronous orbits, and what it costs (task 74)
+- #76 Several low shells held to the Earth, and irregular designs with a certified gap (task 75); starts when #72 is closed
+- then one page that shows it all, checked by a referee (task 76)
 
 New work starts as a GitHub issue; `python3 tools/tasks.py` lists the open ones.
 
@@ -367,7 +374,7 @@ Nothing here blocks the work. The first three change what the paper can say.
   You answered on 1 January: "yes do the search for regional designs too" (D67, task 71). Its answer, before the
   referee: the paper's region is 107 degrees wide, so among Walker constellations the band is enough for it even
   on a repeating track; only a single place or a narrow country can save satellites (13 % and 5 % at most), with one
-  satellite per orbital plane. Still yours: whether the paper should cite the two documents.
+  satellite per orbital plane. You then said that the regional designs stay out of the website and the paper (D68). Still yours: whether the paper should cite `docs/real_constellations.md` for its reason for one shell, and whether the sentence on repeating tracks that the 101 already has (entry on why coverage is zonal) should stay.
 - **The "7 km lower" of the website is the shift from J2 and J3 alone**, which is also all that SGP4 has of the
   Earth's field (with J4). An integration with the terms up to J9, whose values were typed from memory and not checked
   against a source, gives 6.4 to 6.7 km at 75 degrees, 9.0 to 9.5 km for polar orbits and a small or reversed shift
