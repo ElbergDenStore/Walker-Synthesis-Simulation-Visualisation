@@ -3,22 +3,34 @@
 **What is compared.** On one track the inclination decides the height, over a range of 130 to 190 km. So each
 regional design is compared with the band's proven minimum at the height of that design. The band's design
 serves the region as well, and it may have any track. So a regional design is a *gain* only if it has fewer
-satellites than that, and where there is none, the band's design is the smallest one for the region too.
+satellites than that, and where there is none, nothing at that height is smaller than the band's design. That
+does not make it the smallest on the track: another inclination is another height.
 
-**Most layouts need no search.** A Walker Delta flies on m distinct tracks, 360 / (R m) degrees apart
-(`geometry/repeating_track.py`). Turned by that angle it is the same constellation at another moment. So a
-region at least that wide sees over time everything that the whole band sees: a design covers it exactly if it
-covers the band. Only constellations on few tracks can be better for a region than for its band, those with
+**A wide region sees what the band sees.** After R turns of the satellites and D of the Earth a track repeats.
+After each single turn the satellites stand among their orbits as before, and the Earth has turned on by 360 D
+/ R degrees. So a gap at some latitude comes back at the same latitude and R longitudes, 360 / R degrees
+apart. A region that reaches over 360 / R degrees of longitude *at every one of its latitudes* has one of
+them. So it is covered exactly if the band is. This holds for every constellation of circular orbits with one
+height and one inclination, a Delta, a Star or an irregular one, in any field that is alike at all longitudes.
+A box of latitudes and longitudes that wide is such a region. A country that is wide in the middle and narrow
+at its ends is not, and here nothing is said of it.
 
-    m (width of the region) < 360 / R,
+**Most layouts need no search.** A Walker Delta that flies on m distinct tracks, 360 / (R m) degrees apart
+(`geometry/repeating_track.py`), is the same constellation again after a turn by that angle, at another
+moment. So for a Delta a box of 360 / (R m) degrees is wide enough, and only those on few tracks can be better
+for a region than for its band:
 
-and none if the region is as wide as the distance between two crossings of one track. All others with fewer
-satellites than the band's minimum have a gap, because the minimum is proven.
+    m (width of the region) < 360 / R.
+
+All others with fewer satellites than the band's minimum have a gap, because the minimum is proven.
 
 **The order of the work.** The inclinations from 0 to 180 degrees are cut into cells. In each, the sizes go
 from the bound of `share_bound.py` up to the band's minimum at the lowest height of the cell, and `settle.py`
-decides every layout of few tracks. A cell ends at its first design that covers. So for each cell it is proven
-how many satellites are needed, or that nothing is smaller than what the band needs.
+decides every layout of few tracks. A cell ends at its first design that covers. So for each *cell* it is
+proven how many satellites are needed, or that nothing is smaller than what the band needs at its lowest
+height. Lower in the cell, where the band needs more, a design of the same size or a larger one may save more:
+`WalkerAnswer.saves_at_most` is the limit for that. If the band's minimum is undecided at some height, the
+number used is too large, and so is the limit, never too small.
 """
 
 import math
@@ -29,12 +41,12 @@ from walkersim.exact_coverage.region_check import Region
 from walkersim.geometry.repeating_track import RepeatingTrack
 from walkersim.synthesis.regional.band_minimum import BandMinimum, BandSearch
 from walkersim.synthesis.regional.designs import RegionalWalker
-from walkersim.synthesis.regional.settle import Inclinations, settle
+from walkersim.synthesis.regional.settle import Inclinations, Numbers, settle
 from walkersim.synthesis.regional.share_bound import ShareBound
 
-CELL_deg = 2
-"""Width of a cell of inclinations, a multiple of that in `share_bound.py`."""
-MARGIN_deg = 8
+SEARCH_CELL_deg = 2
+"""Width of a cell of inclinations, a multiple of `CELL_deg` in `share_bound.py`."""
+BELOW_BEST_deg = 8
 """How far below the best inclination the band's designs are looked for that fly on their own track."""
 
 
@@ -62,7 +74,8 @@ class WalkerAnswer:
     """What is known of all Walker Deltas on one track for one region."""
 
     gains: tuple[RegionalGain, ...]
-    """The smallest design of each cell of inclinations in which one is a gain."""
+    """From each cell of inclinations the first design found of the smallest size that covers, if that is a
+    gain."""
     saves_at_most: int
     """Proven, but for the undecided layouts: no regional Walker Delta on this track has more satellites fewer
     than the band's minimum at its own height."""
@@ -76,26 +89,28 @@ class WalkerAnswer:
 
 
 class BandOnTrack:
-    """The band's minimum at the heights that a track has at whole multiples of `CELL_deg` of inclination."""
+    """The band's minimum at the heights that a track has at whole multiples of `SEARCH_CELL_deg` of
+    inclination."""
 
     def __init__(self, track: RepeatingTrack, region: Region, bound: ShareBound) -> None:
         """Search every height at which a satellite can be in view of all places of the region. If the region
         is so wide that no regional Walker Delta can be better, only the heights that its table needs: from 90
-        degrees down to a little below the inclination where the lower bound is smallest, and the same
-        inclination above 90 degrees."""
+        degrees down to a little below the inclination where the lower bound is smallest, and the
+        inclination above 90 degrees where it is smallest."""
         self.cells = [
             first_deg
-            for first_deg in range(0, 180, CELL_deg)
-            if not math.isinf(bound.between(first_deg, first_deg + CELL_deg))
+            for first_deg in range(0, 180, SEARCH_CELL_deg)
+            if not math.isinf(bound.between(first_deg, first_deg + SEARCH_CELL_deg))
         ]
-        """First inclination of each cell of `CELL_deg` in which a satellite can be in view of all places."""
-        borders = {*self.cells, *(first_deg + CELL_deg for first_deg in self.cells)}
+        """First inclination of each cell of `SEARCH_CELL_deg` in which a satellite can be in view of all
+        places."""
+        borders = {*self.cells, *(first_deg + SEARCH_CELL_deg for first_deg in self.cells)}
         if region.width_deg >= track.crossing_distance_deg:
             below_90, above_90 = (
-                round(bound.best_inclination_deg(*side) / CELL_deg) * CELL_deg
+                round(bound.best_inclination_deg(*side) / SEARCH_CELL_deg) * SEARCH_CELL_deg
                 for side in ((0, 90), (90, 180))
             )
-            borders = {border for border in borders if below_90 - MARGIN_deg <= border <= 90} | {above_90}
+            borders = {border for border in borders if below_90 - BELOW_BEST_deg <= border <= 90} | {above_90}
         search = BandSearch(region)
         self.minima = {
             border: search.at(track.orbit_height_m(border)) for border in sorted(borders, reverse=True)
@@ -138,10 +153,10 @@ def search_walkers(
     gains, undecided, saves_at_most = [], [], 0
     for first_deg in band.cells:
         limit = band.minima[first_deg].num_sats
-        fewest = bound.between(first_deg, first_deg + CELL_deg)
+        fewest = bound.between(first_deg, first_deg + SEARCH_CELL_deg)
         if fewest >= limit:
             continue
-        cell = Inclinations(first_deg + CELL_deg / 2, CELL_deg / 2)
+        cell = Inclinations(first_deg + SEARCH_CELL_deg / 2, SEARCH_CELL_deg / 2)
         sizes = range(math.ceil(fewest), limit)
         design, left_open = _smallest_in_cell(track, region, cell, sizes, may_be_smaller)
         undecided += left_open
@@ -169,7 +184,7 @@ def _smallest_in_cell(
             if left_over:
                 continue
             for phasing in range(num_planes):
-                numbers = (num_planes, sats_per_plane, phasing)
+                numbers = Numbers(num_planes, sats_per_plane, phasing)
                 if not may_be_smaller(track.num_distinct_tracks(*numbers)):
                     continue
                 settled = settle(track, region, numbers, cell)

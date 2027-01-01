@@ -4,10 +4,10 @@ from datetime import UTC, datetime
 import numpy as np
 import pytest
 
-from walkersim.constants import EARTH_RADIUS_EQUATOR_m
+from walkersim.constants import EARTH_EXTRA_TURNS_PER_DAY, EARTH_RADIUS_EQUATOR_m
 from walkersim.geometry.orbit_drift import day_under_plane_s
 from walkersim.geometry.repeating_track import RepeatingTrack
-from walkersim.orbit_history import repeating_tracks as measured
+from walkersim.orbit_history.repeating_tracks import RepeatingOrbit
 from walkersim.propagation import CircularOrbit, sgp4_propagator, walker_delta_orbits
 
 
@@ -29,12 +29,36 @@ def test_a_satellite_flown_with_sgp4_comes_back_to_where_it_was(turns, days, inc
     assert angles_deg[1] < 0.9
 
 
-@pytest.mark.parametrize("inclination_deg", [10.0, 53.0, 88.0])
-def test_the_height_is_near_that_of_published_orbits(inclination_deg):
-    """`orbit_history` counts heights as published orbits do. Those contain a small change of the mean motion
-    that the package's propagators leave out (`turns_per_day_under_plane`): up to 6.5 km."""
-    published_m = measured.RepeatingTrack(14, 1, inclination_deg).orbit_height_m
-    assert RepeatingTrack(14).orbit_height_m(inclination_deg) == pytest.approx(published_m, abs=6500)
+def test_the_mean_height_of_published_orbits_differs_as_the_document_says():
+    """Up to 7 km more near the equator, as much at 54.7 degrees, 3 km less over the poles."""
+    for turns in (12, 13, 14, 15):
+        differences_km = [
+            (
+                RepeatingOrbit(turns, 1, inclination_deg).orbit_height_m
+                - RepeatingTrack(turns).orbit_height_m(inclination_deg)
+            )
+            / 1e3
+            for inclination_deg in (0.0, 54.7356, 90.0, 180.0)
+        ]
+        assert 5 < differences_km[0] < 7
+        assert abs(differences_km[1]) < 0.01
+        assert -3.5 < differences_km[2] < -2.5
+        assert 5 < differences_km[3] < 7
+
+
+def test_the_earth_under_an_orbit_turns_up_to_half_an_hour_faster_or_slower():
+    around_the_stars_s = 86400 / (1 + EARTH_EXTRA_TURNS_PER_DAY)
+    track = RepeatingTrack(15)
+    minutes = [
+        (float(day_under_plane_s(track.orbit_height_m(deg), deg)) - around_the_stars_s) / 60
+        for deg in (0.0, 90.0, 180.0)
+    ]
+    assert minutes == pytest.approx([-30, 0, 29], abs=1)
+
+
+def test_a_track_that_no_orbit_repeats_is_refused():
+    with pytest.raises(ValueError, match="repeats the track 17/1"):
+        RepeatingTrack(17).orbit_height_m(50.0)
 
 
 @pytest.mark.parametrize(

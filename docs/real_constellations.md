@@ -312,6 +312,11 @@ Calculated for the shell at 547.4 km and 53.05° (`synchronising.csv`), next to 
 by 0.009 degrees a day, 3 degrees a year. So a height such as 947 km is where to begin; to hold the planes for years it
 has to be corrected by what is measured. The matched pair is free of this, because its inclinations are nearly the same.
 
+Which height: all heights on this page are mean heights, as published orbits count them, and it is the mean height that
+has to be right to 36 m. The designs of `docs/regional_designs.md` have the height of the circle on which this program puts a
+satellite. For the same track the mean height is up to 7 km greater near the equator, equal at 54.7 degrees of
+inclination, and 3 km less over the poles (`src/walkersim/geometry/repeating_track.py`).
+
 The height at a moment scatters by tens of metres, and by hundreds in a storm. What counts for a place or a track is the
 average over weeks, and that is far better, because every satellite is steered back to its place. The same steering,
 towards a fixed plan and not only towards each other, would hold a repeating track.

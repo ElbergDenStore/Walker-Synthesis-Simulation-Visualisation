@@ -26,7 +26,7 @@ from walkersim.orbit_history.ground_tracks import (
 )
 from walkersim.orbit_history.height_loss import days_between_changes
 from walkersim.orbit_history.in_step import moved_within_plane_deg, percentiles_by_day
-from walkersim.orbit_history.repeating_tracks import RepeatingTrack, time_in_view
+from walkersim.orbit_history.repeating_tracks import RepeatingOrbit, time_in_view
 from walkersim.orbit_history.shells import plane_nodes_deg
 from walkersim.orbit_history.solar_activity import read_solar_activity
 from walkersim.orbit_history.space_track_series import read_series
@@ -274,7 +274,7 @@ def _from_tracks_rows(shell: StationedShell) -> list[Row]:
     """
     weeks = shell.daily.of_days(slice(0, TRACK_DAYS))
     min_elevation_deg = MIN_ELEVATIONS_deg[shell.constellation]
-    track = RepeatingTrack(round(shell.rates.turns_per_day), 1, shell.shell.inclination_deg)
+    track = RepeatingOrbit(round(shell.rates.turns_per_day), 1, shell.shell.inclination_deg)
     crossings_deg = first_crossing_of_day_deg(weeks)
     bins_deg = np.arange(0, 360, TRACK_BIN_deg)
     days_in_bin, _ = np.histogram(

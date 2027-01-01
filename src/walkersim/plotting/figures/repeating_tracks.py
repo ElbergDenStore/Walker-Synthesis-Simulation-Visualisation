@@ -14,7 +14,7 @@ from matplotlib.axes import Axes
 from matplotlib.figure import Figure
 
 from walkersim.orbit_history.csv_table import read_rows
-from walkersim.orbit_history.repeating_tracks import RepeatingTrack, time_in_view
+from walkersim.orbit_history.repeating_tracks import RepeatingOrbit, time_in_view
 from walkersim.plotting.figures.output import figure_command
 from walkersim.plotting.figures.stored_sweeps import REPOSITORY
 from walkersim.plotting.save import save_figure
@@ -59,7 +59,7 @@ def draw() -> Figure:
 def _draw_time_by_longitude(axes: Axes) -> None:
     longitudes = np.arange(0, 60, 0.25)
     for (turns, days, name), color in zip(SHOWN_TRACKS, (BLUE, ORANGE, GREEN), strict=True):
-        track = RepeatingTrack(turns, days, SHOWN_INCLINATION_deg)
+        track = RepeatingOrbit(turns, days, SHOWN_INCLINATION_deg)
         (share,) = time_in_view(track, np.array([SHOWN_LATITUDE_deg]), longitudes, SHOWN_MIN_ELEVATION_deg)
         label = f"After {name}, {track.orbit_height_m / 1000:.0f} km"
         axes.plot(longitudes, share * MINUTES_PER_DAY, color=color, label=label)

@@ -109,6 +109,34 @@ def test_a_region_as_wide_as_the_distance_between_tracks_sees_all_that_the_band_
         assert_same_lowest_margin(walker, region)
 
 
+def test_that_holds_for_any_constellation_of_one_shell():
+    """Satellites at random places, and a Star: a region as wide as the distance between crossings sees what
+    all longitudes see. One half as wide does not, for most of them."""
+    random = np.random.default_rng(8)
+    num_better = 0
+    for number in range(8):
+        track = TRACKS[number % 2]
+        inclination_deg = float(random.uniform(40, 140))
+        radius_m = EARTH_RADIUS_EQUATOR_m + track.orbit_height_m(inclination_deg)
+        places = random.uniform(0, 2 * math.pi, (12, 2))
+        if number % 4 == 0:  # four planes over half a circle with three satellites each
+            places = np.array(
+                [(k * math.pi / 4, (n + k / 2) * 2 * math.pi / 3) for k in range(4) for n in range(3)]
+            )
+        orbits = [CircularOrbit(radius_m, math.radians(inclination_deg), *place) for place in places.tolist()]
+        latitudes_deg = (35.0, 36.0)
+        half, whole, everywhere = (
+            worst_point_of_region(
+                orbits, track, Region(latitudes_deg, (10.0, 10.0 + width_deg), 20.0), tolerance_deg=0.05
+            )
+            for width_deg in (track.crossing_distance_deg / 2, track.crossing_distance_deg, 360.0)
+        )
+        assert whole.lower_bound <= everywhere.margin + 1e-9
+        assert everywhere.lower_bound <= whole.margin + 1e-9
+        num_better += half.lower_bound > whole.margin
+    assert num_better > 0
+
+
 def test_one_track_serves_some_longitudes_better_than_others():
     walker = RegionalWalker(RepeatingTrack(15), 155, 1, 140, 50.75, 4.15)
     at_its_place = Region((-52.6, -34.4), (165.9, 178.6), 20.0)

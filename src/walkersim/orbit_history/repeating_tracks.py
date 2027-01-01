@@ -11,9 +11,10 @@ of 1 or more, so at least 1 / s satellites, however they are arranged. For a reg
 mean of the shares over its places (`longest_mean_over_width`). These are numbers below which nothing works.
 They are not numbers that work: satellites also overlap.
 
-Orbits are circles with J2's turning. Places are on the WGS84 ellipsoid. A "day" is one turn of the Earth
-under the orbital plane, some minutes shorter than 24 hours for a prograde orbit. The longitudes repeat every
-360 / `turns` degrees, the distance between neighbouring tracks, and so does everything here.
+Orbits are circles with J2's turning. Their heights are mean heights as published orbits count them. Places
+are on the WGS84 ellipsoid. A "day" is one turn of the Earth under the orbital plane, some minutes shorter
+than 24 hours for a prograde orbit. The longitudes repeat every 360 / `turns` degrees, the distance between
+neighbouring tracks, and so does everything here.
 """
 
 from dataclasses import dataclass
@@ -23,6 +24,8 @@ import numpy as np
 from walkersim.constants import EARTH_EXTRA_TURNS_PER_DAY, EARTH_RADIUS_EQUATOR_m
 from walkersim.geodesy import geodetic_to_ecef
 from walkersim.geometry.orbit_drift import node_drift_deg_per_day
+from walkersim.geometry.repeating_track import RepeatingTrack
+from walkersim.orbit_history.element_sets import published_mean_motion_turns_per_day
 from walkersim.orbit_history.synchronising import turning_rate_deg_per_day
 
 EARTH_TURN_deg_per_day = 360 * (1 + EARTH_EXTRA_TURNS_PER_DAY)
@@ -31,7 +34,7 @@ STEPS_PER_TURN = 2880
 
 
 @dataclass(frozen=True)
-class RepeatingTrack:
+class RepeatingOrbit:
     """A circular orbit whose ground track closes after `days` days, in which the satellite makes `turns`
     turns. The two have no common divisor."""
 
@@ -41,18 +44,20 @@ class RepeatingTrack:
 
     @property
     def orbit_height_m(self) -> float:
-        """Return the height that this takes: the higher, the fewer turns per day."""
-        axis_m = EARTH_RADIUS_EQUATOR_m + 1e6
-        for _ in range(12):  # as in `height_beside_m`
-            axis_m *= (
-                turns_per_day(axis_m - EARTH_RADIUS_EQUATOR_m, self.inclination_deg) * self.days / self.turns
-            ) ** (2 / 3)
-        return axis_m - EARTH_RADIUS_EQUATOR_m
+        """The mean height that this takes, counted as published orbits count it: the higher, the fewer turns
+        per day. The designs of `synthesis/regional/` have the height of a circle instead, up to 7 km away
+        (`walkersim/geometry/repeating_track.py`, "Which height")."""
+        track = RepeatingTrack(self.turns, self.days)
+        return track.orbit_height_m(self.inclination_deg, _published_mean_motion_deg_per_day)
 
     @property
     def distance_between_tracks_deg(self) -> float:
         """Return how far apart in longitude the track crosses the equator northward."""
         return 360 / self.turns
+
+
+def _published_mean_motion_deg_per_day(orbit_radius_m: float, inclination_deg: float) -> float:
+    return 360 * float(published_mean_motion_turns_per_day(orbit_radius_m, 0, inclination_deg))
 
 
 def turns_per_day(orbit_height_m: float, inclination_deg: float) -> float:
@@ -64,7 +69,7 @@ def turns_per_day(orbit_height_m: float, inclination_deg: float) -> float:
 
 
 def time_in_view(
-    track: RepeatingTrack, latitude_deg: np.ndarray, longitude_deg: np.ndarray, min_elevation_deg: float
+    track: RepeatingOrbit, latitude_deg: np.ndarray, longitude_deg: np.ndarray, min_elevation_deg: float
 ) -> np.ndarray:
     """Return the share of the time that a satellite is high enough, `[latitude, longitude]`.
 
@@ -95,7 +100,7 @@ def time_in_view(
     return passes_in_view.clip(0, track.turns).mean(axis=0) / track.turns
 
 
-def longitudes_between_tracks_deg(track: RepeatingTrack, num_longitudes: int = 24) -> np.ndarray:
+def longitudes_between_tracks_deg(track: RepeatingOrbit, num_longitudes: int = 24) -> np.ndarray:
     """Return evenly spaced longitudes from one track to the next. The mean over them is that over all
     longitudes, because everything repeats from there on."""
     return np.arange(num_longitudes) * track.distance_between_tracks_deg / num_longitudes

@@ -30,7 +30,6 @@ import math
 from typing import NamedTuple
 
 import numpy as np
-from scipy.optimize import linprog
 
 from walkersim.constants import EARTH_RADIUS_EQUATOR_m
 from walkersim.exact_coverage.margin import ellipsoid_point
@@ -45,6 +44,8 @@ POSITIONS_PER_CELL = 4
 """Steps along the orbit in the width of a cell of inclination."""
 CELLS_TO_HALVE = 40
 """How often the cell with the smallest bound is cut in two."""
+MOST_STEPS_OF_WEIGHTS = 500
+"""Where the search for the best weights ends; some tens are usual."""
 NARROWEST_CELL_deg = 1 / 8
 """Finer cells would raise the bound by only about one percent more."""
 
@@ -119,7 +120,7 @@ class _Places:
         shares = self._shares(inclination_deg, cell_deg, round(TRACK_CELLS_PER_CROSSING / cell_deg))
         if shares.max(axis=1).min() == 0:
             return math.inf  # no satellite ever comes near enough to some place
-        return float(1 / (_best_weights(shares) @ shares).max())
+        return float(1 / (best_weights(shares) @ shares).max())
 
     def _shares(self, inclination_deg: float, cell_deg: float, num_cells: int) -> np.ndarray:
         """Return the largest share of the time that a satellite of a cell can have, `[place, cell of the
@@ -175,21 +176,33 @@ def _half_width_of_view(satellite_latitude: np.ndarray, place: float, reach: flo
     return np.arccos(np.clip(cosine, -1, 1))
 
 
-def _best_weights(shares: np.ndarray) -> np.ndarray:
+def best_weights(shares: np.ndarray) -> np.ndarray:
     """Return weights of the places, with a sum of 1, for which the largest weighted share of any track is
-    smallest, `[place]`. `shares` are `[place, cell of the track]`."""
+    smallest, `[place]`. `shares` are `[place, cell of the track]`.
+
+    With y = weights / (largest weighted share), this is the linear programme: the largest sum of y for which
+    no cell has a weighted share above 1. It is solved here by the simplex method, which can begin at y = 0
+    (Dantzig's rule; Chvatal, Linear Programming, chapters 2 and 3). SciPy's solver leaves a thread running in
+    the process, and a later `fork` of a process with threads can hang. If the steps run out, the weights are
+    not the best ones, and the bound is still valid.
+    """
     num_places, num_cells = shares.shape
-    if num_places == 1:
-        return np.ones(1)
-    # The unknowns are the weights and the largest weighted share.
-    solution = linprog(
-        c=[*np.zeros(num_places), 1],
-        A_ub=np.column_stack([shares.T, -np.ones(num_cells)]),
-        b_ub=np.zeros(num_cells),
-        A_eq=[[*np.ones(num_places), 0]],
-        b_eq=[1],
-    )
-    if solution.x is None:
-        return np.full(num_places, 1 / num_places)
-    weights = np.maximum(solution.x[:-1], 0)
-    return weights / weights.sum()
+    # One row per cell, "what is left up to 1 = 1 - shares . y", and last the row of the sum.
+    table = np.zeros((num_cells + 1, num_places + 1))
+    table[:-1, :-1], table[:-1, -1], table[-1, :-1] = shares.T, 1, -1
+    of_columns, of_rows = np.arange(num_places), num_places + np.arange(num_cells)  # which variable it is
+    for _ in range(MOST_STEPS_OF_WEIGHTS):
+        column = table[-1, :-1].argmin()
+        if table[-1, column] > -1e-12:
+            break
+        room = np.full(num_cells, np.inf)
+        np.divide(table[:-1, -1], table[:-1, column], out=room, where=table[:-1, column] > 1e-12)
+        row = room.argmin()
+        pivot, old_column = table[row, column], table[:, column].copy()
+        new_row = table[row] / pivot
+        table -= np.outer(old_column, new_row)
+        table[row], table[:, column], table[row, column] = new_row, -old_column / pivot, 1 / pivot
+        of_columns[column], of_rows[row] = of_rows[row], of_columns[column]
+    weights = np.zeros(num_places + num_cells)
+    weights[of_rows] = np.maximum(table[:-1, -1], 0)
+    return weights[:num_places] / weights[:num_places].sum()
