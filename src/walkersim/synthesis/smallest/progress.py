@@ -151,11 +151,9 @@ class KindAtHeight:
             lower_bound=None if math.isinf(search.lower_bound) else int(search.lower_bound),
             searched_to=searched_to,
             planes_that_never_cover=tuple(sorted(search.planes_that_never_cover)),
-            num_undecided=len(search.undecided),
-            undecided_planes=tuple(sorted(search.undecided_planes)),
+            undecided_layouts=tuple(map(as_undecided, search.undecided + search.undecided_with_fewer_planes)),
             num_layouts=search.num_layouts,
             search_time_s=self._seconds + time.perf_counter() - self._begin_s,
             is_finished=self._is_over,
-            undecided_layouts=tuple(map(as_undecided, search.undecided + search.undecided_with_fewer_planes)),
             is_complete_at_any_size=search.is_complete_at_any_size,
         )

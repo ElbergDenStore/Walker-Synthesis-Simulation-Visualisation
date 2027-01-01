@@ -18,27 +18,29 @@ def too_close_to_call(height: HeightResult) -> list[str]:
         layouts = [layout for one, layout in height.undecided if one == kind.kind]
         if layouts:
             lines.append(f"Too close to call: {listed_layouts(kind.kind, layouts)}.")
-        given_up = sorted({one.num_planes for one in layouts} & set(kind.undecided_planes))
+        given_up = sorted({one.num_planes for one in layouts} & kind.undecided_planes)
         if given_up:
             lines.append(f"Larger {NAMES[kind.kind]}s in {listed_planes(given_up)} were then not searched.")
     return lines
 
 
-def why_smaller_ones_may_cover(height: HeightResult) -> list[str]:
-    """Return a line for each reason why the smallest design at an orbit height may not be the smallest."""
-    smallest, at_height = height.smallest, f"At {height.orbit_height_km:g} km"
-    lines = [
-        f"{at_height}, {NAMES[kind.kind]}s were searched only up to {kind.complete_up_to} satellites, so "
-        f"fewer than {smallest.num_sats} may be enough."
-        for kind in height.kinds
-        if kind.is_finished and kind.complete_up_to < smallest.num_sats - 1
-    ]
-    num_undecided = len(height.undecided_with_fewer_satellites)
-    if num_undecided:
-        lines.append(
-            f"{at_height}, {smallest.num_sats} satellites are enough. Whether fewer are could not be decided "
-            f"for {count_text(num_undecided, 'layout')}."
-        )
+def why_smaller_ones_may_cover(search: SmallestSearchResult) -> list[str]:
+    """Return a line for each reason why the smallest design of a search may not be the smallest, at every
+    orbit height, also where nothing was found. `what_is_open` has what a stop has left."""
+    lines, fewest = [], search.smallest.num_sats
+    for height in search.heights:
+        at_height = f"At {height.orbit_height_km:g} km"
+        lines += [
+            f"{at_height}, {NAMES[kind.kind]}s were searched only up to {kind.complete_up_to} satellites, so "
+            f"fewer than {fewest} may be enough."
+            for kind in height.kinds
+            if kind.is_finished and not kind.is_searched_below(fewest)
+        ]
+        if undecided := height.undecided_below(fewest):
+            lines.append(
+                f"{at_height}, it could not be decided whether fewer than {fewest} are enough, for "
+                f"{count_text(len(undecided), 'layout')}."
+            )
     return lines
 
 
@@ -50,7 +52,7 @@ def what_is_open(search: SmallestSearchResult) -> list[str]:
             if kind.is_finished:
                 continue
             where = f"{height.orbit_height_km:g} km, {NAMES[kind.kind]}"
-            if kind.searched_to == 0:
+            if not kind.has_begun:
                 lines.append(f"{where}: not searched.")
                 continue
             fewer = (

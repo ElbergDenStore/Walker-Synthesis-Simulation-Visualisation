@@ -34,6 +34,9 @@ it is largest. This is exact on a ball if all satellites are equally much lower.
   be too little.
 """
 
+import math
+from typing import Protocol
+
 import numpy as np
 
 from walkersim.constants import EARTH_RADIUS_EQUATOR_m
@@ -59,3 +62,26 @@ def margin_lost_deg(orbit_height_m: float, min_elevation_deg: float, lower_by_m:
         earth_central_angle_deg(orbit_height_m, min_elevation_deg)
         - earth_central_angle_deg(lower_height_m, min_elevation_deg)
     )
+
+
+class WithMargin(Protocol):
+    """A design with its proven margin, of any search."""
+
+    orbit_height_km: float
+    margin_deg: float
+
+
+def has_room(design: WithMargin, min_elevation_deg: float) -> bool:
+    """Return whether the margin of a design is at least what it costs if all its satellites fly `LOWER_BY_m`
+    lower. An estimate, as all of this."""
+    return design.margin_deg >= margin_lost_deg(design.orbit_height_km * 1e3, min_elevation_deg)
+
+
+def elevation_with_room_deg(orbit_height_m: float, min_elevation_deg: float) -> float:
+    """Return a minimum elevation to ask for instead, a little higher and in whole tenths of a degree. By this
+    estimate, what covers at it still covers at `min_elevation_deg` if all its satellites fly `LOWER_BY_m`
+    lower."""
+    tenths = math.floor(min_elevation_deg * 10) + 1
+    while tenths / 10 - elevation_lost_deg(orbit_height_m, tenths / 10) < min_elevation_deg:
+        tenths += 1
+    return tenths / 10

@@ -41,7 +41,7 @@
     <tr>
       {% if not choice_at %}<td>{{ "%g" | format(design.orbit_height_km) }} km</td>{% endif %}
       <td><strong>{{ design.num_sats }}</strong>{% if loop.first and choice_at %}<small>the fewest{{ "" if choice_at.answer_is == "the smallest" else " found" }}</small>{% endif %}</td>
-      <td><strong>{{ design.num_planes }}</strong> with {{ design.sats_per_plane }} each{% if loop.last and loop.length > 1 and choice_at %}<small>the fewest{{ "" if choice_at.has_fewest_planes else " found" }}</small>{% endif %}</td>
+      <td><strong>{{ design.num_planes }}</strong> with {{ design.sats_per_plane }} each{% if loop.last and loop.length > 1 and choice_at %}<small>the fewest{{ "" if choice_at.fewer_planes_never_cover else " found" }}</small>{% endif %}</td>
       <td>{{ plain.ARRANGEMENTS[design.kind] }}</td>
       <td>{% if design == shown %}on this page{% elif job %}{{ look_at(job, design) }}{% endif %}</td>
     </tr>

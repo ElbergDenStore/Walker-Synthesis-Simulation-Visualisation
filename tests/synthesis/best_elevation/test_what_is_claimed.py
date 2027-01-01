@@ -191,14 +191,14 @@ def test_what_a_group_had_found_when_the_time_was_over_is_found_again(
     assert found_by(config, tmp_path / "part").heights[0].best == whole
 
 
-def test_a_best_elevation_of_a_kind_is_tight_only_if_nothing_was_undecided(
+def test_a_best_elevation_of_a_kind_is_proven_only_if_nothing_was_undecided(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     config = replace(GREENLAND, num_sats=30)
     (height,) = found_by(config, tmp_path / "decided").heights
-    assert height.has_proven_best and height.every_line_is_best and height.kinds[0].answer.is_tight
+    assert height.has_proven_best and height.every_line_is_best and height.kinds[0].answer.has_proven_best
     doubt(monkeypatch, height.best.design.num_planes, below_deg=height.best.min_elevation_deg + 0.5)
     (height,) = found_by(config, tmp_path / "doubtful").heights
-    assert not height.has_proven_best and not height.kinds[0].answer.is_tight
+    assert not height.has_proven_best and not height.kinds[0].answer.has_proven_best
     assert height.every_line_is_best  # each for its own number of planes, which is fewer than the undecided
     assert [limit.elevation_deg for limit in height.open_limits] == [height.none_reaches_deg()]

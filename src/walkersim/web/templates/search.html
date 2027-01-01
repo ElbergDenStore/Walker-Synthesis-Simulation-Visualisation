@@ -56,6 +56,7 @@ Fewer satellites are enough, and the search is quicker, if they fly higher, with
 <h1>{{ smallest.num_sats }} satellite{{ "" if smallest.num_sats == 1 else "s" }}</h1>
 <p class="lead">{{ words.planes_in_words(smallest) }}, {{ t.orbit_height }} {{ "%g" | format(smallest.orbit_height_km) }} km.</p>
 
+{% if found.far_fewer_planes(height) %}<p>{{ found.far_fewer_planes(height) }}</p>{% endif %}
 {% if whether_fewer %}<div class="limit"><p>{{ whether_fewer }}</p></div>{% endif %}
 {% if not search.is_finished %}
 <div class="limit">
@@ -88,12 +89,13 @@ Fewer satellites are enough, and the search is quicker, if they fly higher, with
 </div>
 {% endif %}
 <p>{{ parts.always_in_view(config, needed, band) }}</p>
+<p>{{ holds_for }}</p>
+{% if with_room %}{{ elevation.with_room(job, with_room, ask_instead) }}{% endif %}
 {% if job.request.places | length > latitude_bands.MOST_NAMES + 1 %}
 <p>The same satellites cover all of these: {{ latitude_bands.names_in_words(job.request.places) }}.</p>
 {% endif %}
 
-{{ elevation.how_good_are(job, other_question, "%s %s for %s°. With more, they can always stand higher in the sky." | format(
-  "You need" if search.answer_is == found.THE_SMALLEST and not found.has_limits(config) else "You have found", plain.satellites_in_words(smallest.num_sats), config.min_elevation_deg | angle)) }}
+{{ elevation.how_good_are(job, other_question, found.smallest_for(search)) }}
 
 <p data-part="progress" class="progress" {% if is_drawing %}data-live="2"{% else %}hidden{% endif %}>{{ doing if is_drawing }} …</p>
 
@@ -157,7 +159,7 @@ Fewer satellites are enough, and the search is quicker, if they fly higher, with
 
 <h2>What was searched</h2>
 <ul>
-  {% for said in found.family(config) %}<li>{{ said }}</li>{% endfor %}
+  {% for said in found.searched(search) %}<li>{{ said }}</li>{% endfor %}
 </ul>
 <p>
   Other {{ t.constellation }}s, for example several {{ t.shell }}s together, were not searched.

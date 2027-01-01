@@ -33,8 +33,9 @@ from walkersim.synthesis.height_option import add_orbit_height_option, as_config
 from walkersim.synthesis.parallel import MapInOrder, parallel_map
 from walkersim.synthesis.sides import Side
 from walkersim.synthesis.smallest.layouts import STAR_FAMILIES, DeltaFamily, Family
+from walkersim.synthesis.smallest.meaning import meaning
 from walkersim.synthesis.smallest.progress import KindAtHeight, Progress, TimeIsUpError
-from walkersim.synthesis.smallest.report import meaning, question, tables
+from walkersim.synthesis.smallest.report import question, tables
 from walkersim.synthesis.smallest.result_files import (
     KindResult,
     SmallestSearchResult,
@@ -148,7 +149,7 @@ def _continue_after(search: FamilySearch, known: KindResult) -> None:
     """Tell a search what is known of its kind, at a finished orbit height, which settles as much for the
     lower ones, or at the height where it was stopped."""
     search.planes_that_never_cover |= set(known.planes_that_never_cover)
-    if known.num_undecided:
+    if known.undecided_before_smallest:
         return
     if known.designs:
         search.smallest_above = known.designs[0].num_sats

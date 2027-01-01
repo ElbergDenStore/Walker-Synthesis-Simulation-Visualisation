@@ -197,7 +197,7 @@ def _rated_designs(search: BestElevationResult) -> list[dict[str, Any]]:
         {
             "min_elevation_deg": rated.min_elevation_deg,
             "none_reaches_deg": height.none_reaches_deg(rated.design.num_planes)
-            if height.planes_settled is None or rated.design.num_planes <= height.planes_settled
+            if height.is_settled(rated.design.num_planes)
             else None,
             **asdict(rated.design),
         }
