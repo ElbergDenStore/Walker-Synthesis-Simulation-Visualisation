@@ -134,7 +134,7 @@ of planes, the inclinations, the kind (`smallest/those_searched.py`). With at mo
 the horizon over the paper's region from 1000 km. In 97 planes, 97 satellites keep 27 degrees there.
 
 **Refereed** by the eighth referee ("Independent check"): no elevation and no "none reaches" was wrong. As in the main search, everything holds for
-circular orbits of equal height. The Earth's irregular field takes a real orbit about 7 km below its circle, at every orbit height. What that costs depends on the
+circular orbits of equal height. The Earth's irregular field takes a well-kept orbit about 7 km below its circle at its lowest point, at every orbit height, and one that is left alone about twice as far (15 km after some weeks from a circle at 1000 km). What that costs depends on the
 orbit height and on the elevation e: (R / r) cos e / d for each metre, with the slant range d (`smallest/lower_orbits.py` has the
 derivation). If all satellites fly 7 km lower, 20 degrees become 0.36 degrees less at 400 km, 0.29 at 500, 0.15 at 1000, 0.13 at 1200 and 0.08 at 2000
 km. The largest loss is 0.49 degrees at 400 km and 0.09 at 2000, both near 40 degrees. The answer states it for its own design. It is the size of the effect
