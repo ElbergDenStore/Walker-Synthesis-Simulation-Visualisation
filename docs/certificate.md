@@ -228,7 +228,7 @@ has a gap that the simulation confirms (`exact_delta_earth_axis.csv`).
 
 ## Independent check
 
-Seven referees, each an agent that had not written the code, tried to refute what stands here. Their programs, runs and reports are not in this
+The referees named here are agents that had not written the code and tried to refute what stands here. Their programs, runs and reports are not in this
 repository; this document sums up what they reported.
 
 A second agent tried to refute the check with code of its own: orbits, ellipsoid, elevation, precession and nutation. Only
