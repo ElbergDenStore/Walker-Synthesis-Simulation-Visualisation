@@ -130,6 +130,13 @@ The documents were audited against the stored files on 1 January and corrected (
   band of latitudes are supported, the reason "synchronising is impossible" is not, and the reason that holds is
   arithmetic (no two circular shells of different inclination keep both their planes and their satellites together).
   The 101 entry on why all planes share one height and inclination now says what the data showed.
+- **The search for regional designs** (D67, task 71; `docs/regional_designs.md`, `walkersim synthesize regional`):
+  would a constellation built for one region, on a ground track that repeats, need fewer satellites than the Walker
+  constellation for its band? For a region as wide as the distance between neighbouring tracks (24 to 30 degrees of
+  longitude) no Walker constellation saves anything, by an argument with proof; that covers Greenland, the Nordic
+  region and the paper's region. Narrower countries mostly save nothing (New Zealand 226 for 237 at best), a single
+  place up to 13 %, at the price of one satellite per orbital plane. **An independent referee and a cold read are
+  under way; do not quote the numbers before they are back.**
 
 A last read of the newest code by fresh eyes found sentences on the website
 that said more than was proven (a range of plane numbers that included one never shown to fail; "the best" where a
@@ -193,7 +200,7 @@ reproduce it.
 
 ## Next tasks
 
-- #72 The search for regional designs on repeating ground tracks, against the band's proven minimum (task 71, D67)
+- #72 The search for regional designs (task 71, D67): built and merged; its referee and cold read are under way
 
 New work starts as a GitHub issue; `python3 tools/tasks.py` lists the open ones.
 
@@ -351,8 +358,10 @@ Nothing here blocks the work. The first three change what the paper can say.
     weak to decide (23 to 56 %), which is what the search you asked for is to settle.
   - The 101 links to the document on GitHub; the link is a 404 until the pull request is merged, because it points at
     the default branch.
-  You answered on 1 January: "yes do the search for regional designs too" (D67, task 71, under way). Still yours:
-  whether the paper should cite the document.
+  You answered on 1 January: "yes do the search for regional designs too" (D67, task 71). Its answer, before the
+  referee: the paper's region is 107 degrees wide, so among Walker constellations the band is enough for it even
+  on a repeating track; only a single place or a narrow country can save satellites (13 % and 5 % at most), with one
+  satellite per orbital plane. Still yours: whether the paper should cite the two documents.
 - **The "7 km lower" of the website is the shift from J2 and J3 alone**, which is also all that SGP4 has of the
   Earth's field (with J4). An integration with the terms up to J9, whose values were typed from memory and not checked
   against a source, gives 6.4 to 6.7 km at 75 degrees, 9.0 to 9.5 km for polar orbits and a small or reversed shift
