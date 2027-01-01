@@ -39,6 +39,7 @@ Last updated: 2027-01-01. Branch: `claude/inspiring-bell-p4sltp`, pull request 1
   satellites in the same walker constellation they will not drift out of phasing while others would. Is it possible
   to evaluate something from historic tles or something or what can we do to show evidence of zonal regions making
   more sense?" (D65, task 68.) The cloud environment was given CelesTrak and Figshare for it.
+- 2027-01-01, on the evidence from real constellations: "yes do the search for regional designs too" (D67, task 71).
 - 2026-12-30, later: "if you see something stupid, dont port stupidity, i need you to be intelligent and
   reflective not just doing tasks fast. This is what the subagents are for, you need to think." Hence D35 and
   D36 in `PLAN.md`: right by default, MATLAB's behaviour only as explicit inputs of the reference tests.
@@ -189,6 +190,7 @@ reproduce it.
 - #70 A sampled search sees the whole pattern of a constellation, not five moments of it (task 69)
 - #71 The evidence from real constellations after its referee; what matching costs; what a repeating ground track
   could gain; the 101 says what the data showed (task 70)
+- #72 The search for regional designs on repeating ground tracks, against the band's proven minimum (task 71, D67)
 
 New work starts as a GitHub issue; `python3 tools/tasks.py` lists the open ones.
 
@@ -337,7 +339,8 @@ Nothing here blocks the work. The first three change what the paper can say.
     inclination always drift apart".
   - Not shown: whether a design on a repeating ground track would serve one region with fewer satellites than a band
     needs. No constellation here was built for that. Task 70 calculates a bound; a real answer needs a search.
-  Say if the paper should cite this, and whether that search is wanted.
+  You answered on 1 January: "yes do the search for regional designs too" (D67, task 71, under way). Still yours:
+  whether the paper should cite the document.
 - **The "7 km lower" of the website is the shift from J2 and J3 alone**, which is also all that SGP4 has of the
   Earth's field (with J4). An integration with the terms up to J9, whose values were typed from memory and not checked
   against a source, gives 6.4 to 6.7 km at 75 degrees, 9.0 to 9.5 km for polar orbits and a small or reversed shift
