@@ -81,7 +81,7 @@ satellites, and for engineers the numbers and commands. It speaks the field's la
 
 The documents were audited against the stored files on 1 January and corrected (task 62).
 
-**Every task of the plan is closed.** A last read of the newest code by fresh eyes found sentences on the website
+**The plan's tasks are closed but one** (#66, a follow-up of the read described here). A last read of the newest code by fresh eyes found sentences on the website
 that said more than was proven (a range of plane numbers that included one never shown to fail; "the best" where a
 question stayed open). They are corrected, and each decision about a result is now written once and asked by both the
 command line and the website (task 64). What is left is yours: "Needs the user" below, first of all merging the pull
@@ -143,7 +143,9 @@ reproduce it.
 
 ## Next tasks
 
-None. New work starts as a GitHub issue; `python3 tools/tasks.py` lists the open ones.
+- #66 What the read of the result classes found: proven means proven at every height, in every file (task 65)
+
+New work starts as a GitHub issue; `python3 tools/tasks.py` lists the open ones.
 
 ## Needs the user
 

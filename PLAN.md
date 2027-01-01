@@ -345,6 +345,7 @@ run in parallel.
 | 62 | The documents agree with the data, each other and the code: what an audit found that recomputed their numbers from the stored files (issue 63) | M6 | all of M7 and M8 | each item corrected or answered; the cut-over plan rehearsed again |
 | 63 | What the eighth referee found in the best-elevation search: no "cannot" where the truth is "not among those searched" or "not decided"; a raised limit is printed; no crash on a Star with plane distance 0 (issue 64) | M8 | 55, 61 | the referee's cases are tests that failed before |
 | 64 | What the last cold read found: each decision of a result once, asked by the command's report and by the website's words; no sentence beyond its proof (issue 65) | M8 | 61, 63 | each finding fixed or answered; the false sentences are tests that failed before |
+| 65 | What the read of the result classes found: the report for several orbit heights asks the search-wide answer; a stored file without a field fails instead of reading as "nothing undecided"; every property that says "proven" has its own test (issue 66) | M8 | 64 | each finding fixed or answered |
 | 24 | README, `docs/deviations.md`, remove MATLAB (reference data kept as fixtures, D30), final report | M6 | all, last (D31) | M6's pass line |
 
 ## Working unattended
