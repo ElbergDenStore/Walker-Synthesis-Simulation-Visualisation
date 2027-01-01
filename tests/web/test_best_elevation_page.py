@@ -173,7 +173,7 @@ def test_from_each_result_the_other_question_is_one_click(anna: TestClient, resu
     asked = {"use": "answers", "places": "Denmark", "view": "open", "arrangement": "star", "planes": "six"}
     first = run(anna, "/searches", asked | {"in_view": "two"})
     page = anna.get(first).text
-    num_sats = int(re.search(r"You have found (\d+) satellites for 10°\.", text_of(page))[1])
+    num_sats = int(re.search(r"The smallest Walker Star of those searched, [^.]* has (\d+) satellites for 10°\.", text_of(page))[1])
     suggested = re.search(r'<input name="num_sats"[^>]* value="(\d+)"', page)[1]
     assert int(suggested) == more_satellites(num_sats)
     second = anna.post(f"{first}/best-elevation", data={"num_sats": suggested}).url.path
@@ -220,7 +220,8 @@ def test_too_few_satellites_are_an_answer(anna: TestClient) -> None:
     assert "5 satellites are not enough" in text
     assert (
         "No constellation of those searched, with at most 5 satellites, always keeps a satellite above the "
-        "horizon at every place. That takes at least 9." in text
+        "horizon at every place. For that, a constellation of those searched needs at least 9 "
+        "satellites." in text
     )
     assert re.search(r'<input name="min_elevation_deg"[^>]* value="10"', page)
     check_words_of_the_field(page)

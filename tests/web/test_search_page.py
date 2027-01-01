@@ -192,7 +192,6 @@ def test_smaller_ones_that_are_too_close_to_call_are_said_in_a_plain_line(
     service.store.take_next()
     undecided = dataclasses.replace(
         kind_result("delta", 90, DELTA, is_finished=is_finished),
-        num_undecided=1,
         undecided_layouts=(UndecidedLayout(22, 2, 7),),
     )
     in_folder_of(service, job, [undecided, kind_result("star", 90, STAR, is_finished=True)])
@@ -236,7 +235,10 @@ def test_the_table_says_what_is_proven_of_its_lines(idle: TestClient) -> None:
         "Each line is proven to be the fewest satellites, of those searched, for its number of orbital "
         "planes." in text
     )
-    assert "none of those searched with up to 90 satellites is enough. More were not searched." in text
+    assert (
+        "none of those searched with up to 90 satellites is enough. Larger ones were not all searched."
+        in text
+    )
     assert "Every constellation of those searched, with fewer than 45 satellites, has a coverage gap." in text
     in_folder_of(service, job, RUNNING["the smallest number"][0])
     text = text_of(said_to_everybody(idle.get(job).text))

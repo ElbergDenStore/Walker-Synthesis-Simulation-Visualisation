@@ -23,6 +23,7 @@ from walkersim.synthesis.best_elevation.search_result import BestElevationResult
 from walkersim.synthesis.smallest import report as smallest_report
 from walkersim.synthesis.smallest import search_result
 from walkersim.synthesis.smallest.found_design import UndecidedLayout
+from walkersim.synthesis.smallest.meaning import meaning
 from walkersim.synthesis.smallest.open_questions import what_is_open
 from walkersim.synthesis.smallest.those_searched import NAMES, one_searched
 from walkersim.web import elevation_words, search_words
@@ -144,12 +145,11 @@ def test_the_fewest_satellites(
             9,
             120,
             (1,),
-            len(layouts),
-            (),
+            layouts,
             5,
             1.0,
             is_finished=is_finished,
-            undecided_layouts=layouts,
+            is_complete_at_any_size=False,
         )
 
     best = {"delta": dataclasses.replace(DELTA, num_sats=64, num_planes=4), "star": STAR}
@@ -160,7 +160,7 @@ def test_the_fewest_satellites(
         )
         height = search_result.HeightResult(1000.0, kinds, True, {})
         search = search_result.SmallestSearchResult(tmp_path, config, (height,))
-        printed = [smallest_report.tables(search), smallest_report.meaning(search), *what_is_open(search)]
+        printed = [smallest_report.tables(search), meaning(search), *what_is_open(search)]
         printed += [smallest_report.first_answer(1000.0, one) for one in kinds]
         assert_honest("\n".join(printed), limited, names_limits=not designs_of and not is_undecided)
         shown = [search_words.only_these(config), *search_words.what_is_open(height, is_over=True)]

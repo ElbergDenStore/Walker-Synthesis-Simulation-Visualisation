@@ -10,6 +10,7 @@ import re
 import pytest
 from fastapi.testclient import TestClient
 
+from tests.synthesis.smallest import by_hand
 from tests.web.test_best_elevation_page import (
     DELTA,
     QUESTION,
@@ -183,5 +184,86 @@ def test_more_satellites_than_can_be_asked_are_not_suggested() -> None:
     settings = ServerSettings()
     assert more_satellites_after(config, 45, settings).number == 60
     assert more_satellites_after(config, None, settings) is None
-    assert more_satellites_after(config, 10_001, settings) is None  # which was an error of the server
-    assert more_satellites_after(config, 2_000, settings) is None
+    for num_sats, why in ((10_001, "must be between 1 and 10,000"), (2_000, "has the time for up to about")):
+        suggested = more_satellites_after(config, num_sats, settings)
+        assert suggested.number is None
+        assert suggested.limit.startswith(
+            f"How good more than {num_sats} satellites would be cannot be asked"
+        )
+        assert why in suggested.limit
+
+
+def result_page(idle: TestClient, *kinds: object, **asked: str) -> tuple[str, str]:
+    """Return the address and the words of the page of a finished search that found this."""
+    job = idle.post("/searches", data={"use": "answers", **asked}).url.path
+    service = idle.app.state.service
+    service.store.take_next()
+    service.store.finish(job.rpartition("/")[2], "done")
+    in_folder_of(service, job, list(kinds))
+    page = idle.get(job).text
+    check_words_of_the_field(page)
+    return job, text_of(said_to_everybody(page))
+
+
+def test_a_result_says_for_which_orbits_it_holds_and_what_real_ones_cost(idle: TestClient) -> None:
+    """The page said "This is proven" and no more, of a design that fails from 7 km lower."""
+    holds = "This is proven. This holds for perfectly circular orbits of equal height, with every satellite"
+    _, text = result_page(idle, by_hand.kind("delta", (45, 9), to=90, margin_deg=0.5))
+    assert holds in text and "the radius of each footprint would be about 8.4 km smaller." in text
+    assert "These satellites have about 55 km to spare." in text and "Ask for" not in text
+
+    job, text = result_page(idle, by_hand.kind("delta", (45, 9), to=90, margin_deg=0.0132), places="Norway")
+    assert holds in text
+    assert "have only about 1.4 km to spare, so they would then leave gaps." in text
+    assert "Ask for 20.2° instead, and the answer still keeps 20° if they fly that much lower." in text
+    assert "Search for 20.2°" in text
+    asked = idle.post(f"{job}/smallest", data={"min_elevation_deg": "20.2"}).url.path
+    assert "min_elevation_deg = 20.2" in idle.get(f"/api{asked}").json()["configuration"]
+
+
+def test_what_was_searched_agrees_with_the_sentence_below_the_table() -> None:
+    """It said "any number of satellites in each" and "none of those searched with up to 964"."""
+    limited = by_hand.height(by_hand.kind("delta", (45, 9), to=90))
+    complete = by_hand.height(by_hand.kind("delta", (45, 9), to=90, at_any_size=True), height_km=1200.0)
+    (said,) = search_words.searched(by_hand.search(limited, kind="delta"))
+    assert "up to 90 satellites in all" in said and "any number of satellites" not in said
+    assert "with up to 90 satellites" in search_words.fewer_planes(limited)[0]
+    (said,) = search_words.searched(by_hand.search(complete, kind="delta"))
+    assert "any number of satellites in each" in said
+    *_, sizes = search_words.searched(by_hand.search(limited, complete))
+    assert sizes == "From 1000 km: up to 90 satellites in all; from 1200 km: any number of satellites."
+    running = by_hand.height(by_hand.kind("delta", (45, 9), to=60, is_finished=False))
+    assert "as many satellites as the time allowed" in search_words.searched(by_hand.search(running))[0]
+
+
+def test_the_way_to_the_other_question_names_what_was_searched() -> None:
+    found = by_hand.search(by_hand.height(by_hand.kind("delta", (45, 9), to=90)))
+    said = search_words.smallest_for(found)
+    assert said.startswith("The smallest constellation of those searched has 45 satellites for 20°.")
+    assert "With clearly more, they can stand higher" in said
+    limited = dataclasses.replace(found.config, kind="delta", max_num_planes=9)
+    assert "The smallest Walker Delta of those searched, with at most 9 orbital planes, has 45" in (
+        search_words.smallest_for(dataclasses.replace(found, config=limited))
+    )
+    in_doubt = by_hand.search(by_hand.height(by_hand.kind("delta", (45, 9), to=90, undecided=[(44, 4)])))
+    assert search_words.smallest_for(in_doubt).startswith("You have found 45 satellites for 20°.")
+
+
+def test_far_fewer_planes_for_a_few_more_satellites_are_named_first(idle: TestClient) -> None:
+    _, text = result_page(idle, by_hand.kind("delta", (482, 241), (483, 23), (504, 21), to=964))
+    headline = text.index("With 1 satellite more, 483 in all, 23 orbital planes are enough instead of 241.")
+    assert headline < text.index("This is proven")
+    _, text = result_page(idle, by_hand.kind("delta", (45, 9), (52, 4), to=90), places="Norway")
+    assert "are enough instead of" not in text
+
+
+def test_a_question_that_this_website_does_not_take_is_not_left_out_silently(idle: TestClient) -> None:
+    _, text = result_page(idle, by_hand.kind("delta", (2000, 40), to=4000))
+    assert "How good more than 2000 satellites would be cannot be asked here." in text
+    assert "has the time for up to about" in text and "How good can" not in text
+    too_high = higher_elevation_after(QUESTION, 79.5, ServerSettings())
+    assert too_high.number is None
+    assert too_high.limit == (
+        "How many satellites it takes for 85° cannot be asked here. The minimum elevation must be between 0 "
+        "and 80."
+    )

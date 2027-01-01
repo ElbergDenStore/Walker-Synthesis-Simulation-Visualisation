@@ -11,12 +11,14 @@ from typing import Any
 from walkersim.config import SynthesisConfig
 from walkersim.plotting.plain_words import satellites_in_words
 from walkersim.plotting.stated_search import DURATION_S, StatedDesign
+from walkersim.synthesis.smallest.lower_orbits import elevation_with_room_deg, has_room
 from walkersim.synthesis.sweep_files import SweepResult
 from walkersim.web import elevation_words, job_folder, search_words
 from walkersim.web.configuration_text import configuration_of, satellites_needed
 from walkersim.web.job_commands import DESIGN_OF_SEARCH, PICTURES
 from walkersim.web.job_types import Job
-from walkersim.web.other_question import higher_elevation_after, more_satellites_after
+from walkersim.web.other_question import higher_elevation_after, more_satellites_after, with_room_after
+from walkersim.web.real_orbits import ask_instead, what_it_holds_for
 from walkersim.web.search_cost import num_designs_per_height
 from walkersim.web.settings import ServerSettings
 
@@ -37,6 +39,9 @@ def _result_of_search(folder: Path, job: Job, settings: ServerSettings) -> dict[
         "smallest": smallest,
         "height": height,
         "whether_fewer": search_words.whether_fewer(search),
+        "holds_for": smallest and what_it_holds_for(smallest, config, search.has_room),
+        "ask_instead": smallest and ask_instead(config, search.elevation_with_room_deg),
+        "with_room": with_room_after(search, settings),
         "other_question": more_satellites_after(config, smallest and smallest.num_sats, settings),
         "pictures": job_folder.pictures_of(folder, DURATION_S, config.min_satellites_in_view),
     }
@@ -70,9 +75,21 @@ def _result_of_grid_search(folder: Path, job: Job, settings: ServerSettings) -> 
         "designs": job_folder.designs_in(folder, job.request),
         "smallest": smallest,
         "num_undecided": _num_undecided(search, smallest),
+        "holds_for": _holds_for(smallest, config),
         "num_searched": num_designs_per_height(config),
         "pictures": job_folder.pictures_of(folder, DURATION_S, config.min_satellites_in_view),
     }
+
+
+def _holds_for(smallest: StatedDesign | None, config: SynthesisConfig) -> str:
+    """Return for which orbits the answer of a grid search is proven, and what to do if it has no room for
+    real ones. Empty if it is not proven."""
+    if smallest is None or smallest.margin_deg is None:
+        return ""
+    if has_room(smallest, config.min_elevation_deg):
+        return what_it_holds_for(smallest, config, has_room=True)
+    with_room_deg = elevation_with_room_deg(smallest.orbit_height_km * 1e3, config.min_elevation_deg)
+    return f"{what_it_holds_for(smallest, config, has_room=False)} {ask_instead(config, with_room_deg)}"
 
 
 def _num_undecided(search: SweepResult, smallest: StatedDesign | None) -> int:

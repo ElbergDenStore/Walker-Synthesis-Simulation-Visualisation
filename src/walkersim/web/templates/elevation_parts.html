@@ -1,4 +1,5 @@
-{# Pieces of the pages about the highest elevation that so many satellites guarantee. #}
+{# Pieces of the pages about the highest elevation that so many satellites guarantee, and the boxes that lead from one search
+   to the next. A sentence in such a box is in a span, because the box lays out the parts of a paragraph side by side. #}
 
 {% macro designs_table(job, height, shown=none) %}
 {# The best for each number of planes at an orbit height, the highest first, each with a button that shows it. `shown` is
@@ -49,30 +50,47 @@
 {% endmacro %}
 
 {% macro how_many_for(job, suggestion, said) %}
-{# From here to the other question, about the same region. #}
-{% if suggestion %}
+{# From here to the other question, about the same region, or why this website does not take it. #}
+{% if suggestion and suggestion.number %}
 <form method="post" action="/jobs/{{ job.id }}/smallest" class="ask-on">
-  <p>{{ said }}</p>
+  <p><span>{{ said }}</span></p>
   <p>
     <label>How many satellites does it take for <span><input name="min_elevation_deg" type="number" step="any" min="0" max="80" value="{{ '%g' | format(suggestion.number) }}">°?</span></label>
     <button>Find out</button>
   </p>
-  {% if suggestion.limit %}<p class="hint">{{ suggestion.limit }}</p>{% endif %}
+  {% if suggestion.limit %}<p class="hint"><span>{{ suggestion.limit }}</span></p>{% endif %}
 </form>
+{% elif suggestion %}
+<p>{{ suggestion.limit }}</p>
 {% endif %}
 {% endmacro %}
 
 {% macro how_good_are(job, suggestion, said) %}
 {# The same in the other direction. #}
-{% if suggestion %}
+{% if suggestion and suggestion.number %}
 <form method="post" action="/jobs/{{ job.id }}/best-elevation" class="ask-on">
-  <p>{{ said }}</p>
+  <p><span>{{ said }}</span></p>
   <p>
     <label>How good can <span><input name="num_sats" type="number" step="1" min="1" value="{{ suggestion.number }}"> be?</span></label>
     <button>Find out</button>
   </p>
-  {% if suggestion.limit %}<p class="hint">{{ suggestion.limit }}</p>{% endif %}
+  {% if suggestion.limit %}<p class="hint"><span>{{ suggestion.limit }}</span></p>{% endif %}
 </form>
+{% elif suggestion %}
+<p>{{ suggestion.limit }}</p>
+{% endif %}
+{% endmacro %}
+
+{% macro with_room(job, suggestion, said) %}
+{# One tap to the same question for a minimum elevation at which the answer has room for real orbits. #}
+{% if suggestion.number %}
+<form method="post" action="/jobs/{{ job.id }}/smallest" class="ask-on">
+  <p><span>{{ said }}</span></p>
+  <p><button name="min_elevation_deg" value="{{ suggestion.number }}">Search for {{ suggestion.number }}°</button></p>
+  {% if suggestion.limit %}<p class="hint"><span>{{ suggestion.limit }}</span></p>{% endif %}
+</form>
+{% else %}
+<p>{{ said }} {{ suggestion.limit }}</p>
 {% endif %}
 {% endmacro %}
 
