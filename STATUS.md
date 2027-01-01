@@ -67,6 +67,14 @@ shown), the minimum elevation or the number of satellites, the orbit height, Wal
 how many satellites must always be in view. It answers in a sentence, pictures, the choice of planes against
 satellites, and for engineers the numbers and commands. It speaks the field's language and explains each term in
 "Orbital mechanics 101", closed by default, with three moving pictures. The queue is fair and survives a restart.
+- On 1 January three visitors with a real browser (a teacher, a journalist, an engineer who ran every offered
+  command) found no wrong number and no false claim of coverage; what they found around the numbers is fixed (task
+  65). Since then every "This is proven" says what it holds for (perfectly circular orbits of equal height, every
+  satellite working), what flying 7 km lower would cost, and, where the smallest design has no room for that, offers
+  the search for a slightly higher elevation as one tap. A town finds its country if it is a capital. A search is
+  stopped after 25 minutes (8 on the public settings), and that number is the same on every page.
+  **Yours to set before it is public:** `repository_address` and `paper_address` in the site's settings
+  (`docs/server.md`); the first defaults to this repository on GitHub.
 - A security review found no way to read files, run commands, inject script or touch another visitor's job; what it
   found against availability is fixed, each attack as a test. `walkersim serve --public` behind nginx and the service
   file under systemd were run here.
