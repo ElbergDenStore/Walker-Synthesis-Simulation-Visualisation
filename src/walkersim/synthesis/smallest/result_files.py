@@ -21,6 +21,7 @@ import json
 from collections.abc import Sequence
 from dataclasses import asdict, fields
 from pathlib import Path
+from typing import Any
 
 from walkersim.config.simulation import SimulationConfig, UserConfig
 from walkersim.config.smallest_search import SmallestSearchConfig
@@ -38,6 +39,7 @@ NUM_USERS = 600
 DURATION_S = 86_400.0
 """One day, in which every place meets very nearly every arrangement of the satellites."""
 SAMPLE_TIME_S = 60.0
+COMMAND = "walkersim synthesize numerical"
 
 
 def zone_of(config: SmallestSearchConfig) -> ZoneRequirement:
@@ -69,15 +71,31 @@ def write_height(folder: Path, height: HeightResult) -> None:
 
 def read_height(path: Path) -> HeightResult:
     """Read what `write_height` wrote."""
-    values = json.loads(path.read_text(encoding="utf-8"))
+    height = stored_values(HeightResult, json.loads(path.read_text(encoding="utf-8")), path, COMMAND)
     kinds = []
-    for kind in values["kinds"]:
+    for stored in height["kinds"]:
+        kind = stored_values(KindResult, stored, path, COMMAND)
         kind["designs"] = tuple(FoundDesign(**design) for design in kind["designs"])
-        kind["undecided_layouts"] = tuple(UndecidedLayout(**one) for one in kind.get("undecided_layouts", ()))
-        for name in ("planes_that_never_cover", "undecided_planes"):
-            kind[name] = tuple(kind[name])
+        kind["undecided_layouts"] = tuple(UndecidedLayout(**layout) for layout in kind["undecided_layouts"])
+        kind["planes_that_never_cover"] = tuple(kind["planes_that_never_cover"])
         kinds.append(KindResult(**kind))
-    return HeightResult(**values | {"kinds": tuple(kinds)})
+    return HeightResult(**height | {"kinds": tuple(kinds)})
+
+
+def stored_values(result: type, values: dict[str, Any], path: Path, command: str) -> dict[str, Any]:
+    """Return the values of a dataclass of a result as they are stored in `path`, every one of its fields.
+
+    A field that is missing is an error: without it, something undecided or unfinished would be read as
+    proven. What older versions stored besides is left out. `command` makes the result again.
+    """
+    names = [field.name for field in fields(result)]
+    missing = [name for name in names if name not in values]
+    if missing:
+        raise ValueError(
+            f"{path} does not say {' and '.join(missing)}, so it is not known what its search has proven. "
+            f"Make the result again: {command} ... --no-resume"
+        )
+    return {name: values[name] for name in names}
 
 
 def read_search(folder: Path | str) -> SmallestSearchResult:

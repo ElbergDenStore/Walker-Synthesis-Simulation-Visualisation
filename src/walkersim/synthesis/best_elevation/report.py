@@ -1,19 +1,25 @@
 """What `walkersim synthesize best-elevation` prints: the question, the answer, and what fewer planes cost."""
 
+import math
+
 from walkersim.angle_text import full_angle, latitude_text
 from walkersim.config.smallest_search import BestElevationConfig
 from walkersim.synthesis.best_elevation.search import RatedDesign
 from walkersim.synthesis.best_elevation.search_result import (
+    FINISHED,
     NO_ORBIT_COMES_NEAR,
+    NOT_BEGUN,
+    ONLY_BEGUN,
     SOME_UNDECIDED,
     STOPPED,
     BestElevationResult,
     HeightResult,
-    HORIZON_deg,
+    KindResult,
 )
 from walkersim.synthesis.search_log import count_text
 from walkersim.synthesis.smallest.lower_orbits import NOT_A_LIMIT, LOWER_BY_m, elevation_lost_deg
-from walkersim.synthesis.smallest.report import beyond_the_limits, family_in_words
+from walkersim.synthesis.smallest.meaning import beyond_the_limits
+from walkersim.synthesis.smallest.report import family_in_words
 from walkersim.synthesis.smallest.those_searched import NAMES, has_limits, one_searched, only_these
 
 HEADS = (
@@ -69,26 +75,31 @@ def answer(config: BestElevationConfig, height: HeightResult) -> str:
 
 def _what_is_open(config: BestElevationConfig, height: HeightResult) -> list[str]:
     """Return how far the search of each kind has come, if it was stopped."""
-    lines = []
-    for kind in height.kinds:
-        settled, name = kind.answer.planes_settled, NAMES[kind.kind]
-        if kind.is_finished:
-            lines.append(
-                f"  - no {name} of those searched reaches {kind.answer.none_reaches_deg():.2f} degrees;"
-            )
-        elif settled == 0:
-            lines.append(f"  - {name}s were {'only begun' if kind.answer.designs else 'not searched'};")
-        else:
-            limit_deg = kind.answer.none_reaches_deg(settled)
-            reaches = "stays above the horizon"
-            if limit_deg > HORIZON_deg:
-                reaches = f"reaches {limit_deg:.2f} degrees"
-            lines.append(
-                f"  - no {name} of those searched with up to {count_text(settled, 'plane')} {reaches}, and "
-                "more planes were not settled;"
-            )
+    *others, last = [f"  - {_how_far(config, kind)}" for kind in height.kinds]
     opening = [f"  {only_these(config)}"] if has_limits(config) else []
-    return [*opening, *lines[:-1], f"{lines[-1][:-1]}."]
+    return [*opening, *(f"{line};" for line in others), f"{last}."]
+
+
+def _how_far(config: BestElevationConfig, kind: KindResult) -> str:
+    name = NAMES[kind.kind]
+    if kind.how_far == NOT_BEGUN:
+        return f"{name}s were not searched"
+    if kind.how_far == ONLY_BEGUN:
+        return f"{name}s were only begun"
+    if kind.how_far == FINISHED:
+        return f"no {name} of those searched {_does_not(config, kind)}"
+    settled = kind.answer.planes_settled
+    return (
+        f"no {name} of those searched with up to {count_text(settled, 'plane')} "
+        f"{_does_not(config, kind, settled)}, and more planes were not settled"
+    )
+
+
+def _does_not(config: BestElevationConfig, kind: KindResult, num_planes: float = math.inf) -> str:
+    """Return what none of a kind with up to so many planes does: an elevation, or nothing at all."""
+    if kind.none_covers(num_planes):
+        return f"keeps {_in_view(config)} above the horizon"
+    return f"reaches {kind.answer.none_reaches_deg(num_planes):.2f} degrees"
 
 
 def _elevation(rated: RatedDesign) -> str:
@@ -113,8 +124,8 @@ def _with_all(config: BestElevationConfig, height: HeightResult) -> str:
     exactly = f"exactly {count_text(config.num_sats, 'satellite')}"
     if not height.is_finished:
         return f"The search was stopped before it was known what {exactly} can do."
-    none_reaches_deg = height.none_that_uses_all_reaches_deg
-    if height.uses_all is None and none_reaches_deg == HORIZON_deg:
+    none_reaches_deg = height.none_with_all_reaches_deg
+    if height.none_with_all_covers:
         return f"No {one_searched(config, exactly)} keeps {_in_view(config)} above the horizon everywhere."
     if height.uses_all is None:
         return (
@@ -162,9 +173,11 @@ def _no_answer(config: BestElevationConfig, height: HeightResult) -> str:
             f"no design was found, and some could not be decided. {subject} reaches "
             f"{height.none_reaches_deg():.2f} degrees."
         )
-    text, fewest = f"{subject} keeps {_in_view(config)} above the horizon", height.fewest_at_horizon
-    text += " at every place and all times."
-    return f"{text} That takes at least {fewest}, if not more." if fewest > config.num_sats else text
+    text = f"{subject} keeps {_in_view(config)} above the horizon at every place and all times."
+    fewest = height.fewest_at_horizon
+    if fewest <= config.num_sats:
+        return text
+    return f"{text} For that, a {one_searched(config)} needs at least {count_text(fewest, 'satellite')}."
 
 
 def tables(search: BestElevationResult) -> str:
@@ -183,7 +196,7 @@ def _table(config: BestElevationConfig, height: HeightResult) -> str:
     if (fewer := height.limit_with_fewer_planes) is not None:
         planes = "1 plane" if fewer.num_planes == 1 else f"{fewer.num_planes} planes or fewer"
         said = f"With {planes}, none of those searched "
-        if fewer.elevation_deg == HORIZON_deg:
+        if height.none_covers(fewer.num_planes):
             said += f"keeps {_in_view(config)} above the horizon everywhere."
         else:
             said += f"reaches {fewer.elevation_deg:.2f} degrees. Whether one does less could not be decided."

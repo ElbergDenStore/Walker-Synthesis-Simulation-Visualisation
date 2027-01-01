@@ -18,7 +18,8 @@ from walkersim.synthesis.smallest.best_angles import LayoutResult, UndecidedErro
 from walkersim.synthesis.smallest.command import family_of, find_smallest
 from walkersim.synthesis.smallest.found_design import FoundDesign, UndecidedLayout, unbeaten
 from walkersim.synthesis.smallest.layouts import STAR_FAMILIES, DeltaFamily, DeltaLayout, Layout, delta_layout
-from walkersim.synthesis.smallest.report import first_answer, meaning, tables
+from walkersim.synthesis.smallest.meaning import meaning
+from walkersim.synthesis.smallest.report import first_answer, tables
 from walkersim.synthesis.smallest.result_files import zone_of
 from walkersim.synthesis.smallest.search import FamilySearch
 from walkersim.synthesis.smallest.search_result import (
@@ -74,7 +75,8 @@ def test_a_line_of_one_kind_is_not_beaten_by_a_design_of_the_other(tmp_path: Pat
     text = tables(found)
     assert "The choice is complete up to 130 satellites." in text
     assert (
-        "With 3 planes none of those searched with up to 130 satellites covers. More were not tried." in text
+        "With 3 planes none of those searched with up to 130 satellites covers. Larger ones were not all "
+        "searched." in text
     )
 
 
@@ -142,11 +144,12 @@ def test_a_smaller_undecided_layout_is_named_with_the_first_number(
         "45 satellites are enough as a Walker Delta, in 9 planes. Whether fewer are could not" in first_line
     )
     assert "44 satellites in 4 planes" in first_line and "no smaller" not in first_line
-    assert found.answer_is == FEWER_UNDECIDED and found.heights[0].may_improve
+    assert found.answer_is == FEWER_UNDECIDED
     assert json.loads((tmp_path / "answer.json").read_text())["answer_is"] == "enough, fewer undecided"
     said = meaning(found)
-    assert "45 satellites are enough. Whether fewer are could not be decided for 4 layouts." in said
-    assert "Every smaller design of those searched has a gap." not in said
+    assert "At 1000 km, it could not be decided whether fewer than 45 are enough, for 4 layouts." in said
+    assert "Every other design of those searched with fewer than 45 satellites has a gap." in said
+    assert "Every design of those searched" not in said
     assert "fewest satellites found" in tables(found)
 
 
@@ -252,7 +255,18 @@ def kind_result(kind: str, num_sats: int | None, searched_to: int) -> KindResult
     designs = ()
     if num_sats is not None:
         designs = (FoundDesign(1000.0, kind, num_sats, 1, num_sats, 0, 90.0, None, 0.1),)
-    return KindResult(kind, designs, 1, searched_to, (), 0, (), 0, 1.0)
+    return KindResult(
+        kind,
+        designs,
+        lower_bound=1,
+        searched_to=searched_to,
+        planes_that_never_cover=(),
+        undecided_layouts=(),
+        num_layouts=0,
+        search_time_s=1.0,
+        is_finished=True,
+        is_complete_at_any_size=False,
+    )
 
 
 def test_the_first_number_is_not_called_the_smallest_before_all_is_searched() -> None:
@@ -276,12 +290,12 @@ def test_a_search_that_was_stopped_shows_what_covers_and_claims_no_more() -> Non
     )
     deltas = replace(kind_result("delta", None, 300), is_finished=False)
     height = HeightResult(1000.0, (stars, deltas), False, {})
-    assert (height.answer_is, height.may_improve) == (SMALLEST_SO_FAR, True)
+    assert height.answer_is == SMALLEST_SO_FAR
     assert numbers(height.designs) == [(510, 2, "star"), (540, 1, "star")]
     text = tables(SmallestSearchResult(Path(), GREENLAND, (height,)))
     assert "Every line covers. Whether it is the fewest for its number of planes is open." in text
     past_the_smallest = replace(height, kinds=(stars, replace(deltas, searched_to=509)))
-    assert (past_the_smallest.answer_is, past_the_smallest.may_improve) == (THE_SMALLEST, False)
+    assert past_the_smallest.answer_is == THE_SMALLEST
 
 
 def test_a_kind_that_was_not_searched_far_enough_leaves_the_number_open() -> None:

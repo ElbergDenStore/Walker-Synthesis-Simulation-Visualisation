@@ -13,6 +13,7 @@ What a visitor asks for passes through these files, in this order:
     job_types.py      what a job is
     plane_limit.py     the largest number of orbital planes of a search, and one click that raises it
     about_limit.py    what the first page says about both
+    real_orbits.py    for which orbits an answer is proven, and what real ones cost
     other_question.py from the result of one of the two questions to the other one
     addresses.py      from where a visitor comes, without keeping the address
     jobs.py           the jobs and who asked for them, kept in a database file (job_tables.py)

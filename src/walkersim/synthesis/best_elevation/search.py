@@ -111,7 +111,7 @@ class ElevationAnswer:
     limits: tuple[PlaneLimit, ...]
     """The other side, the fewest planes first. Each holds for all numbers of planes below that of the next
     one, the last for any number that is settled."""
-    planes_settled: int | None = None
+    planes_settled: int | None
     """Every layout with so many planes or fewer is settled; None if all are, so if the search is finished."""
 
     @property
@@ -125,9 +125,10 @@ class ElevationAnswer:
         return self.designs[-1] if self.designs else None
 
     @property
-    def is_tight(self) -> bool:
-        """Whether `best` is proven to be the best of this family: none reaches one step more."""
-        return self.best is not None and is_a_step_below(self.best, self.none_reaches_deg())
+    def has_proven_best(self) -> bool:
+        """Whether `best` is proven to be the best of this family: none reaches one step more. False without a
+        design."""
+        return is_a_step_below(self.best, self.none_reaches_deg())
 
     def none_reaches_deg(self, num_planes: float = math.inf) -> float:
         """Return an elevation that is proven to be out of reach with up to `num_planes` planes: `STEP_deg`
@@ -144,10 +145,11 @@ def one_step_above(elevation_deg: float) -> float:
     return round(elevation_deg + STEP_deg, 2)
 
 
-def is_a_step_below(rated: RatedDesign, none_reaches_deg: float) -> bool:
-    """Return whether a design is the best of those of which none reaches an elevation: the two sides of the
-    answer are then one step apart. If not, what lies between was not decided."""
-    return none_reaches_deg <= one_step_above(rated.min_elevation_deg)
+def is_a_step_below(rated: RatedDesign | None, none_reaches_deg: float) -> bool:
+    """Return whether a design is proven to be the best of those of which none reaches an elevation: the two
+    sides of the answer are then one step apart. If not, what lies between was not decided. Without a design
+    nothing is the best."""
+    return rated is not None and none_reaches_deg <= one_step_above(rated.min_elevation_deg)
 
 
 def best_elevations(

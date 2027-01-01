@@ -15,13 +15,15 @@ from walkersim.simulate import orbits_from_config, simulate
 from walkersim.synthesis.smallest import progress, search
 from walkersim.synthesis.smallest.command import find_smallest
 from walkersim.synthesis.smallest.layouts import DeltaLayout, Layout
-from walkersim.synthesis.smallest.report import first_answer, meaning, question, tables
+from walkersim.synthesis.smallest.meaning import meaning
+from walkersim.synthesis.smallest.report import first_answer, question, tables
 from walkersim.synthesis.smallest.result_files import (
     height_path,
     read_search,
     simulation_of,
     zone_of,
 )
+from walkersim.synthesis.smallest.search_result import SMALLEST_SO_FAR, THE_SMALLEST
 from walkersim.synthesis.sweep import OtherSearchError
 
 NORWAY = SmallestSearchConfig(
@@ -129,12 +131,12 @@ def test_a_search_that_is_out_of_time_keeps_what_is_proven_and_continues_later(
     printed = capsys.readouterr().out
     assert "1200 km, Walker Delta: none of those searched with up to 29 satellites" in printed
     assert "1 orbit height was not searched." in printed
-    assert "Every smaller design" not in printed
+    assert "has a gap" not in printed
 
     stopped = read_search(tmp_path / "part")
     assert not stopped.is_finished and stopped.num_heights_finished == 0
     (height,) = stopped.heights
-    assert height.may_improve and height.smallest.kind == "star"
+    assert height.answer_is == SMALLEST_SO_FAR and height.smallest.kind == "star"
     assert len(next(kind for kind in height.kinds if kind.kind == "star").designs) == 1
     assert (tmp_path / "part/smallest_design.toml").is_file()
 
@@ -146,13 +148,17 @@ def test_a_search_that_is_out_of_time_keeps_what_is_proven_and_continues_later(
 def test_only_a_kind_without_a_design_can_still_improve_the_answer(norway: Path) -> None:
     height = read_search(norway).heights[1]
     delta, star = height.kinds
-    assert delta.designs[0].num_sats < star.designs[0].num_sats and not height.may_improve
+    assert delta.designs[0].num_sats < star.designs[0].num_sats and height.answer_is == THE_SMALLEST
     size = star.designs[0].num_sats
-    for searched_to, may_improve in ((0, True), (size - 2, True), (size - 1, False)):
+    for searched_to, answer_is in (
+        (0, SMALLEST_SO_FAR),
+        (size - 2, SMALLEST_SO_FAR),
+        (size - 1, THE_SMALLEST),
+    ):
         running = replace(delta, designs=(), is_finished=False, searched_to=searched_to)
-        assert replace(height, kinds=(running, star)).may_improve == may_improve
+        assert replace(height, kinds=(running, star)).answer_is == answer_is
     looks_for_fewer_planes = replace(delta, is_finished=False)
-    assert not replace(height, kinds=(looks_for_fewer_planes, star)).may_improve
+    assert replace(height, kinds=(looks_for_fewer_planes, star)).answer_is == THE_SMALLEST
 
 
 def test_the_users_of_a_design_stand_on_the_side_that_was_asked_for(tmp_path: Path) -> None:
@@ -199,7 +205,8 @@ def test_what_is_printed_says_what_was_searched(norway: Path) -> None:
         in text
     )
     said = meaning(search)
-    assert "Every smaller design of those searched has a gap." in said and "you allowed" not in said
+    assert "you allowed" not in said
+    assert "Every design of those searched with fewer than 34 satellites, at any of the orbit heights" in said
     assert "34 satellites are enough as a Walker Delta" in first_answer(1200, search.heights[1].kinds[0])
 
 

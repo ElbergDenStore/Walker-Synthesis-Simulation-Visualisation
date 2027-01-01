@@ -49,6 +49,7 @@
 <p>
   {% if is_proven %}
   {{ parts.always_in_view(config, needed, band) }}
+  {{ holds_for }}
   {% elif config.allows_gaps %}
   This search allows short {{ t.coverage_gap }}s.
   {% else %}

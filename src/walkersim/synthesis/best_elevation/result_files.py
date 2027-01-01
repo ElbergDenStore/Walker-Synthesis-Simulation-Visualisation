@@ -27,9 +27,11 @@ from walkersim.synthesis.best_elevation.search import ElevationAnswer, PlaneLimi
 from walkersim.synthesis.best_elevation.search_result import BestElevationResult, HeightResult, KindResult
 from walkersim.synthesis.sides import Side
 from walkersim.synthesis.smallest.found_design import FoundDesign
-from walkersim.synthesis.smallest.result_files import file_name, height_path
+from walkersim.synthesis.smallest.result_files import file_name, height_path, stored_values
 from walkersim.synthesis.smallest.result_files import simulation_of as simulation_at_elevation
 from walkersim.synthesis.sweep_files import write_atomically
+
+COMMAND = "walkersim synthesize best-elevation"
 
 
 def write_height(folder: Path, height: HeightResult) -> None:
@@ -50,15 +52,16 @@ def read_search(folder: Path | str) -> BestElevationResult:
 
 def read_height(path: Path) -> HeightResult:
     """Read what `write_height` wrote."""
-    values = json.loads(path.read_text(encoding="utf-8"))
+    height = stored_values(HeightResult, json.loads(path.read_text(encoding="utf-8")), path, COMMAND)
     kinds = []
-    for kind in values["kinds"]:
-        designs = tuple(_as_rated(rated) for rated in kind["answer"]["designs"])
-        limits = tuple(PlaneLimit(**limit) for limit in kind["answer"]["limits"])
-        answer = ElevationAnswer(designs, limits, kind["answer"].get("planes_settled"))
-        kinds.append(KindResult(**kind | {"answer": answer}))
-    uses_all = values["uses_all"] and _as_rated(values["uses_all"])
-    return HeightResult(**values | {"kinds": tuple(kinds), "uses_all": uses_all})
+    for stored in height["kinds"]:
+        kind = stored_values(KindResult, stored, path, COMMAND)
+        answer = stored_values(ElevationAnswer, kind["answer"], path, COMMAND)
+        answer["designs"] = tuple(_as_rated(rated) for rated in answer["designs"])
+        answer["limits"] = tuple(PlaneLimit(**limit) for limit in answer["limits"])
+        kinds.append(KindResult(**kind | {"answer": ElevationAnswer(**answer)}))
+    uses_all = height["uses_all"] and _as_rated(height["uses_all"])
+    return HeightResult(**height | {"kinds": tuple(kinds), "uses_all": uses_all})
 
 
 def _as_rated(values: dict[str, Any]) -> RatedDesign:

@@ -7,16 +7,20 @@ higher elevation. The second side of an answer, that nothing guarantees a certai
 search's own number. The templates call all of this `found`.
 """
 
+import math
+
 from walkersim.config import BestElevationConfig
 from walkersim.plotting.plain_words import ARRANGEMENTS, TERMS, satellites_in_words
 from walkersim.synthesis.best_elevation.report import BETWEEN_IS_OPEN, compared_with_best
 from walkersim.synthesis.best_elevation.search import RatedDesign
 from walkersim.synthesis.best_elevation.search_result import (
+    FINISHED,
     NO_ORBIT_COMES_NEAR,
+    NOT_BEGUN,
+    ONLY_BEGUN,
     SOME_UNDECIDED,
     BestElevationResult,
     HeightResult,
-    HORIZON_deg,
     KindResult,
 )
 from walkersim.synthesis.smallest.lower_orbits import NOT_A_LIMIT, LOWER_BY_m, elevation_lost_deg
@@ -62,9 +66,9 @@ def with_all(height: HeightResult, config: BestElevationConfig) -> str:
     if not height.is_finished or best.design.num_sats == config.num_sats:
         return ""
     exactly = f"exactly {satellites_in_words(config.num_sats)}"
-    limit_deg = height.none_that_uses_all_reaches_deg
+    limit_deg = height.none_with_all_reaches_deg
     fewer = f"The best one needs only {best.design.num_sats} of your {config.num_sats} satellites."
-    if height.uses_all is None and limit_deg == HORIZON_deg:
+    if height.none_with_all_covers:
         return f"{fewer} {_none(config, exactly)} {_keeps_enough(config)}."
     if height.uses_all is None:
         return (
@@ -94,12 +98,12 @@ def comparison(height: HeightResult) -> str:
         found = f"One {TERMS.orbital_plane} does best here, which is the simplest {own}"
     if not other.is_finished:
         return f"{found}. Not every {name} was searched."
-    if other.answer.best is None and other.answer.none_reaches_deg() > HORIZON_deg:
-        return f"{found}. No {name} was found that always keeps enough satellites above the horizon."
-    if other.answer.best is None:
+    if other.none_covers():
         return f"{found}. No {name} of those searched always keeps enough satellites above the horizon."
+    if other.answer.best is None:
+        return f"{found}. No {name} was found that always keeps enough satellites above the horizon."
     guaranteed = degrees(other.answer.best.min_elevation_deg)
-    searched = "of those searched" if other.answer.is_tight else "that was found"
+    searched = "of those searched" if other.answer.has_proven_best else "that was found"
     return f"{found}. The best {name} {searched} guarantees {guaranteed}."
 
 
@@ -112,10 +116,13 @@ def about_the_lines(height: HeightResult) -> str:
             f"Each line is {TERMS.proven}, but not each to be the best of those searched with as many "
             f"{TERMS.plane}s or fewer: for some it is too close to call."
         )
-    beyond = f" with more than {planes(height.planes_settled)}" if height.planes_settled else ""
-    return (
+    beyond = f" with more than {planes(height.planes_settled)}" if height.is_settled(1) else ""
+    said = (
         f"Each line is {TERMS.proven}, but not everything{beyond} was searched, so there may be better ones."
     )
+    if height.lines_in_doubt:
+        said += f" With {planes(height.planes_settled)} or fewer, for some it is too close to call."
+    return said
 
 
 def fewer_planes(height: HeightResult, config: BestElevationConfig) -> list[str]:
@@ -125,7 +132,7 @@ def fewer_planes(height: HeightResult, config: BestElevationConfig) -> list[str]
     if (fewer := height.limit_with_fewer_planes) is not None:
         number = f"{planes(fewer.num_planes)}{'' if fewer.num_planes == 1 else ' or fewer'}"
         none = f"With {number}, none of those searched"
-        if fewer.elevation_deg == HORIZON_deg:
+        if height.none_covers(fewer.num_planes):
             said.append(f"{none} {_keeps_enough(config)}.")
         else:
             limit = degrees(fewer.elevation_deg)
@@ -146,19 +153,23 @@ def what_is_open(height: HeightResult, is_over: bool) -> list[str]:
 
 
 def _how_far(kind: KindResult, is_over: bool) -> str:
-    name, settled = ARRANGEMENTS[kind.kind], kind.answer.planes_settled
-    if kind.is_finished:
-        return f"No {name} of those searched guarantees {degrees(kind.answer.none_reaches_deg())}."
-    if settled == 0 and kind.answer.designs:
+    name = ARRANGEMENTS[kind.kind]
+    if kind.how_far == ONLY_BEGUN:
         return f"{name}s: only begun."
-    if settled == 0:
+    if kind.how_far == NOT_BEGUN:
         return f"{name}s: {'not searched' if is_over else 'not begun yet'}."
-    limit_deg = kind.answer.none_reaches_deg(settled)
-    known = (
-        f"No {name} of those searched with up to {planes(settled)} "
-        f"{'is enough' if limit_deg == HORIZON_deg else f'guarantees {degrees(limit_deg)}'}."
-    )
-    return f"{known} {'More were not searched to the end.' if is_over else 'More are being searched.'}"
+    if kind.how_far == FINISHED:
+        return f"No {name} of those searched {_does_not(kind)}."
+    settled = kind.answer.planes_settled
+    more = "More were not searched to the end." if is_over else "More are being searched."
+    return f"No {name} of those searched with up to {planes(settled)} {_does_not(kind, settled)}. {more}"
+
+
+def _does_not(kind: KindResult, num_planes: float = math.inf) -> str:
+    """Return what none of a kind with up to so many planes does: an elevation, or nothing at all."""
+    if kind.none_covers(num_planes):
+        return "is enough"
+    return f"guarantees {degrees(kind.answer.none_reaches_deg(num_planes))}"
 
 
 def too_few(height: HeightResult, config: BestElevationConfig) -> str:
@@ -174,7 +185,10 @@ def too_few(height: HeightResult, config: BestElevationConfig) -> str:
         return f"Nothing was found, but some are too close to call. {none} guarantees {limit}."
     said = f"{none} {_keeps_enough(config)} at every place."
     fewest = height.fewest_at_horizon
-    return f"{said} That takes at least {fewest}." if fewest > config.num_sats else said
+    if fewest <= config.num_sats:
+        return said
+    needs = f"needs at least {satellites_in_words(fewest)}"
+    return f"{said} For that, a {one_searched(config, degrees='°')} {needs}."
 
 
 def heading_without_answer(search: BestElevationResult) -> str:

@@ -109,7 +109,9 @@ def test_what_could_not_be_decided_is_told(norway: Path) -> None:
     assert f"With up to {planes} planes, none of those searched reaches 55.00" in tables(
         replace(search, heights=(doubtful,))
     )
-    nothing = KindResult("delta", ElevationAnswer((), (PlaneLimit(0, 0.0), PlaneLimit(3, 0.04))), 5, 0.0)
+    nothing = KindResult(
+        "delta", ElevationAnswer((), (PlaneLimit(0, 0.0), PlaneLimit(3, 0.04)), None), 5, 0.0
+    )
     said = answer(NORWAY, replace(height, kinds=(nothing,)))
     assert "no design was found, and some could not be decided." in said
     assert "satellites, reaches 0.04 degrees." in said
