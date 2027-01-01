@@ -41,7 +41,8 @@ that are still being sent after 5 seconds are cut off.
    planes as they are found. It also says how far the search is and where it ends at the latest (`how_far.py`): "Checked up to 349 satellites. The answer is the
    first number that is enough, 528 at the latest." It gives no remaining time, because the estimate can be wrong by a factor of two.
 3. Read the result: the number of satellites, and the choice between fewer satellites and fewer orbital planes, a line for each. "Look at it" draws
-   the pictures of any line, in a job of its own of about ten seconds; its page begins with what is proven of the line, and then tells of the day that was followed. Then follow what is covered, what the other kind of constellation would need, every orbit height, and
+   the pictures of any line, in a job of its own of about ten seconds; its page begins with what is proven of the line and whether its margin has room for real orbits, and then tells of the day that was followed.
+   A star in the table marks a line that would leave gaps if all its satellites flew 7 km lower (`without_room` of the result, `real_orbits.py`). Then follow what is covered, what the other kind of constellation would need, every orbit height, and
    what was searched. The pictures come one after the other. "Why not fewer?" shows the smaller constellation that comes closest,
    at its worst moment.
 4. "For engineers" opens the Walker notation with phasing, angles and margins, the configuration, the commands that repeat the job, and
@@ -139,7 +140,8 @@ pictures take about six seconds for every search. Every command starts Python an
 
 **When the time is over.** A job may take 10 minutes on a public website. A search is told to end after 85 % of that, in whole minutes (`--max-minutes 8`), so that there is
 time for the pictures. This shorter time is the one that every sentence about a search names: the warning on the first page, the page while it runs, and the result. Only the queue and jobs of
-other kinds speak of the 10 minutes. The search writes what is proven as it goes (`progress.py` in `src/walkersim/synthesis/smallest/` and `best_elevation/`), so it always leaves a result: the page shows
+other kinds speak of the 10 minutes. The 2 minutes that are left are enough: of the largest search that was tried (the whole Earth from 550 km, two in view, 482 satellites) the
+pictures took 8 s, and the last step of a search, which looks for larger margins and looks at the clock only between the two kinds, 28 s. Without the pictures a result is still shown. The search writes what is proven as it goes (`progress.py` in `src/walkersim/synthesis/smallest/` and `best_elevation/`), so it always leaves a result: the page shows
 the number that is enough, whether fewer may be, up to which size nothing is, how many heights were finished, and what makes a search
 quicker. If nothing was found, it says up to which size nothing is enough. A search that is stopped with the server continues where it was.
 
@@ -193,7 +195,7 @@ the text is wrong. Three entries have a moving picture
 (`moving_pictures.py`), a stored file that a command makes: `docs/plotting.md`, "The moving pictures of the website".
 
 A number of a proof is printed so that what is printed holds (D55): margins are rounded down by the function that the command line uses
-(`margin_text`), and inclinations and distances between planes are not rounded (360°/7, not 51.43°). `tests/web/test_numbers_hold.py` reads them back.
+(`margin_text`), what real orbits would cost is rounded up (`rounded_loss` in `lower_orbits.py`), and inclinations and distances between planes are not rounded (360°/7, not 51.43°). `tests/web/test_numbers_hold.py` reads them back.
 
 Visitors see pictures drawn with `--plain`: the same commands and the same drawing, with titles and legends in the same words. Only the map of
 the satellites in view has colours of its own. They are in the folder `pictures/` of a result. The pictures with all symbols and settings
@@ -252,7 +254,7 @@ file given with `--settings` goes before both.
 | `max_text_bytes` | 20_000 |  | The longest configuration. A request may have four times as much |
 | `max_orbit_heights` | 100 |  | Orbit heights in one search |
 | `max_designs_per_height` | 5_000_000 |  | Of a grid search: combinations of planes, satellites per plane, phasing and inclination. All are in memory at once: 0.9 GB for 4.5 million |
-| `max_expected_minutes` | 120.0 |  | A search that will probably take longer than this on one processor is refused (below). A shorter one that does not finish in `max_minutes` shows what it has proven |
+| `max_expected_minutes` | 120.0 |  | A search that will probably take longer than this on one processor is refused (below). A shorter one that does not finish in its share of `max_minutes` shows what it has proven |
 | `max_satellites` | 5_000 |  | In the largest constellation that is searched or simulated |
 | `max_users_times_steps` | 5_000_000 |  | Users times time steps of a simulation, or of one stage of a sampled search |
 | `max_simulation_work` | 2_000_000_000 |  | Time steps times satellites times what each is compared with: users, ground stations, satellites it may link to |

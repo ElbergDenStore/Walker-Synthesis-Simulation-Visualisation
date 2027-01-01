@@ -26,10 +26,10 @@
 <noscript><meta http-equiv="refresh" content="5"></noscript>
 {% endmacro %}
 
-{% macro designs_table(job, designs, choice_at=none, shown=none) %}
+{% macro designs_table(job, designs, choice_at=none, shown=none, without_room=()) %}
 {# Constellations to choose from, each with a button that shows it. `shown` is the one on this page. If they are the choice
    `choice_at` one orbit height, from the fewest satellites to the fewest planes, both ends are marked; otherwise each
-   line has its height. #}
+   line has its height. Those `without_room` have a mark, which `about_no_room` explains. #}
 <div class="wide">
 <table class="designs">
   <thead><tr>
@@ -40,7 +40,7 @@
     {% for design in designs %}
     <tr>
       {% if not choice_at %}<td>{{ "%g" | format(design.orbit_height_km) }} km</td>{% endif %}
-      <td><strong>{{ design.num_sats }}</strong>{% if loop.first and choice_at %}<small>the fewest{{ "" if choice_at.answer_is == "the smallest" else " found" }}</small>{% endif %}</td>
+      <td><strong>{{ design.num_sats }}</strong>{{ no_room if design in without_room }}{% if loop.first and choice_at %}<small>the fewest{{ "" if choice_at.answer_is == "the smallest" else " found" }}</small>{% endif %}</td>
       <td><strong>{{ design.num_planes }}</strong> with {{ design.sats_per_plane }} each{% if loop.last and loop.length > 1 and choice_at %}<small>the fewest{{ "" if choice_at.fewer_planes_never_cover else " found" }}</small>{% endif %}</td>
       <td>{{ plain.ARRANGEMENTS[design.kind] }}</td>
       <td>{% if design == shown %}on this page{% elif job %}{{ look_at(job, design) }}{% endif %}</td>
@@ -49,6 +49,11 @@
   </tbody>
 </table>
 </div>
+{% endmacro %}
+
+{% macro about_no_room(designs, without_room) %}
+{# Below a table of designs: what the mark says, if one of them has it. #}
+{% for design in designs if design in without_room %}{% if loop.first %}<p class="hint">{{ about_no_room_said }}</p>{% endif %}{% endfor %}
 {% endmacro %}
 
 {% macro planes_apart(design) -%}
@@ -64,8 +69,8 @@
 </form>
 {% endmacro %}
 
-{% macro best_of_heights(job, heights, shown=none) %}
-{# The two ends of the choice at each orbit height: the fewest satellites, and the fewest planes. #}
+{% macro best_of_heights(job, heights, shown=none, without_room=()) %}
+{# The two ends of the choice at each orbit height: the fewest satellites, and the fewest planes. Marked as above. #}
 <div class="wide">
 <table class="designs">
   <thead><tr><th>Height</th><th>Fewest satellites found</th><th>Fewest {{ t.plane }}s found</th><th></th></tr></thead>
@@ -75,8 +80,8 @@
     <tr>
       <td>{{ "%g" | format(height.orbit_height_km) }} km</td>
       {% if designs %}
-      <td><strong>{{ designs[0].num_sats }}</strong> in {{ designs[0].num_planes }}{{ " …" if height.answer_is == "smallest so far" }}</td>
-      <td>{% if designs | length > 1 %}{{ designs[-1].num_sats }} in <strong>{{ designs[-1].num_planes }}</strong>{% else %}the same{% endif %}{{ " …" if not height.is_finished }}</td>
+      <td><strong>{{ designs[0].num_sats }}</strong> in {{ designs[0].num_planes }}{{ no_room if designs[0] in without_room }}{{ " …" if height.answer_is == "smallest so far" }}</td>
+      <td>{% if designs | length > 1 %}{{ designs[-1].num_sats }} in <strong>{{ designs[-1].num_planes }}</strong>{{ no_room if designs[-1] in without_room }}{% else %}the same{% endif %}{{ " …" if not height.is_finished }}</td>
       <td>{% if designs[0] == shown %}on this page{% elif job %}{{ look_at(job, designs[0]) }}{% endif %}</td>
       {% else %}
       <td>{{ "none" if height.is_finished else "…" }}</td><td></td><td></td>

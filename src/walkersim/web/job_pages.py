@@ -17,7 +17,13 @@ from walkersim.web.limits import checked_number
 from walkersim.web.page_setup import Form, TheJob, TheService, TheVisitor, job_of, page
 from walkersim.web.queue_state import next_look_s
 from walkersim.web.real_orbits import IDEAL_ORBITS_ONLY
-from walkersim.web.results import answer_in_short, kinds_searched, result_page_of, words_of
+from walkersim.web.results import (
+    answer_in_short,
+    holds_for_followed,
+    kinds_searched,
+    result_page_of,
+    words_of,
+)
 from walkersim.web.service import Service, phasing_of
 
 router = APIRouter(include_in_schema=False)
@@ -72,6 +78,10 @@ def _job_page(
     search = service.store.get(job.request.asked_from) if job.request.asked_from else None
     content["asked_from"] = search.id if search else None
     content["band_proven"] = _band_proven(search) if search else None
+    if content["band_proven"] and job.request.kind == "simulation":
+        content["holds_for"] = holds_for_followed(
+            service.folder_of(search), search.request, content["config"]
+        )
     if job.state == "done" or (job.state == "running" and job_folder.is_searched(folder, job.request)):
         result = result_page_of(job)
         content |= _figures_for_engineers(job, service) | {"is_open_for_engineers": is_open_for_engineers}

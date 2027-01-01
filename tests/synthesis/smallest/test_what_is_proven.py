@@ -225,6 +225,34 @@ def test_room_for_real_orbits_is_a_margin_of_what_they_take() -> None:
     assert lower.elevation_with_room_deg == 20.3  # enough for the lowest orbit, which loses the most
 
 
+def test_every_design_without_room_is_named_and_marked() -> None:
+    good, bad = (
+        kind("delta", design, to=90, margin_deg=margin_deg)
+        for design, margin_deg in (((45, 9), 0.5), ((68, 2), 0.000372))
+    )
+    found = search(height(replace(good, designs=good.designs + bad.designs)))
+    assert [design.num_sats for design in found.without_room] == [68] and found.has_room
+    lines = tables(found).splitlines()
+    designs = [line for line in lines if " x " in line and "each" not in line]
+    margins = [line.partition("fewest")[0].split()[-1] for line in designs]
+    assert margins == ["0.5000", "0.0003*"]
+    assert "  * If all its satellites flew 7 km lower, it would leave gaps." in lines
+    assert "Those marked with * would then leave gaps." in meaning(found)
+    assert "Ask for a minimum elevation of 20.2 degrees instead" in meaning(found)
+    several = search(found.heights[0], height(good, height_km=1200.0))
+    assert "68 in 2*" in tables(several) and several.has_room
+    assert "*" not in tables(search(height(good))) + meaning(search(height(good)))
+
+
+def test_the_orbit_height_whose_smallest_design_uses_all_planes_is_named() -> None:
+    """It said "the smallest design" of a search in which that one had fewer planes."""
+    at_limit = height(kind("delta", (45, 9), to=90))
+    smaller = height(kind("delta", (40, 8), to=90), height_km=1200.0)
+    said = meaning(search(at_limit, smaller, max_num_planes=9))
+    assert "At 1000 km, the smallest design uses all 9 planes that you allowed." in said
+    assert "The smallest design uses all 9 planes" in meaning(search(at_limit, max_num_planes=9))
+
+
 def test_what_to_ask_for_instead_keeps_what_was_asked_for(tmp_path: Path) -> None:
     """Against the exact check: the smallest design fails 7 km lower, that of the other search does not."""
     asked = replace(QUESTION, kind="delta", latitude_range_deg=(59.8, 71.2))

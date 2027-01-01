@@ -5,9 +5,14 @@ from walkersim.config.smallest_search import SmallestSearchConfig, ZoneSearchCon
 from walkersim.synthesis.evaluation import margin_text
 from walkersim.synthesis.search_log import count_text
 from walkersim.synthesis.smallest.found_design import FoundDesign
-from walkersim.synthesis.smallest.lower_orbits import NOT_A_LIMIT, LOWER_BY_m, margin_lost_deg
+from walkersim.synthesis.smallest.lower_orbits import (
+    NOT_A_LIMIT,
+    LOWER_BY_m,
+    margin_lost_deg,
+    rounded_loss,
+)
 from walkersim.synthesis.smallest.open_questions import what_is_open, why_smaller_ones_may_cover
-from walkersim.synthesis.smallest.report import satellites_needed
+from walkersim.synthesis.smallest.report import NO_ROOM, satellites_needed
 from walkersim.synthesis.smallest.search_result import (
     FEWER_UNDECIDED,
     NONE_FOUND_SOME_UNDECIDED,
@@ -38,10 +43,14 @@ def meaning(search: SmallestSearchResult) -> str:
         *what_is_open(search),
         *_whether_fewer_cover(search),
     ]
-    if any(is_at_plane_limit(config, height.smallest) for height in found):
+    at_limit = [height for height in found if is_at_plane_limit(config, height.smallest)]
+    if at_limit:
         more = "more, or with inclinations that you left out" if config.has_inclination_limit else "more"
+        which = "The"
+        if len(search.heights) > 1:
+            which = f"At {joined([f'{height.orbit_height_km:g}' for height in at_limit], 'and')} km, the"
         sentences.append(
-            f"The smallest design uses all {config.max_num_planes} planes that you allowed. With {more}, "
+            f"{which} smallest design uses all {config.max_num_planes} planes that you allowed. With {more}, "
             "fewer satellites may be enough."
         )
     elif config.max_num_planes is not None or config.has_inclination_limit:
@@ -71,20 +80,26 @@ def _sizes_tried(height: HeightResult) -> str:
 
 
 def _about_the_margin(search: SmallestSearchResult) -> str:
-    """Return what real orbits cost of the margin, and what to do if the smallest design has too little."""
+    """Return what real orbits cost of the margin, and what to do if the smallest design or another one has
+    too little."""
     config, smallest = search.config, search.smallest
     lost_deg = margin_lost_deg(smallest.orbit_height_km * 1e3, config.min_elevation_deg)
     said = (
         "The margin is the angle by which every footprint could shrink. Real orbits rise and fall by some "
-        f"km.\nIf all satellites flew {LOWER_BY_m / 1e3:g} km lower, that would use up about {lost_deg:.2f} "
-        f"degrees of it at {smallest.orbit_height_km:g} km.\n{NOT_A_LIMIT} A larger margin was looked for, "
-        "not ruled out."
+        f"km.\nIf all satellites flew {LOWER_BY_m / 1e3:g} km lower, that would use up about "
+        f"{rounded_loss(lost_deg, 2):.2f} degrees of it at {smallest.orbit_height_km:g} km.\n"
+        f"{NOT_A_LIMIT} A larger margin was looked for, not ruled out."
     )
-    if search.has_room:
+    if not search.without_room:
         return said
+    too_little = f"Those marked with {NO_ROOM} would then leave gaps."
+    if not search.has_room:
+        too_little = (
+            f"The smallest design has a margin of only {margin_text(smallest.margin_deg)} degrees, so it "
+            "would then leave gaps."
+        )
     return (
-        f"{said}\nThe smallest design has a margin of only {margin_text(smallest.margin_deg)} degrees, so it "
-        f"would then leave gaps.\nAsk for a minimum elevation of {search.elevation_with_room_deg:g} "
+        f"{said}\n{too_little}\nAsk for a minimum elevation of {search.elevation_with_room_deg:g} "
         f"degrees instead: that answer would still keep {config.min_elevation_deg:g}."
     )
 

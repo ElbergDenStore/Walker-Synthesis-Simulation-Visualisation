@@ -66,6 +66,7 @@ def test_it_draws_the_gap(folder: Path, capsys) -> None:
     assert sidecar["command"].startswith("walkersim synthesize explain ")
     assert "had no satellite" in sidecar["notes"]
     assert sidecar["config"]["view"]["users"] == "covered"
+    assert sidecar["config"]["view"]["mark_center"] == "Worst Gap"  # the ring around a gap that may be tiny
     assert sidecar["config"]["simulation"]["users"]["kind"] == SMALL_SWEEP.user_layout == "spiral"
 
 

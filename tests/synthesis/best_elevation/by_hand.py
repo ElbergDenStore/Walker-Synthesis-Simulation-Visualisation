@@ -4,7 +4,8 @@ proven:
     kind("delta", (10.0, 2), (20.0, 4), limits={2: 10.01, 4: 20.01})
 
 is a finished search of Walker Deltas whose best with 2 planes keeps 10 degrees and with 4 planes 20, and
-which has proven that none reaches 0.01 degrees more. Below the first limit none stays above the horizon."""
+which has proven that none reaches 0.01 degrees more. With fewer planes than the first of these limits, none
+stays above the horizon."""
 
 from dataclasses import replace
 from pathlib import Path

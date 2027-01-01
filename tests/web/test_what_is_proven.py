@@ -7,6 +7,7 @@ Each case is one in which a reader found such a sentence. What is proven is deci
 import dataclasses
 import re
 
+import numpy as np
 import pytest
 from fastapi.testclient import TestClient
 
@@ -22,6 +23,7 @@ from tests.web.test_best_elevation_page import (
 from tests.web.test_pages import check_words_of_the_field, idle, said_to_everybody, text_of
 from tests.web.test_search_page import in_folder_of
 from walkersim.config import SmallestSearchConfig
+from walkersim.constants import EARTH_RADIUS_EQUATOR_m
 from walkersim.synthesis.best_elevation.search import PlaneLimit
 from walkersim.synthesis.smallest.command import family_of
 from walkersim.synthesis.smallest.found_design import FoundDesign, UndecidedLayout
@@ -34,7 +36,8 @@ from walkersim.web.configuration_text import as_text
 from walkersim.web.form import configuration_from, read_answers
 from walkersim.web.limits import check_configuration
 from walkersim.web.other_question import higher_elevation_after, more_satellites_after
-from walkersim.web.settings import ServerSettings
+from walkersim.web.real_orbits import what_it_holds_for
+from walkersim.web.settings import ServerSettings, load_settings
 
 __all__ = ["idle"]
 """The fixture of test_pages.py: a server whose jobs do not run."""
@@ -140,6 +143,8 @@ def test_the_time_that_is_announced_is_the_time_that_a_search_gets() -> None:
     assert re.findall(r"([\d.]+) minutes", said) == ["25"] and settings.search_minutes == 25
     assert said.startswith("This search is so large that it will probably be stopped after 25 minutes")
     assert "finish" not in said
+    public = load_settings(is_public=True)
+    assert (public.search_minutes, public.max_minutes) == (8, 10)  # as docs/server.md says
 
 
 def test_the_fewest_planes_are_called_so_only_if_fewer_never_cover(idle: TestClient) -> None:
@@ -211,7 +216,7 @@ def test_a_result_says_for_which_orbits_it_holds_and_what_real_ones_cost(idle: T
     """The page said "This is proven" and no more, of a design that fails from 7 km lower."""
     holds = "This is proven. This holds for perfectly circular orbits of equal height, with every satellite"
     _, text = result_page(idle, by_hand.kind("delta", (45, 9), to=90, margin_deg=0.5))
-    assert holds in text and "the radius of each footprint would be about 8.4 km smaller." in text
+    assert holds in text and "the radius of each footprint would be about 8.5 km smaller." in text
     assert "These satellites have about 55 km to spare." in text and "Ask for" not in text
 
     job, text = result_page(idle, by_hand.kind("delta", (45, 9), to=90, margin_deg=0.0132), places="Norway")
@@ -221,6 +226,48 @@ def test_a_result_says_for_which_orbits_it_holds_and_what_real_ones_cost(idle: T
     assert "Search for 20.2°" in text
     asked = idle.post(f"{job}/smallest", data={"min_elevation_deg": "20.2"}).url.path
     assert "min_elevation_deg = 20.2" in idle.get(f"/api{asked}").json()["configuration"]
+
+
+def test_every_line_without_room_for_real_orbits_is_marked(idle: TestClient) -> None:
+    """Of 68 satellites in 2 planes with a margin of 0.0003 degrees the page said nothing."""
+    good = by_hand.kind("delta", (45, 9), to=90, margin_deg=0.5)
+    bad = by_hand.kind("delta", (68, 2), to=90, margin_deg=0.000372)
+    job, text = result_page(idle, dataclasses.replace(good, designs=good.designs + bad.designs))
+    page = idle.get(job).text
+    assert "<strong>68</strong>*" in page and "<strong>45</strong>*" not in page
+    said = "* No room for real orbits, which rise and fall by some kilometres: if all satellites flew 7 km "
+    assert text.count(said + "lower, this constellation would leave gaps.") == 1
+    assert "These satellites have about 55 km to spare." in text and "Ask for" not in text  # the 45
+    _, text = result_page(idle, good, places="Norway")
+    assert "No room for real orbits" not in text
+
+
+def test_the_marks_stand_at_every_orbit_height(idle: TestClient) -> None:
+    job, _ = result_page(idle, by_hand.kind("delta", (45, 9), to=90, margin_deg=0.000372), height="compare")
+    page = idle.get(job).text
+    assert "<strong>45</strong> in 9*" in page
+    assert page.count("* No room for real") == 1  # below the table of the heights
+
+
+@pytest.mark.parametrize(
+    ("margin_km", "said"),
+    [
+        (8.441, "have only about 8.4 km to spare, so they would then leave gaps."),
+        (8.449, "have just enough to spare."),
+        (8.49, "have just enough to spare."),
+        (8.51, "have about 8.5 km to spare."),
+        (9.99, "have about 9.9 km to spare."),
+        (10.99, "have about 10 km to spare."),
+        (0.11, "have only about 0.1 km to spare, so they would then leave gaps."),
+        (0.09, "have less than 0.1 km to spare, so they would then leave gaps."),
+    ],
+)
+def test_what_is_lost_is_rounded_up_and_what_is_spare_down(margin_km: float, said: str) -> None:
+    """8.4445 km are lost at 1000 km and 20 degrees."""
+    margin_deg = float(np.degrees(margin_km * 1e3 / EARTH_RADIUS_EQUATOR_m))
+    found = by_hand.search(by_hand.height(by_hand.kind("delta", (45, 9), to=90, margin_deg=margin_deg)))
+    text = what_it_holds_for(found.smallest, found.config, found.has_room)
+    assert "would be about 8.5 km smaller." in text and said in text
 
 
 def test_what_was_searched_agrees_with_the_sentence_below_the_table() -> None:

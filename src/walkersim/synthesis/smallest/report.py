@@ -9,6 +9,7 @@ from walkersim.config.smallest_search import SmallestSearchConfig, ZoneSearchCon
 from walkersim.synthesis.evaluation import margin_text
 from walkersim.synthesis.search_log import count_text, duration_text
 from walkersim.synthesis.smallest.found_design import FoundDesign
+from walkersim.synthesis.smallest.lower_orbits import LOWER_BY_m
 from walkersim.synthesis.smallest.open_questions import (
     listed_layouts,
     listed_planes,
@@ -29,6 +30,10 @@ HEADS = (
     "Satellites  Planes x each  Kind   Phasing  Inclination  Planes apart     Margin",
     "                                             (degrees)     (degrees)  (degrees)",
 )
+
+
+NO_ROOM = "*"
+"""What marks the margin of a design that has no room for real orbits."""
 
 
 def question(config: SmallestSearchConfig) -> str:
@@ -111,30 +116,44 @@ def _end_of_vain_search(result: KindResult) -> str:
 
 def tables(search: SmallestSearchResult) -> str:
     """Return the designs: of one orbit height in full, of several a line each."""
+    without_room = search.without_room
     if len(search.heights) == 1:
-        return _trade_table(search.heights[0])
-    return _table_of_heights(search.heights)
+        return _trade_table(search.heights[0], without_room)
+    return _table_of_heights(search.heights, without_room)
 
 
-def _trade_table(height: HeightResult) -> str:
-    """Return the designs that no other beats in both satellites and planes."""
+def _trade_table(height: HeightResult, without_room: Sequence[FoundDesign]) -> str:
+    """Return the designs that no other beats in both satellites and planes. Those `without_room` for real
+    orbits are marked."""
     if not height.designs:
         return "\n".join(too_close_to_call(height))
-    designs = [f"  {_columns(design)}" for design in height.designs]
-    designs[0] += f"   fewest satellites{'' if height.answer_is == THE_SMALLEST else ' found'}"
+    designs = [f"  {_columns(design)}{_mark(design, without_room)}" for design in height.designs]
+    designs[0] += f"  fewest satellites{'' if height.answer_is == THE_SMALLEST else ' found'}"
     if len(designs) > 1:
-        designs[-1] += f"   fewest planes{'' if height.fewer_planes_never_cover else ' found'}"
+        designs[-1] += f"  fewest planes{'' if height.fewer_planes_never_cover else ' found'}"
     lines = [
         f"The choice at {height.orbit_height_km:g} km: fewer satellites or fewer planes.",
         "",
         *(f"  {heads}" for heads in HEADS),
-        *designs,
+        *(design.rstrip() for design in designs),
+        *_about_the_mark(without_room),
         "",
         _claim_of_the_choice(height),
         *too_close_to_call(height),
         *_what_was_not_found(height),
     ]
     return "\n".join(lines).rstrip()
+
+
+def _mark(design: FoundDesign, without_room: Sequence[FoundDesign]) -> str:
+    return NO_ROOM if design in without_room else " "
+
+
+def _about_the_mark(without_room: Sequence[FoundDesign]) -> list[str]:
+    """Return what the mark says, where a design has it. `meaning.py` says more."""
+    if not without_room:
+        return []
+    return [f"  {NO_ROOM} If all its satellites flew {LOWER_BY_m / 1e3:g} km lower, it would leave gaps."]
 
 
 def _claim_of_the_choice(height: HeightResult) -> str:
@@ -194,8 +213,9 @@ def _smallest_of_kind(kind: KindResult) -> str:
     return f"{smallest.num_sats} satellites{doubt}"
 
 
-def _table_of_heights(heights: Sequence[HeightResult]) -> str:
-    """Return a line per orbit height: the smallest design, and the numbers of the others."""
+def _table_of_heights(heights: Sequence[HeightResult], without_room: Sequence[FoundDesign]) -> str:
+    """Return a line per orbit height: the smallest design, and the numbers of the others. Those
+    `without_room` for real orbits are marked."""
     lines = [
         "Fewest satellites at each orbit height, and what fewer planes cost (satellites in planes):",
         "",
@@ -206,8 +226,14 @@ def _table_of_heights(heights: Sequence[HeightResult]) -> str:
         if not height.designs:
             lines.append(f"  {height.orbit_height_km:>7g}  {'none':>10}")
             continue
-        others = ", ".join(f"{design.num_sats} in {design.num_planes}" for design in height.designs[1:])
-        lines.append(f"  {height.orbit_height_km:>7g}  {_columns(height.designs[0])}  {others}".rstrip())
+        smallest, *others = height.designs
+        fewer_planes = ", ".join(
+            f"{design.num_sats} in {design.num_planes}{_mark(design, without_room).strip()}"
+            for design in others
+        )
+        line = f"  {height.orbit_height_km:>7g}  {_columns(smallest)}{_mark(smallest, without_room)}"
+        lines.append(f"{line} {fewer_planes}".rstrip())
+    lines += _about_the_mark(without_room)
     exceptions = [
         f"At {height.orbit_height_km:g} km: {line}" for height in heights for line in _exceptions(height)
     ]

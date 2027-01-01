@@ -26,7 +26,7 @@
     {% else %}
     Whether fewer are enough{{ at_height(height) }} is too close to call.
     {% endif %}
-    {% if not is_over %}The search goes on for {{ t.constellation }}s with fewer {{ t.orbital_plane }}s:{% endif %}
+    {% if not is_over %}The search goes on{{ "" if height.kinds_without_smallest else " for %ss with fewer %ss" | format(t.constellation, t.orbital_plane) }}:{% endif %}
   </p>
   {% elif not is_over %}
   <p>It goes through every {{ t.constellation }}, those with the fewest satellites first{{ at_height(height) }}:</p>

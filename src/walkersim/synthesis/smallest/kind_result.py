@@ -34,7 +34,8 @@ class KindResult:
     but some with fewer planes may be missing. Without a design, `searched_to` satellites or fewer are not
     enough, but for the undecided."""
     is_complete_at_any_size: bool
-    """Whether nothing larger is left to search either, because no fewer planes can ever cover."""
+    """Whether nothing larger is left to search either, because no fewer planes can ever cover. The
+    `undecided_planes` are left out of this."""
 
     @property
     def has_begun(self) -> bool:
@@ -71,7 +72,8 @@ class KindResult:
         return self.lower_bound is None or (nothing_was_met and math.isinf(self.complete_up_to))
 
     def is_searched_below(self, num_sats: int) -> bool:
-        """Return whether every constellation of this kind with fewer satellites was searched."""
+        """Return whether every constellation of this kind with fewer satellites was searched. Only for
+        numbers up to that of the smallest design: of larger ones, only those with fewer planes are."""
         return self.complete_up_to >= num_sats - 1
 
     def undecided_below(self, num_sats: float) -> list[UndecidedLayout]:
