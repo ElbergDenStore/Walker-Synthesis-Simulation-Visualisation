@@ -135,8 +135,13 @@ The documents were audited against the stored files on 1 January and corrected (
   constellation for its band? For a region as wide as the distance between neighbouring tracks (24 to 30 degrees of
   longitude) no Walker constellation saves anything, by an argument with proof; that covers Greenland, the Nordic
   region and the paper's region. Narrower countries mostly save nothing (New Zealand 226 for 237 at best), a single
-  place up to 13 %, at the price of one satellite per orbital plane. **An independent referee and a cold read are
-  under way; do not quote the numbers before they are back.**
+  place up to 13 %, at the price of one satellite per orbital plane. An independent referee rechecked 61 designs
+  with its own geometry and found no gap, no wrong number in the tables and no counterexample to the theorem. **But
+  the document says more than was done in three places, and is being corrected; do not quote it before that.** The
+  theorem is for a box of latitudes and longitudes: Greenland's land is 1.3 degrees wide at its southern tip, so for
+  the real outline the question is open. Inclinations above 90 degrees were not searched, and fewer satellites do
+  there (52 for 58 for Greenland on one track). Seven of the 31 saving designs leave gaps when flown with SGP4. And a
+  saving is worth little height: the 12 satellites saved for a place at 55 degrees north equal about 65 km.
 
 A last read of the newest code by fresh eyes found sentences on the website
 that said more than was proven (a range of plane numbers that included one never shown to fail; "the best" where a
@@ -200,7 +205,8 @@ reproduce it.
 
 ## Next tasks
 
-- #72 The search for regional designs (task 71, D67): built and merged; its referee and cold read are under way
+- #72 The search for regional designs (task 71, D67): built and merged; what its referee and cold read found is being corrected
+- #73 Regional designs for the outline of a country, and on orbits above 90 degrees of inclination (task 72); starts when #72 is closed
 
 New work starts as a GitHub issue; `python3 tools/tasks.py` lists the open ones.
 
