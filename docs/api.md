@@ -508,7 +508,8 @@ From `walkersim.orbit_history.payloads`, `track_hold` and `held_tracks`.
 
 | Name | What it does |
 |---|---|
-| `read_payloads(path)`, `read_payload_series(folder, payloads)` | every `Payload` of the catalogue by number, and the element sets of all of them through the year |
+| `read_payloads(path)` | every `Payload` of the catalogue, by number |
+| `read_payload_series(folder, payloads)` | the element sets of all of them through the year |
 | `track_history(sets)` | `TrackHistory` of one satellite: `turns_per_day`, and `longitude_deg(turns, days)` of its track at every set |
 | `best_held_cycle(history)` | the `HeldCycle` that it keeps best, with the `band_deg` it stayed in and the `chance` of that |
 | `track_satellites(sets, payloads)` | a `TrackedSatellite` for each payload, with `is_held` and `is_flown` |

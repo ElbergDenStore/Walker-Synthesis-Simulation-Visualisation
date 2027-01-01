@@ -19,6 +19,7 @@ from cartopy.io import shapereader
 from cartopy.mpl.geoaxes import GeoAxes
 from matplotlib import pyplot as plt
 from matplotlib.collections import QuadMesh
+from matplotlib.colorbar import Colorbar
 from matplotlib.figure import Figure
 
 from walkersim.orbit_history.csv_table import read_rows
@@ -36,6 +37,7 @@ SOURCES = (
 PLATE = ccrs.PlateCarree()
 LEVELS_deg = np.arange(10, 91, 10)
 TRACK_COLOR = ORANGE
+SMALL_PT = 9
 LONGEST_STEP_deg = 60.0
 """Two places of a track further apart than this lie on both sides of the edge of the map."""
 
@@ -65,22 +67,18 @@ def draw_24_hours() -> Figure:
     """Draw Michibiki, NavIC and the part of BeiDou that goes around once a day."""
     apply_style()
     projection = ccrs.PlateCarree(central_longitude=120)
-    figure, all_axes = plt.subplots(3, 1, figsize=(5.2, 8.4), subplot_kw={"projection": projection})
-    for axes, system, title in zip(
-        all_axes,
-        ("Michibiki", "NavIC, four at once", "BeiDou, 24 hours only, four at once"),
-        (
-            "Michibiki, 6 Satellites: the Highest One",
-            "NavIC, 4 Satellites: All Four at Once",
-            "BeiDou's 24-Hour Part, 9 Satellites: Four at Once",
-        ),
-        strict=True,
-    ):
+    figure, all_axes = plt.subplots(2, 2, subplot_kw={"projection": projection})
+    shown = (
+        ("Michibiki", "Michibiki, 6 Satellites:\nthe Highest One"),
+        ("NavIC, four at once", "NavIC, 4 Satellites:\nAll Four at Once"),
+        ("BeiDou, 24 hours only, four at once", "BeiDou's 24-Hour Part, 9:\nFour at Once"),
+    )
+    for axes, (system, title) in zip(all_axes.flat, shown, strict=False):
         mesh = _draw_service(axes, system)
         axes.set_extent((20, 220, -72, 72), crs=PLATE)
-        axes.set_title(title, fontsize=11)
-    _add_scale(figure, mesh, all_axes)
-    figure.suptitle("Systems for One Region:\nLowest Elevation over a Day", fontsize=13, fontweight="bold")
+        axes.set_title(title, fontsize=SMALL_PT)
+    _scale_in_last_part(figure, mesh, all_axes)
+    _headline(figure, "Systems for One Region: Lowest Elevation over a Day")
     return figure
 
 
@@ -88,33 +86,28 @@ def draw_ellipses() -> Figure:
     """Draw the systems on long ellipses, from above the pole down to 20 degrees north."""
     apply_style()
     projection = ccrs.LambertAzimuthalEqualArea(central_latitude=90)
-    figure, all_axes = plt.subplots(2, 3, figsize=(7.5, 5.8), subplot_kw={"projection": projection})
+    figure, all_axes = plt.subplots(2, 3, subplot_kw={"projection": projection})
     shown = (
-        ("ASBM", "ASBM, 2 Satellites, 16 h"),
-        ("Arktika-M", "Arktika-M, 2, 12 h"),
-        ("Meridian", "Meridian, 5, 12 h"),
-        ("EKS", "EKS, 4, 12 h"),
-        ("Shiyan-10 and TJS", "Shiyan-10 and TJS, 4, 12 h"),
+        ("ASBM", "ASBM, 2 Sat., 16 h"),
+        ("Arktika-M", "Arktika-M, 2 Sat., 12 h"),
+        ("Meridian", "Meridian, 5 Sat., 12 h"),
+        ("EKS", "EKS, 4 Sat., 12 h"),
+        ("Shiyan-10 and TJS", "Shiyan-10, TJS, 4, 12 h"),
     )
     for axes, (system, title) in zip(all_axes.flat, shown, strict=False):
         mesh = _draw_service(axes, system)
         edge_m = 7.35e6  # 20 degrees north
         axes.set_extent((-edge_m, edge_m, -edge_m, edge_m), crs=projection)
-        axes.set_title(title, fontsize=10.5)
-    all_axes.flat[-1].set_visible(False)
-    _add_scale(figure, mesh, all_axes)
-    figure.suptitle(
-        "Long Ellipses: Lowest Elevation of the Highest Satellite\nover a Repeat, 20° N to the Pole",
-        fontsize=13,
-        fontweight="bold",
-    )
+        axes.set_title(title, fontsize=SMALL_PT)
+    _scale_in_last_part(figure, mesh, all_axes)
+    _headline(figure, "Long Ellipses, 20° N to the Pole:\nLowest Elevation of the Highest Satellite")
     return figure
 
 
 def draw_bands() -> Figure:
     """Draw GLONASS with the one track of all its satellites, and O3b."""
     apply_style()
-    figure, all_axes = plt.subplots(2, 1, figsize=(6, 6.6), subplot_kw={"projection": PLATE})
+    figure, all_axes = plt.subplots(2, 1, subplot_kw={"projection": PLATE})
     shown = (
         ("GLONASS, four at once", "GLONASS, 24 Satellites on One Track: Four at Once"),
         ("O3b", "O3b, 30 Satellites over the Equator: the Highest One"),
@@ -122,30 +115,29 @@ def draw_bands() -> Figure:
     for axes, (system, title) in zip(all_axes, shown, strict=True):
         mesh = _draw_service(axes, system)
         axes.set_global()
-        axes.set_title(title, fontsize=11)
-    _add_scale(figure, mesh, all_axes)
-    figure.suptitle("Systems for a Band: Lowest Elevation over a Repeat", fontsize=13, fontweight="bold")
+        axes.set_title(title, fontsize=SMALL_PT)
+    _style_scale(figure.colorbar(mesh, ax=all_axes, shrink=0.8, pad=0.02, ticks=LEVELS_deg))
+    _headline(figure, "Systems for a Band: Lowest Elevation over a Repeat")
     return figure
 
 
 def draw_low_tracks() -> Figure:
     """Draw the tracks of TeLEOS-2 around the equator, and of CSG-1 over Italy."""
     apply_style()
-    figure = plt.figure(figsize=(6, 6.6))
-    world, italy = (
-        figure.add_subplot(2, 1, row, projection=projection)
-        for row, projection in ((1, PLATE), (2, ccrs.Mercator()))
-    )
+    figure = plt.figure()
+    parts = figure.add_gridspec(1, 2, width_ratios=(1.45, 1))
+    world = figure.add_subplot(parts[0], projection=PLATE)
+    italy = figure.add_subplot(parts[1], projection=ccrs.Mercator())
     for axes, name, width in ((world, "TELEOS-2", 0.5), (italy, "CSG-1", 0.8)):
         (track,) = tracks_of("low_tracks.csv", name, by="name")
         _draw_land(axes)
         _draw_line(axes, track, BLUE, width)
-    world.set_extent((60, 178, -25, 25), crs=PLATE)
-    world.set_title(_title_of_low("TELEOS-2"), fontsize=11)
+    world.set_extent((75, 155, -32, 32), crs=PLATE)
+    world.set_title(_title_of_low("TELEOS-2"), fontsize=SMALL_PT)
     italy.set_extent((5, 20, 35, 48), crs=PLATE)
     num_others = sum(row["turns"] == "237" for row in read_rows(TABLES / "same_track_today.csv")) - 1
-    italy.set_title(f"{_title_of_low('CSG-1')},\nwith {num_others} Others on the Same Lines", fontsize=11)
-    figure.suptitle("Low Tracks That Repeat", fontsize=13, fontweight="bold")
+    italy.set_title(f"{_title_of_low('CSG-1')},\n{num_others} Others on the Same Lines", fontsize=SMALL_PT)
+    _headline(figure, "Low Tracks That Repeat")
     return figure
 
 
@@ -153,7 +145,7 @@ def _title_of_low(name: str) -> str:
     row = next(row for row in read_rows(TABLES / "held_satellites.csv") if row["name"] == name)
     height_km = (int(row["perigee_km"]) + int(row["apogee_km"])) / 2
     return (
-        f"{name}, {height_km:.0f} km, {float(row['inclination_deg']):.1f}°: "
+        f"{name}, {height_km:.0f} km, {float(row['inclination_deg']):.1f}°:\n"
         f"{row['turns']} Turns in {row['days']} Days"
     )
 
@@ -172,7 +164,7 @@ def _draw_service(axes: GeoAxes, system: str) -> QuadMesh:
         zorder=2,
     )
     for track in tracks_of("service_tracks.csv", system):
-        _draw_line(axes, track, TRACK_COLOR, 1.3)
+        _draw_line(axes, track, TRACK_COLOR, 0.9)
     return mesh
 
 
@@ -201,9 +193,21 @@ def _draw_line(axes: GeoAxes, track: np.ndarray, color: str, width: float) -> No
         )
 
 
-def _add_scale(figure: Figure, mesh: QuadMesh, all_axes: np.ndarray) -> None:
-    bar = figure.colorbar(mesh, ax=all_axes, shrink=0.6, pad=0.02, ticks=LEVELS_deg)
-    bar.set_label(axis_label("lowest elevation", "deg"))
+def _headline(figure: Figure, text: str) -> None:
+    figure.suptitle(text, fontsize=12, fontweight="bold")
+
+
+def _scale_in_last_part(figure: Figure, mesh: QuadMesh, all_axes: np.ndarray) -> None:
+    """Put the scale of the colours into the part of the figure that has no map."""
+    empty = all_axes.flat[-1]
+    empty.set_axis_off()
+    place = empty.inset_axes((0.05, 0.5, 0.9, 0.1))
+    _style_scale(figure.colorbar(mesh, cax=place, orientation="horizontal", ticks=LEVELS_deg[::2]))
+
+
+def _style_scale(bar: Colorbar) -> None:
+    bar.set_label(axis_label("lowest elevation", "deg"), fontsize=SMALL_PT + 1)
+    bar.ax.tick_params(labelsize=SMALL_PT)
 
 
 def _save(figure: Figure, output_dir: Path, name: str) -> list[Path]:

@@ -70,13 +70,17 @@ def draw_track_places() -> Figure:
 
 
 def draw_followers() -> Figure:
-    """Draw, for the tracks that three or more satellites share today, the day on which each passes."""
+    """Draw, for the tracks that satellites pass on three different days or more, who passes on which."""
     apply_style()
     trains: dict[tuple[str, str], list[dict[str, str]]] = {}
     for row in read_rows(TABLES / "same_track_today.csv"):
         trains.setdefault((row["turns"], row["first"]), []).append(row)
-    shown = [train for train in trains.values() if len(train) >= 3]
-    figure, axes = plt.subplots(figsize=(7.5, 0.62 * len(shown) + 1.3))
+    shown = [
+        train
+        for train in trains.values()
+        if len({round(float(row["days_behind_first"]), 1) for row in train}) >= 3
+    ]
+    figure, axes = plt.subplots()
     for height, train in enumerate(reversed(shown)):
         num_days = int(train[0]["days"])
         axes.plot([0, num_days], [height, height], color="0.8", linewidth=5, solid_capstyle="butt", zorder=1)
@@ -90,9 +94,9 @@ def draw_followers() -> Figure:
             above = side % 2 == 0
             axes.text(
                 day,
-                height + (0.13 if above else -0.15),
+                height + (0.14 if above else -0.16),
                 ", ".join(names),
-                fontsize=7.5,
+                fontsize=7,
                 ha="left" if day == 0 else "center",
                 va="bottom" if above else "top",
             )
@@ -132,7 +136,7 @@ def draw_sun() -> Figure:
         for name in ("orbit_height_km", "inclination_deg", "local_time_h")
     )
     holds_track = np.array([row["track_held"] == "True" for row in rows])
-    figure, (pair, clock) = plt.subplots(1, 2, width_ratios=(1.3, 1), figsize=(7.5, 4))
+    figure, (pair, clock) = plt.subplots(1, 2, width_ratios=(1.3, 1))
     for which, color, label in ((~holds_track, GREEN, "Track Free"), (holds_track, ORANGE, "Track Held")):
         pair.plot(height_km[which], inclination[which], ".", color=color, markersize=5, label=label)
     heights_km = np.arange(250, 1250, 10.0)
@@ -146,7 +150,7 @@ def draw_sun() -> Figure:
         stacked=True,
     )
     clock.set(
-        xlabel=axis_label("local time of northward crossing", "h"),
+        xlabel=axis_label("local time of crossing", "h"),
         ylabel=axis_label("satellites", None),
         xticks=(0, 6, 12, 18, 24),
     )
