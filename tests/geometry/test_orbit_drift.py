@@ -5,14 +5,21 @@ from datetime import UTC, datetime
 import numpy as np
 import pytest
 
-from walkersim.constants import EARTH_RADIUS_EQUATOR_m, EARTH_ROTATION_RATE_rad_s
+from walkersim.constants import (
+    EARTH_GRAVITATIONAL_PARAMETER_m3_s2,
+    EARTH_RADIUS_EQUATOR_m,
+    EARTH_ROTATION_RATE_rad_s,
+)
 from walkersim.geometry.orbit_drift import (
+    EARTH_J3,
     SECONDS_PER_DAY,
     CRITICAL_INCLINATION_deg,
     apogee_drift_deg_per_day,
     day_under_plane_s,
+    frozen_shift_m,
     geostationary_elevation_deg,
     node_drift_deg_per_day,
+    shift_south_m,
     synchronous_semi_major_axis_m,
     track_shift_deg_per_turn,
     turns_per_day_under_plane,
@@ -92,6 +99,60 @@ def test_sgp4_turns_an_ellipse_at_these_rates(inclination_deg):
     # J2 squared, J3 and J4 are in SGP4 and not in the formulas; they are worth a few thousandths of the rate.
     assert drift_deg_per_day(node_deg) == pytest.approx(node_drift_deg_per_day(*orbit), abs=0.01)
     assert drift_deg_per_day(apogee_deg) == pytest.approx(apogee_drift_deg_per_day(*orbit), abs=0.02)
+
+
+@pytest.mark.parametrize(("height_m", "inclination_deg"), [(1000e3, 75), (550e3, 53), (1200e3, 87.9)])
+def test_sgp4_flies_lower_in_the_north_and_higher_in_the_south(height_m, inclination_deg):
+    """By the shift of a frozen orbit each way. J2 moves both places alike, so half the difference is J3's."""
+    propagator = sgp4_propagator(walker_delta_orbits(height_m, inclination_deg, 1, 1, 0), EPOCH)
+    positions_m = propagator.positions_ecef(np.arange(0, 7200, 5.0))[:, 0]
+    radius_m = np.linalg.norm(positions_m, axis=1)
+    latitude = positions_m[:, 2] / radius_m
+    north_m, south_m = radius_m[latitude.argmax()], radius_m[latitude.argmin()]
+    assert north_m == radius_m.min()  # to the nearest 5 s, the lowest place is the northernmost
+    assert (south_m - north_m) / 2 == pytest.approx(frozen_shift_m(inclination_deg), abs=50)
+
+
+@pytest.mark.parametrize(("height_m", "inclination_deg"), [(1000e3, 75), (550e3, 53)])
+def test_j3_pushes_a_circle_out_and_j2_turns_it_around_the_frozen_orbit(height_m, inclination_deg):
+    """From the force of J3 itself, averaged over one orbit, which SGP4 cannot show: it begins frozen.
+
+    The push is how fast the eccentricity vector of the circle changes; its centre moves the other way. The
+    centre then moves as `shift_south_m` says if the push is that of a circle around the frozen point.
+    """
+    radius_m = EARTH_RADIUS_EQUATOR_m + height_m
+    along = np.linspace(0, 2 * np.pi, 360, endpoint=False)[:, None]
+    inclination = np.radians(inclination_deg)
+    to_node, to_north = np.array([1, 0, 0]), np.array([0, np.cos(inclination), np.sin(inclination)])
+    up = np.cos(along) * to_node + np.sin(along) * to_north
+    forward = -np.sin(along) * to_node + np.cos(along) * to_north
+    speed_m_s = np.sqrt(EARTH_GRAVITATIONAL_PARAMETER_m3_s2 / radius_m)
+
+    force = j3_acceleration_m_s2(up * radius_m)
+    upward, along_track = (force * up).sum(1, keepdims=True), (force * forward).sum(1, keepdims=True)
+    push_per_s = ((2 * along_track * up - upward * forward) * speed_m_s * radius_m).mean(axis=0)
+    push_m_per_day = push_per_s / EARTH_GRAVITATIONAL_PARAMETER_m3_s2 * radius_m * SECONDS_PER_DAY
+
+    turned_rad_per_day = np.radians(apogee_drift_deg_per_day(radius_m, 0, inclination_deg))
+    assert push_m_per_day @ to_north == pytest.approx(0, abs=1e-6)
+    # An eccentricity that turns about a point to the north of it begins by moving along the line of nodes.
+    assert push_m_per_day @ to_node == pytest.approx(
+        turned_rad_per_day * frozen_shift_m(inclination_deg), rel=1e-6
+    )
+    half_turn_days = abs(np.pi / turned_rad_per_day)
+    shifts_m = shift_south_m(height_m, inclination_deg, [0, half_turn_days, 2 * half_turn_days])
+    assert shifts_m == pytest.approx([0, 2 * frozen_shift_m(inclination_deg), 0], abs=1e-6)
+
+
+def j3_acceleration_m_s2(positions_m: np.ndarray) -> np.ndarray:
+    """Return the pull of J3, the slope of its potential -mu J3 R^3 / r^4 (5 s^3 - 3 s) / 2 with s = z / r."""
+    strength = EARTH_GRAVITATIONAL_PARAMETER_m3_s2 * EARTH_J3 * EARTH_RADIUS_EQUATOR_m**3
+    radius_m = np.linalg.norm(positions_m, axis=1, keepdims=True)
+    up = positions_m / radius_m
+    s = up[:, 2:]
+    outward = 4 * (5 * s**3 - 3 * s) / 2
+    towards_north = (15 * s**2 - 3) / 2
+    return strength / radius_m**5 * (outward * up - towards_north * (np.array([0, 0, 1]) - s * up))
 
 
 def ellipse_tle(inclination_deg: float, eccentricity: float, turns_per_day: float) -> list[str]:

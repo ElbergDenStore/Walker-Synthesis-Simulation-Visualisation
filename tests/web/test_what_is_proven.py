@@ -246,7 +246,7 @@ def test_the_marks_stand_at_every_orbit_height(idle: TestClient) -> None:
     job, _ = result_page(idle, by_hand.kind("delta", (45, 9), to=90, margin_deg=0.000372), height="compare")
     page = idle.get(job).text
     assert "<strong>45</strong> in 9*" in page
-    assert page.count("* No room for real") == 1  # below the table of the heights
+    assert text_of(page).count("* No room for real orbits") == 1  # below the table of the heights
 
 
 @pytest.mark.parametrize(

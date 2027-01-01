@@ -1,12 +1,15 @@
 """How the turning, flattened Earth moves an orbit and its ground track, and where a geostationary satellite
 stands.
 
-The Earth is wider at the equator than a sphere would be. The pull of that extra ring turns every orbit
-slowly, in two ways: the whole orbital plane about the Earth's axis, and an ellipse within its own plane. Both
-angles grow steadily; the formulas are the steady ("secular") rates of first order in J2 (Vallado,
-Fundamentals of Astrodynamics and Applications, section 9.6; SMAD, section 6.2). The next terms of the Earth's
-field, J3 and J4, are about 400 to 700 times smaller than J2 and are left out, as are air drag, the Moon and
-the Sun.
+**The flattening, J2.** The Earth is wider at the equator than a sphere would be. The pull of that extra ring
+turns every orbit slowly, in two ways: the whole orbital plane about the Earth's axis, and an ellipse within
+its own plane. Both angles grow steadily; the formulas are the steady ("secular") rates of first order in J2
+(Vallado, Fundamentals of Astrodynamics and Applications, section 9.6; SMAD, section 6.2). The next terms of
+the Earth's field, J3 and J4, are about 400 to 700 times smaller than J2 and are left out of these rates, as
+are air drag, the Moon and the Sun.
+
+**North and south, J3.** What J3 does to a circular orbit is small but adds up over weeks: the orbit stays
+nearly a circle, whose centre moves away from the Earth's (`frozen_shift_m`).
 
 `n` is the mean motion sqrt(mu / a^3), `p` the semi-latus rectum a (1 - e^2), `i` the inclination.
 """
@@ -25,6 +28,9 @@ from walkersim.geodesy import geodetic_to_ecef
 
 EARTH_J2 = 1.08262668e-3
 """Strength of the Earth's flattening in its gravity field, without a unit (EGM96)."""
+
+EARTH_J3 = -2.53265649e-6
+"""Strength of the difference between the Earth's north and south in its gravity field (EGM96)."""
 
 SECONDS_PER_DAY = 86400.0
 
@@ -54,6 +60,34 @@ def apogee_drift_deg_per_day(
     cos_inclination = np.cos(np.radians(inclination_deg))
     rate = _flattening_rate_deg_per_day(semi_major_axis_m, eccentricity)
     return 0.75 * rate * (5 * cos_inclination**2 - 1)
+
+
+def frozen_shift_m(inclination_deg: ArrayLike) -> np.ndarray:
+    """Return how far the centre of a frozen orbit lies from the Earth's centre: |J3| / (2 J2) Re sin(i).
+
+    An orbit with a small eccentricity e is a circle whose centre is moved by a e away from the perigee. J3
+    pushes that centre, and J2 turns the push around as it turns an ellipse (`apogee_drift_deg_per_day`).
+    Where the two balance, the orbit stays as it is, a *frozen orbit*. Its centre is moved towards the
+    southernmost place of the orbit, so the satellite is this much lower in the far north and as much higher
+    in the far south. The height of the orbit cancels out.
+
+    Good to about 2 km up to 55 degrees of inclination and from 72 degrees. In between, around the critical
+    inclination, J2 hardly turns the ellipse and the terms left out here, J5 and J7, outweigh J3.
+    """
+    balance_m = -EARTH_J3 / (2 * EARTH_J2) * EARTH_RADIUS_EQUATOR_m
+    return balance_m * np.sin(np.radians(inclination_deg))
+
+
+def shift_south_m(orbit_height_m: float, inclination_deg: float, days: ArrayLike) -> np.ndarray:
+    """Return how far the centre of an orbit has moved south, in the orbital plane, that began as a circle and
+    is left alone.
+
+    The centre goes around the one of the frozen orbit at the rate of `apogee_drift_deg_per_day`. So it moves
+    out to twice `frozen_shift_m`, and back to where it began.
+    """
+    rate_deg_per_day = apogee_drift_deg_per_day(EARTH_RADIUS_EQUATOR_m + orbit_height_m, 0, inclination_deg)
+    turned_rad = np.radians(rate_deg_per_day * np.asarray(days))
+    return frozen_shift_m(inclination_deg) * (1 - np.cos(turned_rad))
 
 
 def _flattening_rate_deg_per_day(semi_major_axis_m: ArrayLike, eccentricity: ArrayLike) -> np.ndarray:

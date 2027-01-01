@@ -1,0 +1,24 @@
+{
+  "command": "walkersim figure north-lower",
+  "numbers": {
+    "orbit_height_km": 1000.0,
+    "inclination_deg": 75.0,
+    "greatest_shift_km": 14.41236278251393,
+    "frozen_shift_km": 7.206181391256965,
+    "days_shown": 180.892243566599,
+    "days_per_second": 15.074353630549917,
+    "shift_enlarged": 50,
+    "duration_s": 12.0
+  },
+  "git": {
+    "commit": "a385836e75c4d97f1f281d8e9ccb1e132f8a061e",
+    "dirty": true
+  },
+  "versions": {
+    "python": "3.13.18",
+    "walkersim": "0.1.0",
+    "numpy": "2.6.0",
+    "scipy": "1.18.1",
+    "matplotlib": "3.11.2"
+  }
+}

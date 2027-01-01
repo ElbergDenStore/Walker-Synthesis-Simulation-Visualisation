@@ -8,23 +8,39 @@ from pathlib import Path
 import pytest
 from markupsafe import Markup
 
-from walkersim.constants import EARTH_GRAVITATIONAL_PARAMETER_m3_s2, EARTH_RADIUS_EQUATOR_m
+from walkersim.constants import (
+    EARTH_GRAVITATIONAL_PARAMETER_m3_s2,
+    EARTH_RADIUS_EQUATOR_m,
+    EARTH_RADIUS_POLE_m,
+)
 from walkersim.exact_coverage.exact_check import ZoneRequirement
 from walkersim.geometry.orbit_drift import (
+    EARTH_J2,
+    EARTH_J3,
     apogee_drift_deg_per_day,
+    frozen_shift_m,
     geostationary_elevation_deg,
     node_drift_deg_per_day,
+    shift_south_m,
     synchronous_semi_major_axis_m,
 )
 from walkersim.geometry.satellite_view import earth_central_angle_deg
-from walkersim.plotting.figures import apogee_stays, earth_turns, geostationary_view, planes_drift
+from walkersim.plotting.figures import (
+    apogee_stays,
+    earth_turns,
+    geostationary_view,
+    north_lower,
+    planes_drift,
+)
 from walkersim.plotting.plain_words import TERMS
 from walkersim.synthesis.best_elevation.search import best_elevations
 from walkersim.synthesis.smallest.layouts import STAR_FAMILIES, DeltaFamily
+from walkersim.synthesis.smallest.lower_orbits import LOWER_BY_m, margin_lost_deg, rounded_loss
 from walkersim.web import drawings, orbital_mechanics
-from walkersim.web.moving_pictures import APOGEE_STAYS, EARTH_TURNS, GEOSTATIONARY, PLANES_DRIFT
+from walkersim.web.moving_pictures import APOGEE_STAYS, EARTH_TURNS, GEOSTATIONARY, NORTH_LOWER, PLANES_DRIFT
 from walkersim.web.orbital_mechanics import ENTRIES
 from walkersim.web.page_setup import make_templates
+from walkersim.web.real_orbits import ABOUT_NO_ROOM
 from walkersim.web.settings import ServerSettings
 from walkersim.web.term_links import ANCHORS, with_links
 
@@ -97,6 +113,49 @@ def test_an_ellipse_stays_only_at_the_critical_inclination() -> None:
     assert "63.4° (or 116.6°)" in text_of("elliptical-orbits")
 
 
+def test_the_flattening_is_the_same_in_north_and_south() -> None:
+    text = text_of("north-and-south")
+    flattened_km = (EARTH_RADIUS_EQUATOR_m - EARTH_RADIUS_POLE_m) / 1e3
+    assert (
+        f"it is {EARTH_RADIUS_EQUATOR_m / 1e3:.0f} km to the equator, but {flattened_km:.0f} km less" in text
+    )
+    assert f"{flattened_km:.0f} km higher above the ground at the poles" in text
+    # J2 R^2 / (4 r) sin^2(i), over the poles: lower_orbits.py
+    swing_km = EARTH_J2 * EARTH_RADIUS_EQUATOR_m**2 / (4 * (EARTH_RADIUS_EQUATOR_m + 1000e3)) / 1e3
+    assert f"by up to about {swing_km:.1f} km, twice" in text
+
+
+def test_orbits_are_lower_in_the_north_and_how_long_that_takes() -> None:
+    """The direction and the size are those of SGP4 in tests/geometry/test_orbit_drift.py."""
+    text = text_of("north-and-south")
+    assert -EARTH_J2 / EARTH_J3 > 400 and "more than 400 times weaker than J2" in text
+    frozen_km = float(frozen_shift_m(75)) / 1e3
+    assert (
+        f"about {frozen_km:.0f} km lower in the far north, and {frozen_km:.0f} km higher in the far" in text
+    )
+    half_way_days = 180 / abs(apogee_drift_deg_per_day(EARTH_RADIUS_EQUATOR_m + 1000e3, 0, 75))
+    assert round(half_way_days / 30.44) == 3 and "after three months. Then it slides back" in text
+    assert "After six months it is where it began" in text
+    greatest_km = float(shift_south_m(1000e3, 75, half_way_days)) / 1e3
+    assert f"is {greatest_km:.0f} km lower in the far north" in text
+    assert float(shift_south_m(1000e3, 75, 1)) < 10  # metres, in a single day
+
+
+def test_what_lower_orbits_cost_is_what_the_results_say() -> None:
+    text = text_of("north-and-south")
+    lost_km, radius_km = (
+        math.radians(angle_deg) * EARTH_RADIUS_EQUATOR_m / 1e3
+        for angle_deg in (margin_lost_deg(1000e3, 20), float(earth_central_angle_deg(1000e3, 20)))
+    )
+    assert f"its radius is {radius_km:.0f} km. If the satellite flies {LOWER_BY_m / 1e3:g} km lower" in text
+    assert f"it is about {rounded_loss(lost_km, 1):g} km less" in text
+
+
+def test_what_is_said_of_real_orbits_and_of_j3_leads_to_north_and_south() -> None:
+    for sentence in (ABOUT_NO_ROOM, text_of("proven"), text_of("why-one-inclination")):
+        assert '<a class="term" href="#north-and-south">' in with_links(sentence)
+
+
 def page_with_links(page: str) -> str:
     """Return a page from a template with its links written short: [word]."""
     return re.sub(r'<a class="term" href="[^"]+">(.*?)</a>', r"[\1]", with_links(Markup(page)))
@@ -129,7 +188,12 @@ def test_every_loop_has_a_still_picture_for_people_who_want_no_motion() -> None:
     folder = Path(orbital_mechanics.__file__).parent / "static/loops"
     entries = [entry for entry in ENTRIES if entry.moving_picture]
     page = make_templates(ServerSettings()).env.get_template("orbital_mechanics.html").render()
-    assert [entry.moving_picture.name for entry in entries] == ["earth-turns", "planes-drift", "apogee-stays"]
+    assert [entry.moving_picture.name for entry in entries] == [
+        "earth-turns",
+        "planes-drift",
+        "north-lower",
+        "apogee-stays",
+    ]
     for shown in (entry.moving_picture for entry in entries):
         assert shown.file != shown.still
         assert (folder / shown.file).is_file() and (folder / shown.still).is_file()
@@ -147,6 +211,14 @@ def test_the_words_with_the_pictures_say_what_the_pictures_show() -> None:
     assert f"{earth['min_elevation_deg']:.0f}° or more" in EARTH_TURNS.caption
     assert f"{planes['angle_after_46_days_deg']:.0f}° apart after 46 days" in PLANES_DRIFT.seen
     assert round(planes["days_per_second"]) == 6 and "Six days" in PLANES_DRIFT.caption
+    lower = north_lower.numbers()
+    assert f"at {lower['orbit_height_km']:.0f} km" in NORTH_LOWER.caption
+    assert f"{lower['inclination_deg']:.0f}°" in NORTH_LOWER.caption
+    assert round(lower["days_per_second"]) == 15 and "Half a month" in NORTH_LOWER.caption
+    assert f"{lower['shift_enlarged']} times too large" in NORTH_LOWER.caption
+    assert f"after {lower['days_shown'] / 2:.0f} days" in NORTH_LOWER.seen
+    assert f"is {lower['greatest_shift_km']:.0f} km lower in the north" in NORTH_LOWER.seen
+    assert f"stays {lower['frozen_shift_km']:.0f} km lower in the north" in NORTH_LOWER.seen
     assert round(apogee["days_per_second"] / 30.44) == 4 and "Four months" in APOGEE_STAYS.caption
     assert round(apogee["days_shown"] / 365.25, 1) == 4 and "four years" in APOGEE_STAYS.seen
     for elevation_deg in list(geostationary_view.numbers().values())[1:]:

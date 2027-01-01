@@ -168,7 +168,7 @@ def test_every_page_has_orbital_mechanics_101_closed_and_the_name_of_the_site(id
         assert '<details class="mechanics" id="orbital-mechanics-101">' in page
         assert re.search(r"<title>[^<]+ · Optimal Walker Constellation Synthesis</title>", page), address
         assert '<a class="name" href="/">Optimal Walker Constellation Synthesis</a>' in page
-        for place in ("earth-turns", "planes-drift", "apogee-stays"):  # of the moving pictures
+        for place in ("earth-turns", "planes-drift", "north-lower", "apogee-stays"):  # of the moving pictures
             assert page.count(f'id="{place}"') == 1
 
 
