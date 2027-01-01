@@ -14,6 +14,11 @@ from walkersim.plotting.stated_search import StatedDesign
 from walkersim.synthesis.smallest.found_design import FoundDesign
 from walkersim.synthesis.smallest.lower_orbits import NOT_A_LIMIT, LOWER_BY_m, margin_lost_deg
 
+IDEAL_ORBITS_ONLY = (
+    f"This holds for perfectly circular {TERMS.orbit}s of equal height, with every satellite working."
+)
+"""What goes with every "proven" on a page. The page of a finished search says more: `what_it_holds_for`."""
+
 
 def what_it_holds_for(
     design: FoundDesign | StatedDesign, config: SmallestSearchConfig | SynthesisConfig, has_room: bool
@@ -25,7 +30,7 @@ def what_it_holds_for(
     if not has_room:
         spare = f"only {spare}, so they would then leave gaps"
     return (
-        f"This holds for perfectly circular {TERMS.orbit}s of equal height, with every satellite working. "
+        f"{IDEAL_ORBITS_ONLY} "
         f"Real {TERMS.orbit}s rise and fall by some kilometres. If all satellites flew {LOWER_BY_m / 1e3:g} "
         f"km lower, the radius of each {TERMS.footprint} would be about {_on_the_ground(lost_deg)} smaller. "
         f"These satellites have {spare}. {NOT_A_LIMIT}"

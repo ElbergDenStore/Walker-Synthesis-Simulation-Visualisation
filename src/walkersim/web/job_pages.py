@@ -16,6 +16,7 @@ from walkersim.web.job_types import DesignChoice, Job
 from walkersim.web.limits import checked_number
 from walkersim.web.page_setup import Form, TheJob, TheService, TheVisitor, job_of, page
 from walkersim.web.queue_state import next_look_s
+from walkersim.web.real_orbits import IDEAL_ORBITS_ONLY
 from walkersim.web.results import answer_in_short, kinds_searched, result_page_of, words_of
 from walkersim.web.service import Service, phasing_of
 
@@ -65,6 +66,7 @@ def _job_page(
         "is_drawing": job.state == "running",
         "wider": service.with_more_planes(job),
         "search_minutes": service.settings.search_minutes,
+        "ideal_orbits_only": IDEAL_ORBITS_ONLY,
         "doing": service.workers.doing.get(job.id, "Starting"),
     }
     search = service.store.get(job.request.asked_from) if job.request.asked_from else None

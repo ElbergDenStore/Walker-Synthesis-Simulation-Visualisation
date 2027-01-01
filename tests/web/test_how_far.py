@@ -49,6 +49,23 @@ def test_a_running_search_says_how_far_it_is_and_where_it_ends(idle: TestClient,
     assert "The search is stopped after 25 minutes at the latest" in text and "30 minutes" not in text
 
 
+@pytest.mark.parametrize("question", ["satellites", "elevation"])
+def test_a_running_search_says_proven_only_with_what_it_holds_for(idle: TestClient, question: str) -> None:
+    """The finished result said so, and the page before it did not."""
+    job = idle.post("/searches", data={"use": "answers", "question": question}).url.path
+    service = idle.app.state.service
+    service.store.take_next()
+    if question == "satellites":
+        in_folder_of(service, job, [kind_result("delta", 41), kind_result("star", 52, STAR)])
+    else:
+        stopped(service, job, height_result(elevation_result("delta", 6, (19.58, DELTA)), is_finished=False))
+    while_it_runs = idle.get(job).text
+    service.store.finish(job.rpartition("/")[2], "failed", "Stopped.")
+    for page in (while_it_runs, idle.get(job).text):
+        text = text_of(said_to_everybody(page))
+        assert text.count("This holds for perfectly circular orbits of equal height, with every") == 1
+
+
 def test_a_search_over_several_heights_says_how_many_are_finished(idle: TestClient) -> None:
     job = idle.post("/searches", data={"use": "answers", "height": "compare"}).url.path
     service = idle.app.state.service
@@ -74,7 +91,8 @@ def test_a_looked_at_design_begins_with_what_is_proven(
     """It read like one sampled day: "followed for 24 hours ... 100 % of the time"."""
     for found_by in (search, grid):
         page = text_of(anna.get(run(anna, f"{found_by}/simulate", {"orbit_height_km": "1000"})).text)
-        said = "at every place from 54.6° north to 57.8° north. This is proven. To see what that looks like"
+        said = "at every place from 54.6° north to 57.8° north. This is proven. This holds for "
+        said += "perfectly circular orbits of equal height, with every satellite working. To see what that"
         assert said in page and page.index("This is proven") < page.index("100 % of the time")
         assert "followed for a day, above 600 places" in page
         assert re.search(r"minimum elevation 10°: a day with \d+ orbital planes?", page)

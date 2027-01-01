@@ -87,6 +87,7 @@
   {% else %}
   <h1>{{ doing }} …</h1>
   {% endif %}
+  {% if best or smallest %}<p>{{ ideal_orbits_only }}</p>{% endif %}
   {% if how_far %}<p>{{ how_far }}</p>{% endif %}
   {% if search and is_about_elevation %}
   {{ elevation.so_far(found, search, config, is_over=False) }}
@@ -129,14 +130,14 @@
   <h2>What was {{ t.proven }} until then</h2>
   {% if search.best %}
   <p><strong>At least {{ found.degrees(search.best.min_elevation_deg) }}</strong> can be guaranteed: {{ words.planes_in_words(search.best.design) }},
-    {{ t.orbit_height }} {{ "%g" | format(search.best.design.orbit_height_km) }} km.</p>
+    {{ t.orbit_height }} {{ "%g" | format(search.best.design.orbit_height_km) }} km. {{ ideal_orbits_only }}</p>
   {% endif %}
   {{ elevation.so_far(found, search, config, is_over=True) }}
   {% elif search and search.heights %}
   <h2>What was {{ t.proven }} until then</h2>
   {% if search.smallest %}
   <p><strong>{{ search.smallest.num_sats }} satellites are enough</strong>: {{ words.planes_in_words(search.smallest) }}, {{ t.orbit_height }}
-    {{ "%g" | format(search.smallest.orbit_height_km) }} km.</p>
+    {{ "%g" | format(search.smallest.orbit_height_km) }} km. {{ ideal_orbits_only }}</p>
   {% endif %}
   {{ so_far(is_over=True) }}
   {% elif size_tried %}

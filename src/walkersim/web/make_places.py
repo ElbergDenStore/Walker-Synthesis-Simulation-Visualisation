@@ -1,5 +1,5 @@
-"""Makes the list of places, data/places.csv, from the borders and capitals of Natural Earth (1:50 million; parts of
-countries 1:10 million):
+"""Makes the list of places, data/places.csv, from the borders and capitals of Natural Earth (1:50 million;
+the parts of countries and the capitals 1:10 million):
 
     python -m walkersim.web.make_places
 
