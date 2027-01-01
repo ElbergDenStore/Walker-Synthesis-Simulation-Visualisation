@@ -113,6 +113,7 @@ new module is missing here.
 | `geometry`, `users` | closed formulas; places on the ground |
 | `config` | what a person chooses |
 | `coverage`, `propagation`, `backhaul` | which satellites are where, and who sees them |
+| `orbit_history` | what real constellations have done, measured from published orbits over time |
 | `link` | the downlink |
 | `reference` | the readable twins of the C++ kernels |
 | `results` | what a simulation returns, and its folder |

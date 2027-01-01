@@ -83,6 +83,10 @@ AVAILABLE_FIGURES = {
     "coverage-area": "coverage_area",
     "coverage-area-wide": "coverage_area_wide",
     "payload-power": "power_budget",
+    "real-storm": "real_storm",
+    "real-places": "real_places",
+    "real-planes": "real_planes",
+    "real-zonal": "real_zonal",
 }
 # The scale of Natural Earth's land that each map needs
 LAND_SCALES = {

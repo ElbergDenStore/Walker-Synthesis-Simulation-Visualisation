@@ -15,7 +15,7 @@ result.link.budget.SINR_dB  # [ue, time]
 ```
 
 The same from the command line (`uv run walkersim ...` in a clone): `walkersim simulate | synthesize analytical | synthesize numerical | synthesize best-elevation |
-synthesize grid | synthesize table | synthesize designs | synthesize explain | synthesize nearest-miss | atmosphere | certify | figure | view | serve`, each with `--help`.
+synthesize grid | synthesize table | synthesize designs | synthesize explain | synthesize nearest-miss | real-constellations | atmosphere | certify | figure | view | serve`, each with `--help`.
 The commands that take orbit heights (`synthesize analytical | numerical | best-elevation | grid | explain`)
 spell them `--orbit-height-km 1000`, `500 800 1200` or `500:10:1200`.
 
@@ -418,6 +418,47 @@ From `walkersim.synthesis.stages`.
 | Name | What it does |
 |---|---|
 | `stages_of(config)` | the three `Stage` settings of a sampled search, to change and pass to `gridsearch` |
+
+## Real constellations
+
+What published orbits say about shells, planes and drag: `docs/real_constellations.md`. On the command line: `walkersim
+real-constellations DIR --output DIR`, for files that `tools/fetch_orbit_history.py` has downloaded.
+
+From `walkersim.orbit_history.element_sets`.
+
+| Name | What it does |
+|---|---|
+| `read_two_line_elements(lines)` | `ElementSets`: satellite, day, mean motion and angles of every set; `orbit_height_m()` is the mean height |
+| `mean_semi_major_axis_m(mean_motion_turns_per_day, eccentricity, inclination_deg)` | the semi-major axis that a published mean motion stands for |
+
+From `walkersim.orbit_history.daily`.
+
+| Name | What it does |
+|---|---|
+| `daily_elements(sets, days)` | `DailyElements`: all orbits at each midnight UTC, `[day, satellite]`. `sets` must be `in_order()` |
+| `latest_elements(sets, day)` | the same at one moment, from the latest set of each satellite |
+
+From `walkersim.orbit_history.shells`.
+
+| Name | What it does |
+|---|---|
+| `find_shells(orbit_height_m, inclination_deg, least_sats)` | each `Shell` (height, inclination) that many satellites share at one moment |
+| `on_station(daily, shell)` | on which days each satellite is in place in a shell, `[day, satellite]` |
+| `planes_from_nodes(node_deg)` | the orbital plane of each satellite |
+
+From `walkersim.orbit_history.in_step`.
+
+| Name | What it does |
+|---|---|
+| `places_deg(angle_deg)` | the place of each satellite in the pattern, without the motion that all share, `[day, satellite]` |
+| `moved_deg(places, num_days)` | how far each has moved against the others within so many days |
+
+From `walkersim.orbit_history.synchronising`. What it takes to keep unlike orbits in step, as closed formulas.
+
+| Name | What it does |
+|---|---|
+| `matching_height_m(orbit_height_m, inclination_deg, other_inclination_deg)` | the height at which planes of another inclination turn as fast |
+| `slip_deg_per_day(orbit_height_m, other_height_m, inclination_deg)` | how far a satellite at another height runs ahead each day |
 
 ## Figures
 

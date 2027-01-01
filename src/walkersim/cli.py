@@ -55,6 +55,10 @@ COMMANDS = {
         "show the smaller design of a search that comes closest to covering",
         "walkersim.plotting.nearest_miss:main",
     ),
+    "real-constellations": Command(
+        "measure how real constellations held together, from downloaded element sets",
+        "walkersim.orbit_history.command:main",
+    ),
     "atmosphere": Command(
         "make the table of rain and gas losses that a link with use_P618 needs",
         "walkersim.link.p618_generation:main",
