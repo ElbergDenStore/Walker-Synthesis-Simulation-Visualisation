@@ -101,15 +101,27 @@ satellites, and for engineers the numbers and commands. It speaks the field's la
 The documents were audited against the stored files on 1 January and corrected (task 62).
 
 **Asked for on 1 January and built:**
-- **SGP4 as a choice of the synthesis** (D64, task 66): on the first page of "How many satellites does it take?", and
-  as `walkersim synthesize numerical greenland --test-with-sgp4`. The site first proves the answer for perfect circles,
-  then searches a grid around it with SGP4 and shows both: Greenland from 1000 km takes 45 satellites both ways (12 s
-  from the click); from 550 km it takes 118 on circles and 126 with SGP4. The SGP4 answer is evidence, not proof, and
-  the page says what was tested (2146 places over 16 days from each of 20 start times) and what SGP4 includes (J2, J3
-  and J4; no air drag here, no Sun or Moon). Not offered for "How good can N satellites be?" or with two or more
-  satellites in view, with the reason on the page.
+- **SGP4 as a choice of the synthesis** (D64, tasks 66 and 69): on the first page of "How many satellites does it
+  take?", and as `walkersim synthesize numerical greenland --test-with-sgp4`. The site first proves the answer for
+  perfect circles, then searches a grid around it with SGP4 and shows both: Greenland from 1000 km takes 45 satellites
+  both ways (12 s from the click); from 550 km it takes 118 on circles and 126 with SGP4. The SGP4 answer is evidence,
+  not proof, and the page says what was tested and what SGP4 includes (J2, J3 and J4; no air drag here, no Sun or
+  Moon). Not offered for "How good can N satellites be?" or with two or more satellites in view, with the reason on
+  the page. **A fresh read found that the test as first built accepted designs with real gaps** (110 satellites for 40
+  to 60 degrees south from 800 km, 0.56 degrees too low at the worst moment): 20 start times turn the Earth under the
+  same pattern of satellites and see no more of it than one. The design that is shown now first passes a closer look at
+  one whole repeat of its pattern (`synthesis/closer_look.py`); 15 answers were then checked by a program of its own
+  and none had a gap. No number given before changed. Every other sampled search still has the weakness: task 69.
 - **"Orbital mechanics 101" shows why north and south are not alike on real orbits** (task 67): the flattening first,
-  then the slow shift from J3, with a fourth moving picture; and an entry on what SGP4 has and leaves out. A last read of the newest code by fresh eyes found sentences on the website
+  then the slow shift from J3, with a fourth moving picture; and an entry on what SGP4 has and leaves out.
+- **What real constellations show** (D65, task 68; `docs/real_constellations.md`, `walkersim real-constellations`):
+  eleven months of public element sets for Starlink, OneWeb, Iridium and Flock, with the storm of May 2024, and today's
+  orbits of six constellations. Every headline number was recomputed by an independent referee with its own code and
+  held. In short: one shell and a band of latitudes are supported, the reason "synchronising is impossible" is not.
+  See "Needs the user" for what that means for the paper. Task 70 corrects what the referee found overstated, and
+  calculates what matching planes costs and what a repeating ground track could gain at most.
+
+A last read of the newest code by fresh eyes found sentences on the website
 that said more than was proven (a range of plane numbers that included one never shown to fail; "the best" where a
 question stayed open). They are corrected, and each decision about a result is now written once and asked by both the
 command line and the website (task 64). What is left is yours: "Needs the user" below, first of all merging the pull
@@ -171,8 +183,9 @@ reproduce it.
 
 ## Next tasks
 
-- #67 SGP4 as a choice of the synthesis: built and merged; a last read by fresh eyes is under way
-- #69 What real constellations show about shells, drift and drag (task 68)
+- #70 A sampled search sees the whole pattern of a constellation, not five moments of it (task 69)
+- #71 The evidence from real constellations after its referee; what matching costs; what a repeating ground track
+  could gain; the 101 says what the data showed (task 70)
 
 New work starts as a GitHub issue; `python3 tools/tasks.py` lists the open ones.
 
@@ -305,6 +318,23 @@ Nothing here blocks the work. The first three change what the paper can say.
   circular orbits of equal height with every satellite working, shows what 7 km lower would cost, marks the designs
   without room for that, and offers the search for a slightly higher elevation. The public limits (8 minutes for a
   search, 10 for a job with its pictures) are in `web/data/public.toml`.
+- **The reason for one shell, if the paper or the site gives one, should be Kepler's and not the Sun's** (D65,
+  `docs/real_constellations.md`, recomputed by a referee). Your words on 1 January: "for the same satellites in the
+  same walker constellation they will not drift out of phasing while others would". The public orbits of a year say:
+  - Satellites of one shell kept their places to 0.02 to 0.05 degrees for eleven months and to half a degree through
+    the storm of May 2024, but because they are pushed every few days. 31 alike satellites without an engine were
+    19 degrees out of place after 30 days. So it is not a property of the orbit, and unpredictable drag is not what
+    sets shells apart.
+  - Planes of different inclination need not drift. Two Starlink shells (540.0 km at 53.22 degrees and 547.4 km at
+    53.05) have the pair of heights at which both turn alike, and moved by 0.01 degrees in 332 days. OneWeb flies
+    each of its twelve planes at a height of its own.
+  - What cannot be had is satellites of different heights that stay beside each other: those two shells slip by
+    8.75 degrees a day. Two shells are two patterns sliding through each other, and each must cover by itself.
+  - A sentence the numbers carry is in the document. One they do not carry: "shells of different height or
+    inclination always drift apart".
+  - Not shown: whether a design on a repeating ground track would serve one region with fewer satellites than a band
+    needs. No constellation here was built for that. Task 70 calculates a bound; a real answer needs a search.
+  Say if the paper should cite this, and whether that search is wanted.
 - **The "7 km lower" of the website is the shift from J2 and J3 alone**, which is also all that SGP4 has of the
   Earth's field (with J4). An integration with the terms up to J9, whose values were typed from memory and not checked
   against a source, gives 6.4 to 6.7 km at 75 degrees, 9.0 to 9.5 km for polar orbits and a small or reversed shift
