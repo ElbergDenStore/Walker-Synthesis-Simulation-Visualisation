@@ -12,19 +12,22 @@ from dataclasses import dataclass
 import numpy as np
 
 from walkersim._core import Sgp4Cpu, Sgp4MeanElements, UtcEpoch
-from walkersim.constants import EARTH_EXTRA_TURNS_PER_DAY, J2000_JULIAN_DATE, EARTH_RADIUS_EQUATOR_m
+from walkersim.constants import J2000_JULIAN_DATE, EARTH_RADIUS_EQUATOR_m
 from walkersim.coverage import simulate_coverage, time_grid
+from walkersim.geometry.orbit_drift import node_drift_deg_per_day
 from walkersim.orbit_history.daily import DailyElements, wrapped_deg
 from walkersim.orbit_history.element_sets import published_mean_motion_turns_per_day
 from walkersim.orbit_history.in_step import common_motion_deg
+from walkersim.orbit_history.repeating_tracks import EARTH_TURN_deg_per_day
 from walkersim.orbit_history.synchronising import turning_rate_deg_per_day
 
-EARTH_TURN_deg_per_day = 360 * (1 + EARTH_EXTRA_TURNS_PER_DAY)
+MOST_TURNS_PER_DAY = 17
+"""No satellite goes around more often: it would fly below 100 km."""
 JULIAN_DATE_1970 = 2_440_587.5
 SIDEREAL_ANGLE_AT_J2000_deg = 280.46061837
 SIDEREAL_RATE_deg_per_day = 360.98564736629
 """Angle from the axis of SGP4's nodes to Greenwich (Meeus, Astronomical Algorithms, equation 12.4). The rate
-is greater than that of the Earth's turn by 50 seconds of arc a year, because the axis itself moves."""
+is greater than that of the Earth's turn by 46 seconds of arc a year, because the axis itself moves."""
 
 
 @dataclass(frozen=True)
@@ -47,14 +50,18 @@ def measured_rates(daily: DailyElements) -> MeasuredRates:
     A place at midnight does not say how many turns lie between two nights. The formula for the mean height
     does, and the places then correct it, to a few millionths over months.
     """
-    num_days = daily.day[-1] - daily.day[0]
     expected = float(
         turning_rate_deg_per_day(np.nanmedian(daily.orbit_height_m), np.nanmedian(daily.inclination_deg))
     )
     common_deg = common_motion_deg(daily.argument_of_latitude_deg)
-    correction = wrapped_deg(np.diff(common_deg) - expected)
-    node_rate = common_motion_deg(daily.node_deg)[-1] / num_days
-    return MeasuredRates(expected + float(correction.sum()) / num_days, float(node_rate))
+    is_known = np.isfinite(common_deg)
+    common_deg, day = common_deg[is_known], daily.day[is_known]
+    num_days = day[-1] - day[0]
+    correction = wrapped_deg(np.diff(common_deg) - expected * np.diff(day))
+    node_deg = common_motion_deg(daily.node_deg)[is_known]
+    return MeasuredRates(
+        expected + float(correction.sum()) / num_days, float(node_deg[-1] - node_deg[0]) / num_days
+    )
 
 
 @dataclass(frozen=True)
@@ -81,20 +88,33 @@ def crossing_longitudes_deg(daily: DailyElements, satellite: int) -> np.ndarray:
 
     Calculated within each day from its orbit at midnight; days on which it is not known are left out.
     """
-    height_m = daily.orbit_height_m[:, satellite]
-    inclination_deg = daily.inclination_deg[:, satellite]
-    rate = turning_rate_deg_per_day(height_m, inclination_deg)
-    to_next_deg = (-daily.argument_of_latitude_deg[:, satellite]) % 360
+    alone = daily.of_satellites(np.array([satellite]))
     longitudes = []
-    for turn in range(int(np.nanmax(rate) / 360) + 1):
-        elapsed_days = (to_next_deg + 360 * turn) / rate
-        since_J2000 = daily.day + JULIAN_DATE_1970 - J2000_JULIAN_DATE + elapsed_days
-        greenwich_deg = SIDEREAL_ANGLE_AT_J2000_deg + SIDEREAL_RATE_deg_per_day * since_J2000
-        # The plane turns a little between midnight and the crossing: at most 0.3 degrees per turn.
-        plane_turn_deg = elapsed_days * np.nanmedian(wrapped_deg(np.diff(daily.node_deg[:, satellite])))
-        longitude = wrapped_deg(daily.node_deg[:, satellite] + plane_turn_deg - greenwich_deg)
-        longitudes.append(longitude[elapsed_days < 1])
+    for turn in range(MOST_TURNS_PER_DAY):
+        longitude_deg, elapsed_days = _crossing_deg(alone, turn)
+        longitudes.append(longitude_deg[elapsed_days < 1])
     return np.concatenate(longitudes)
+
+
+def _crossing_deg(daily: DailyElements, turn: int) -> tuple[np.ndarray, np.ndarray]:
+    """Return the longitude of a northward crossing of the equator, and how many days after midnight it is,
+    both `[day, satellite]`. `turn` 0 is the first crossing of the day."""
+    rate_deg_per_day = turning_rate_deg_per_day(daily.orbit_height_m, daily.inclination_deg)
+    to_next_deg = (-daily.argument_of_latitude_deg) % 360
+    elapsed_days = (to_next_deg + 360 * turn) / rate_deg_per_day
+    since_J2000 = daily.day[:, None] + JULIAN_DATE_1970 - J2000_JULIAN_DATE + elapsed_days
+    greenwich_deg = SIDEREAL_ANGLE_AT_J2000_deg + SIDEREAL_RATE_deg_per_day * since_J2000
+    # The plane turns a little between midnight and the crossing: at most 0.4 degrees per turn.
+    node_rate = node_drift_deg_per_day(
+        EARTH_RADIUS_EQUATOR_m + daily.orbit_height_m, 0, daily.inclination_deg
+    )
+    return wrapped_deg(daily.node_deg + node_rate * elapsed_days - greenwich_deg), elapsed_days
+
+
+def first_crossing_of_day_deg(daily: DailyElements) -> np.ndarray:
+    """Return the longitude at which each satellite first crossed the equator northward on each day, `[day,
+    satellite]`, -180 to 180."""
+    return _crossing_deg(daily, turn=0)[0]
 
 
 def largest_gap_deg(longitudes_deg: np.ndarray) -> float:
@@ -132,7 +152,7 @@ def satellites_seen(
     mean, fewest = [], []
     for day in range(len(daily.day)):
         coverage = simulate_coverage(
-            _propagator(daily, day), latitude, longitude, seconds, min_elevation_deg, num_threads=2
+            sgp4_from_midnight(daily, day), latitude, longitude, seconds, min_elevation_deg
         )
         mean.append(coverage.mean_visible_satellites)
         fewest.append(coverage.min_visible_satellites)
@@ -140,7 +160,7 @@ def satellites_seen(
     return SatellitesSeen(np.reshape(mean, shape), np.reshape(fewest, shape))
 
 
-def _propagator(daily: DailyElements, day: int) -> Sgp4Cpu:
+def sgp4_from_midnight(daily: DailyElements, day: int) -> Sgp4Cpu:
     """Return SGP4 for the satellites known on one day, starting at its midnight."""
     rows = np.column_stack(
         [

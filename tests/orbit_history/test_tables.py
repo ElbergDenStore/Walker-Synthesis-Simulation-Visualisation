@@ -5,13 +5,11 @@ from datetime import datetime, timedelta
 
 import numpy as np
 import pytest
-from sgp4.api import WGS72, Satrec
-from sgp4.exporter import export_tle
 
-from tests.orbit_history.made_up_shells import DAYS_1949_TO_1970, FIRST_DAY, fly
+from tests.orbit_history.made_up_shells import FIRST_DAY, fly
 from walkersim.orbit_history import year_tables
 from walkersim.orbit_history.command import main
-from walkersim.orbit_history.csv_table import read_rows
+from walkersim.orbit_history.csv_table import read_rows, write_rows
 from walkersim.orbit_history.element_sets import ElementSets, date_text
 from walkersim.orbit_history.synchronising import matching_height_m
 from walkersim.propagation import walker_delta_orbits
@@ -46,8 +44,8 @@ def write_series(folder, sets: ElementSets, names: list[str]) -> None:
 
 
 def write_quiet_sun(path) -> None:
-    lines = [f"{date_text(FIRST_DAY + day)},5,{150 + day}" for day in range(NUM_DAYS)]
-    path.write_text("\n".join(["DATE,AP_AVG,F10.7_OBS", *lines]) + "\n")
+    lines = [f"{date_text(FIRST_DAY + day)},5,{150 + day},OBS" for day in range(NUM_DAYS)]
+    path.write_text("\n".join(["DATE,AP_AVG,F10.7_OBS,F10.7_DATA_TYPE", *lines]) + "\n")
 
 
 def test_a_made_up_year_gives_back_what_was_put_in(tmp_path, monkeypatch):
@@ -78,6 +76,8 @@ def test_a_made_up_year_gives_back_what_was_put_in(tmp_path, monkeypatch):
     assert [(row["num_stayed"], row["num_planes"]) for row in shells] == [("36", "12")] * 2
     assert all(float(row["moved_all_year_p95_deg"]) < 0.05 for row in shells)
     assert all(float(row["plane_distance_change_max_deg"]) < 1e-3 for row in shells)
+    assert all(float(row["plane_ahead_any_day_max_deg"]) < 0.05 for row in shells)
+    assert all(row["num_in_place_last"] == "36" for row in shells)
 
     (pair,) = read_rows(tmp_path / "out/shell_pairs.csv")
     east_of_first = 10 if pair["first"].startswith("547") else 20
@@ -97,40 +97,50 @@ def test_a_made_up_year_gives_back_what_was_put_in(tmp_path, monkeypatch):
     assert max(float(row["mean_28_days"]) for row in seen if float(row["latitude_deg"]) > 70) == 0
 
 
-def test_todays_shells_come_from_a_two_line_element_file(tmp_path):
+def write_today(path, sets: ElementSets) -> None:
+    """Write the last set of each satellite as CelesTrak does."""
+    lines = [
+        "NORAD_CAT_ID,EPOCH,MEAN_MOTION,ECCENTRICITY,INCLINATION,RA_OF_ASC_NODE,ARG_OF_PERICENTER,MEAN_ANOMALY"
+    ]
+    for index in np.flatnonzero(np.append(np.diff(sets.satellite) != 0, True)):
+        moment = datetime(1970, 1, 1) + timedelta(days=float(sets.day[index]))
+        numbers = (
+            sets.mean_motion_turns_per_day,
+            sets.eccentricity,
+            sets.inclination_deg,
+            sets.node_deg,
+            sets.argument_of_perigee_deg,
+            sets.mean_anomaly_deg,
+        )
+        values = ",".join(str(number[index]) for number in numbers)
+        lines.append(f"{100_000 + sets.satellite[index]},{moment.isoformat()},{values}")
+    path.write_text("\n".join(lines))
+
+
+def test_todays_shells_come_from_celestraks_file(tmp_path):
     sets = fly(walker_delta_orbits(1200e3, 87.9, num_planes=6, sats_per_plane=5, phasing=0), 1)
-    is_latest = np.append(np.diff(sets.satellite) != 0, True)
-    lines = [line for index in np.flatnonzero(is_latest) for line in _two_lines(sets, index)]
-    (tmp_path / "today_madeup.tle").write_text("\n".join(lines))
+    sets.day[sets.satellite == 29] -= 30  # one satellite of which nothing was heard for a month
+    write_today(tmp_path / "today_madeup.csv", sets)
     assert main([str(tmp_path), "--output", str(tmp_path), "--only", "today"]) == 0
-    shell, elsewhere = read_rows(tmp_path / "shells_today.csv")
-    assert (shell["shell"], shell["num_sats"]) == ("1200.0 km, 87.9°", "30")
+    shell, elsewhere, too_old = read_rows(tmp_path / "shells_today.csv")
+    assert (shell["shell"], shell["num_sats"]) == ("1200.0 km, 87.9°", "29")
     assert (shell["num_planes"], shell["sats_per_plane_max"]) == ("6", "5")
     assert float(shell["plane_distance_max_deg"]) == pytest.approx(60, abs=0.01)
     assert (elsewhere["shell"], elsewhere["num_sats"]) == ("elsewhere", "0")
+    assert (too_old["shell"], too_old["num_sats"]) == ("without a recent set", "1")
 
 
-def _two_lines(sets: ElementSets, index: int) -> tuple[str, str]:
-    record = Satrec()
-    record.sgp4init(
-        WGS72,
-        "i",
-        int(sets.satellite[index]) + 1,
-        sets.day[index] + DAYS_1949_TO_1970,
-        0,
-        0,
-        0,
-        sets.eccentricity[index],
-        np.radians(sets.argument_of_perigee_deg[index]),
-        np.radians(sets.inclination_deg[index]),
-        np.radians(sets.mean_anomaly_deg[index]),
-        sets.mean_motion_turns_per_day[index] * 2 * np.pi / 1440,
-        np.radians(sets.node_deg[index]),
-    )
-    record.classification, record.intldesg = "U", "24001A"
-    return export_tle(record)
+def test_a_constellation_without_a_shell_has_all_its_satellites_elsewhere(tmp_path):
+    write_today(tmp_path / "today_few.csv", fly(walker_delta_orbits(1200e3, 87.9, 2, 3, 0), 1))
+    assert main([str(tmp_path), "--output", str(tmp_path), "--only", "today"]) == 0
+    elsewhere, _ = read_rows(tmp_path / "shells_today.csv")
+    assert (elsewhere["shell"], elsewhere["num_sats"]) == ("elsewhere", "6")
+
+
+def test_a_table_without_rows_is_read_as_such(tmp_path):
+    assert read_rows(write_rows(tmp_path / "empty.csv", [], "Nothing.")) == []
 
 
 def test_without_downloaded_files_the_command_says_what_is_missing(tmp_path, capsys):
     assert main([str(tmp_path), "--output", str(tmp_path)]) == 1
-    assert "today_*.tle" in capsys.readouterr().err
+    assert "today_*.csv" in capsys.readouterr().err

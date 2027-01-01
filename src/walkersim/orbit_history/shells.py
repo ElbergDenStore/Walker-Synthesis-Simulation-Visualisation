@@ -46,39 +46,38 @@ def find_shells(orbit_height_m: np.ndarray, inclination_deg: np.ndarray, least_s
     """Return the shells among satellites at one moment, the largest first.
 
     The satellite with the most others in its window is the centre of the first shell. Those are set aside,
-    and the search goes on until no window holds `least_sats`. A shell that satellites pass through on their
-    way, at a constant rate, would need `least_sats` of them within 2 km at once, so give a number well above
-    that.
+    and the search goes on until no window holds `least_sats`.
+
+    Satellites that are being raised or lowered together can fill a window for a while and are then called a
+    shell. So `least_sats` should be more than the number that is ever on its way within 2 km of height.
     """
     is_known = np.isfinite(orbit_height_m)
-    height_m, inclination = orbit_height_m[is_known], inclination_deg[is_known]
+    height_m, angle_deg = orbit_height_m[is_known], inclination_deg[is_known]
     shells = []
     while len(height_m):
         num_near = np.array(
-            [
-                _is_near(height_m, inclination, *center).sum()
-                for center in zip(height_m, inclination, strict=True)
-            ]
+            [_is_near(height_m, angle_deg, *center).sum() for center in zip(height_m, angle_deg, strict=True)]
         )
         if num_near.max() < least_sats:
             break
         center = int(num_near.argmax())
-        is_member = _is_near(height_m, inclination, height_m[center], inclination[center])
+        is_member = _is_near(height_m, angle_deg, height_m[center], angle_deg[center])
         shells.append(
             Shell(
                 float(np.median(height_m[is_member])),
-                float(np.median(inclination[is_member])),
+                float(np.median(angle_deg[is_member])),
                 int(is_member.sum()),
             )
         )
-        height_m, inclination = height_m[~is_member], inclination[~is_member]
+        height_m, angle_deg = height_m[~is_member], angle_deg[~is_member]
     return shells
 
 
 def on_station(daily: DailyElements, shell: Shell) -> np.ndarray:
     """Return on which days each satellite is in place in the shell, `[day, satellite]`.
 
-    Days on which its orbit is not known count neither way, but it is not in place on them itself.
+    Days on which its orbit is not known count neither way, but it is not in place on them itself. At the
+    first and the last days the week before or after is cut short.
     """
     is_known = np.isfinite(daily.orbit_height_m)
     is_near = _is_near(
@@ -112,9 +111,9 @@ def planes_from_nodes(node_deg: np.ndarray) -> np.ndarray:
     if len(known) == 0:
         return plane
     order = known[np.argsort(node_deg[known] % 360)]
-    nodes = node_deg[order] % 360
-    gap_before = np.diff(nodes, prepend=nodes[-1] - 360)
-    group = np.cumsum(gap_before > LEAST_GAP_BETWEEN_PLANES_deg)
+    in_order_deg = node_deg[order] % 360
+    gap_before_deg = np.diff(in_order_deg, prepend=in_order_deg[-1] - 360)
+    group = np.cumsum(gap_before_deg > LEAST_GAP_BETWEEN_PLANES_deg)
     group[group == 0] = group[-1]  # what lies just east of 0 belongs to the plane just west of it
     next_plane = 0
     for number in dict.fromkeys(group.tolist()):
@@ -127,15 +126,15 @@ def planes_from_nodes(node_deg: np.ndarray) -> np.ndarray:
 
 def plane_nodes_deg(node_deg: np.ndarray, plane: np.ndarray) -> np.ndarray:
     """Return the node of each plane, `[plane]`: the middle one of its satellites' nodes."""
-    nodes = []
+    middle_deg = []
     for number in range(plane.max() + 1):
-        members = node_deg[plane == number]
-        first = members[0]
-        nodes.append((first + np.median((members - first + 180) % 360 - 180)) % 360)
-    return np.array(nodes)
+        members_deg = node_deg[plane == number]
+        first_deg = members_deg[0]
+        middle_deg.append((first_deg + np.median((members_deg - first_deg + 180) % 360 - 180)) % 360)
+    return np.array(middle_deg)
 
 
 def distances_between_planes_deg(nodes_deg: np.ndarray) -> np.ndarray:
     """Return the distance from each plane to the next one east, `[plane]`. They add up to 360 degrees."""
-    nodes = np.sort(nodes_deg % 360)
-    return np.diff(nodes, append=nodes[0] + 360)
+    in_order_deg = np.sort(nodes_deg % 360)
+    return np.diff(in_order_deg, append=in_order_deg[0] + 360)

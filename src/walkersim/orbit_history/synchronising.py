@@ -1,11 +1,13 @@
 """What it takes to keep unlike orbits in step: closed formulas.
 
-Three things can be kept together, and they are not equally hard:
+What can be kept together, and what that takes:
 
 - **Planes.** The flattened Earth turns a plane at a rate proportional to cos(i) / a^3.5. Two planes of
   different inclination stay together only if their heights differ by the right amount (`matching_height_m`).
-- **Places along the orbit.** A satellite goes around at a rate proportional to 1 / a^1.5, whatever else. Two
-  satellites at different mean heights cannot stay beside each other (`slip_deg_per_day`).
+- **Places along the orbit.** A satellite goes around at a rate proportional to 1 / a^1.5, and the flattened
+  Earth changes that by less than a thousandth or so. Two satellites stay beside each other only at nearly
+  the same height (`slip_deg_per_day`, `height_beside_m`).
+- **Both at once** needs two things of two unknowns, height and inclination. `shell_in_step` solves that.
 - **Tracks over the ground.** A track repeats only if the satellite makes a whole number of turns while the
   Earth turns a whole number of times under its plane (`track_drift_deg_per_day`).
 
@@ -42,14 +44,13 @@ def plane_drift_deg_per_day(
     orbit_height_m: float, inclination_deg: float, other_height_m: float, other_inclination_deg: float
 ) -> float:
     """Return how fast the second plane turns eastward, seen from the first."""
-    first, second = (
-        node_drift_deg_per_day(EARTH_RADIUS_EQUATOR_m + height_m, 0, inclination)
-        for height_m, inclination in (
-            (orbit_height_m, inclination_deg),
-            (other_height_m, other_inclination_deg),
-        )
-    )
+    first = _node_rate_deg_per_day(orbit_height_m, inclination_deg)
+    second = _node_rate_deg_per_day(other_height_m, other_inclination_deg)
     return float(second - first)
+
+
+def _node_rate_deg_per_day(orbit_height_m: ArrayLike, inclination_deg: ArrayLike) -> np.ndarray:
+    return node_drift_deg_per_day(EARTH_RADIUS_EQUATOR_m + np.asarray(orbit_height_m), 0, inclination_deg)
 
 
 def height_error_for_planes_m(
@@ -77,6 +78,53 @@ def turning_rate_deg_per_day(orbit_height_m: ArrayLike, inclination_deg: ArrayLi
     radius_m = EARTH_RADIUS_EQUATOR_m + np.asarray(orbit_height_m)
     from_perigee_to_perigee = 360 * published_mean_motion_turns_per_day(radius_m, 0, inclination_deg)
     return from_perigee_to_perigee + apogee_drift_deg_per_day(radius_m, 0, inclination_deg)
+
+
+def height_beside_m(
+    orbit_height_m: float, inclination_deg: float, other_inclination_deg: ArrayLike, turns_ratio: float = 1
+) -> np.ndarray:
+    """Return at which height a satellite of another inclination goes around as fast as a given one, or
+    `turns_ratio` times as fast.
+
+    Kepler's third law gives it almost: the semi-major axis is corrected by (rate / wanted rate)^(2/3) until
+    nothing changes. Each step leaves about a thousandth of the error of the one before.
+    """
+    wanted = turns_ratio * turning_rate_deg_per_day(orbit_height_m, inclination_deg)
+    other_inclination_deg = np.asarray(other_inclination_deg, dtype=float)
+    axis_m = np.full(other_inclination_deg.shape, EARTH_RADIUS_EQUATOR_m + orbit_height_m)
+    for _ in range(8):
+        rate = turning_rate_deg_per_day(axis_m - EARTH_RADIUS_EQUATOR_m, other_inclination_deg)
+        axis_m = axis_m * (rate / wanted) ** (2 / 3)
+    return axis_m - EARTH_RADIUS_EQUATOR_m
+
+
+def shell_in_step(
+    orbit_height_m: float, inclination_deg: float, turns_ratio: float = 1
+) -> tuple[float, float] | None:
+    """Return height (m) and inclination (degrees) of the one shell whose planes turn as fast as those of a
+    given shell, and whose satellites go around `turns_ratio` times as fast. None if there is no such shell.
+
+    There is never a second one. Along the heights at which satellites go around at the wanted rate
+    (`height_beside_m`), the turning of the planes grows steadily with the inclination, from fastest westward
+    at 0 to fastest eastward at 180 degrees, so it has each value once. With a ratio of 1 the answer is
+    therefore the given shell itself.
+    """
+    wanted = _node_rate_deg_per_day(orbit_height_m, inclination_deg)
+
+    def too_far_east(other_deg: float) -> bool:
+        height_m = height_beside_m(orbit_height_m, inclination_deg, other_deg, turns_ratio)
+        return bool(_node_rate_deg_per_day(height_m, other_deg) > wanted)
+
+    low_deg, high_deg = 0.0, 180.0
+    if too_far_east(low_deg) or not too_far_east(high_deg):
+        return None
+    while high_deg - low_deg > 1e-9:
+        middle_deg = (low_deg + high_deg) / 2
+        if too_far_east(middle_deg):
+            high_deg = middle_deg
+        else:
+            low_deg = middle_deg
+    return float(height_beside_m(orbit_height_m, inclination_deg, low_deg, turns_ratio)), low_deg
 
 
 def slip_deg_per_day(orbit_height_m: float, other_height_m: float, inclination_deg: float) -> float:

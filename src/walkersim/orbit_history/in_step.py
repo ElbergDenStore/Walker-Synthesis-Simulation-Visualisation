@@ -22,16 +22,19 @@ def common_motion_deg(angle_deg: np.ndarray) -> np.ndarray:
     """Return how far all satellites together have moved since the first day, `[day]`, whole turns left out.
 
     `angle_deg` is `[day, satellite]`, NaN where a satellite does not count. Each day adds the middle one (the
-    median) of the daily movements, so a satellite that is moved elsewhere does not pull the others along.
+    median) of the movements since the day before, so a satellite that is moved elsewhere does not pull the
+    others along. A day without any satellite is NaN; the next one is then compared with the last day that has
+    some.
     """
-    movement = angle_deg[1:] - angle_deg[:-1]
+    known_days = np.flatnonzero(np.isfinite(angle_deg).any(axis=1))
+    movement = np.diff(angle_deg[known_days], axis=0)
     # Angles have no middle one until they are measured from somewhere: from their mean direction.
     direction = np.exp(1j * np.radians(movement))
-    with warnings.catch_warnings():
-        warnings.simplefilter("ignore", RuntimeWarning)  # a day without any satellite, which gives NaN
-        mean_deg = np.degrees(np.angle(np.nanmean(direction, axis=1)))
-        daily_deg = mean_deg + np.nanmedian(wrapped_deg(movement - mean_deg[:, None]), axis=1)
-    return np.concatenate([[0.0], np.cumsum(daily_deg)])
+    mean_deg = np.degrees(np.angle(np.nanmean(direction, axis=1)))
+    movement_deg = mean_deg + np.nanmedian(wrapped_deg(movement - mean_deg[:, None]), axis=1)
+    common_deg = np.full(len(angle_deg), np.nan)
+    common_deg[known_days] = np.concatenate([[0.0], np.cumsum(movement_deg)])
+    return common_deg
 
 
 def places_deg(angle_deg: np.ndarray) -> np.ndarray:
@@ -49,26 +52,29 @@ def places_deg(angle_deg: np.ndarray) -> np.ndarray:
     return places
 
 
-def moved_deg(places: np.ndarray, num_days: int) -> np.ndarray:
+def moved_deg(place_deg: np.ndarray, num_days: int) -> np.ndarray:
     """Return how far each satellite has moved in the pattern within `num_days`, `[day, satellite]`.
 
     Measured against the middle one of all, so that a slow movement of the whole shell does not count.
     """
-    movement = places[num_days:] - places[:-num_days]
+    movement = place_deg[num_days:] - place_deg[:-num_days]
     return movement - _median_of_satellites(movement)
 
 
-def moved_since_deg(places: np.ndarray, first_day: int) -> np.ndarray:
-    """Return how far each satellite has moved in the pattern since one day, `[day, satellite]`."""
-    movement = places - places[first_day]
+def moved_since_deg(place_deg: np.ndarray, first_day: int) -> np.ndarray:
+    """Return how far each satellite has moved in the pattern since one day, `[day, satellite]`.
+
+    A satellite whose place on that day is not known is NaN on all days.
+    """
+    movement = place_deg - place_deg[first_day]
     return movement - _median_of_satellites(movement)
 
 
-def moved_within_plane_deg(places: np.ndarray, plane: np.ndarray, num_days: int) -> np.ndarray:
+def moved_within_plane_deg(place_deg: np.ndarray, plane: np.ndarray, num_days: int) -> np.ndarray:
     """Return how far each satellite has moved against the others of its own plane within `num_days`."""
-    result = np.full((len(places) - num_days, places.shape[1]), np.nan)
+    result = np.full((len(place_deg) - num_days, place_deg.shape[1]), np.nan)
     for number in range(plane.max() + 1):
-        result[:, plane == number] = moved_deg(places[:, plane == number], num_days)
+        result[:, plane == number] = moved_deg(place_deg[:, plane == number], num_days)
     return result
 
 

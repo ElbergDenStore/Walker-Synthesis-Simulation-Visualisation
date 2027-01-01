@@ -1,6 +1,6 @@
 """Downloads the element sets and the solar record behind docs/real_constellations.md.
 
-    python3 tools/fetch_orbit_history.py today runs/orbit_history     # 3 MB and a few seconds
+    python3 tools/fetch_orbit_history.py today runs/orbit_history     # 6 MB and a few seconds
     python3 tools/fetch_orbit_history.py series runs/orbit_history    # 0.6 GB, 1.6 GB on disk, about a minute
     python3 tools/fetch_orbit_history.py all runs/orbit_history       # both
 
@@ -31,7 +31,8 @@ CELESTRAK_GROUPS = {
     "hulianwang": "hulianwang",
 }
 """Name at CelesTrak, and name in the tables."""
-ELEMENTS_URL = "https://celestrak.org/NORAD/elements/gp.php?GROUP={group}&FORMAT=tle"
+# Not the two-line format: it has no room for catalogue numbers of six digits and leaves those satellites out.
+ELEMENTS_URL = "https://celestrak.org/NORAD/elements/gp.php?GROUP={group}&FORMAT=csv"
 SOLAR_URL = "https://celestrak.org/SpaceData/SW-All.csv"
 SERIES_URL = "https://ndownloader.figshare.com/files/55333235"
 SERIES_FOLDER_IN_ARCHIVE = "data/TLE/"
@@ -40,7 +41,10 @@ TIMEOUT_s = 120
 
 
 class FileOverHttp(io.RawIOBase):
-    """A file on a web server that is read in blocks, as if it were on disk."""
+    """A file on a web server that is read in blocks, as if it were on disk.
+
+    Its methods are those of every Python file; `zipfile` calls them.
+    """
 
     def __init__(self, url: str) -> None:
         self.url = url
@@ -84,14 +88,14 @@ class FileOverHttp(io.RawIOBase):
 
 
 def fetch_today(folder: Path) -> None:
-    """Save today's element sets of each constellation as `today_<name>.tle`, and `SW-All.csv`."""
+    """Save today's element sets of each constellation as `today_<name>.csv`, and `SW-All.csv`."""
     files = {
-        f"today_{name}.tle": ELEMENTS_URL.format(group=group) for group, name in CELESTRAK_GROUPS.items()
+        f"today_{name}.csv": ELEMENTS_URL.format(group=group) for group, name in CELESTRAK_GROUPS.items()
     }
     for file_name, url in (files | {"SW-All.csv": SOLAR_URL}).items():
         with urllib.request.urlopen(url, timeout=TIMEOUT_s) as answer:
             content = answer.read()
-        if file_name.endswith(".tle") and b"\n1 " not in content:
+        if file_name.startswith("today") and b"NORAD_CAT_ID" not in content:
             raise SystemExit(f"CelesTrak did not send element sets for {file_name}: {content[:200]!r}")
         (folder / file_name).write_bytes(content)
         print(f"{folder / file_name}: {len(content) / 1e6:.1f} MB")
@@ -116,6 +120,7 @@ def fetch_series(folder: Path) -> None:
 
 
 def main(arguments: list[str] | None = None) -> int:
+    """Run the command with the arguments after its name."""
     parser = argparse.ArgumentParser(
         description="Download what docs/real_constellations.md is measured from."
     )

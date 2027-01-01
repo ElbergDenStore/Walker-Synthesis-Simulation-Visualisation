@@ -6,16 +6,21 @@ the way SGP4 averages it. They must not be read as the position of the satellite
 - **Mean motion** is Kozai's: how fast the satellite moves from one perigee to the next, in turns per day. The
   flattened Earth changes that rate a little, so Kepler's third law does not give the height from it directly.
   SGP4 first converts it to Brouwer's mean motion, and `mean_semi_major_axis_m` repeats that.
-- **The node** is an angle in the axes of SGP4 (TEME), at the moment of the set. It can be compared between
-  moments: the axes move by less than 0.02 degrees in a year, for all satellites alike.
+- **The node** is an angle in the axes of SGP4 (TEME), at the moment of the set. These axes follow the
+  Earth's, which move. Their turn about the pole, 0.013 degrees a year, is the same for all nodes. The tilt of
+  the equator, 0.0056 degrees a year, is not: it shifts a node by that times cot(i) cos(node). But J2 carries
+  a plane around the equator, so the shift changes its sign and does not add up.
+  `largest_node_shift_by_axes_deg` is a limit for it: 0.0007 degrees between any two planes of a shell looked
+  at here.
 - On a nearly round orbit, perigee and mean anomaly are both poorly known, but their sum, the **argument of
   latitude**, is well known. It says where on its orbit the satellite is, counted from the northward crossing
   of the equator.
 """
 
-from collections.abc import Iterable
+import csv
 from dataclasses import dataclass, fields
-from datetime import date
+from datetime import date, datetime
+from pathlib import Path
 
 import numpy as np
 from numpy.typing import ArrayLike
@@ -27,6 +32,18 @@ from walkersim.geometry.orbit_drift import apogee_drift_deg_per_day, node_drift_
 WGS72_GRAVITATIONAL_PARAMETER_m3_s2 = 3.986008e14
 WGS72_EARTH_RADIUS_m = 6_378_135.0
 WGS72_J2 = 1.082616e-3
+
+EQUATOR_TILT_deg_per_year = 20.04 / 3600
+
+CELESTRAK_COLUMNS = (
+    "MEAN_MOTION",
+    "ECCENTRICITY",
+    "INCLINATION",
+    "RA_OF_ASC_NODE",
+    "ARG_OF_PERICENTER",
+    "MEAN_ANOMALY",
+)
+"""In the order of the fields of `ElementSets`."""
 
 
 @dataclass(frozen=True)
@@ -56,12 +73,13 @@ class ElementSets:
         """Return the sets sorted by satellite and then by time, each moment of a satellite once."""
         order = np.lexsort((self.day, self.satellite))
         satellite, day = self.satellite[order], self.day[order]
-        # Times are published to a millionth of a day or to a millisecond; the same set can come in both.
+        # The same set can come from two files that round its time differently. 1e-6 of a day is 86 ms.
         is_new = np.ones(len(order), dtype=bool)
         is_new[1:] = (np.diff(satellite) != 0) | (np.diff(day) > 1e-6)
         return self.select(order[is_new])
 
     def semi_major_axis_m(self) -> np.ndarray:
+        """Return the mean semi-major axis, as SGP4 takes it from the mean motion."""
         return mean_semi_major_axis_m(self.mean_motion_turns_per_day, self.eccentricity, self.inclination_deg)
 
     def orbit_height_m(self) -> np.ndarray:
@@ -82,6 +100,22 @@ class ElementSets:
             self.semi_major_axis_m(), self.eccentricity, self.inclination_deg
         )
         return 360 * self.mean_motion_turns_per_day + perigee_rate
+
+
+def largest_node_shift_by_axes_deg(orbit_height_m: float, inclination_deg: float) -> float:
+    """Return by how much, at most, the tilting of the Earth's equator moves the node of one plane against
+    that of another of the same shell, however long one waits.
+
+    The node moves by -n cot(i) cos(node), with n = 20.04 seconds of arc a year (Meeus, Astronomical
+    Algorithms, chapter 21), while J2 turns the node at a steady rate. The sum of this swings between -1 and 1
+    times n cot(i) / rate. Counted from any day on that is at most twice as much for one plane, and four times
+    for two. The nodding of the axis (nutation) is left out; it is about a fifth as fast.
+    """
+    rate_rad_per_day = np.radians(
+        abs(node_drift_deg_per_day(EARTH_RADIUS_EQUATOR_m + orbit_height_m, 0, inclination_deg))
+    )
+    cotangent = abs(1 / np.tan(np.radians(inclination_deg)))
+    return float(4 * EQUATOR_TILT_deg_per_year / 365.25 * cotangent / rate_rad_per_day)
 
 
 def mean_semi_major_axis_m(
@@ -127,29 +161,28 @@ def _third_law_axis_m(mean_motion_rad_s: np.ndarray) -> np.ndarray:
     return (WGS72_GRAVITATIONAL_PARAMETER_m3_s2 / mean_motion_rad_s**2) ** (1 / 3)
 
 
-def read_two_line_elements(lines: Iterable[str]) -> ElementSets:
-    """Read a two-line element file. Lines with names are skipped."""
-    element_lines = [line.rstrip() for line in lines if line.startswith(("1 ", "2 "))]
-    rows = [_numbers_in(*pair) for pair in zip(element_lines[::2], element_lines[1::2], strict=True)]
-    columns = np.array(rows, dtype=float).reshape(-1, len(fields(ElementSets))).T
+def read_celestrak_csv(path: Path) -> ElementSets:
+    """Read the element sets of a group as CelesTrak gives them with `FORMAT=csv`.
+
+    Not the older two-line format: it has room for five digits of the catalogue number. Since about July 2026
+    new satellites have six, and CelesTrak leaves them out of it without a word.
+    """
+    with path.open(encoding="utf-8", newline="") as file:
+        rows = [
+            [
+                int(row["NORAD_CAT_ID"]),
+                days_since_1970(datetime.fromisoformat(row["EPOCH"])),
+                *(float(row[name]) for name in CELESTRAK_COLUMNS),
+            ]
+            for row in csv.DictReader(file)
+        ]
+    columns = np.array(rows, dtype=float).T
     return ElementSets(columns[0].astype(int), *columns[1:])
 
 
-def _numbers_in(line1: str, line2: str) -> list[float]:
-    """Return the values of one element set, in the order of the fields of `ElementSets`."""
-    two_digit_year = int(line1[18:20])
-    year = two_digit_year + (1900 if two_digit_year >= 57 else 2000)
-    day = date(year, 1, 1).toordinal() - date(1970, 1, 1).toordinal() + float(line1[20:32]) - 1
-    return [
-        int(line1[2:7]),
-        day,
-        float(line2[52:63]),
-        float("0." + line2[26:33]),
-        float(line2[8:16]),
-        float(line2[17:25]),
-        float(line2[34:42]),
-        float(line2[43:51]),
-    ]
+def days_since_1970(moment: datetime) -> float:
+    """Return a UTC moment, given without a time zone, in days since 1970-01-01 00:00."""
+    return (moment - datetime(1970, 1, 1)).total_seconds() / 86400
 
 
 def day_number(day: str | date) -> int:

@@ -19,12 +19,15 @@ from walkersim.orbit_history.drag_tables import left_alone_rows
 from walkersim.orbit_history.element_sets import date_text, day_number
 from walkersim.orbit_history.ground_tracks import (
     crossing_longitudes_deg,
+    first_crossing_of_day_deg,
     largest_gap_deg,
     nearest_repeat,
     satellites_seen,
 )
-from walkersim.orbit_history.height_loss import days_between_pushes
+from walkersim.orbit_history.height_loss import days_between_changes
 from walkersim.orbit_history.in_step import moved_within_plane_deg, percentiles_by_day
+from walkersim.orbit_history.repeating_tracks import RepeatingTrack, time_in_view
+from walkersim.orbit_history.shells import plane_nodes_deg
 from walkersim.orbit_history.solar_activity import read_solar_activity
 from walkersim.orbit_history.space_track_series import read_series
 from walkersim.orbit_history.today_tables import plane_columns, spread_columns
@@ -45,6 +48,10 @@ TRACK_DAYS = 28
 LONGEST_CYCLE_DAYS = 7
 SEEN_LATITUDES_deg = np.arange(0, 76, 5.0)
 SEEN_LONGITUDES_deg = np.arange(-180, 180, 10.0)
+NEARLY_REPEATS_deg = 0.1
+"""A track that comes back this near to the one of the day before nearly repeats."""
+TRACK_BIN_deg = 1.0
+"""Satellites whose tracks are less than this apart are taken together."""
 MIN_ELEVATIONS_deg = {"STARLINK": 25.0, "IRIDIUM": 10.0, "ONEWEB": 25.0}
 
 
@@ -89,6 +96,11 @@ def write_year(series_folder: Path, sun_file: Path, output: Path) -> list[Path]:
             [row for shell in shells if shell.constellation != "ONEWEB" for row in _seen_rows(shell)],
             "Satellites of one shell in view of a place, 1 May 2024 and the 28 days from then.",
         ),
+        "seen_from_tracks": (
+            [row for shell in shells if _nearly_repeats_daily(shell) for row in _from_tracks_rows(shell)],
+            "Satellites of one shell in view of a place, mean over 28 days from 1 May 2024, calculated from "
+            "the longitudes of its ground tracks alone. To compare with mean_28_days in seen.csv.",
+        ),
     }
     return [write_rows(output / f"{name}.csv", rows, about) for name, (rows, about) in tables.items()]
 
@@ -99,6 +111,8 @@ def _shell_row(shell: StationedShell) -> Row:
     moved = np.abs(shell.moved_along_orbit_deg()[-1])
     planes_moved = np.abs(shell.plane_distance_change_deg())
     height_error_m = shell.daily.orbit_height_m - shell.shell.orbit_height_m
+    changes = days_between_changes(shell.daily.orbit_height_m)
+    planes_ahead = np.abs(shell.planes_ahead_deg())
     repeat = nearest_repeat(shell.rates.turns_per_day, LONGEST_CYCLE_DAYS)
     j2_rate = node_drift_deg_per_day(
         EARTH_RADIUS_EQUATOR_m + shell.shell.orbit_height_m, 0, shell.shell.inclination_deg
@@ -112,16 +126,24 @@ def _shell_row(shell: StationedShell) -> Row:
             "num_first": int(shell.num_on_station[FIRST_DAY]),
             "num_last": int(shell.num_on_station[-1]),
             "num_stayed": shell.num_that_stayed,
+            "num_in_place_last": shell.num_in_place_on_last_day(),
+            "node_of_first_plane_deg": round(_node_of_first_plane_deg(shell), 1),
         }
         | plane_columns(shell.daily.node_deg[FIRST_DAY])
         | spread_columns("height_m", height_error_m, 0)
         | {
-            "days_between_pushes": round(days_between_pushes(shell.daily.orbit_height_m), 1),
+            "days_between_rises": round(changes.rises, 1),
+            "days_between_falls": round(changes.falls, 1),
             "moved_in_plane_30_days_median_deg": _percentile(along_30_days, 50, 3),
             "moved_in_plane_30_days_p95_deg": _percentile(along_30_days, 95, 3),
             "moved_all_year_median_deg": _percentile(moved, 50, 3),
             "moved_all_year_p95_deg": _percentile(moved, 95, 3),
             "share_moved_over_2_deg": round(float((moved[np.isfinite(moved)] > 2).mean()), 3),
+            "plane_ahead_last_day_max_deg": _percentile(planes_ahead[-1], 100, 3),
+            "plane_ahead_any_day_max_deg": _percentile(planes_ahead, 100, 3),
+            "plane_ahead_first_to_last_month_max_deg": _percentile(
+                np.abs(shell.planes_ahead_from_first_to_last_month_deg()), 100, 3
+            ),
             "plane_distance_change_median_deg": _percentile(planes_moved[-1], 50, 4),
             "plane_distance_change_max_deg": _percentile(planes_moved, 100, 4),
             "node_rate_deg_per_day": round(shell.rates.node_deg_per_day, 5),
@@ -133,6 +155,12 @@ def _shell_row(shell: StationedShell) -> Row:
             "widest_gap_of_track_deg": round(_widest_gap_deg(shell), 1),
         }
     )
+
+
+def _node_of_first_plane_deg(shell: StationedShell) -> float:
+    """Return where the plane with the smallest node crossed the equator on the first day. For a shell of one
+    plane, as OneWeb's, it says where that plane stands among the others."""
+    return float(plane_nodes_deg(shell.daily.node_deg[FIRST_DAY], shell.plane).min())
 
 
 def _percentile(values: np.ndarray, percent: float, decimals: int) -> float | str:
@@ -231,3 +259,41 @@ def _seen_rows(shell: StationedShell) -> list[Row]:
         for row, latitude in enumerate(SEEN_LATITUDES_deg)
         for column, longitude in enumerate(SEEN_LONGITUDES_deg)
     ]
+
+
+def _nearly_repeats_daily(shell: StationedShell) -> bool:
+    repeat = nearest_repeat(shell.rates.turns_per_day, 1)
+    return shell.constellation != "ONEWEB" and repeat.miss_deg < NEARLY_REPEATS_deg
+
+
+def _from_tracks_rows(shell: StationedShell) -> list[Row]:
+    """Add up how long each satellite is in view of each longitude if its track of every day closed.
+
+    The same as `_seen_rows` in another way: there every satellite is flown with SGP4, here only the longitude
+    at which it crosses the equator is taken from its orbit, and the rest is `repeating_tracks`.
+    """
+    weeks = shell.daily.of_days(slice(0, TRACK_DAYS))
+    min_elevation_deg = MIN_ELEVATIONS_deg[shell.constellation]
+    track = RepeatingTrack(round(shell.rates.turns_per_day), 1, shell.shell.inclination_deg)
+    crossings_deg = first_crossing_of_day_deg(weeks)
+    bins_deg = np.arange(0, 360, TRACK_BIN_deg)
+    days_in_bin, _ = np.histogram(
+        crossings_deg[np.isfinite(crossings_deg)] % 360, bins=np.append(bins_deg, 360.0)
+    )
+    rows = []
+    for longitude in SEEN_LONGITUDES_deg:
+        east_of_crossing_deg = longitude - (bins_deg + TRACK_BIN_deg / 2)
+        share = time_in_view(track, SEEN_LATITUDES_deg, east_of_crossing_deg, min_elevation_deg)
+        seen = share @ days_in_bin / TRACK_DAYS
+        rows += [
+            {
+                "constellation": shell.constellation,
+                "shell": shell.shell.name,
+                "min_elevation_deg": min_elevation_deg,
+                "latitude_deg": latitude,
+                "longitude_deg": longitude,
+                "mean_28_days_from_tracks": round(float(seen[row]), 4),
+            }
+            for row, latitude in enumerate(SEEN_LATITUDES_deg)
+        ]
+    return sorted(rows, key=lambda row: (row["latitude_deg"], row["longitude_deg"]))
