@@ -196,7 +196,7 @@ In the first figure, CSK is COSMO-SkyMed, S is Sentinel, TH is Tianhui and C is 
 ![Height and inclination of Sun-synchronous satellites, with the curve from J2, and their local times](../data/real_regional/figures/real_sun.png)
 
 - **With the Sun** is by far the most common way to match height and inclination: 1002 of the 8401 flown low satellites. The curve is J2 alone. Those that also hold their track keep their local time best: half of them moved by less
-  than 0.2 minutes in the year, against 6.6 for the others (`sun_synchronous.csv`). The favourite times are around 6 and 18 h, 10 h and 22 h.
+  than 0.2 minutes in the year, against 4.4 for the others (`sun_synchronous.csv`). The favourite times of the northward crossing are 21 to 23 h, 2 h, 6 and 18 h, and 10 h.
 - **With each other.** Of all groups of 8 satellites or more with one name today (Starlink: 1 % of it), no pair of different inclination turns alike (`planes_in_step.csv`). The nearest are two groups of the American SDA at 941 and 950 km, 0.18 degrees apart: their planes drift by
   0.016 degrees a day, 6 a year. **The matched pair of Starlink shells of 2024 is gone**, and nothing has replaced it: the three inclined shells of today turn against each other by 1 to 3 degrees a day.
 - **So what is in step across different orbits?** Four cases, all through the Earth and none through J2: BeiDou's three kinds of orbit (7 days), Galileo 5 and 6 with the others (20 days), Michibiki's and NavIC's inclined satellites with their equatorial ones (1 day). No low constellation does it.
