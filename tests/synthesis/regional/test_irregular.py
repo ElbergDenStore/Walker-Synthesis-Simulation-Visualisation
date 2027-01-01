@@ -38,12 +38,8 @@ def test_a_train_that_starts_later_covers_the_same_earlier():
 
 def test_the_simulation_sees_the_gap_that_a_missing_satellite_leaves():
     walker = RegionalWalker(TRACK, 27, 1, 14, 39.55, 10.0)
-    everywhere_open = [
-        uncovered_samples(walker.orbits[1:], TRACK, PLACE),
-        uncovered_samples(walker.orbits, TRACK, PLACE),
-    ]
-    assert everywhere_open[0] > 0
-    assert everywhere_open[1] == 0
+    assert uncovered_samples(walker.orbits, TRACK, PLACE) == 0
+    assert uncovered_samples(walker.orbits[1:], TRACK, PLACE) > 0
 
 
 def test_a_satellite_can_be_spared_where_there_are_too_many_and_not_where_there_are_just_enough():

@@ -46,7 +46,7 @@ POSITIONS_PER_CELL = 4
 CELLS_TO_HALVE = 40
 """How often the cell with the smallest bound is cut in two."""
 NARROWEST_CELL_deg = 1 / 8
-"""Finer cells raise the bound by less than one percent."""
+"""Finer cells would raise the bound by only about one percent more."""
 
 
 class Cell(NamedTuple):

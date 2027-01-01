@@ -15,7 +15,7 @@ result.link.budget.SINR_dB  # [ue, time]
 ```
 
 The same from the command line (`uv run walkersim ...` in a clone): `walkersim simulate | synthesize analytical | synthesize numerical | synthesize best-elevation |
-synthesize grid | synthesize table | synthesize designs | synthesize explain | synthesize nearest-miss | real-constellations | atmosphere | certify | figure | view | serve`, each with `--help`.
+synthesize regional | synthesize grid | synthesize table | synthesize designs | synthesize explain | synthesize nearest-miss | real-constellations | atmosphere | certify | figure | view | serve`, each with `--help`.
 The commands that take orbit heights (`synthesize analytical | numerical | best-elevation | grid | explain`)
 spell them `--orbit-height-km 1000`, `500 800 1200` or `500:10:1200`.
 
@@ -310,7 +310,7 @@ From `walkersim.geometry.repeating_track`.
 
 | Name | What it does |
 |---|---|
-| `RepeatingTrack(turns, days)` | a track that closes after so many turns in so many days. `orbit_height_m(inclination_deg)` is the height that takes, `num_distinct_tracks(num_planes, sats_per_plane, phasing)` on how many different tracks a Walker Delta flies |
+| `RepeatingTrack` | a track that closes after so many `turns` in so many `days`. `orbit_height_m(inclination_deg)` is the height that takes, `num_distinct_tracks(num_planes, sats_per_plane, phasing)` on how many different tracks a Walker Delta flies |
 
 This is not the class of the same name in `walkersim.orbit_history.repeating_tracks`, which has an inclination of its own and counts heights as
 published orbits do (up to 6.5 km apart).
@@ -319,8 +319,8 @@ From `walkersim.exact_coverage.region_check`.
 
 | Name | What it does |
 |---|---|
-| `Region(latitude_range_deg, longitude_range_deg, min_elevation_deg)` | what must be covered |
-| `worst_point_of_region(orbits, track, region, ...)` | the place and phase of lowest margin, proven like `check_exactly`. `lower_bound >= 0` means that the region is always covered |
+| `Region` | what must be covered: `latitude_range_deg`, `longitude_range_deg` and `min_elevation_deg` |
+| `worst_point_of_region(orbits, track, region, sats_per_track, tolerance_deg, stop_at_gap)` | the place and phase of lowest margin, proven like `check_exactly`. `lower_bound >= 0` means that the region is always covered |
 
 From `walkersim.synthesis.regional`.
 
