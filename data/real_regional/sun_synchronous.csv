@@ -1,5 +1,5 @@
 # One payload whose plane turns with the Sun, May 2024 to March 2025.
-# Commit: 71324b7d468f335dbf8757c17bd8f9bf8780842e, with uncommitted changes
+# Commit: 509ea3ec5c04390d2ec0ca3831b3b1da7d486814
 name,flown,orbit_height_km,inclination_deg,local_time_h,moved_min,days_seen,kept,track_held
 TIROS 10,False,751.9,98.45,1.26,3.3,337,False,False
 ESSA 2 (OT-2),False,1381.8,101.25,11.76,-11.6,335,False,False

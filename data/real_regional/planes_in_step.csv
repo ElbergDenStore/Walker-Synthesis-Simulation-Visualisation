@@ -1,5 +1,5 @@
 # Two groups of today's satellites of one name, of different inclination: how fast the planes of the second turn against those of the first, from J2.
-# Commit: 71324b7d468f335dbf8757c17bd8f9bf8780842e, with uncommitted changes
+# Commit: 509ea3ec5c04390d2ec0ca3831b3b1da7d486814
 name,first,num_first,second,num_second,planes_drift_deg_per_day,satellites_run_ahead_deg_per_day,planes_alike
 HULIANWANG DIGUI,"1150.0 km, 50°",171,"1165.0 km, 86.5°",60,3.2469,-23.4,False
 PRAETORIAN SDA_,"941.3 km, 81.48°",12,"949.7 km, 81.3°",9,-0.0155,-8.5,False
