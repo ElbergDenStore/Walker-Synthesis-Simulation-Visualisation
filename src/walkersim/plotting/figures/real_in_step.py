@@ -1,8 +1,8 @@
-"""Figures of `docs/real_regional_constellations.md` that are not maps: what real satellites keep in step with.
+"""Figures of `docs/real_regional_constellations.md` that are not maps.
 
 | Command | What it shows |
 |---|---|
-| `walkersim figure real-track-places` | where the tracks of four navigation systems lie, held and left alone |
+| `walkersim figure real-track-places` | where the tracks of four navigation systems lie |
 | `walkersim figure real-followers` | who follows whom on one track, over its days |
 | `walkersim figure real-sun` | height and inclination that keep a plane with the Sun, and the local times |
 """

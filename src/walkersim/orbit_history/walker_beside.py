@@ -1,4 +1,4 @@
-"""`beside_walker.csv`: the satellites of real systems beside a low Walker constellation for the same latitudes.
+"""`beside_walker.csv`: real systems beside a low Walker constellation for the same latitudes.
 
 Each band is one that the system serves today at the elevation given: all around the Earth, or between two
 longitudes. Beside it stands the fewest satellites with which a Walker constellation from 1000 km always keeps
@@ -34,8 +34,8 @@ BANDS = (
     Band("O3b", 0.0, 40.0, 20.0, 75),
     Band("Michibiki", 30.0, 45.0, 50.0, 561, is_fewest=False, west_deg=125.0, east_deg=150.0),
 )
-"""The counts are proven by `walkersim synthesize numerical`, which is a higher layer than this one. So they are
-written down here, and tests/orbit_history/test_real_regional_tables.py asks for the quickest again."""
+"""The counts are proven by `walkersim synthesize numerical`, which is a higher layer than this one. So they
+are written down here, and tests/orbit_history/test_real_regional_tables.py asks for the quickest again."""
 
 
 def write_beside_walker(output: Path) -> list[Path]:

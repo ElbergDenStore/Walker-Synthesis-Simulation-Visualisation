@@ -1,9 +1,9 @@
 """Orbits whose planes are held in step: with the Sun, and with planes of another inclination.
 
-**With the Sun.** A plane that turns eastward as the Sun seems to, by 0.9856 degrees a day, passes every place
-at the same local time the year round. That takes a pair of height and inclination. `local_time_h` is the local
-mean solar time at which the satellite crosses the equator northward, and it is *kept* if it moved by less than
-`KEPT_WITHIN_min` from the first to the last ten sets of the eleven months.
+**With the Sun.** A plane that turns eastward as the Sun seems to, by 0.9856 degrees a day, passes every
+place at the same local time the year round. That takes a pair of height and inclination. `local_time_h` is
+the local mean solar time at which the satellite crosses the equator northward. It is *kept* if it moved by
+less than `KEPT_WITHIN_min` from the first to the last ten sets of the eleven months.
 
 **With each other.** The groups of today's satellites of one name that share a height and an inclination
 (`shells.find_shells`) are compared in pairs: how fast do the planes of one turn against those of the other?
@@ -61,8 +61,8 @@ def write_sun_and_planes(
         write_rows(
             output / "planes_in_step.csv",
             plane_pair_rows(today, payloads),
-            "Two groups of today's satellites of one name, of different inclination: how fast the planes of the "
-            "second turn against those of the first, from J2.",
+            "Two groups of today's satellites of one name, of different inclination: how fast the planes of "
+            "the second turn against those of the first, from J2.",
         ),
     ]
 

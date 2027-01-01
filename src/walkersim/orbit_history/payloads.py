@@ -32,7 +32,7 @@ class Payload:
     @property
     def is_working(self) -> bool:
         """Return whether the catalogue calls it working, fully or in part."""
-        return self.status in WORKING_CODES and self.status != ""
+        return self.status in WORKING_CODES
 
 
 def read_payloads(path: Path) -> dict[int, Payload]:

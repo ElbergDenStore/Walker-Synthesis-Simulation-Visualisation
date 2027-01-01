@@ -4,7 +4,8 @@
 `service_map.csv`: the same for every place of a grid. `service_tracks.csv`: the tracks over the ground.
 `low_tracks.csv`: the tracks of two low satellites, one of them over a part of the Earth only.
 
-The systems are those that `held_tables` finds in the year, with the satellites that have joined since. A
+The systems are those that the other tables show: `held_systems.csv` in the year, and `ellipses_today.csv`
+for those launched since. They are named here so that their satellites of today can be put together. A
 satellite belongs if the catalogue calls it operational, its owner and name are those of the system, and its
 turns per day are those of the cycle today.
 """
@@ -40,8 +41,6 @@ TURNS_TOLERANCE = 1e-3
 a degree a day; satellites that have been given up drift faster."""
 TRACK_STEPS_PER_DAY = 144
 MOST_TRACKS = 10
-
-
 LOW_TRACKS = (("TELEOS-2", 3, 60.0, None), ("CSG-1", 16, 20.0, (35.0, 48.0, 5.0, 20.0)))
 """Name, days until the track closes, seconds between two places, and the south, north, west and east edge of
 what is kept of it: Italy. A whole track of 16 days would fill the map."""
@@ -110,9 +109,9 @@ def write_service(today: ElementSets, payloads: dict[int, Payload], output: Path
         write_rows(
             output / "service.csv",
             service_rows,
-            "Calculated with SGP4 from the orbits of the day: where the satellite that counts (the highest, or "
-            "the one that makes up the number needed at once) never stands lower than min_elevation_deg, over "
-            "a whole repeat of the tracks.",
+            "Calculated with SGP4 from the orbits of the day: where the satellite that counts (the highest, "
+            "or the one that makes up the number needed at once) never stands lower than "
+            "min_elevation_deg, over a whole repeat of the tracks.",
         ),
         write_rows(
             output / "service_map.csv",

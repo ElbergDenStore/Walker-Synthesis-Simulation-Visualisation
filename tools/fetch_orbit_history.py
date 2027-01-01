@@ -2,7 +2,7 @@
 
     python3 tools/fetch_orbit_history.py today runs/orbit_history     # 6 MB and a few seconds
     python3 tools/fetch_orbit_history.py series runs/orbit_history    # 0.6 GB, 1.6 GB on disk, about a minute
-    python3 tools/fetch_orbit_history.py catalogue runs/orbit_history # 10 MB, for docs/real_regional_constellations.md
+    python3 tools/fetch_orbit_history.py catalogue runs/orbit_history # 10 MB, for the regional survey
     python3 tools/fetch_orbit_history.py all runs/orbit_history       # all three
 
 `today` takes the orbits of today and the record of solar activity from CelesTrak, which asks not to be
@@ -104,7 +104,7 @@ def fetch_today(folder: Path) -> None:
 
 
 def fetch_catalogue(folder: Path) -> None:
-    """Save the list of all objects as `satcat.csv`, and the element sets of all active ones as `active.csv`."""
+    """Save the list of all objects as `satcat.csv`, and the orbits of all active ones as `active.csv`."""
     _fetch_files(folder, CATALOGUE_URLS)
 
 

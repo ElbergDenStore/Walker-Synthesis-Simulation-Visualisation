@@ -47,7 +47,7 @@ def write_held(satellites: Sequence[TrackedSatellite], output: Path) -> list[Pat
         write_rows(
             output / "held_systems.csv",
             system_rows(held),
-            "Payloads of one owner, name and cycle that kept their tracks, without geostationary and low ones.",
+            "Payloads of one owner, name and cycle that kept their tracks; no geostationary and low ones.",
         ),
     ]
 

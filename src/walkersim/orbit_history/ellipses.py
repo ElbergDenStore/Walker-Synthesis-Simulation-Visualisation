@@ -4,9 +4,9 @@
 its own plane, so that its highest point wanders from north to south, unless the inclination is 63.4 or 116.6
 degrees (`orbit_drift.CRITICAL_INCLINATION_deg`).
 
-`position_checks.csv`: for a satellite of each kind of orbit, where one element set puts it at the moment of a
-later one, against where the later one puts it. What is between them is the error of the orbit, of SGP4 for it,
-and anything an engine did.
+`position_checks.csv`: for a satellite of each kind of orbit, where one element set puts it at the moment of
+a later one, against where the later one puts it. What is between them is the error of the orbit, of
+SGP4 for it, and anything an engine did.
 """
 
 from collections.abc import Sequence
