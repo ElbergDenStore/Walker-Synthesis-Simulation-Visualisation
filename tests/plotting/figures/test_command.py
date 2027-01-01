@@ -88,6 +88,7 @@ AVAILABLE_FIGURES = {
     "real-planes": "real_planes",
     "real-zonal": "real_zonal",
     "repeating-tracks": "repeating_tracks",
+    "regional-designs": "regional_designs",
 }
 # The scale of Natural Earth's land that each map needs
 LAND_SCALES = {

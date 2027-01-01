@@ -313,6 +313,11 @@ FIGURES = {
         "time in view of a satellite whose ground track repeats, by longitude and latitude",
         "repeating_tracks.make",
     ),
+    "regional-designs": FigureEntry(
+        "docs/regional_designs.md",
+        "satellites that one place or a narrow region saves against its whole band",
+        "regional_designs.make",
+    ),
     "search": FigureEntry(
         "Any search", "smallest constellations against orbit height, from its folder", "search_figures.make"
     ),

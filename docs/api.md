@@ -303,6 +303,35 @@ From `walkersim.synthesis.smallest.search`: the pieces, for another question.
 | `FamilySearch` | the search of one family at one height after the other, highest first. `designs_at(orbit_height_m)` gives the designs one by one; `smallest_known` may be set after the first to the number of satellites that is enough in another family; `first_design_between(orbit_height_m, first_size, last_size, most_planes)` says whether any layout of these sizes covers |
 | `with_larger_margin(zone, family, found)` | the same numbers of planes and satellites with better phasing and angles |
 
+One region instead of a band, on a ground track that repeats (`docs/regional_designs.md`). On the command line:
+`walkersim synthesize regional`.
+
+From `walkersim.geometry.repeating_track`.
+
+| Name | What it does |
+|---|---|
+| `RepeatingTrack(turns, days)` | a track that closes after so many turns in so many days. `orbit_height_m(inclination_deg)` is the height that takes, `num_distinct_tracks(num_planes, sats_per_plane, phasing)` on how many different tracks a Walker Delta flies |
+
+This is not the class of the same name in `walkersim.orbit_history.repeating_tracks`, which has an inclination of its own and counts heights as
+published orbits do (up to 6.5 km apart).
+
+From `walkersim.exact_coverage.region_check`.
+
+| Name | What it does |
+|---|---|
+| `Region(latitude_range_deg, longitude_range_deg, min_elevation_deg)` | what must be covered |
+| `worst_point_of_region(orbits, track, region, ...)` | the place and phase of lowest margin, proven like `check_exactly`. `lower_bound >= 0` means that the region is always covered |
+
+From `walkersim.synthesis.regional`.
+
+| Name | What it does |
+|---|---|
+| `designs.RegionalWalker` | a Walker Delta at a place over the Earth; `worst_point(region)` checks it |
+| `walker_search.search_walkers(track, region, bound, band)` | the smallest ones for a region, where they have fewer satellites than the band's minimum, with proof |
+| `share_bound.ShareBound(track, region)` | how few satellites could ever be enough |
+| `irregular.search_irregular(track, region, inclination_deg)` | a dense Walker pattern with the satellites taken away that the region does not need; proven to cover, not proven to be the smallest |
+| `cases.answer_case(track, region, with_irregular)` | all of this for one region and track |
+
 From `walkersim.synthesis.smallest.best_angles`. One layout: planes, satellites per plane and phasing, with its angles open
 (`walkersim.synthesis.smallest.layouts`).
 

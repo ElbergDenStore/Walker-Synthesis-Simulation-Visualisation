@@ -35,6 +35,10 @@ COMMANDS = {
         "find how high above the horizon so many satellites can always keep one",
         "walkersim.synthesis.best_elevation.command:main",
     ),
+    "synthesize regional": Command(
+        "compare constellations for one region, on a repeating ground track, with those for its whole band",
+        "walkersim.synthesis.regional.command:main",
+    ),
     "synthesize grid": Command(
         "search a grid of constellations, as the paper did; also with sampled users and ground stations",
         "walkersim.synthesis.sweep:main",

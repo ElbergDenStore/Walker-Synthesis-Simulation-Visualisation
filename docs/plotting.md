@@ -108,7 +108,8 @@ hands it to `write_table(designs=...)`. No figure rounds an inclination itself: 
 the stored one has not, and `tests/plotting/figures/test_stated_designs.py` reads every table back and checks.
 
 The figures `real-storm`, `real-places`, `real-planes`, `real-zonal` and `repeating-tracks` belong to `docs/real_constellations.md`. They are drawn from the tables in
-`data/real_constellations/` and kept there, in `figures/`.
+`data/real_constellations/` and kept there, in `figures/`. `regional-designs` belongs to `docs/regional_designs.md` in the same way, with
+`data/regional_designs/`.
 
 ## The figures of a simulation run
 
