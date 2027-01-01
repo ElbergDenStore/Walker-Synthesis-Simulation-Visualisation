@@ -210,7 +210,7 @@ reproduce it.
 
 - #72 The search for regional designs (task 71, D67): built and merged; what its referee and cold read found is being corrected
 - #73 Regional designs for the outline of a country, and on orbits above 90 degrees of inclination (task 72); starts when #72 is closed
-- #74 The real constellations that are regional or held in step across heights and inclinations, measured (task 73): built and merged (`docs/real_regional_constellations.md`, `data/real_regional/`, `walkersim real-constellations DIR --only regional`); a referee and a cold read are checking it, so do not quote its numbers before they are in
+- #74 The real constellations that are regional or held in step across heights and inclinations, measured (task 73): built and merged (`docs/real_regional_constellations.md`, `data/real_regional/`, `walkersim real-constellations DIR --only regional`); its referee confirmed nearly all numbers with own code, but the referee and the cold read found sentences that are wrong (OneWeb's twelve planes ARE in step across heights and inclinations; 12-hour ellipses also leave longitudes out; the price of distance is 26 to 29 dB, not 33; navigation satellites do make small steps); corrections are under way, so do not quote the document before they are merged
 - #75 What is possible for a region on ellipses and geosynchronous orbits, and what it costs (task 74)
 - #76 Several low shells held to the Earth, and irregular designs with a certified gap (task 75); starts when #72 is closed
 - then one page that shows it all, checked by a referee (task 76)
