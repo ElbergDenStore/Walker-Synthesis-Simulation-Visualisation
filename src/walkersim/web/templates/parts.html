@@ -26,21 +26,22 @@
 <noscript><meta http-equiv="refresh" content="5"></noscript>
 {% endmacro %}
 
-{% macro designs_table(job, designs, with_height, shown=none) %}
-{# Constellations to choose from, each with a button that shows it. `shown` is the one on this page. Those of one height go
-   from the fewest satellites to the fewest planes. #}
+{% macro designs_table(job, designs, choice_at=none, shown=none) %}
+{# Constellations to choose from, each with a button that shows it. `shown` is the one on this page. If they are the choice
+   `choice_at` one orbit height, from the fewest satellites to the fewest planes, both ends are marked; otherwise each
+   line has its height. #}
 <div class="wide">
 <table class="designs">
   <thead><tr>
-    {% if with_height %}<th>Height</th>{% endif %}
+    {% if not choice_at %}<th>Height</th>{% endif %}
     <th>Satellites</th><th>{{ t.orbital_plane | capitalize }}s</th><th>Kind</th><th></th>
   </tr></thead>
   <tbody>
     {% for design in designs %}
     <tr>
-      {% if with_height %}<td>{{ "%g" | format(design.orbit_height_km) }} km</td>{% endif %}
-      <td><strong>{{ design.num_sats }}</strong>{% if loop.first and not with_height %}<small>the fewest</small>{% endif %}</td>
-      <td><strong>{{ design.num_planes }}</strong> with {{ design.sats_per_plane }} each{% if loop.last and loop.length > 1 and not with_height %}<small>the fewest</small>{% endif %}</td>
+      {% if not choice_at %}<td>{{ "%g" | format(design.orbit_height_km) }} km</td>{% endif %}
+      <td><strong>{{ design.num_sats }}</strong>{% if loop.first and choice_at %}<small>the fewest{{ "" if choice_at.answer_is == "the smallest" else " found" }}</small>{% endif %}</td>
+      <td><strong>{{ design.num_planes }}</strong> with {{ design.sats_per_plane }} each{% if loop.last and loop.length > 1 and choice_at %}<small>the fewest{{ "" if choice_at.has_fewest_planes else " found" }}</small>{% endif %}</td>
       <td>{{ plain.ARRANGEMENTS[design.kind] }}</td>
       <td>{% if design == shown %}on this page{% elif job %}{{ look_at(job, design) }}{% endif %}</td>
     </tr>
@@ -62,7 +63,7 @@
 {# The two ends of the choice at each orbit height: the fewest satellites, and the fewest planes. #}
 <div class="wide">
 <table class="designs">
-  <thead><tr><th>Height</th><th>Fewest satellites</th><th>Fewest {{ t.plane }}s</th><th></th></tr></thead>
+  <thead><tr><th>Height</th><th>Fewest satellites found</th><th>Fewest {{ t.plane }}s found</th><th></th></tr></thead>
   <tbody>
     {% for height in heights %}
     {% set designs = height.designs %}

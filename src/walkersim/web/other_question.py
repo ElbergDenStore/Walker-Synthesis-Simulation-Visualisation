@@ -44,12 +44,9 @@ def more_satellites(num_sats: int) -> int:
     return math.ceil(num_sats * 4 / 3 / step) * step
 
 
-def higher_elevation(elevation_deg: float | None) -> float:
-    """Return a round elevation at least one degree above that of an answer, for example 25 after 20.39."""
-    if elevation_deg is None:
-        return FIRST_ELEVATION_deg
-    _, _, highest_deg = NUMBERS["min_elevation_deg"]
-    return float(min(5 * math.ceil((elevation_deg + 1) / 5), highest_deg))
+def higher_elevation(elevation_deg: float) -> float:
+    """Return a round elevation at least one degree above another, for example 25 after 20.39."""
+    return 5.0 * math.ceil((elevation_deg + 1) / 5)
 
 
 @dataclass(frozen=True)
@@ -61,24 +58,36 @@ class Suggestion:
     """What this website will not do of that search for lack of time."""
 
 
-def suggestion_after(
-    search: ZoneSearchConfig, answer: float | int | None, settings: ServerSettings
+def more_satellites_after(
+    search: SmallestSearchConfig, num_sats: int | None, settings: ServerSettings
 ) -> Suggestion | None:
-    """Return the other question that fits the answer of a search: more satellites than its smallest
-    constellation has, or a higher elevation than its best one guarantees. None if this website would refuse
-    it, or if there is no smallest constellation."""
-    if isinstance(search, SmallestSearchConfig):
-        if answer is None:
-            return None
-        question = best_elevation_question
-        number = min(more_satellites(answer), most_satellites(question(search, answer), settings))
-        if number <= answer:
-            return None
-    else:
-        number = higher_elevation(answer)
-        question = smallest_question
+    """Return the question how good more satellites would be than the smallest constellation has. None if
+    there is no such constellation, or if this website does not take more."""
+    if num_sats is None:
+        return None
     try:
-        checked = check_configuration(as_text(question(search, number)), settings)
+        most = most_satellites(best_elevation_question(search, num_sats), settings)
+        number = min(more_satellites(num_sats), most)
+        if number <= num_sats:
+            return None
+        return _suggested(number, best_elevation_question(search, number), settings)
     except Refusal:
         return None
-    return Suggestion(number, about_limit(checked, settings))
+
+
+def higher_elevation_after(
+    search: BestElevationConfig, elevation_deg: float | None, settings: ServerSettings
+) -> Suggestion | None:
+    """Return the question how many satellites it takes for a higher elevation than the best design
+    guarantees; for `FIRST_ELEVATION_deg` if nothing was found. None if that is more than can be asked, or if
+    this website would refuse the search."""
+    number = FIRST_ELEVATION_deg if elevation_deg is None else higher_elevation(elevation_deg)
+    try:
+        return _suggested(number, smallest_question(search, number), settings)
+    except Refusal:
+        return None
+
+
+def _suggested(number: float | int, question: ZoneSearchConfig, settings: ServerSettings) -> Suggestion:
+    """Return a question as a suggestion, or raise the `Refusal` with which this website would answer it."""
+    return Suggestion(number, about_limit(check_configuration(as_text(question), settings), settings))

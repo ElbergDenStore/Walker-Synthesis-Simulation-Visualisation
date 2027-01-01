@@ -44,3 +44,11 @@ def test_more_planes_are_offered_as_far_as_the_search_will_finish() -> None:
     assert with_more_planes(limited, enough_for_40).max_num_planes == 40
     assert with_more_planes(limited, server_for(expected_seconds(limited))) is None
     assert with_more_planes(search(), server_for(1e9)) is None  # it has no limit
+
+
+def test_walker_stars_get_no_limit_because_it_would_not_make_them_quicker() -> None:
+    """The page said that it looks at up to 25 planes only, and that the search will not finish all the
+    same."""
+    stars = search(arrangement="star")
+    assert expected_seconds(replace(stars, max_num_planes=LIMIT_OF_SITE)) == expected_seconds(stars)
+    assert with_limit_if_needed(stars, server_for(1)) == stars

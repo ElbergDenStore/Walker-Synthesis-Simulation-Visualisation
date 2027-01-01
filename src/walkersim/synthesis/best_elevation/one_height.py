@@ -10,8 +10,13 @@ from typing import Any
 
 from walkersim.config.smallest_search import BestElevationConfig
 from walkersim.synthesis.best_elevation.progress import Progress
-from walkersim.synthesis.best_elevation.result_files import HeightResult, not_searched_yet
-from walkersim.synthesis.best_elevation.search import RatedDesign, best_elevations, fewest_at
+from walkersim.synthesis.best_elevation.search import (
+    HIGHEST_deg,
+    RatedDesign,
+    best_elevations,
+    lower_bound_at,
+)
+from walkersim.synthesis.best_elevation.search_result import HeightResult, HORIZON_deg, not_searched_yet
 from walkersim.synthesis.parallel import MapInOrder
 from walkersim.synthesis.smallest.command import family_of
 from walkersim.synthesis.smallest.result_files import zone_of
@@ -25,8 +30,6 @@ FIRST_LOWERING_deg = 1.0
 """The best design with exactly so many satellites is mostly little worse than the best with at most so many.
 So it is looked for from so much below that upwards, and if there is none, from twice as far below, and so on.
 From the horizon upwards, hundreds of layouts would each be improved for seconds."""
-HORIZON_deg = 0.0
-"""Where the search begins. A satellite below the horizon serves nobody, so nothing lower is an answer."""
 
 
 def nothing_known(config: BestElevationConfig, height_km: float, made_with: dict[str, Any]) -> HeightResult:
@@ -34,10 +37,18 @@ def nothing_known(config: BestElevationConfig, height_km: float, made_with: dict
     at_horizon = config.at_elevation(HORIZON_deg)
     zone, height_m = zone_of(at_horizon), height_km * 1e3
     kinds = tuple(
-        not_searched_yet(kind, HORIZON_deg, fewest_at(zone, height_m, family_of(at_horizon, kind)))
+        not_searched_yet(kind, lower_bound_at(zone, height_m, family_of(at_horizon, kind)))
         for kind in config.kinds
     )
-    return HeightResult(height_km, kinds, None, HORIZON_deg, 0.0, made_with, is_finished=False)
+    return HeightResult(
+        orbit_height_km=height_km,
+        kinds=kinds,
+        uses_all=None,
+        none_that_uses_all_reaches_deg=HIGHEST_deg,
+        uses_all_time_s=0.0,
+        made_with=made_with,
+        is_finished=False,
+    )
 
 
 def search_height(
@@ -83,8 +94,8 @@ def _with_all_satellites(
     config: BestElevationConfig, height: HeightResult, map_in_order: MapInOrder
 ) -> HeightResult:
     """Return a result with the best design that uses all satellites, given the best with at most so many."""
-    if height.best is None:
-        return height
+    if height.best is None:  # what none with at most so many does, none with exactly so many does
+        return replace(height, none_that_uses_all_reaches_deg=height.none_reaches_deg())
     if height.best.design.num_sats == config.num_sats:
         return replace(height, uses_all=height.best, none_that_uses_all_reaches_deg=height.none_reaches_deg())
 

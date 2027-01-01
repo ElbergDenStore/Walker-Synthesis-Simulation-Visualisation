@@ -40,7 +40,7 @@
 {{ parts.best_of_heights(none, search.heights) }}
 {% elif search.heights and search.heights[0].designs %}
 <p>{{ parts.why_fewer_planes() }} Found so far:</p>
-{{ parts.designs_table(none, search.heights[0].designs, with_height=False) }}
+{{ parts.designs_table(none, search.heights[0].designs, choice_at=search.heights[0]) }}
 {% endif %}
 {% endmacro %}
 

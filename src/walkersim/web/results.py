@@ -16,7 +16,7 @@ from walkersim.web import elevation_words, job_folder, search_words
 from walkersim.web.configuration_text import configuration_of, satellites_needed
 from walkersim.web.job_commands import DESIGN_OF_SEARCH, PICTURES
 from walkersim.web.job_types import Job
-from walkersim.web.other_question import suggestion_after
+from walkersim.web.other_question import higher_elevation_after, more_satellites_after
 from walkersim.web.search_cost import num_designs_per_height
 from walkersim.web.settings import ServerSettings
 
@@ -37,7 +37,7 @@ def _result_of_search(folder: Path, job: Job, settings: ServerSettings) -> dict[
         "smallest": smallest,
         "height": height,
         "whether_fewer": search_words.whether_fewer(search),
-        "other_question": suggestion_after(config, smallest and smallest.num_sats, settings),
+        "other_question": more_satellites_after(config, smallest and smallest.num_sats, settings),
         "pictures": job_folder.pictures_of(folder, DURATION_S, config.min_satellites_in_view),
     }
 
@@ -54,7 +54,7 @@ def _result_of_best_elevation(folder: Path, job: Job, settings: ServerSettings) 
         "best": best,
         "height": best and elevation_words.height_of(best, search),
         "searched": search_words.family(config),
-        "other_question": suggestion_after(config, best and best.min_elevation_deg, settings),
+        "other_question": higher_elevation_after(config, best and best.min_elevation_deg, settings),
         "pictures": job_folder.pictures_of(folder, DURATION_S, config.min_satellites_in_view),
     }
 

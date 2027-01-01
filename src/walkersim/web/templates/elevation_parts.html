@@ -1,16 +1,16 @@
 {# Pieces of the pages about the highest elevation that so many satellites guarantee. #}
 
-{% macro designs_table(job, designs, shown=none) %}
-{# The best for each number of planes, the highest first, each with a button that shows it. `shown` is the one on this
-   page, and `job` is none while the search runs. #}
+{% macro designs_table(job, height, shown=none) %}
+{# The best for each number of planes at an orbit height, the highest first, each with a button that shows it. `shown` is
+   the one on this page, and `job` is none while the search runs. #}
 <div class="wide">
 <table class="designs">
   <thead><tr><th>Guaranteed</th><th>{{ t.orbital_plane | capitalize }}s</th><th>Kind</th><th></th></tr></thead>
   <tbody>
-    {% for rated in designs | reverse %}
+    {% for rated in height.designs | reverse %}
     <tr>
-      <td><strong>{{ "%.2f" | format(rated.min_elevation_deg) }}°</strong>{% if loop.first %}<small>the highest</small>{% endif %}</td>
-      <td><strong>{{ rated.design.num_planes }}</strong> with {{ rated.design.sats_per_plane }} each{% if loop.last and loop.length > 1 %}<small>the fewest</small>{% endif %}</td>
+      <td><strong>{{ "%.2f" | format(rated.min_elevation_deg) }}°</strong>{% if loop.first %}<small>the highest{{ "" if height.has_proven_best else " found" }}</small>{% endif %}</td>
+      <td><strong>{{ rated.design.num_planes }}</strong> with {{ rated.design.sats_per_plane }} each{% if loop.last and loop.length > 1 %}<small>the fewest{{ "" if height.has_fewest_planes else " found" }}</small>{% endif %}</td>
       <td>{{ plain.ARRANGEMENTS[rated.design.kind] }}</td>
       <td>{% if rated == shown %}on this page{% elif job %}{{ look_at(job, rated.design) }}{% endif %}</td>
     </tr>
@@ -94,6 +94,6 @@
 {{ best_of_heights(none, search.heights) }}
 {% elif search.heights and search.heights[0].designs %}
 <p>With fewer {{ t.orbital_plane }}s, which can be cheaper to launch, found so far:</p>
-{{ designs_table(none, search.heights[0].designs) }}
+{{ designs_table(none, search.heights[0]) }}
 {% endif %}
 {% endmacro %}

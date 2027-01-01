@@ -68,7 +68,7 @@
 
 {% if designs | length > 1 %}
 <h2>At every {{ t.orbit_height }}</h2>
-{{ parts.designs_table(job, designs, with_height=True, shown=smallest) }}
+{{ parts.designs_table(job, designs, shown=smallest) }}
 <p>Each height is a {{ t.shell }} of its own, and one of them is enough.</p>
 <div data-part="heights">{{ parts.picture_or_not_yet(job, by_name, "Satellites needed at each %s" | format(t.orbit_height), is_drawing) }}</div>
 {% endif %}

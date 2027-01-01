@@ -252,16 +252,17 @@ the folder has them, also while the search runs. `may_improve` of a height is Fa
 | Value of `answer_is` | Constant | What it means |
 |---|---|---|
 | `the smallest` | `THE_SMALLEST` | every smaller constellation of those searched has a gap |
-| `enough, fewer undecided` | `FEWER_UNDECIDED` | the search is over; for some smaller layout it could not be decided |
+| `enough, fewer undecided` | `FEWER_UNDECIDED` | every smaller constellation was searched, but for some layout among them it could not be decided |
 | `smallest so far` | `SMALLEST_SO_FAR` | an orbit height or a kind is still to be searched, or was not searched far enough |
 | `none found` | `NONE_FOUND` | the search is over, and nothing covers as far as it went |
 | `none found, some undecided` | `NONE_FOUND_SOME_UNDECIDED` | the same, but a layout that could not be decided may cover |
-| `none so far` | `NONE_SO_FAR` | nothing yet, and an orbit height is still to be searched |
+| `none so far` | `NONE_SO_FAR` | nothing yet, and the search is not over |
 
 Once a height `is_finished`, each of its `designs` has the fewest satellites, of all constellations searched, for its number of planes or
 fewer, but for what is in `undecided`: the layouts that would be a line of the choice if they cover (`undecided_with_fewer_satellites`: those
 smaller than `smallest`). Before that, each is only proven to cover. A `HeightResult` also has `complete_up_to`, the size up
-to which no line of the choice is missing. A `KindResult` has `undecided_layouts` and its own `complete_up_to`. In `designs.csv`,
+to which no line of the choice is missing; `fewer_planes`, what is proven of each number of planes below that of the last design
+(`never_cover`, `undecided`, `not_enough`); `has_fewest_planes`, whether nothing covers with fewer; and `every_line_is_fewest`. A `KindResult` has `undecided_layouts` and its own `complete_up_to`. In `designs.csv`,
 `fewest_of_its_kind` is `proven` or `undecided`: whether each design has the fewest satellites of its kind for its number of planes or fewer.
 
 From `walkersim.synthesis.smallest.search`: the pieces, for another question.
@@ -292,14 +293,18 @@ From `walkersim.synthesis.best_elevation.command`. On the command line: `walkers
 
 | Name | What it does |
 |---|---|
-| `find_best_elevation(config, folder, num_threads, resume, max_minutes, side)` | search every height of a `BestElevationConfig`, the greatest first; returns a `BestElevationResult` with `best` and, per height, `designs` (the best for each number of planes that raises the elevation), `none_reaches_deg(num_planes)` (the other side: proven to be out of reach) and `uses_all` (the best with exactly so many satellites; if there is none, `none_that_uses_all_reaches_deg` is 0 if that is proven, and more if it could not be decided). `open_limits` are the numbers of planes for which the two sides are more than 0.01 degrees apart. `max_minutes` and `side` are as for `find_smallest`; of a stopped search, `is_finished` is False and `planes_settled` says up to how many planes the other side is proven; `is_answered` is True if only `uses_all` is still open |
+| `find_best_elevation(config, folder, num_threads, resume, max_minutes, side)` | search every height of a `BestElevationConfig`, the greatest first; returns a `BestElevationResult` with `best` and, per height, `designs` (the best for each number of planes that raises the elevation), `none_reaches_deg(num_planes)` (the other side: proven to be out of reach) and `uses_all` (the best with exactly so many satellites; if there is none, `none_that_uses_all_reaches_deg` is 0 if that is proven, more if it could not be decided, and 90 as long as the height is not finished). `open_limits` are the numbers of planes for which the two sides are more than 0.01 degrees apart. `max_minutes` and `side` are as for `find_smallest`; of a stopped search, `is_finished` is False and `planes_settled` says up to how many planes the other side is proven; `is_answered` is True if only `uses_all` is still open |
 
 From `walkersim.synthesis.best_elevation.search`: the pieces.
 
 | Name | What it does |
 |---|---|
 | `best_elevations(zone, orbit_height_m, family, num_sats, map_in_order, uses_all, known, follow)` | the same for one family and one height, as an `ElevationAnswer`. The search begins at the minimum elevation of `zone`. `follow` is told what is proven as it goes, and `known` is such an answer to go on from |
-| `rated(design, zone, margin_deg)` | the highest hundredth of a degree that one design guarantees, as a `RatedDesign` |
+| `rate(design, zone, margin_deg)` | a design that is known to cover with this margin, as a `RatedDesign` with the highest hundredth of a degree that the margin allows |
+
+Of a height, `has_proven_best` says whether the two sides of its answer are 0.01 degrees apart, `is_best(rated)` the same of one line of
+`designs`, `limit_with_fewer_planes` what is proven of fewer planes than all of them, and `why_no_answer` why there is no `best`. These are in
+`walkersim.synthesis.best_elevation.search_result`, and both the command and the website take what they say from there.
 
 From `walkersim.synthesis.best_elevation.result_files`: `read_search(folder)` and `simulation_of(config, rated)`, as for the main search.
 

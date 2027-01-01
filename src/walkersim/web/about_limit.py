@@ -8,8 +8,11 @@ from walkersim.web.settings import ServerSettings
 
 def about_limit(checked: CheckedConfiguration, settings: ServerSettings) -> str:
     """Return the limit of orbital planes that this website sets, and whether the search will probably be
-    stopped all the same and what is then shown. Empty if the search will do all that was asked."""
-    minutes, said = f"{settings.max_minutes:g} minutes", []
+    stopped all the same and what is then shown. Empty if the search will do all that was asked.
+
+    The time is that of the search alone, which the page of a result names too. The pictures of a job come
+    after it."""
+    minutes, said = f"{settings.search_minutes:g} minutes", []
     if checked.has_plane_limit_of_site:
         said.append(
             f"This is a large search. With every number of {TERMS.orbital_plane}s, it would not finish in "

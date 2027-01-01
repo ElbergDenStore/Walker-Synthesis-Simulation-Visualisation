@@ -15,13 +15,9 @@ from walkersim.simulate import simulate
 from walkersim.synthesis.best_elevation import progress
 from walkersim.synthesis.best_elevation.command import find_best_elevation
 from walkersim.synthesis.best_elevation.report import BETWEEN_IS_OPEN, answer, meaning, question, tables
-from walkersim.synthesis.best_elevation.result_files import (
-    HeightResult,
-    KindResult,
-    read_search,
-    write_height,
-)
+from walkersim.synthesis.best_elevation.result_files import read_search, write_height
 from walkersim.synthesis.best_elevation.search import ElevationAnswer, HIGHEST_deg, PlaneLimit
+from walkersim.synthesis.best_elevation.search_result import HeightResult, KindResult
 from walkersim.synthesis.smallest.found_design import FoundDesign
 from walkersim.synthesis.sweep import OtherSearchError
 

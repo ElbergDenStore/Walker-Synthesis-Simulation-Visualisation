@@ -4,17 +4,20 @@ The questions are those with which a referee found sentences that were not true.
 """
 
 import json
+import time
 from dataclasses import replace
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
 from walkersim.config import BestElevationConfig, load_preset
 from walkersim.exact_coverage.exact_check import Design, ZoneRequirement, check_exactly
-from walkersim.synthesis.best_elevation import one_height, search
+from walkersim.synthesis.best_elevation import one_height, progress, search
 from walkersim.synthesis.best_elevation.command import find_best_elevation
 from walkersim.synthesis.best_elevation.report import BETWEEN_IS_OPEN, answer, meaning, tables
-from walkersim.synthesis.best_elevation.result_files import BestElevationResult, read_search
+from walkersim.synthesis.best_elevation.result_files import read_search
+from walkersim.synthesis.best_elevation.search_result import BestElevationResult
 from walkersim.synthesis.smallest.best_angles import LayoutResult, UndecidedError, first_design
 from walkersim.synthesis.smallest.layouts import Layout
 from walkersim.synthesis.smallest.progress import TimeIsUpError
@@ -144,3 +147,58 @@ def test_a_search_killed_before_it_wrote_that_a_kind_is_finished_goes_on_rightly
         whole.none_that_uses_all_reaches_deg,
     )
     assert "90.00" not in answer(config, again)
+
+
+def test_no_stored_number_claims_a_proof_that_was_not_made(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """0 is said to mean that exactly so many satellites are proven to keep none above the horizon."""
+    config = replace(GREENLAND, num_sats=9)
+    begun = one_height.nothing_known(config, 1000.0, {})
+    assert begun.none_that_uses_all_reaches_deg == search.HIGHEST_deg
+    for num_planes in range(1, 10):
+        doubt(monkeypatch, num_planes, below_deg=0.03)
+    (height,) = found_by(config, tmp_path).heights
+    assert height.best is None and height.none_reaches_deg() > 0
+    assert height.none_that_uses_all_reaches_deg == height.none_reaches_deg()
+
+
+def test_what_a_group_had_found_when_the_time_was_over_is_found_again(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The time is over in the middle of the 4 planes of 14, as soon as one of these layouts does better."""
+    config = replace(GREENLAND, num_sats=56, max_num_planes=4)
+    whole = found_by(config, tmp_path / "whole").heights[0].best
+    clock, found = SimpleNamespace(now=0.0), []
+    settle = search._settle
+
+    def settled(asked: ZoneRequirement, orbit_height_m: float, layout: Layout) -> object:
+        result = settle(asked, orbit_height_m, layout)
+        if result.best is not None and (layout.num_planes, layout.sats_per_plane) == (4, 14):
+            clock.now = 1e9
+            found.append(result.best)
+        return result
+
+    with monkeypatch.context() as patched:
+        patched.setattr(search, "_settle", settled)
+        patched.setattr(
+            progress, "time", SimpleNamespace(monotonic=lambda: clock.now, perf_counter=time.perf_counter)
+        )
+        stopped = find_best_elevation(config, tmp_path / "part", num_threads=1, max_minutes=1)
+    (height,) = stopped.heights
+    assert height.planes_settled == 3 and len(found) == 1
+    assert height.best.min_elevation_deg < found[0].min_elevation_deg  # which the file does not have
+    assert found_by(config, tmp_path / "part").heights[0].best == whole
+
+
+def test_a_best_elevation_of_a_kind_is_tight_only_if_nothing_was_undecided(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    config = replace(GREENLAND, num_sats=30)
+    (height,) = found_by(config, tmp_path / "decided").heights
+    assert height.has_proven_best and height.every_line_is_best and height.kinds[0].answer.is_tight
+    doubt(monkeypatch, height.best.design.num_planes, below_deg=height.best.min_elevation_deg + 0.5)
+    (height,) = found_by(config, tmp_path / "doubtful").heights
+    assert not height.has_proven_best and not height.kinds[0].answer.is_tight
+    assert height.every_line_is_best  # each for its own number of planes, which is fewer than the undecided
+    assert [limit.elevation_deg for limit in height.open_limits] == [height.none_reaches_deg()]

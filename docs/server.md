@@ -137,13 +137,14 @@ pictures take about six seconds for every search. Every command starts Python an
 0.5 s of drawing and 1.5 s of preparing the scene and writing the file; a map is projected and laid out in 1 to 2 s.
 
 **When the time is over.** A job may take 10 minutes on a public website. A search is told to end after 85 % of that (`--max-minutes`), so that there is
-time for the pictures. It writes what is proven as it goes (`progress.py` in `src/walkersim/synthesis/smallest/` and `best_elevation/`), so it always leaves a result: the page shows
+time for the pictures. This shorter time is the one that the pages name. It writes what is proven as it goes (`progress.py` in `src/walkersim/synthesis/smallest/` and `best_elevation/`), so it always leaves a result: the page shows
 the number that is enough, whether fewer may be, up to which size nothing is, how many heights were finished, and what makes a search
 quicker. If nothing was found, it says up to which size nothing is enough. A search that is stopped with the server continues where it was.
 
 **The limit of planes.** The website sets none if it can do without. How long a search takes is estimated before it is queued (below). If it would not
 finish without a limit, it gets one of 25 planes (`plane_limit.py`). The first page says so above the button, the result beside the number, and one
-click searches again with more planes, if that will finish. If it will probably not finish even so, the first page says that too, and what
+click searches again with more planes, if that will finish. A search for Walker Stars only gets no limit, because with fewer planes it is not
+quicker. If it will probably not finish even so, the first page says that too, and what
 will be shown. A visitor can set a limit for a reason of their own ("How many orbital planes at most?"); the result then says "you allowed".
 
 What that means for the first page, by the estimate, for its eight common places and Greenland, both kinds of constellation, the three

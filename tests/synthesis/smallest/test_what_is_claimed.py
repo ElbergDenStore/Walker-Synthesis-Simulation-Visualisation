@@ -25,11 +25,13 @@ from walkersim.synthesis.smallest.search_result import (
     FEWER_UNDECIDED,
     NONE_FOUND,
     NONE_FOUND_SOME_UNDECIDED,
+    NONE_SO_FAR,
     SMALLEST_SO_FAR,
     THE_SMALLEST,
     HeightResult,
     KindResult,
     SmallestSearchResult,
+    not_searched_yet,
 )
 
 GREENLAND = load_preset("greenland")
@@ -324,3 +326,47 @@ def test_a_star_is_not_rounded_out_of_its_range() -> None:
     assert layout.rounded([widest_deg, 36.0, 90.0], 2)[0] == widest_deg
     assert layout.rounded([0.004, 36.0, 90.0], 2)[0] == 0.004
     assert layout.rounded([12.3456, 36.0, 90.0], 2)[0] == 12.35
+
+
+def test_a_search_stopped_before_it_found_anything_says_so() -> None:
+    """It said "At 1000 km that holds for up to 0 satellites", and that none of those searched covers."""
+    nothing = tuple(not_searched_yet(kind) for kind in ("star", "delta"))
+    both = replace(GREENLAND, kind="both")
+    begun = SmallestSearchResult(Path(), both, (HeightResult(1000.0, nothing, False, {}),))
+    assert begun.answer_is == NONE_SO_FAR
+    assert meaning(begun) == (
+        "No constellation was found that covers the region.\nThe search was stopped before its end.\n"
+        "1000 km, Walker Star: not searched.\n"
+        "1000 km, Walker Delta: not searched."
+    )
+    assert meaning(replace(begun, heights=())).endswith("\n1 orbit height was not searched.")
+    partly = replace(nothing[0], searched_to=43)
+    partly = replace(begun, heights=(HeightResult(1000.0, (partly, nothing[1]), False, {}),))
+    assert "1000 km, Walker Star: none of those searched with up to 43 satellites covers." in meaning(partly)
+
+
+def test_a_stopped_search_does_not_deny_what_was_undecided() -> None:
+    star = replace(
+        not_searched_yet("star"), searched_to=43, undecided_layouts=(UndecidedLayout(4, 10, None),)
+    )
+    search = SmallestSearchResult(Path(), GREENLAND, (HeightResult(1000.0, (star,), False, {}),))
+    said = meaning(search)
+    assert (
+        "1000 km, Walker Star: with up to 43 satellites, none was found that covers, but some are too close "
+        "to call. More were not tried." in said
+    )
+
+
+@pytest.mark.parametrize(("never_cover", "label"), [((1,), "fewest planes"), ((), "fewest planes found")])
+def test_the_fewest_planes_are_called_so_only_if_fewer_never_cover(
+    never_cover: tuple[int, ...], label: str
+) -> None:
+    """One plane with more than 120 satellites, where the search ended, may still cover."""
+    designs = tuple(
+        FoundDesign(1000.0, "delta", num_sats, planes, num_sats // planes, 0, 75.0, None, 0.1)
+        for num_sats, planes in ((60, 4), (80, 2))
+    )
+    kind = replace(kind_result("delta", None, 120), designs=designs, planes_that_never_cover=never_cover)
+    height = HeightResult(1000.0, (kind,), True, {})
+    last_line = tables(SmallestSearchResult(Path(), GREENLAND, (height,))).splitlines()[5]
+    assert last_line.endswith(f"   {label}")

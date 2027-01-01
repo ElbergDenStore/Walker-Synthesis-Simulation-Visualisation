@@ -3,6 +3,9 @@
 `answer_is` says in one of six ways what may be said of the smallest design found, and `designs` is the choice
 between fewer satellites and fewer planes. The search may still be running, or have been stopped: then
 `is_finished` is False. `result_files.py` writes and reads all this.
+
+What is proven is decided here and nowhere else. The command (`report.py`, `open_questions.py`) and the
+website (`web/search_words.py`) each have their own sentences, and ask here which of them is true.
 """
 
 import math
@@ -16,7 +19,8 @@ from walkersim.synthesis.smallest.found_design import FoundDesign, UndecidedLayo
 THE_SMALLEST = "the smallest"
 """Every constellation searched for with fewer satellites is proven to have a gap."""
 FEWER_UNDECIDED = "enough, fewer undecided"
-"""The search is over. The number is enough, but for some smaller layout it could not be decided."""
+"""The number is enough, and all smaller constellations have been searched, but for some layout among them it
+could not be decided. Fewer planes may still be looked for."""
 SMALLEST_SO_FAR = "smallest so far"
 """The number is enough, but not all smaller constellations have been searched."""
 NONE_FOUND = "none found"
@@ -24,6 +28,7 @@ NONE_FOUND = "none found"
 NONE_FOUND_SOME_UNDECIDED = "none found, some undecided"
 """The search is over without a design, but some layout that could not be decided may cover."""
 NONE_SO_FAR = "none so far"
+"""Nothing covers yet, and the search is not over: it still runs, or it was stopped."""
 
 
 @dataclass(frozen=True)
@@ -64,6 +69,23 @@ class KindResult:
         needs no more satellites and no more planes. The undecided are left out of this."""
         return math.inf if self.is_finished and self.is_complete_at_any_size else self.searched_to
 
+    @property
+    def never_covers(self) -> bool:
+        """Whether no constellation of this kind covers, however many satellites it has: no orbit comes near
+        enough to every latitude (`lower_bound` is None), or so few planes as are allowed always leave a
+        gap."""
+        return self.lower_bound is None or (not self.designs and math.isinf(self.complete_up_to))
+
+    @property
+    def undecided_in_fewer_planes(self) -> list[UndecidedLayout]:
+        """The undecided layouts with fewer planes than every one of `designs`; all of them without a design.
+        Only if there is none is it proven that nothing in so few planes covers with `searched_to` satellites
+        or fewer."""
+        if not self.designs:
+            return list(self.undecided_layouts)
+        fewest_planes = self.designs[-1].num_planes
+        return [layout for layout in self.undecided_layouts if layout.num_planes < fewest_planes]
+
     def never_covers_with(self, num_planes: int) -> bool:
         """Return whether so many planes are proven to leave a gap however many satellites they hold."""
         return self.lower_bound is None or num_planes in self.planes_that_never_cover
@@ -76,7 +98,31 @@ class KindResult:
 
 def not_searched_yet(kind: str) -> KindResult:
     """Return the result of a kind before its search begins: nothing is known."""
-    return KindResult(kind, (), 1, 0, (), 0, (), 0, 0.0, is_finished=False)
+    return KindResult(
+        kind=kind,
+        designs=(),
+        lower_bound=1,
+        searched_to=0,
+        planes_that_never_cover=(),
+        num_undecided=0,
+        undecided_planes=(),
+        num_layouts=0,
+        search_time_s=0.0,
+        is_finished=False,
+    )
+
+
+@dataclass(frozen=True)
+class FewerPlanes:
+    """What a finished search has proven of each number of planes below that of its last design. None of them
+    has a design, and each is in one of three groups."""
+
+    never_cover: tuple[int, ...]
+    """So many planes leave a gap however many satellites they hold."""
+    undecided: tuple[int, ...]
+    """A layout with so many planes could not be decided, so nothing is said of them."""
+    not_enough: tuple[int, ...]
+    """So many planes leave a gap with up to `HeightResult.complete_up_to` satellites. More were not tried."""
 
 
 @dataclass(frozen=True)
@@ -123,6 +169,33 @@ class HeightResult:
             ),
             key=lambda pair: (pair[1].num_sats, pair[1].num_planes),
         )
+
+    @property
+    def every_line_is_fewest(self) -> bool:
+        """Whether each of `designs` is proven to have the fewest satellites, of all kinds searched, for its
+        number of planes or fewer."""
+        return self.is_finished and not self.undecided and self.answer_is != SMALLEST_SO_FAR
+
+    @property
+    def fewer_planes(self) -> FewerPlanes:
+        """What is proven of fewer planes than those of the last design. Only for a finished height with a
+        design."""
+        fewer = range(1, self.designs[-1].num_planes)
+        in_doubt = {layout.num_planes for _, layout in self.undecided}
+        never = [planes for planes in fewer if self._never_covers_with(planes)]
+        undecided = [planes for planes in fewer if planes in in_doubt and planes not in never]
+        rest = [planes for planes in fewer if planes not in never and planes not in undecided]
+        return FewerPlanes(tuple(never), tuple(undecided), tuple(rest))
+
+    @property
+    def has_fewest_planes(self) -> bool:
+        """Whether the last design is proven to have the fewest planes with which anything covers, at any
+        number of satellites. Mostly it is not: the search for fewer planes ends at twice the smallest
+        size."""
+        return all(self._never_covers_with(planes) for planes in range(1, self.designs[-1].num_planes))
+
+    def _never_covers_with(self, num_planes: int) -> bool:
+        return all(kind.never_covers_with(num_planes) for kind in self.kinds)
 
     @property
     def smallest(self) -> FoundDesign | None:
@@ -188,17 +261,23 @@ class SmallestSearchResult:
         return min(found, key=lambda design: design.num_sats, default=None)
 
     @property
+    def undecided_with_fewer_satellites(self) -> list[UndecidedLayout]:
+        """The undecided layouts of all orbit heights with fewer satellites than `smallest`; without a design,
+        all."""
+        fewest = math.inf if self.smallest is None else self.smallest.num_sats
+        undecided = [layout for height in self.heights for _, layout in height.undecided]
+        return [layout for layout in undecided if layout.num_sats < fewest]
+
+    @property
     def answer_is(self) -> str:
         """What `smallest` is, among all orbit heights of the configuration: `THE_SMALLEST` or another of the
         constants above."""
         if self.smallest is None and not self.is_finished:
             return NONE_SO_FAR
         if self.smallest is None:
-            answers = {height.answer_is for height in self.heights}
-            return NONE_FOUND_SOME_UNDECIDED if NONE_FOUND_SOME_UNDECIDED in answers else NONE_FOUND
+            return NONE_FOUND_SOME_UNDECIDED if self.undecided_with_fewer_satellites else NONE_FOUND
         fewer = self.smallest.num_sats - 1
         has_every_height = len(self.heights) == len(set(self.config.orbit_height_values_km()))
         if not has_every_height or any(height.complete_up_to < fewer for height in self.heights):
             return SMALLEST_SO_FAR
-        undecided = [layout for height in self.heights for _, layout in height.undecided]
-        return FEWER_UNDECIDED if any(layout.num_sats <= fewer for layout in undecided) else THE_SMALLEST
+        return FEWER_UNDECIDED if self.undecided_with_fewer_satellites else THE_SMALLEST
