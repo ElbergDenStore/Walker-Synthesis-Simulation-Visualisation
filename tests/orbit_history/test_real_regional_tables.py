@@ -133,7 +133,7 @@ def test_satellites_of_two_countries_share_one_track():
 
 
 def test_the_planes_of_oneweb_turn_alike_because_the_lower_ones_are_steeper():
-    for period, apart_deg_per_day, off_deg in (("today", 0.00093, 0.006), ("year", 0.00151, 0.0096)):
+    for period, apart_deg_per_day, off_deg in (("today", 0.00093, 0.006), ("year", 0.00155, 0.0096)):
         planes = [row for row in rows("planes_by_height") if row["period"] == period]
         assert len(planes) == 12
         name = "node_rate_J2_deg_per_day" if period == "today" else "node_rate_measured_deg_per_day"

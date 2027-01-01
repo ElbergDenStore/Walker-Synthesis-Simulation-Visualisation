@@ -516,13 +516,14 @@ From `walkersim.orbit_history.track_hold`.
 | Name | What it does |
 |---|---|
 | `track_history(sets)` | `TrackHistory` of one satellite: `turns_per_day`, and the longitude of its track at every set for a cycle of so many turns and days |
-| `best_held_cycle(history)` | the `HeldCycle` that it keeps best, with the `band_deg` it stayed in and the `chance` of that |
+| `best_held_cycle(history, limits)` | the `HeldCycle` that it keeps best, with the `band_deg` it stayed in and the `chance` of that |
+| `Limits` | what a track must keep to count as held; `allow(cycle)` decides |
 
 From `walkersim.orbit_history.held_tracks`.
 
 | Name | What it does |
 |---|---|
-| `track_satellites(sets, payloads)` | a `TrackedSatellite` for each payload, with `is_held` and `is_flown` |
+| `track_satellites(sets, payloads)` | a `TrackedSatellite` for each payload, with `is_held`, `is_flown` and `state` |
 
 From `walkersim.orbit_history.service`. Ellipses and high orbits included.
 
@@ -530,6 +531,7 @@ From `walkersim.orbit_history.service`. Ellipses and high orbits included.
 |---|---|
 | `positions_ecef(sets, days)` | SGP4 positions of real satellites, one element set each, `[time, satellite, xyz]` |
 | `service_over(positions_m, num_needed)` | `Service` on a grid of the whole Earth: lowest elevation over the time, mean number in view, distance |
+| `unevenness(mean_in_view)` | how much the longitudes of each latitude differ |
 
 ## Figures
 

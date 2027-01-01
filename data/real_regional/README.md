@@ -8,25 +8,41 @@ Sources: CelesTrak's catalogue and its element sets of all active satellites, re
 
 | File | One row is |
 |---|---|
-| `held_counts.csv` | a kind of orbit: payloads, flown or left alone, and how many keep a track |
-| `held_satellites.csv` | a payload that kept a repeating track in the year |
-| `held_systems.csv` | the same by owner, name and cycle; without geostationary and low satellites |
+| `held_counts.csv`, `held_by_height.csv` | a kind of orbit, or a range of low heights: payloads, flown or left alone, and how many hold a track |
+| `held_limits.csv` | the rule for "held" with limits changed, and how many low satellites then pass |
+| `held_satellites.csv` | a payload that held a repeating track in the year |
+| `high_not_held.csv` | a working payload above the low orbits that did not |
+| `held_systems.csv` | the held ones by owner, name, cycle and state; without geostationary and low satellites |
+| `navigation_steps.csv` | a navigation system: how many working satellites on station changed height, and by how much |
 | `same_track.csv`, `same_track_today.csv` | a low satellite that shares its track with others, in the year and today |
 | `sun_synchronous.csv` | a payload whose plane turns with the Sun |
-| `planes_in_step.csv` | two groups of today's satellites of one name, and how fast their planes turn against each other |
+| `planes_in_step.csv` | two low shells of today with one name, and how fast their planes turn against each other |
+| `planes_by_height.csv` | the planes of OneWeb at one height, with the inclination that J2 asks for |
+| `low_bands.csv` | a low shell of today below 50 degrees of inclination, and how alike it serves the longitudes |
+| `large_shells.csv` | a low shell of 100 satellites or more today, and the cycle nearest to its turns per day |
 | `ellipses_today.csv` | a working payload on a long ellipse |
 | `position_checks.csv` | a satellite: how far a position from one element set is from that of a later one |
 | `service.csv` | a system and a minimum elevation: where it is kept over a whole repeat |
+| `service_by_latitude.csv` | a system and a latitude: how much the longitudes differ, and which are served |
 | `service_map.csv` | a system and a place: lowest elevation and mean number in view |
-| `service_tracks.csv`, `low_tracks.csv` | a place below a satellite |
-| `beside_walker.csv` | a system and the fewest satellites of a Walker constellation for the same latitudes |
-| `figures/` | the seven figures, each with a JSON file that says how it was made |
+| `service_tracks.csv`, `low_tracks.csv` | a place below a satellite; of large systems the first satellite only |
+| `members_today.csv` | a satellite of a system, or one named beside them, and its orbit today |
+| `beside_walker.csv` | a system and the fewest satellites of a Walker constellation for the same latitudes, with the distances of both |
+| `figures/` | the eight figures, each with a JSON file that says how it was made |
 
 - `turns`, `days`: the track closes after so many turns of the satellite, and of the Earth under its plane.
 - `track_longitude_deg`: 0 to 360 / `turns`; for an ellipse it differs from the crossing of the equator by a constant.
-- `band_deg`: the width within which the track stayed for 96 % of the sets. `chance`: how likely that is for any other orbit.
+- `band_deg`: the width within which the track stayed for 96 % of the sets. `chance`: how likely a satellite with any other
+  turns per day holds some cycle as well.
+- `state`: working today by the catalogue, flown in the year but not working today, or left alone.
+- `on_station`: the semi-major axis stayed within 50 km all year.
 - `largest_step_m`: the largest change of the semi-major axis within about ten sets, beyond the usual.
 - `tracks_within_share`: the narrowest arc that holds the tracks of all satellites, as a part of the distance between passes.
 - `days_behind_first`: turns of the Earth until the satellite passes the same places as the first; negative if it is sooner ahead.
+- `num_needed`: satellites needed at once. "The satellite that counts" is the highest, or the one that makes up this number.
+- `south_deg`, `north_deg`, `west_deg`, `east_deg` in `service.csv` are the outermost places served and not a box;
+  `all_around_...` is where every longitude is served.
+- `fewest_over_most`: mean satellites in view at the longitude that sees fewest, divided by that at the one that sees most.
+- `..._middle`: the median over places and time of the distance to the highest satellite; `..._farthest` the largest.
 - `status_2027`: CelesTrak's code; `+` operational, `P` partly, `B` backup, `-` not operational, `D` decayed.
 - The names in capitals are the catalogue's. "OBJECT A" is a satellite without a published name.

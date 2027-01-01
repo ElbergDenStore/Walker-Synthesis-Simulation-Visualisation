@@ -69,8 +69,8 @@ def test_the_local_time_stands_still_for_the_inclination_that_follows_the_sun():
     assert followed.kind == drifting.kind == SUN_SYNCHRONOUS
     row, other = sun_row(followed), sun_row(drifting)
     assert (row["kept"], other["kept"]) == (True, False)
-    # 0.06 degrees of inclination turn a plane by 0.0072 degrees a day. From the middle of the first ten sets to that of the
-    # last ten are 191 days: 1.38 degrees, or 5.5 minutes
+    # 0.06 degrees of inclination turn a plane by 0.0072 degrees a day. From the middle of the first ten sets
+    # to that of the last ten are 191 days: 1.38 degrees, or 5.5 minutes
     assert other["moved_min"] - row["moved_min"] == pytest.approx(5.5, abs=0.2)
 
 
