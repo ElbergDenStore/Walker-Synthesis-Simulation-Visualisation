@@ -220,6 +220,8 @@ class _AngleSearch:
 
     def try_angles(self, middle_deg: np.ndarray, half_widths_deg: np.ndarray) -> None:
         """Look for gaps of the design in the middle of a box, and keep it if it is the best so far."""
+        if not self._layout.has_separate_planes(middle_deg):
+            return
         lowest_deg = self._gaps.look_for_gaps(middle_deg, half_widths_deg)
         is_nearly_settled = 0 < half_widths_deg.max() < NARROW_BOX_deg
         if lowest_deg < self.to_beat_deg and not is_nearly_settled:
@@ -389,7 +391,7 @@ def _climb(
     point, step_deg = np.zeros(3), 10 * layout.margin_tolerance_deg
     while step_deg > layout.margin_tolerance_deg / 10:
         tried_deg = np.clip(angles_deg + step_deg * random.normal(size=3), first_deg, last_deg)
-        if gaps.look_for_gaps(tried_deg, point) > margin_deg:
+        if layout.has_separate_planes(tried_deg) and gaps.look_for_gaps(tried_deg, point) > margin_deg:
             proven_deg = gaps.prove(tried_deg, point, layout.margin_tolerance_deg / 100)
             if proven_deg > margin_deg:
                 angles_deg, margin_deg = tried_deg, proven_deg

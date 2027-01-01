@@ -14,7 +14,7 @@ from walkersim.exact_coverage.exact_check import ZoneRequirement, check_exactly
 from walkersim.simulate import simulate
 from walkersim.synthesis.best_elevation import progress
 from walkersim.synthesis.best_elevation.command import find_best_elevation
-from walkersim.synthesis.best_elevation.report import answer, meaning, question, tables
+from walkersim.synthesis.best_elevation.report import BETWEEN_IS_OPEN, answer, meaning, question, tables
 from walkersim.synthesis.best_elevation.result_files import (
     HeightResult,
     KindResult,
@@ -94,7 +94,10 @@ def test_exactly_so_many_are_told_where_fewer_do_better(norway: Path) -> None:
     assert height.uses_all.design.num_sats == 30
     assert height.uses_all.min_elevation_deg <= height.best.min_elevation_deg
     said = answer(NORWAY, height)
-    assert "Exactly 30 satellites do less" in said and height.uses_all.design.walker_notation in said
+    assert (
+        "With exactly 30 satellites, the best of those searched reaches" in said
+        and height.uses_all.design.walker_notation in said
+    )
 
 
 def test_what_could_not_be_decided_is_told(norway: Path) -> None:
@@ -105,12 +108,15 @@ def test_what_could_not_be_decided_is_told(norway: Path) -> None:
     limits = (*delta.answer.limits[:-1], PlaneLimit(best.design.num_planes, 55.0))
     doubtful = replace(height, kinds=(replace(delta, answer=replace(delta.answer, limits=limits)),))
     said = answer(NORWAY, doubtful)
-    assert "searched reaches 55.00 degrees. What lies between could not be decided." in said
+    assert f"reaches 55.00 degrees. {BETWEEN_IS_OPEN}" in said
     planes = best.design.num_planes
-    assert f"With up to {planes} planes, none reaches 55.00" in tables(replace(search, heights=(doubtful,)))
+    assert f"With up to {planes} planes, none of those searched reaches 55.00" in tables(
+        replace(search, heights=(doubtful,))
+    )
     nothing = KindResult("delta", ElevationAnswer((), (PlaneLimit(0, 0.0), PlaneLimit(3, 0.04))), 5, 0.0)
     said = answer(NORWAY, replace(height, kinds=(nothing,)))
-    assert "None reaches 0.04 degrees; lower ones could not be decided." in said
+    assert "no design was found, and some could not be decided." in said
+    assert "satellites, reaches 0.04 degrees." in said
 
 
 def test_a_finished_orbit_height_is_not_searched_again(norway: Path) -> None:
@@ -144,7 +150,7 @@ def test_a_search_for_the_smallest_gives_the_region(
 def test_too_few_satellites_are_told_so(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
     assert run("greenland", "--num-sats", "5", "--output", str(tmp_path), "--threads", "1") == 0
     said = capsys.readouterr().out
-    assert "5 satellites cannot keep a satellite above the horizon" in said and "at least 9" in said
+    assert "with at most 5 satellites, keeps a satellite above the horizon" in said and "at least 9" in said
     assert not (tmp_path / "designs.csv").exists()
 
 
@@ -227,7 +233,7 @@ def test_a_search_whose_time_is_over_says_what_is_proven_and_goes_on_from_there(
     if settled:
         assert height.none_reaches_deg(settled) == finished.none_reaches_deg(settled)
     said = answer(NORWAY, height)
-    assert "The search was stopped" in said and "No constellation of those searched" not in said
+    assert "stopped" in said and "No constellation of those searched" not in said
     if stopped.best is not None:
         assert (tmp_path / "best_design.toml").is_file()
         assert len(list((tmp_path / "designs").glob("*.toml"))) == len(height.designs)

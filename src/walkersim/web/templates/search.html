@@ -26,6 +26,7 @@ Fewer satellites are enough, and the search is quicker, if they fly higher, with
 {% if smallest is none and not search.is_finished %}
 <h1>No answer in {{ "%g" | format(search_minutes) }} minutes</h1>
 <p class="lead">Longer than that, a search cannot run here. But this much is {{ t.proven }}:</p>
+{% if found.only_these(config) %}<p>{{ found.only_these(config) }}</p>{% endif %}
 <ul>
   {% for height in search.heights %}{% for said in found.what_is_open(height, is_over=True) %}
   <li>{{ "%g" | format(height.orbit_height_km) }} km: {{ said }}</li>
@@ -35,10 +36,11 @@ Fewer satellites are enough, and the search is quicker, if they fly higher, with
 
 {% elif smallest is none %}
 {% set is_undecided = search.answer_is == found.NONE_FOUND_SOME_UNDECIDED %}
-<h1>No {{ t.constellation }} {{ "was found that is" if is_undecided else "is" }} enough</h1>
+<h1>No {{ t.constellation }} {{ "was found that is" if is_undecided else "of those searched is" }} enough</h1>
 <p class="lead">
-  {{ "Nearly every" if is_undecided else "Every" }} {{ t.constellation }} that was searched has {{ words.gap_in_words(needed) }} {{ band }}.
+  {{ "Nearly every" if is_undecided else "Every" }} {{ found.every_one(config) }} has {{ words.gap_in_words(needed) }} {{ band }}.
 </p>
+{% if not is_undecided %}<p>{% for height in search.heights %}{{ found.sizes_tried(height) }} {% endfor %}</p>{% endif %}
 {% for height in search.heights if found.num_undecided(height) %}
 <p>For {{ found.num_undecided(height) }} of those at {{ "%g" | format(height.orbit_height_km) }} km it is too close to call.</p>
 {% endfor %}
@@ -64,10 +66,11 @@ Fewer satellites are enough, and the search is quicker, if they fly higher, with
     These are enough, but it is open whether fewer are. The search ended after {{ "%g" | format(search_minutes) }} minutes, the longest
     that one may run here:
     {% else %}
-    This is the smallest number{{ found.at_height(height, search) }}. But the search ended after {{ "%g" | format(search_minutes) }} minutes, the longest that one may
+    This is the smallest number of those searched{{ found.at_height(height, search) }}. But the search ended after {{ "%g" | format(search_minutes) }} minutes, the longest that one may
     run here, before it had settled everything else:
     {% endif %}
   </p>
+  {% if found.only_these(config) %}<p>{{ found.only_these(config) }}</p>{% endif %}
   <ul>
     {% for said in found.what_is_open(height, is_over=True) %}<li>{{ said }}</li>{% endfor %}
     {% if several_heights %}<li>{{ found.heights_open(search) }}</li>{% endif %}
@@ -90,7 +93,7 @@ Fewer satellites are enough, and the search is quicker, if they fly higher, with
 {% endif %}
 
 {{ elevation.how_good_are(job, other_question, "%s %s for %s°. With more, they can always stand higher in the sky." | format(
-  "You need" if search.answer_is == found.THE_SMALLEST else "You have found", plain.satellites_in_words(smallest.num_sats), config.min_elevation_deg | angle)) }}
+  "You need" if search.answer_is == found.THE_SMALLEST and not found.has_limits(config) else "You have found", plain.satellites_in_words(smallest.num_sats), config.min_elevation_deg | angle)) }}
 
 <p data-part="progress" class="progress" {% if is_drawing %}data-live="2"{% else %}hidden{% endif %}>{{ doing if is_drawing }} …</p>
 
@@ -143,9 +146,9 @@ Fewer satellites are enough, and the search is quicker, if they fly higher, with
 <form method="post" action="/jobs/{{ job.id }}/nearest-miss">
   <p>
     {% if needed == 1 %}
-    {{ found.every_smaller(config) }} has a {{ t.coverage_gap }}.
+    Every {{ found.every_one(config, smallest.num_sats) }} has a {{ t.coverage_gap }}.
     {% else %}
-    {{ found.every_smaller(config) }} has a {{ t.coverage_gap }}: it leaves some place with fewer than {{ needed }} satellites {{ t.in_view }} at some moment.
+    Every {{ found.every_one(config, smallest.num_sats) }} has a {{ t.coverage_gap }}: it leaves some place with fewer than {{ needed }} satellites {{ t.in_view }} at some moment.
     {% endif %}
   </p>
   <button class="quiet">Show me the one that comes closest</button>

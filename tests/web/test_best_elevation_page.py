@@ -20,6 +20,7 @@ from tests.web.test_pages import (
     text_of,
 )
 from walkersim.config import BestElevationConfig, SmallestSearchConfig, load_config
+from walkersim.synthesis.best_elevation.report import BETWEEN_IS_OPEN
 from walkersim.synthesis.best_elevation.result_files import (
     HeightResult,
     KindResult,
@@ -120,7 +121,8 @@ def test_both_sides_of_the_answer_are_said_in_words(anna: TestClient, result: st
         "from 54.6° north to 57.8° north, day and night." in text
     )
     assert (
-        f"With at most 26, no constellation of the kinds searched guarantees {out_of_reach}. Both are" in text
+        f"No constellation of those searched, with at most 26 satellites, guarantees {out_of_reach}. Both are"
+        in text
     )
     assert "Denmark, at most 26 satellites, orbit height 1000 km" in text
     assert f"What does {reached} mean?" in text and "It does not say how fast the internet is" in text
@@ -170,7 +172,7 @@ def test_from_each_result_the_other_question_is_one_click(anna: TestClient, resu
     asked = {"use": "answers", "places": "Denmark", "view": "open", "arrangement": "star", "planes": "six"}
     first = run(anna, "/searches", asked | {"in_view": "two"})
     page = anna.get(first).text
-    num_sats = int(re.search(r"You need (\d+) satellites for 10°\.", text_of(page))[1])
+    num_sats = int(re.search(r"You have found (\d+) satellites for 10°\.", text_of(page))[1])
     suggested = re.search(r'<input name="num_sats"[^>]* value="(\d+)"', page)[1]
     assert int(suggested) == more_satellites(num_sats)
     second = anna.post(f"{first}/best-elevation", data={"num_sats": suggested}).url.path
@@ -216,8 +218,8 @@ def test_too_few_satellites_are_an_answer(anna: TestClient) -> None:
     text = text_of(said_to_everybody(page))
     assert "5 satellites are not enough" in text
     assert (
-        "5 satellites cannot keep a satellite above the horizon at every place and at all times. That takes "
-        "at least 9." in text
+        "No constellation of those searched, with at most 5 satellites, always keeps a satellite above the "
+        "horizon at every place. That takes at least 9." in text
     )
     assert re.search(r'<input name="min_elevation_deg"[^>]* value="10"', page)
     check_words_of_the_field(page)
@@ -250,12 +252,15 @@ def test_a_running_search_says_what_is_proven_and_that_more_may_come(idle: TestC
     text = text_of(said_to_everybody(page))
     assert "At least 22.54° A satellite can always stand that high: 4 orbital planes of 15" in text
     assert "proven, but a higher answer may still come" in text
-    assert "Walker Deltas: not begun yet. No Walker Star guarantees 22.55°." in text
+    assert "Walker Deltas: not begun yet. No Walker Star of those searched guarantees 22.55°." in text
     assert "90.00" not in text and "data-number=" in page
     check_words_of_the_field(page)
     stopped(service, job, FURTHER)
     text = text_of(said_to_everybody(idle.get(job).text))
-    assert "No Walker Delta with up to 14 orbital planes guarantees 25.00°. More are being searched." in text
+    assert (
+        "No Walker Delta of those searched with up to 14 orbital planes guarantees 25.00°. More are being "
+        "searched." in text
+    )
 
 
 @pytest.mark.parametrize("state", ["done", "failed"])
@@ -270,16 +275,17 @@ def test_a_stopped_search_shows_what_is_proven(idle: TestClient, state: str) -> 
     text = text_of(said_to_everybody(page))
     assert "24.99°" in text and "90.00" not in text
     assert (
-        "No Walker Delta with up to 14 orbital planes guarantees 25.00°. More were not searched to the"
-        in text
+        "No Walker Delta of those searched with up to 14 orbital planes guarantees 25.00°. More were not "
+        "searched to the" in text
     )
-    assert "no constellation of the kinds searched guarantees" not in text
+    assert "No constellation of those searched" not in text
     assert ("This did not work Something went wrong" in text) == (state == "failed")
     check_words_of_the_field(page)
     nothing = height_result(kind_result("delta", 3), not_searched_yet("star", 0.0, 9), is_finished=False)
     stopped(service, job, nothing)
     text = text_of(said_to_everybody(idle.get(job).text))
-    assert "No Walker Delta with up to 3 orbital planes is enough." in text and "Walker Stars: not" in text
+    assert "No Walker Delta of those searched with up to 3 orbital planes is enough." in text
+    assert "Walker Stars: not" in text
     assert "not enough" not in text  # which is not known
 
 
@@ -291,9 +297,11 @@ def test_what_could_not_be_decided_and_what_exactly_so_many_do_is_said() -> None
         height, uses_all=RatedDesign(20.4, STAR), none_that_uses_all_reaches_deg=20.41
     )
     said = with_all(exactly, QUESTION)
-    assert "needs only 57 of your 60 satellites. Exactly 60 do less well: they guarantee 20.40°, in" in said
-    assert "none of that many guarantees 20.41°." in said
-    assert "cannot be arranged" in with_all(dataclasses.replace(exactly, uses_all=None), QUESTION)
+    assert said == (
+        "The best one needs only 57 of your 60 satellites. With exactly 60 satellites, the best of those "
+        "searched guarantees 20.40°, which is less, in 4 orbital planes of 15. No constellation of those "
+        "searched, with exactly 60 satellites, guarantees 20.41°."
+    )
 
     star = height.kinds[1]
     doubtful = dataclasses.replace(
@@ -302,11 +310,11 @@ def test_what_could_not_be_decided_and_what_exactly_so_many_do_is_said() -> None
     height = height_result(kind_result("delta", None), doubtful)
     limited = dataclasses.replace(QUESTION, max_num_planes=6)
     assert nothing_reaches(height, limited) == (
-        "With at most 60, no constellation of the kinds searched in up to 6 orbital planes guarantees "
-        "22.54°. What lies between is too close to call."
+        "No constellation of those searched, with at most 60 satellites and at most 6 orbital planes, "
+        f"guarantees 22.54°. {BETWEEN_IS_OPEN}"
     )
     assert fewer_planes(height, QUESTION) == [
-        "With 2 orbital planes or fewer, nothing always keeps a satellite above the horizon."
+        "With 2 orbital planes or fewer, none of those searched always keeps a satellite above the horizon."
     ]
     never = dataclasses.replace(kind_result("delta", None), fewest_at_horizon=None)
     assert "No number of satellites is enough" in too_few(height_result(never), QUESTION)

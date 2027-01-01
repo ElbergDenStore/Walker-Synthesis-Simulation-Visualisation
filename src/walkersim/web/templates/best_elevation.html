@@ -28,6 +28,7 @@ The search is quicker with fewer satellites, fewer {{ t.orbital_plane }}s, one {
 {% if best is none and not search.is_finished %}
 <h1>No answer in {{ "%g" | format(search_minutes) }} minutes</h1>
 <p class="lead">Longer than that, a search cannot run here. But this much is {{ t.proven }}:</p>
+{% if found.only_these(config) %}<p>{{ found.only_these(config) }}</p>{% endif %}
 <ul>
   {% for height in search.heights if not height.is_finished %}{% for said in found.what_is_open(height, is_over=True) %}
   <li>{{ "%g" | format(height.orbit_height_km) }} km: {{ said }}</li>
@@ -36,7 +37,7 @@ The search is quicker with fewer satellites, fewer {{ t.orbital_plane }}s, one {
 <p>{{ what_helps() }}</p>
 
 {% elif best is none %}
-<h1>{{ plain.satellites_in_words(config.num_sats) }} {{ "is" if config.num_sats == 1 else "are" }} not enough</h1>
+<h1>{{ found.heading_without_answer(search) }}</h1>
 {% for height in search.heights %}
 <p {{ "class=lead" if not several_heights }}>{% if several_heights %}{{ "%g" | format(height.orbit_height_km) }} km: {% endif %}{{ found.too_few(height, config) }}</p>
 {% endfor %}
@@ -56,18 +57,27 @@ The search is quicker with fewer satellites, fewer {{ t.orbital_plane }}s, one {
   With {{ you_have }}, {{ found.in_the_sky(config) }} at least {{ reached }} above the horizon,
   {{ parts.at_every_place(band) }}, day and night.
 </p>
-{% if search.is_finished %}
+{% if search.is_answered %}
 <p>
   <strong>{{ found.nothing_reaches(height, config) }}</strong> Both are {{ t.proven }}{% if several_heights %}, at {{ "%g" | format(height.orbit_height_km) }} km{% endif %}.
 </p>
+{% if not search.is_finished %}
+<div class="limit">
+  <p>
+    What exactly {{ plain.satellites_in_words(config.num_sats) }} can do is open: the search ended after {{ "%g" | format(search_minutes) }} minutes,
+    the longest that one may run here.
+  </p>
+</div>
+{% endif %}
 {% else %}
 <div class="limit">
   <p>
     This is {{ t.proven }}, but more may be possible. The search ended after {{ "%g" | format(search_minutes) }} minutes, the longest
     that one may run here:
   </p>
+  {% if found.only_these(config) %}<p>{{ found.only_these(config) }}</p>{% endif %}
   <ul>
-    {% if not height.is_finished %}{% for said in found.what_is_open(height, is_over=True) %}<li>{{ said }}</li>{% endfor %}{% endif %}
+    {% if not height.is_answered %}{% for said in found.what_is_open(height, is_over=True) %}<li>{{ said }}</li>{% endfor %}{% endif %}
     {% if several_heights %}<li>{{ found.heights_open(search) }}</li>{% endif %}
   </ul>
   <p>{{ what_helps() }}</p>
@@ -110,7 +120,7 @@ The search is quicker with fewer satellites, fewer {{ t.orbital_plane }}s, one {
   stand lower{% if several_heights %}, here from {{ "%g" | format(height.orbit_height_km) }} km{% endif %}:
 </p>
 {{ elevation.designs_table(job, height.designs, shown=best) }}
-<p>Each line is the best for its number of {{ t.plane }}s.</p>
+<p>{{ found.about_the_lines(height) }}</p>
 {% else %}
 <p>Every {{ t.orbital_plane }} takes rocket launches of its own, but no {{ t.constellation }} with fewer {{ t.plane }}s was found here.</p>
 {% endif %}
@@ -145,8 +155,7 @@ The search is quicker with fewer satellites, fewer {{ t.orbital_plane }}s, one {
   {% for said in searched %}<li>{{ said }}</li>{% endfor %}
 </ul>
 <p>
-  Other {{ t.constellation }}s, for example several {{ t.shell }}s together, were not searched. Real {{ t.orbit }}s rise and fall by some
-  kilometres, which can take 0.1° to 0.3° off the {{ t.elevation }}.
+  Other {{ t.constellation }}s, for example several {{ t.shell }}s together, were not searched. {{ found.if_lower(best) }}
   <a href="/?job={{ job.id }}">Change the search</a>
 </p>
 {% endif %}

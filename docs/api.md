@@ -292,7 +292,7 @@ From `walkersim.synthesis.best_elevation.command`. On the command line: `walkers
 
 | Name | What it does |
 |---|---|
-| `find_best_elevation(config, folder, num_threads, resume, max_minutes, side)` | search every height of a `BestElevationConfig`, the greatest first; returns a `BestElevationResult` with `best` and, per height, `designs` (the best for each number of planes that raises the elevation), `none_reaches_deg(num_planes)` (the other side: proven to be out of reach) and `uses_all` (the best with exactly so many satellites). `max_minutes` and `side` are as for `find_smallest`; of a stopped search, `is_finished` is False and `planes_settled` says up to how many planes the other side is proven |
+| `find_best_elevation(config, folder, num_threads, resume, max_minutes, side)` | search every height of a `BestElevationConfig`, the greatest first; returns a `BestElevationResult` with `best` and, per height, `designs` (the best for each number of planes that raises the elevation), `none_reaches_deg(num_planes)` (the other side: proven to be out of reach) and `uses_all` (the best with exactly so many satellites; if there is none, `none_that_uses_all_reaches_deg` is 0 if that is proven, and more if it could not be decided). `open_limits` are the numbers of planes for which the two sides are more than 0.01 degrees apart. `max_minutes` and `side` are as for `find_smallest`; of a stopped search, `is_finished` is False and `planes_settled` says up to how many planes the other side is proven; `is_answered` is True if only `uses_all` is still open |
 
 From `walkersim.synthesis.best_elevation.search`: the pieces.
 
@@ -302,6 +302,14 @@ From `walkersim.synthesis.best_elevation.search`: the pieces.
 | `rated(design, zone, margin_deg)` | the highest hundredth of a degree that one design guarantees, as a `RatedDesign` |
 
 From `walkersim.synthesis.best_elevation.result_files`: `read_search(folder)` and `simulation_of(config, rated)`, as for the main search.
+
+What no constellation does is true of those searched only, in both searches.
+
+From `walkersim.synthesis.smallest.those_searched`:
+
+| Name | What it does |
+|---|---|
+| `one_searched(config, satellites, degrees)` | the subject of such a sentence with every limit of the search: "constellation of those searched, with at most 3 orbital planes," |
 
 From `walkersim.synthesis.gridsearch`: the grid search.
 

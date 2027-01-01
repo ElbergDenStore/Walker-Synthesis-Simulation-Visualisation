@@ -84,6 +84,10 @@ class Layout:
         """First and last value of each angle, `[angle, 2]`: spacing, shift, inclination."""
         return np.array([self.spacing_range_deg, self.shift_range_deg, self.inclination_range_deg])
 
+    def has_separate_planes(self, angles_deg: Sequence[float]) -> bool:
+        """Return whether the planes are as many as the layout says, and not on top of each other."""
+        return self.num_planes == 1 or float(angles_deg[0]) > 0
+
 
 @dataclass(frozen=True)
 class DeltaLayout(Layout):
@@ -144,12 +148,15 @@ class StarLayout(Layout):
         )
 
     def rounded(self, angles_deg: Sequence[float], num_decimals: int) -> list[float]:
-        """Return rounded angles, the shift as a share of the distance between two satellites of a plane."""
+        """Return rounded angles, the shift as a share of the distance between two satellites of a plane. A
+        spacing stays as it is if rounding would take it out of its range, or to planes on top of each
+        other."""
         between_sats_deg = 360 / self.sats_per_plane
         spacing_deg, shift_deg, inclination_deg = map(float, angles_deg)
         shift = round(shift_deg / between_sats_deg, num_decimals + 1)  # a share says about a tenth as much
+        rounded_deg = round(spacing_deg, num_decimals)
         return [
-            round(spacing_deg, num_decimals),
+            rounded_deg if 0 < rounded_deg <= self.spacing_range_deg[1] else spacing_deg,
             shift * between_sats_deg,
             round(inclination_deg, num_decimals),
         ]
@@ -189,7 +196,11 @@ class DeltaFamily:
 @dataclass(frozen=True)
 class StarFamily:
     """The Walker Stars that are searched. The spacing is always open: from planes on top of each other to
-    nodes over a full half circle, which closes the seam."""
+    nodes over a full half circle, which closes the seam.
+
+    With a spacing of exactly 0, the P planes are one plane. At half-stagger, 2 planes of S are then the
+    single plane of 2 S satellites, a layout of its own, and with more planes satellites collide. So 0 belongs
+    to what is ruled out, but a design with it is never given (`has_separate_planes`)."""
 
     inclination_range_deg: Range
     shift_range: Range

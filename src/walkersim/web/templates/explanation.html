@@ -6,7 +6,7 @@
 {% set design = job.request.design %}
 <p class="over">{{ title_of(job) }}</p>
 {% set num_sats = design.num_planes * design.sats_per_plane %}
-<h1>{{ "%d satellites are not enough" | format(num_sats) if "Fails." in printed else "What the check says" }}</h1>
+<h1>{{ "These %d satellites are not enough" | format(num_sats) if "Fails." in printed else "What the check says" }}</h1>
 {% set planes = plain.planes_in_words(design.num_planes, design.sats_per_plane, design.inclination_deg | angle) %}
 <p class="lead">
   {{ planes }}, {{ t.orbit_height }} {{ "%g" | format(design.orbit_height_km) }} km.

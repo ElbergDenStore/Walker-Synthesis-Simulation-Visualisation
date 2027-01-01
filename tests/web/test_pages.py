@@ -206,7 +206,7 @@ def test_the_result_is_said_in_words_and_in_numbers(anna: TestClient, search: st
         "has an elevation of 10° or more, at every place from 54.6° north to 57.8° north. This is proven"
         in page
     )
-    assert "Every constellation with fewer satellites has a coverage gap." in page
+    assert re.search(r"of those searched, with fewer than \d+ satellites, has a coverage gap\.", page)
     assert "walkersim synthesize numerical configuration.toml --output result" in page
     assert re.search(r"Delta \d+/\d+/\d", page)
     assert "you allowed" not in page and "This website looked at up to" not in page  # nobody set a limit
@@ -223,7 +223,10 @@ def test_a_grid_search_says_that_it_is_one(anna: TestClient, grid: str) -> None:
 def test_both_arrangements_are_searched_and_the_smaller_is_the_answer(anna: TestClient, search: str) -> None:
     page = text_of(anna.get(search).text)
     smallest = int(re.search(r"(\d+) satellites", page)[1])
-    said = re.search(r"This is a Walker (?:Delta|Star)\. A Walker (?:Delta|Star) would need (\d+)", page)
+    said = re.search(
+        r"This is a Walker (?:Delta|Star)\. The smallest Walker (?:Delta|Star) of those searched has (\d+)",
+        page,
+    )
     assert said and smallest < int(said[1])
     assert min(design["num_sats"] for design in anna.get(f"/api{search}").json()["designs"]) == smallest
     changed = anna.get(f"/?job={search.rpartition('/')[2]}").text
@@ -271,7 +274,7 @@ def test_the_answer_is_shown_while_the_pictures_are_drawn(
     )
     (service.folder_of(job) / "printed-2.txt").touch()
     page = client.get(f"/jobs/{job.id}").text
-    assert "would need" in page and "Being drawn" in page and "data-live" in page
+    assert "The smallest Walker" in text_of(page) and "Being drawn" in page and "data-live" in page
     service.store.finish(job.id, "done")
     page = client.get(f"/jobs/{job.id}").text
     assert "Being drawn" not in page and "data-live" not in page and "could not be drawn" in page
@@ -378,7 +381,9 @@ def test_a_search_without_a_result_says_what_to_change(anna: TestClient) -> None
 
     one = {"places": "The whole Earth", "planes": "own", "most_planes": "1", "arrangement": "star"}
     page = text_of(anna.get(run(anna, "/searches", {"use": "answers"} | one)).text)
-    assert "No constellation is enough" in page and "This search went up to 1 orbital plane. More may" in page
+    assert "No constellation of those searched is enough" in page and "From 1000 km, " in page
+    assert "Every Walker Star of those searched, with at most 1 orbital plane, has a coverage gap" in page
+    assert "This search went up to 1 orbital plane. More may" in page
     assert "Search again with any number of planes" in page
 
 

@@ -6,9 +6,9 @@
 {% set enough = job.request.design.num_planes * job.request.design.sats_per_plane %}
 {% set planes = words.planes_of_miss(miss) %}
 <p class="over">{{ title_of(job) }}</p>
-<h1>{{ miss.num_sats }} {{ "is" if miss.num_sats == 1 else "are" }} not enough</h1>
+<h1>{{ "This one is" if miss.num_sats == 1 else "These %d are" | format(miss.num_sats) }} not enough</h1>
 <p class="lead">
-  {{ planes }}, {{ t.orbit_height }} {{ "%g" | format(miss.orbit_height_km) }} km. Of all {{ "that were tried " if is_grid }}with fewer
+  {{ planes }}, {{ t.orbit_height }} {{ "%g" | format(miss.orbit_height_km) }} km. Of all that were {{ "tried" if is_grid else "searched" }} with fewer
   than {{ enough }} satellites, this comes closest.
 </p>
 <p>

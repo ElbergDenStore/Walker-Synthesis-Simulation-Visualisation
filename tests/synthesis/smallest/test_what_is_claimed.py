@@ -5,6 +5,7 @@ The first three questions are those with which a referee found claims that were 
 
 import csv
 import json
+import re
 from dataclasses import replace
 from pathlib import Path
 
@@ -70,7 +71,9 @@ def test_a_line_of_one_kind_is_not_beaten_by_a_design_of_the_other(tmp_path: Pat
     assert height.smallest.num_sats == 65 and height.complete_up_to == 130
     text = tables(found)
     assert "The choice is complete up to 130 satellites." in text
-    assert "With 3 planes nothing up to 130 satellites covers. More were not tried." in text
+    assert (
+        "With 3 planes none of those searched with up to 130 satellites covers. More were not tried." in text
+    )
 
 
 @pytest.mark.parametrize(
@@ -154,7 +157,7 @@ def test_nothing_found_is_not_nothing_covers_if_layouts_are_undecided(
         found = find_smallest(GREENLAND, tmp_path, num_threads=1)
     assert found.smallest is None and found.answer_is == NONE_FOUND_SOME_UNDECIDED
     assert "no Walker Delta was found that covers" in caplog.text and "could not be decided" in caplog.text
-    assert "no Walker Delta covers" not in caplog.text
+    assert not re.search("no Walker Delta (of those searched )?covers", caplog.text)
     assert meaning(found) == "Nothing was found that covers the region, but not everything could be decided."
     assert "Too close to call: " in tables(found)
     assert json.loads((tmp_path / "answer.json").read_text()) == {"answer_is": NONE_FOUND_SOME_UNDECIDED}
@@ -235,8 +238,11 @@ def test_a_kind_that_never_comes_near_the_region_leaves_the_other_one_in_full(tm
     assert numbers(height.designs) == [(52, 4, "star"), (66, 3, "star")]
     assert height.answer_is == THE_SMALLEST
     text = tables(found)
-    assert "Walker Delta alone: none covers (no such orbit comes near enough to every latitude)." in text
-    assert "With 1 or 2 planes nothing covers, however many satellites they hold." in text
+    assert (
+        "Walker Delta alone: none of those searched covers (no such orbit comes near enough to every "
+        "latitude)." in text
+    )
+    assert "With 1 or 2 planes none of those searched covers, however many satellites they hold." in text
 
 
 def kind_result(kind: str, num_sats: int | None, searched_to: int) -> KindResult:
@@ -287,3 +293,34 @@ def test_a_kind_that_was_not_searched_far_enough_leaves_the_number_open() -> Non
     )
     nothing = HeightResult(1000.0, (delta,), True, {})
     assert nothing.answer_is == NONE_FOUND
+
+
+def test_planes_on_top_of_each_other_are_no_star(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """With the single plane undecided, two planes without a distance between them were once the answer, and
+    the search ended with a division by zero."""
+    undecided = {("delta", 3, 1), ("delta", 4, 2), ("delta", 6, 2), ("delta", 2, 6), ("delta", 1, 6)}
+    undecided.add(("star", 1, 6))
+
+    def decide(zone: ZoneRequirement, orbit_height_m: float, layout: Layout) -> LayoutResult:
+        kind = "delta" if isinstance(layout, DeltaLayout) else "star"
+        if (kind, layout.num_planes, layout.sats_per_plane) in undecided:
+            raise UndecidedError("made undecided by the test")
+        return first_design(zone, orbit_height_m, layout)
+
+    monkeypatch.setattr(search, "first_design", decide)
+    config = SmallestSearchConfig(
+        kind="both", orbit_heights_km=(1254,), latitude_range_deg=(-76.8, -76.3), min_elevation_deg=0
+    )
+    (height,) = find_smallest(config, tmp_path, num_threads=1).heights
+    designs = [design for kind in height.kinds for design in kind.designs]
+    assert designs and all(design.num_planes == 1 or design.plane_spacing_deg != 0 for design in designs)
+    for design in designs:
+        design.constellation()
+
+
+def test_a_star_is_not_rounded_out_of_its_range() -> None:
+    layout = STAR_FAMILIES["half-stagger"].layout(14, 5)  # its planes are at most 13.846154 degrees apart
+    widest_deg = layout.spacing_range_deg[1]
+    assert layout.rounded([widest_deg, 36.0, 90.0], 2)[0] == widest_deg
+    assert layout.rounded([0.004, 36.0, 90.0], 2)[0] == 0.004
+    assert layout.rounded([12.3456, 36.0, 90.0], 2)[0] == 12.35
