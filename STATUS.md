@@ -94,9 +94,16 @@ satellites, and for engineers the numbers and commands. It speaks the field's la
 
 The documents were audited against the stored files on 1 January and corrected (task 62).
 
-**One task is open**, asked for on 1 January: SGP4 as a choice of the synthesis (#67). "Orbital mechanics 101" now
-shows why north and south are not alike on real orbits (task 67): the flattening first, then the slow shift from J3,
-with a fourth moving picture. A last read of the newest code by fresh eyes found sentences on the website
+**Asked for on 1 January and built:**
+- **SGP4 as a choice of the synthesis** (D64, task 66): on the first page of "How many satellites does it take?", and
+  as `walkersim synthesize numerical greenland --test-with-sgp4`. The site first proves the answer for perfect circles,
+  then searches a grid around it with SGP4 and shows both: Greenland from 1000 km takes 45 satellites both ways (12 s
+  from the click); from 550 km it takes 118 on circles and 126 with SGP4. The SGP4 answer is evidence, not proof, and
+  the page says what was tested (2146 places over 16 days from each of 20 start times) and what SGP4 includes (J2, J3
+  and J4; no air drag here, no Sun or Moon). Not offered for "How good can N satellites be?" or with two or more
+  satellites in view, with the reason on the page.
+- **"Orbital mechanics 101" shows why north and south are not alike on real orbits** (task 67): the flattening first,
+  then the slow shift from J3, with a fourth moving picture; and an entry on what SGP4 has and leaves out. A last read of the newest code by fresh eyes found sentences on the website
 that said more than was proven (a range of plane numbers that included one never shown to fail; "the best" where a
 question stayed open). They are corrected, and each decision about a result is now written once and asked by both the
 command line and the website (task 64). What is left is yours: "Needs the user" below, first of all merging the pull
@@ -107,7 +114,7 @@ request. Until it is merged the default branch `dev` holds the MATLAB toolkit, s
 
 Commands: `walkersim simulate`, `walkersim synthesize analytical | numerical | best-elevation | grid | table |
 explain | designs | nearest-miss`, `walkersim figure`, `walkersim view`, `walkersim atmosphere`,
-`walkersim certify`, `walkersim serve`. `make check` runs lint, the build and about 2840 tests in about eighteen minutes on this machine while other work runs (51 skip:
+`walkersim certify`, `walkersim serve`. `make check` runs lint, the build and about 2900 tests in about nineteen minutes on this machine while other work runs (51 skip:
 47 need the GPU build, 4 lack inputs; 6 are expected failures that document decisions D27 and D28). CI runs the
 same on every push, and the GPU build as a second job.
 
@@ -158,9 +165,8 @@ reproduce it.
 
 ## Next tasks
 
-- #67 SGP4 as a choice of the synthesis, on the website and the command line (task 66)
-
-New work starts as a GitHub issue; `python3 tools/tasks.py` lists the open ones.
+None but a last read of the SGP4 files by fresh eyes, under way. New work starts as a GitHub issue;
+`python3 tools/tasks.py` lists the open ones.
 
 ## Needs the user
 
