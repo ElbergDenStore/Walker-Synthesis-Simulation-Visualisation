@@ -1,5 +1,5 @@
 # One shell on one day, at midnight UTC. Movements count from 2 May 2024.
-# Commit: ef9a7ae7a4c7acb0986f54c2dcb750b78ba7f2b1
+# Commit: 00c559a1b3cbb506a445bc53079fc9299316a24d
 constellation,shell,date,num_on_station,height_m_p5,height_m_median,height_m_p95,moved_median_deg,moved_p95_deg,planes_turned_deg,plane_distance_change_max_deg
 STARLINK,"540.0 km, 53.22°",2024-05-01,1440,-33.8,1.4,33.9,0.0162,0.068,4.489,0.0016
 STARLINK,"540.0 km, 53.22°",2024-05-02,1439,-38.4,0.0,31.8,0.0,0.0,0.0,0.0

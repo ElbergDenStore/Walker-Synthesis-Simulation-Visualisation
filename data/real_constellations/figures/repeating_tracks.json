@@ -1,0 +1,23 @@
+{
+  "command": "walkersim figure repeating-tracks",
+  "config": {
+    "table": "data/real_constellations/repeating_tracks.csv",
+    "latitude_deg": 55.0,
+    "inclination_deg": 60.0,
+    "min_elevation_deg": 20.0
+  },
+  "seed": null,
+  "notes": "Calculated, not measured: src/walkersim/orbit_history/repeating_tracks.py.",
+  "git": {
+    "commit": "11fc10a18fff436ffe7803b4e164d5cdedbce6c1",
+    "dirty": false
+  },
+  "versions": {
+    "python": "3.13.18",
+    "walkersim": "0.1.0",
+    "numpy": "2.6.0",
+    "scipy": "1.18.1",
+    "matplotlib": "3.11.2"
+  },
+  "created_utc": "2027-01-01T13:04:31+00:00"
+}

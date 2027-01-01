@@ -3,6 +3,7 @@
 import math
 import re
 from dataclasses import astuple
+from itertools import pairwise
 from pathlib import Path
 
 import pytest
@@ -25,6 +26,7 @@ from walkersim.geometry.orbit_drift import (
     synchronous_semi_major_axis_m,
 )
 from walkersim.geometry.satellite_view import earth_central_angle_deg
+from walkersim.orbit_history.csv_table import read_rows
 from walkersim.plotting.figures import (
     apogee_stays,
     earth_turns,
@@ -45,6 +47,7 @@ from walkersim.web.settings import ServerSettings
 from walkersim.web.term_links import ANCHORS, with_links
 
 SIDEREAL_DAY_s = 86164.1
+REAL = Path(__file__).parents[2] / "data/real_constellations"
 
 
 def text_of(anchor: str) -> str:
@@ -102,6 +105,65 @@ def test_planes_of_two_inclinations_drift_apart() -> None:
     text = text_of("why-one-inclination")
     assert f"53° turns by {-first:.1f}° a day and one with 70° by {-second:.1f}° a day" in text
     assert f"After {90 / (second - first):.0f} days they have moved 90° against each other" in text
+
+
+def rows_of(table: str, **wanted: str) -> list[dict[str, str]]:
+    """Return the rows of a table of real constellations whose columns have these values."""
+    rows = read_rows(REAL / f"{table}.csv")
+    return [row for row in rows if all(row[name] == value for name, value in wanted.items())]
+
+
+def test_what_is_said_of_real_shells_is_in_the_tables() -> None:
+    text = text_of("why-one-inclination")
+    shells = rows_of("shells_year", constellation="STARLINK")
+    middles = [float(row["moved_all_year_median_deg"]) for row in shells]
+    assert f"the middle one was {min(middles):.2f}° to {max(middles) + 0.001:.2f}° from its place" in text
+    (alone,) = rows_of("left_alone_days", group="Flock 4Q", date="2024-06-01")
+    assert f"28 small ones without an engine were {float(alone['moved_median_deg']):.0f}° off" in text
+    assert alone["num_sats"] == "28"
+
+    (pair,) = rows_of("shell_pairs", first="540.0 km, 53.22°", second="547.4 km, 53.05°")
+    heights = [
+        float(row["orbit_height_km"]) for row in shells if row["shell"] in (pair["first"], pair["second"])
+    ]
+    apart_km, slip_deg = heights[1] - heights[0], abs(float(pair["slip_along_orbit_deg_per_day"]))
+    assert f"{apart_km:.1f} km apart" in text
+    assert f"by only {abs(float(pair['planes_moved_deg'])):.2f}° in eleven months" in text
+    assert f"{apart_km:.1f} km made {slip_deg:.2f}° a day" in text
+    (ten_degrees,) = rows_of("matching_planes", orbit_height_km="547.44", other_inclination_deg="43.054")
+    assert round(float(ten_degrees["higher_by_km"]), -2) == 400 and "would take about 400 km" in text
+
+
+def test_what_is_said_of_oneweb_is_in_the_tables() -> None:
+    planes = rows_of("shells_year", constellation="ONEWEB")
+    eastward = sorted(planes, key=lambda row: float(row["node_of_first_plane_deg"]))
+    slips = {
+        frozenset((row["first"], row["second"])): abs(float(row["slip_along_orbit_deg_per_day"]))
+        for row in rows_of("shell_pairs", constellation="ONEWEB")
+    }
+    to_next = [slips[frozenset((one["shell"], other["shell"]))] for one, other in pairwise(eastward)]
+    assert len(planes) == 12 and "each of its twelve planes at a height of its own" in (
+        text_of("why-one-inclination")
+    )
+    assert sum(18 < slip < 23 for slip in to_next) == 10
+    assert "in most planes they pass those of the next by about 20° a day" in text_of("why-one-inclination")
+
+
+def test_what_a_repeating_track_gains_is_in_the_table() -> None:
+    text = text_of("zonal-coverage")
+    daily = rows_of("repeating_tracks", days="1")
+    largest_pct = 100 * (max(float(row["gain_of_place"]) for row in daily) - 1)
+    assert f"at most {largest_pct:.1f} % longer" in text
+    turns = {int(row["turns"]) for row in daily}
+    assert f"{360 / max(turns):.0f}° to {360 / min(turns):.0f}°, has the good longitudes and the bad" in text
+
+
+def test_an_entry_from_real_orbits_leads_to_the_document() -> None:
+    (entry,) = [entry for entry in ENTRIES if entry.source]
+    assert (REAL.parents[1] / entry.source.path).is_file()
+    settings = ServerSettings()
+    page = make_templates(settings).env.get_template("orbital_mechanics.html").render()
+    assert f'<a href="{settings.repository_address}/blob/HEAD/{entry.source.path}">' in page
 
 
 def test_an_ellipse_stays_only_at_the_critical_inclination() -> None:

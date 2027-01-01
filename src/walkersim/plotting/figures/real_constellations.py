@@ -2,10 +2,12 @@
 
 All numbers are read from the tables in `data/real_constellations/`, whose README says how they were measured.
 
-    walkersim figure real-storm       height of a held shell and of satellites left alone, through the storm
-    walkersim figure real-places      how far satellites moved from their places, held, left alone, and
-    between shells walkersim figure real-planes      how far the planes of shells turned against each other
-    walkersim figure real-zonal       satellites in view against longitude and against latitude
+| Command | What it shows |
+|---|---|
+| `walkersim figure real-storm` | height of a held shell and of satellites left alone, through the storm |
+| `walkersim figure real-places` | how far satellites moved along their orbits against the others |
+| `walkersim figure real-planes` | how far the planes of shells turned against each other |
+| `walkersim figure real-zonal` | satellites in view against longitude and against latitude |
 """
 
 from collections.abc import Mapping
@@ -111,7 +113,7 @@ def draw_storm() -> Figure:
 def _band(
     axes: Axes, rows: list[dict[str, str]], across: str, names: tuple[str, str, str], color: str
 ) -> None:
-    """Draw the middle satellite as a line, and 90 percent of the satellites as a band."""
+    """Draw the second of three columns as a line, and a band from the first to the third."""
     low, middle, high = (column(rows, name) for name in names)
     axes.fill_between(column(rows, across), low, high, color=color, alpha=0.3, linewidth=0)
     axes.plot(column(rows, across), middle, color=color)
@@ -122,7 +124,10 @@ def _say(axes: Axes, text: str) -> None:
 
 
 def draw_places() -> Figure:
-    """Draw how far satellites moved along their orbits against the others, on a logarithmic scale."""
+    """Draw how far satellites moved along their orbits against the others, on a logarithmic scale.
+
+    For two shells at different heights, the line is the measured daily slip times the days.
+    """
     apply_style()
     figure, axes = plt.subplots()
     _mark_storms(axes)

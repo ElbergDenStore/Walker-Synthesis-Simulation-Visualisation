@@ -11,9 +11,10 @@ import numpy as np
 from walkersim.orbit_history import synchronising
 from walkersim.orbit_history.csv_table import Row, write_rows
 
-SHELL = (547.44e3, 53.054)
-"""Height in m and inclination in degrees of the shell the others are compared with."""
-SECOND_SHELL = (539.97e3, 53.217)
+HEIGHT_m, INCLINATION_deg = 547.44e3, 53.054
+"""The shell that the others are compared with."""
+SECOND_HEIGHT_m = 539.97e3
+"""Of the shell whose planes stand between those of the first."""
 OTHER_INCLINATIONS_deg = (53.217, 43.0, 70.0, 97.66)
 LOSS_m_per_day = 60.0
 """What drag took from unpushed satellites at 505 km on a quiet day in May 2024."""
@@ -28,9 +29,8 @@ def write_synchronising(output: Path) -> Path:
 
 def synchronising_rows() -> list[Row]:
     """Return the rows of the table, all for the shell at 547.4 km and 53.05 degrees."""
-    height_m, inclination_deg = SHELL
     rows = [_matching_row(other_deg) for other_deg in OTHER_INCLINATIONS_deg]
-    for what, error_m, unit_cases in (
+    for what, error_m, degrees_and_days in (
         (
             "planes of two shells",
             synchronising.height_error_for_planes_m,
@@ -47,15 +47,15 @@ def synchronising_rows() -> list[Row]:
             ((1, 30), (1, 365)),
         ),
     ):
-        for allowed_deg, days in unit_cases:
-            needs_m = error_m(height_m, inclination_deg, allowed_deg, days)
+        for allowed_deg, days in degrees_and_days:
+            needs_m = error_m(HEIGHT_m, INCLINATION_deg, allowed_deg, days)
             rows.append(_row(what, allowed_deg, days, f"mean height right to {_metres(needs_m)}"))
-    needs_deg = synchronising.inclination_error_for_planes_deg(height_m, inclination_deg, 1, 365)
+    needs_deg = synchronising.inclination_error_for_planes_deg(HEIGHT_m, INCLINATION_deg, 1, 365)
     rows.append(_row("planes of two shells", 1, 365, f"inclination right to {needs_deg:.3f} deg"))
-    slip_deg = synchronising.slip_deg_per_day(height_m, SECOND_SHELL[0], inclination_deg)
+    slip_deg = synchronising.slip_deg_per_day(HEIGHT_m, SECOND_HEIGHT_m, INCLINATION_deg)
     rows.append(
         _row(
-            f"satellites at {SECOND_SHELL[0] / 1000:.1f} km beside those at {height_m / 1000:.1f} km",
+            f"satellites at {SECOND_HEIGHT_m / 1000:.1f} km beside those at {HEIGHT_m / 1000:.1f} km",
             "",
             "",
             f"impossible: they run ahead by {slip_deg:.2f} deg per day",
@@ -63,7 +63,7 @@ def synchronising_rows() -> list[Row]:
     )
     for what, difference in (("all alike", 1.0), ("10 % unlike", DIFFERENCE_IN_LOSS)):
         per_day_squared = synchronising.place_lost_to_drag_deg(
-            height_m, inclination_deg, LOSS_m_per_day * difference, 1
+            HEIGHT_m, INCLINATION_deg, LOSS_m_per_day * difference, 1
         )
         days = float(np.sqrt(1 / per_day_squared))
         against = "a plan without drag" if difference == 1 else "each other"
@@ -79,9 +79,16 @@ def synchronising_rows() -> list[Row]:
 
 
 def _matching_row(other_deg: float) -> Row:
-    height_m = float(synchronising.matching_height_m(*SHELL, other_deg))
-    needs = "impossible: it turns the other way" if np.isnan(height_m) else f"height {height_m / 1000:.1f} km"
-    return _row(f"planes of {other_deg:.2f} deg beside those of {SHELL[1]:.2f} deg", 0, "for ever", needs)
+    height_m = float(synchronising.matching_height_m(HEIGHT_m, INCLINATION_deg, other_deg))
+    if np.isnan(height_m):
+        needs = "impossible: they turn the other way"
+    elif height_m < 0:
+        needs = "impossible: the height would be inside the Earth"
+    else:
+        needs = f"height {height_m / 1000:.1f} km"
+    return _row(
+        f"planes of {other_deg:.3f} deg beside those of {INCLINATION_deg:.3f} deg", 0, "for ever", needs
+    )
 
 
 def _row(what: str, allowed_deg: float | str, days: float | str, needs: str) -> Row:

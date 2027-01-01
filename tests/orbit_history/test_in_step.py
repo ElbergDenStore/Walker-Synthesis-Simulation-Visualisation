@@ -8,6 +8,7 @@ from tests.orbit_history.made_up_shells import FIRST_DAY, fly
 from walkersim.constants import EARTH_RADIUS_EQUATOR_m
 from walkersim.geometry.orbit_drift import node_drift_deg_per_day
 from walkersim.orbit_history.daily import daily_elements
+from walkersim.orbit_history.ground_tracks import measured_rates
 from walkersim.orbit_history.in_step import common_motion_deg, moved_deg, moved_since_deg, places_deg
 from walkersim.orbit_history.shells import (
     NO_PLANE,
@@ -113,6 +114,39 @@ def test_a_missing_satellite_and_missing_days_change_nothing_for_the_others():
     moved = moved_deg(places_deg(argument_deg), 30)
     assert np.isnan(moved[:, 11]).all()
     assert np.nanmax(np.abs(moved)) < 0.05
+
+
+def test_a_day_without_any_satellite_does_not_spoil_the_days_after():
+    daily = daily_elements(fly(walker(), NUM_DAYS), DAYS)
+    whole = common_motion_deg(daily.node_deg)
+    daily.node_deg[20:22] = np.nan
+    common = common_motion_deg(daily.node_deg)
+    assert np.isnan(common[20:22]).all()
+    assert np.delete(common, [20, 21]) == pytest.approx(np.delete(whole, [20, 21]), abs=1e-3)
+
+    complete = measured_rates(daily)
+    daily.argument_of_latitude_deg[20:22] = np.nan
+    assert measured_rates(daily).turning_deg_per_day == pytest.approx(complete.turning_deg_per_day, abs=1e-3)
+    assert measured_rates(daily).node_deg_per_day == pytest.approx(complete.node_deg_per_day, abs=1e-4)
+
+
+def test_a_plane_that_runs_ahead_is_found_and_the_others_keep_their_phasing():
+    """Plane 2 flies 100 m lower, which makes it run ahead by 0.12 degrees a day. Of plane 5 three satellites
+    of five leave, and then nothing is said about it."""
+    orbits = walker()
+    orbits[10:15] = [raised(orbit, -100) for orbit in orbits[10:15]]
+    daily = daily_elements(fly(orbits, NUM_DAYS), DAYS)
+    daily.orbit_height_m[40:, 25:28] += 5e3
+    (shell,) = stationed_shells("MADE UP", daily, first_day=1, least_sats=30)
+    fast, thinned = shell.plane[10], shell.plane[25]
+    ahead = shell.planes_ahead_deg()
+    assert ahead[-1, fast] == pytest.approx(slip_deg_per_day(547e3, 547e3 - 100, 53.05) * 58, rel=0.02)
+    assert np.isnan(ahead[-1, thinned])
+    assert np.nanmax(np.abs(np.delete(ahead, fast, axis=1))) < 0.05
+    grown = shell.planes_ahead_from_first_to_last_month_deg()
+    assert np.nanargmax(np.abs(grown)) == fast
+    # Plane 2 has left its place, and the three are not there any more.
+    assert shell.num_in_place_on_last_day() == 40 - 5 - 3
 
 
 def test_a_plane_does_not_move_when_some_of_its_satellites_leave():

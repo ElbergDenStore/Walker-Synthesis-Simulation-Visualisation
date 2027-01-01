@@ -21,6 +21,13 @@ from walkersim.orbit_history.shells import Shell, find_shells, on_station, plane
 
 SHARE_OF_DAYS = 0.9
 """A satellite that was on station on so many of the days is one that stayed."""
+IN_PLACE_deg = 1.0
+"""A satellite no further than this from its place of the first day still has it."""
+LEAST_SHARE_OF_PLANE = 0.5
+"""If fewer of a plane's satellites are known on a day, nothing is said about that plane on it."""
+DAYS_COMPARED = 30
+LEAST_EVENNESS = 0.5
+"""From 0 to 1: how nearly the nodes of a shell fit one even spacing of its planes."""
 
 
 @dataclass(frozen=True)
@@ -36,19 +43,22 @@ class StationedShell:
 
     @property
     def name(self) -> str:
+        """Return for example "STARLINK 547.4 km, 53.05°"."""
         return f"{self.constellation} {self.shell.name}"
 
     @cached_property
     def num_on_station(self) -> np.ndarray:
-        """`[day]`"""
+        """Return how many satellites are in place, `[day]`."""
         return np.isfinite(self.daily.orbit_height_m).sum(axis=1)
 
     @cached_property
     def num_that_stayed(self) -> int:
+        """Return how many satellites were on station on nearly all days."""
         return int((np.isfinite(self.daily.orbit_height_m).mean(axis=0) >= SHARE_OF_DAYS).sum())
 
     @cached_property
     def rates(self) -> MeasuredRates:
+        """Return how fast the shell turned and its satellites went around, over all days."""
         return measured_rates(self.daily)
 
     @cached_property
@@ -69,6 +79,34 @@ class StationedShell:
     def moved_along_orbit_deg(self) -> np.ndarray:
         """Return how far each satellite is from where it was in the pattern on the first day."""
         return moved_since_deg(self.places_deg, self.first_day)
+
+    def num_in_place_on_last_day(self) -> int:
+        """Return how many satellites of the first day were on station on the last one and had kept their
+        place."""
+        return int((np.abs(self.moved_along_orbit_deg()[-1]) <= IN_PLACE_deg).sum())
+
+    def planes_ahead_deg(self) -> np.ndarray:
+        """Return how far the satellites of each plane have run ahead of the whole shell since the first day,
+        `[day, plane]`.
+
+        This is the phasing of the planes against each other: if it stays 0, each satellite keeps its place
+        beside those of the next plane. A plane counts as its middle satellite, and not on a day on which less
+        than half of its satellites are known.
+        """
+        moved = self.moved_along_orbit_deg()
+        of_planes = []
+        for number in range(self.plane.max() + 1):
+            members = moved[:, self.plane == number]
+            is_enough = np.isfinite(members).sum(axis=1) >= LEAST_SHARE_OF_PLANE * members.shape[1]
+            of_planes.append(np.where(is_enough, percentiles_by_day(members, (50,))[:, 0], np.nan))
+        return np.stack(of_planes, axis=1)
+
+    def planes_ahead_from_first_to_last_month_deg(self) -> np.ndarray:
+        """Return how much `planes_ahead_deg` has grown from the first 30 days to the last 30, `[plane]`. Of
+        each, the middle day counts. A slow drift shows here, and the scatter of single days does not."""
+        ahead = self.planes_ahead_deg()
+        first, last = ahead[self.first_day :][:DAYS_COMPARED], ahead[-DAYS_COMPARED:]
+        return (percentiles_by_day(last.T, (50,)) - percentiles_by_day(first.T, (50,)))[:, 0]
 
     def planes_moved_deg(self) -> np.ndarray:
         """Return how far each plane is from where it was among the others on the first day, `[day, plane]`.
@@ -149,7 +187,7 @@ def offset_of_planes_deg(first: StationedShell, second: StationedShell, day: int
     """Return how far east of a plane of the first shell the nearest planes of the second are, on one day.
 
     Only for two shells with the same number of evenly spread planes: then it is one number, between 0 and the
-    distance between planes. NaN for others.
+    distance between planes. It is the mean over all satellites. NaN for other shells.
     """
     num_planes = first.plane.max() + 1
     if second.plane.max() + 1 != num_planes:
@@ -159,4 +197,6 @@ def offset_of_planes_deg(first: StationedShell, second: StationedShell, day: int
         np.nanmean(np.exp(1j * np.radians(num_planes * shell.daily.node_deg[day])))
         for shell in (first, second)
     ]
+    if min(np.abs(direction)) < LEAST_EVENNESS:
+        return float("nan")
     return float(np.degrees(np.angle(direction[1] / direction[0])) % 360 / num_planes)
