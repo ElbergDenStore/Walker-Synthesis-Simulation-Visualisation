@@ -7,7 +7,7 @@ The website is the command line with a queue in front (decision D56). A job is o
 own, `walkersim synthesize numerical` or `best-elevation` for a search (decision D60), followed by the commands that draw the result. The page of a result shows an ordinary result folder, which can be
 downloaded and opened with the command line. The website itself computes, searches and plots nothing.
 
-![The first page: the two questions, a place, a map with the latitude band that is covered and its mirror band, pictures of 10, 20 and 30 degrees, and the number of satellites that must be in view](images/website_start.png)
+![The first page: the two questions, a place, a map with the latitude band that is covered and its mirror band, pictures of 10, 20 and 30 degrees, and the number of satellites that must be in view, the orbit height, and how the orbits are calculated: perfect circles, proven, or also with SGP4, tested](images/website_start.png)
 
 ## Start it
 
@@ -218,12 +218,21 @@ a grid around the proven designs and searches it with SGP4 and sampled places (`
 |---|---|---|
 | Satellites | from 10 % below the smallest proven number to 25 % above; the first size that passes ends the search | In the south SGP4 can need fewer: the most seen is 95 in place of 100. What lies above costs nothing |
 | Planes | all up to 25, or up to those of the smallest proven design if the grid then stays below 100 000 designs | More planes make the grid of the Deltas large. The page says when the smallest proven one was left out |
-| Inclination of a Delta | 5° to either side of the proven ones, in steps of 1/8° | A design with more than 0.0625° of margin cannot fall between two steps; SGP4 takes 0.08° at 1000 km and 0.12° at 550 km. In seven grids 10° to 18° wide, every layout that passed did so within 4.7° of the proven ones |
-| Distance between the planes of a Star | a seam of 0.5 to 1 times the other distances, in steps of at most half a degree | The one open angle of a polar Star. It costs little |
+| Inclination of a Delta | 5° to either side of the proven ones, in steps of 1/8° | A design with more than 0.0625° of margin cannot fall between two steps, if that is left over with SGP4, which takes 0.08° at 1000 km and 0.12° at 550 km. One with less can, and then the answer is larger. The page says that nothing between two steps was tested. In seven grids 10° to 18° wide, every layout that passed did so within 4.7° of the proven ones |
+| Distance between the planes of a Star | a seam of 0.5 to 1.125 times the other distances, in steps of at most half a degree | The one open angle of a polar Star. It costs little |
 
 Both kinds of constellation are searched, the second only for fewer satellites than the first has found. Designs pass two short stages from three start times. Of
-the smallest size and its fewest planes, one design then has to pass the long stage from 20 start times: 2146 places at 42 940 moments, over 16 days from each. If a gap
-turns up, the next one is tested. The satellites form the same pattern again within an orbit, so a longer test would see nothing new, only more moments in between.
+the smallest size and its fewest planes, one design then has to pass two more tests. If a gap turns up in either, the next design is tested.
+
+1. **The closer look** (`src/walkersim/synthesis/closer_look.py`). After a few minutes the satellites form the same pattern again, only turned about the Earth's axis. So it looks at one
+   repeat of the pattern, at all latitudes and longitudes in steps of 0.2°, and then goes closer and closer to the lowest point of every half degree of latitude. The page names the lowest
+   elevation that it found. It takes about 0.2 s.
+2. **The long stage** from 20 start times: 2146 places at 42 940 moments, over 16 days from each.
+
+The long stage alone is not enough. Its steps of 660 s can keep time with the pattern, and another start time begins with the same pattern over another side of the Earth. Of 107 Deltas with
+a shallow gap on circles that had passed the two short stages, 21 passed the long one from all 20 start times, and 1 the closer look. With SGP4, the long stage accepted 110 satellites in 10
+planes for 40° to 60° south from 800 km and 25°, where the highest satellite stands at 24.44° at the worst moment; with the closer look the answer is 115. None of 15 answers that were
+checked with a third program had a gap.
 
 The result begins with the answer for SGP4 and what was tested, compares it with the proven one, and says what the exact check makes of the same design on
 circles. Nothing about SGP4 is called proven. SGP4 is the usual model of real satellites and not a complete one, and the pages
@@ -236,16 +245,17 @@ Zealand takes 55 satellites with SGP4; the same band in the north 60.
 |---|---|---|---|---|---|---|
 | Greenland, 1000 km | 45 in 9 planes | 45 in 9 | covers, margin 0.188° | 3.5 s | 7.8 s | 17 876 |
 | The paper's region, 1000 km | 56 in 4 | 56 in 4 | covers, 0.124° | 2.7 s | 6.8 s | 12 136 |
-| The whole Earth, 550 km | 252 in 12 | 252 in 12 | has a gap, 19.998° at the equator | 183 s | 27 s | 1 268 |
-| Greenland, 550 km | 118 in 118 | 126 in 6 | covers, 0.122° | 18 s | 32 s | 70 657 |
+| The whole Earth, 550 km | 252 in 12 | 252 in 12 | has a gap, 19.998° near the equator | 183 s | 27 s | 1 560 |
+| Greenland, 550 km | 118 in 118 | 126 in 6 | covers, 0.136° | 18 s | 32 s | 71 089 |
 
-Measured on one processor of a shared machine on 1 January 2027, with the command. On the website with its public limits, from the click to both answers: 11, 12, 75 and 56 s. The
+Measured on one processor of a shared machine on 1 January 2027, with the command, before the closer look was added; it made no difference that could be told from the noise. On the website with its public limits, from the click to both answers: 11, 12, 75 and 56 s. The
 whole Earth gets the limit of 25 planes there, which makes its proof quicker. Each of these designs was tested again with 10 007 other places every 43.7 seconds for 5
 days from two other dates: no gap.
 
 - **What would take too long.** The test is part of the estimate. If the search would not finish, it gets the limit of 25 planes, and if that is not enough, it is
   refused: the test comes last, so a search that is stopped says nothing of SGP4.
-- **Several orbit heights.** The test is done at that of the answer only. The first page says so.
+- **Several orbit heights.** The test is done at that of the answer only. The first page says so, and so does the result.
+- **A search that is there already.** `--test-with-sgp4` on the folder of a finished search, with the same configuration, only adds the test.
 - **Two or more in view** cannot be tested: a sampled search looks for places without any satellite. The page says to choose one of the two.
 - **The second question** does not offer it. Its answer is an elevation to a hundredth of a degree, and each elevation would take a grid of its own. The page says so, and to ask the
   first question with the angle that was found.

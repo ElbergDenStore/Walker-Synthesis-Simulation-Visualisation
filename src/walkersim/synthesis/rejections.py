@@ -70,7 +70,7 @@ class ClosestCandidate:
     phasing: float
     stage: str
     start_time: int
-    """Counted from 0."""
+    """Counted from 0, or `SEEN_CLOSER`."""
     num_samples: int
     time_utc: str
     latitude_deg: float

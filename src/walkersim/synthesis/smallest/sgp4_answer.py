@@ -57,7 +57,8 @@ class GridTested:
 
     kind: str
     sizes: tuple[int, int]
-    """The fewest and the most satellites. The search ended at the first size that passed."""
+    """The fewest and the most satellites. The search ended at the first size that passed, and of this size at
+    the fewest planes that did."""
     most_planes: int
     inclination_range_deg: tuple[float, float]
     num_designs: int
@@ -98,15 +99,23 @@ class Sgp4Answer:
     """Where the places were at which it was tested."""
     proven_num_sats: int
     """Satellites of the smallest design that the search for circles found."""
+    proven_kind: str
+    proven_num_planes: int
     is_proven_smallest: bool
     """Whether every smaller design that it searched for has a gap on circles."""
     grids: tuple[GridTested, ...]
+    kinds_not_tested: tuple[str, ...]
+    """Kinds of the search without a grid: nothing of them is proven to cover there, or on circles they need
+    so many more satellites that their grid would begin at `design` or above."""
     num_places: int
     num_start_times: int
     num_moments: int
     """From all start times together, for the design that is reported."""
     num_days: float
     """How long it was followed from each start time."""
+    lowest_elevation_deg: float | None
+    """How high the highest satellite stands at the lowest point that the closer look at the design found
+    (`synthesis/closer_look.py`)."""
     design: DesignFound | None
     on_circles: OnCircles | None
 
@@ -117,6 +126,26 @@ class Sgp4Answer:
             return "none"
         difference = self.design.num_sats - self.proven_num_sats
         return "as many" if difference == 0 else "more" if difference > 0 else "fewer"
+
+    @property
+    def leaves_out_proven(self) -> bool:
+        """Whether the smallest proven design has more planes than any design of its kind that was tested."""
+        return any(
+            grid.kind == self.proven_kind and grid.most_planes < self.proven_num_planes for grid in self.grids
+        )
+
+    @property
+    def nothing_smaller_was_tested(self) -> bool:
+        """Whether the design has the fewest satellites of its grid, so that fewer may pass too."""
+        return self.design is not None and any(
+            grid.kind == self.design.kind and grid.sizes[0] >= self.design.num_sats for grid in self.grids
+        )
+
+    @property
+    def is_over_the_south(self) -> bool:
+        """Whether the places were all south of the equator, where the satellites mostly fly higher than on
+        circles. North of it they fly lower."""
+        return self.latitude_range_deg[1] <= 0
 
 
 def write_sgp4_answer(folder: Path, answer: Sgp4Answer) -> None:
@@ -133,6 +162,7 @@ def read_sgp4_answer(folder: Path | str) -> Sgp4Answer | None:
     values = _stored(Sgp4Answer, json.loads(path.read_text(encoding="utf-8")), path)
     values["latitude_range_deg"] = tuple(values["latitude_range_deg"])
     values["grids"] = tuple(_grid_tested(grid, path) for grid in values["grids"])
+    values["kinds_not_tested"] = tuple(values["kinds_not_tested"])
     if values["design"] is not None:
         values["design"] = DesignFound(**_stored(DesignFound, values["design"], path))
         values["on_circles"] = OnCircles(**_stored(OnCircles, values["on_circles"], path))

@@ -33,7 +33,7 @@ same names.
 | `LinkConfig` | the downlink: frequency and bandwidth of the system (Hz), PFD target (dBW/m²/MHz), receiver gain and noise, `rx_antenna` (`flat_array` facing the zenith, or a `dish` that turns), losses, `interference` (`all_satellites`, `serving_satellite`, `none`), `BeamConfig` |
 | `SmallestSearchConfig` | the main search: `kind` (`delta`, `star`, `both`), orbit heights (km), region, minimum elevation, `min_satellites_in_view` (1 by default); optional limits `max_num_planes` and `inclination_range_deg`; `test_with_sgp4` (false by default) for a test with SGP4 after the proof |
 | `BestElevationConfig` | the search for the best elevation: `num_sats`, the most satellites it may use, and the fields of `SmallestSearchConfig` but for the minimum elevation, which is the answer |
-| `SynthesisConfig` | a grid search: `verification` (`exact`, `sampled`), orbit heights (km; an `EvenlySpaced` or a list), region, `min_satellites_in_view` (1 by default: how many satellites every place must have at or above `min_elevation_deg` at once; more than 1 only with `exact`), ranges of planes, satellites and inclination, `min_num_sats`, `max_num_sats`, `seam_ratio` (of a star: several distances between its planes, as an `EvenlySpaced`), `stop_at_fewest_planes` (of the smallest size, only the fewest planes); for a sampled search also `propagator` (`kepler`, `sgp4`), `user_layout` (`spiral` by default), stages, number of start times, seed, `num_confirming_start_times` (the last stage only for the design that is shown, from so many start times) |
+| `SynthesisConfig` | a grid search: `verification` (`exact`, `sampled`), orbit heights (km; an `EvenlySpaced` or a list), region, `min_satellites_in_view` (1 by default: how many satellites every place must have at or above `min_elevation_deg` at once; more than 1 only with `exact`), ranges of planes, satellites and inclination, `min_num_sats`, `max_num_sats`, `seam_ratio` (of a star: several distances between its planes, as an `EvenlySpaced`), `stop_at_fewest_planes` (of the smallest size, only the fewest planes); for a sampled search also `propagator` (`kepler`, `sgp4`), `user_layout` (`spiral` by default), stages, number of start times, seed, `num_confirming_start_times` (the last stage only for the design that is shown, from so many start times, after a closer look at it) |
 | `BackhaulConfig` | how a satellite must reach the ground network to serve, for a simulation or a search: `ground_stations` and, optionally, `inter_satellite_links`. Without one, every satellite serves |
 | `GroundStationConfig` | name, place and minimum elevation (default 10 degrees) of a ground station |
 | `InterSatelliteLinkConfig` | `topology` (`grid`, `grid_and_seam`, `all_in_view`), minimum altitude of the line of sight (default 80 km), optional longest link (m) and number of hops |
@@ -242,13 +242,13 @@ From `walkersim.synthesis.smallest.command`. On the command line: `walkersim syn
 With `test_with_sgp4 = true`, or the option `--test-with-sgp4` of the command, constellations around the proven ones are then flown with
 SGP4 at the orbit height of the smallest, and the answer is written to `sgp4/` in the folder of the search: `answer.json`, `design.toml` to simulate or
 view, and `delta/` and `star/`, each an ordinary grid search. Nothing of it is proven but what the exact check says of the same design on circles
-(`on_circles`). `docs/server.md` has the rule for the grid and what it costs.
+(`on_circles`). A search that is finished in the folder is not done again, only tested. `docs/server.md` has the rule for the grid and what it costs.
 
 From `walkersim.synthesis.smallest.sgp4_answer`.
 
 | Name | What it does |
 |---|---|
-| `read_sgp4_answer(folder)` | the `Sgp4Answer` in the folder of a search, or None: `design`, `compared_with_proof` (`as many`, `more`, `fewer`, `none`), `on_circles`, `grids`, and at how many places and moments the design was tested |
+| `read_sgp4_answer(folder)` | the `Sgp4Answer` in the folder of a search, or None: `design`, `compared_with_proof` (`as many`, `more`, `fewer`, `none`), `on_circles`, `grids`, `lowest_elevation_deg` (the lowest that the highest satellite was found to stand), and at how many places and moments the design was tested |
 
 From `walkersim.synthesis.smallest.sgp4_grid`.
 
@@ -390,7 +390,7 @@ smallest design of several searches.
 | Name | What it does |
 |---|---|
 | `write_designs(search, side)` | write the design at each height as it is stated: the inclination is rounded only as far as the design still covers. `side` ("south" or "both", optional) says where the users of its simulation stand |
-| `read_stated_designs(folder)` | read them again. A `StatedDesign` also says how many satellites it keeps in view, `min_satellites_in_view` |
+| `read_stated_designs(folder)` | read them again. A `StatedDesign` also says how many satellites it keeps in view, `min_satellites_in_view`, and how far apart the planes of a Star are if the search tried several distances, `plane_spacing_deg` |
 | `smallest_of(designs)` | the one with the fewest satellites |
 
 Which smaller design comes closest to covering? On the command line: `walkersim synthesize nearest-miss DIR`.

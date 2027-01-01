@@ -11,20 +11,22 @@ It writes into the folder of the search:
     sgp4/answer.json           the answer, and how it compares with the proof
     sgp4/design.toml           the design found, for `walkersim simulate` and `walkersim view`, with SGP4
 
-**What the test covers.** The design that is reported was looked at from 2146 places, each on a latitude of
-its own, at 2147 moments over 16 days, from each of 20 start times within two days: 92 million looks without a
-gap. A design in which one look in 20 million meets a gap, as in those with a shallow one, passes that with a
-probability of 1 percent.
+**What the test covers.** Without air drag, SGP4 turns all planes of one height and inclination about the
+Earth's axis at one rate, and moves all satellites along them at another. A satellite's height depends only on
+where on its orbit it is, today and after 120 days (measured, to 10 m). So when each satellite has moved on to
+where the next one was, after a few minutes, they form the same pattern again, only turned about the Earth's
+axis. Whoever has looked at one repeat of the pattern, at every latitude and longitude, has seen all there is.
+(From 5900 km up, SGP4 also has the pull of the Moon and the Sun, which shifts the planes over months. There
+the result holds for its days.)
 
-**Why 16 days are long enough.** Without air drag, SGP4 turns all planes of one height and inclination about
-the Earth's axis at one rate, and moves all satellites along them at another. A satellite's height depends
-only on where on its orbit it is, today and after 120 days (measured, to 10 m). So within one orbit, when
-each satellite has moved on to where another one was, they form the same pattern again, only turned about the
-Earth's axis. The places go all around the Earth, so they meet the pattern however it is turned, and nobody
-has to wait the months that the planes take to drift once around. More time would only add moments in between,
-of which these are 43 thousand. What the test can miss is therefore not late but small. (From 5900 km up, SGP4
-also has the pull of the Moon and the Sun, which shifts the planes over months. There the result holds for its
-days.)
+The design that is reported has passed two tests of this:
+
+- *The closer look* (`synthesis/closer_look.py`) goes through one repeat in small steps, and then around the
+  lowest points of each latitude in ever smaller ones. It is the sharper test by far.
+- *The long stage* looks from 2146 places, each on a latitude of its own, at 2147 moments over 16 days, from
+  each of 20 start times within two days. Its 92 million looks rest on no repeat. But each start time begins
+  with the same pattern over another side of the Earth, so they see no more than 2147 moments of it. Designs
+  with gaps pass this stage too: of 107 on circles, 21 did, of which the closer look missed 1.
 
 **What SGP4 has and what not.** It is the usual model of real satellites and not a complete one. Of the
 Earth's field it has J2, J3 and J4, with the WGS 72 constants. It has nothing finer, no pressure of
@@ -41,6 +43,7 @@ from walkersim.config.synthesis import SynthesisConfig
 from walkersim.config.toml_files import save_config
 from walkersim.exact_coverage.exact_check import check_exactly
 from walkersim.synthesis.candidates import design_of
+from walkersim.synthesis.closer_look import look_closer
 from walkersim.synthesis.evaluation import UNDECIDED
 from walkersim.synthesis.exact_evaluation import MARGIN_TOLERANCE_deg, rejection_of
 from walkersim.synthesis.sides import Side
@@ -72,14 +75,18 @@ def answer_with_sgp4(
     if search.smallest is None:
         return None
     found: DesignFound | None = None
+    lowest_elevation_deg = None
     tested = []
     for kind in kinds_in_order(search):
         grid = grid_around(search, kind, fewer_than=found and found.num_sats, side=side)
         if grid is None:
             continue
         altitude = _searched(grid, search.folder / FOLDER / kind, num_threads)
-        found = _design_found(grid, altitude) or found
         tested.append((grid, altitude))
+        if altitude.selected is not None:
+            found = _design_found(grid, altitude)
+            lowest = look_closer(grid, altitude.orbit_height_km * 1e3, vars(altitude.selected))
+            lowest_elevation_deg = lowest.elevation_deg
 
     grid, _ = tested[0]  # all have the same places and moments
     thorough = grid.stages()[-1]
@@ -87,22 +94,33 @@ def answer_with_sgp4(
         orbit_height_km=search.smallest.orbit_height_km,
         latitude_range_deg=region_to_test_deg(search.config.latitude_range_deg, side),
         proven_num_sats=search.smallest.num_sats,
+        proven_kind=search.smallest.kind,
+        proven_num_planes=search.smallest.num_planes,
         is_proven_smallest=search.answer_is == THE_SMALLEST,
         grids=tuple(_what_was_tested(*one) for one in tested),
+        kinds_not_tested=tuple(sorted(set(search.config.kinds) - {one.kind for one, _ in tested})),
         num_places=thorough.num_ues,
         num_start_times=grid.num_confirming_start_times,
         num_moments=grid.num_confirming_start_times * (round(thorough.duration_s / grid.sample_time_s) + 1),
         num_days=thorough.duration_s / 86_400,
+        lowest_elevation_deg=lowest_elevation_deg,
         design=found,
         on_circles=found and on_circles(found, search),
     )
-    if found is not None:
-        # Places all over the region are followed for a day, as for the designs of the search itself.
-        simulation = simulation_of(search.config, as_found(found.design(), 0.0), side)
-        simulation = replace(simulation, propagator="sgp4")
-        write_atomically(search.folder / DESIGN, lambda path: save_config(simulation, path))
+    _write_design(search, found, side)
     write_sgp4_answer(search.folder, answer)
     return answer
+
+
+def _write_design(search: SmallestSearchResult, found: DesignFound | None, side: Side | None) -> None:
+    """Write the design as a simulation with SGP4, of a day and with places all over the region, like the
+    designs of the search itself."""
+    path = search.folder / DESIGN
+    if found is None:
+        path.unlink(missing_ok=True)  # that of an earlier test
+        return
+    simulation = replace(simulation_of(search.config, as_found(found.design(), 0.0), side), propagator="sgp4")
+    write_atomically(path, lambda temporary: save_config(simulation, temporary))
 
 
 def _searched(grid: SynthesisConfig, folder: Path, num_threads: int | None) -> AltitudeResult:
@@ -125,9 +143,7 @@ def _what_was_tested(grid: SynthesisConfig, altitude: AltitudeResult) -> GridTes
     )
 
 
-def _design_found(grid: SynthesisConfig, altitude: AltitudeResult) -> DesignFound | None:
-    if altitude.selected is None:
-        return None
+def _design_found(grid: SynthesisConfig, altitude: AltitudeResult) -> DesignFound:
     design = design_of(grid, altitude.orbit_height_km * 1e3, vars(altitude.selected))
     return DesignFound(
         kind=design.kind,

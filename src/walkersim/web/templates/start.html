@@ -187,8 +187,8 @@
   <fieldset class="if-satellites">
     <legend>How are the {{ t.orbit }}s calculated?</legend>
     <p>
-      {{ t.real_orbit | capitalize }}s are not perfect circles: they rise and fall by some kilometres. Only for circles can it be {{ t.proven }}
-      that no place is ever without a satellite.
+      {{ t.real_orbit | capitalize }}s are not perfect circles: they rise and fall by some kilometres. Only for circles can this
+      site give an answer that is {{ t.proven }}.
     </p>
     <div class="choices">
       {% for choice in orbits_choices %}

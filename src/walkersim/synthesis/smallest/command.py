@@ -49,6 +49,7 @@ from walkersim.synthesis.smallest.result_files import (
 from walkersim.synthesis.smallest.search import FamilySearch, with_larger_margin
 from walkersim.synthesis.smallest.search_result import not_searched_yet
 from walkersim.synthesis.smallest.sgp4_answer import ANSWER, DESIGN, read_sgp4_answer
+from walkersim.synthesis.smallest.sgp4_answer import FOLDER as SGP4_FOLDER
 from walkersim.synthesis.smallest.sgp4_report import about_sgp4
 from walkersim.synthesis.smallest.sgp4_test import answer_with_sgp4
 from walkersim.synthesis.sweep import OtherSearchError
@@ -83,7 +84,8 @@ def find_smallest(
     """Search every orbit height of `config` and write the results to `folder`.
 
     With `resume`, orbit heights that the folder holds finished are not searched again; the folder must then
-    have been made with an equal configuration. Without it, all that an earlier search left is deleted.
+    have been made with an equal configuration. Only `test_with_sgp4` may differ, because the test comes after
+    the search and changes nothing in it. Without `resume`, all that an earlier search left is deleted.
     `num_threads` is how many processors to use, by default all. The result does not depend on it.
 
     With `config.test_with_sgp4`, the test with SGP4 follows once everything is proven (`sgp4_test.py`);
@@ -188,14 +190,17 @@ def _prepare_folder(config: SmallestSearchConfig, folder: Path, resume: bool) ->
     config_path = folder / "config.toml"
     if resume and config_path.exists():
         stored = load_config(config_path)
-        names = [field.name for field in fields(config)]
+        names = [field.name for field in fields(config) if field.name != "test_with_sgp4"]
         different = [name for name in names if getattr(stored, name) != getattr(config, name)]
         if different:
             raise OtherSearchError(f"{folder} holds a search with another {', '.join(different)}")
+        if stored != config:
+            write_atomically(config_path, lambda path: save_config(config, path))
     else:
         old_files = [*(folder / "heights").glob("*km.json"), *(folder / "designs").glob("*km_*.toml")]
         names = ("answer.json", "designs.csv", "smallest_design.toml", ANSWER, DESIGN)
         old_files += [folder / name for name in names]
+        old_files += (folder / SGP4_FOLDER).glob("*/altitudes/*km.*")
         for path in old_files:
             path.unlink(missing_ok=True)
         folder.mkdir(parents=True, exist_ok=True)
@@ -286,7 +291,8 @@ def _parser() -> argparse.ArgumentParser:
         "--test-with-sgp4",
         action="store_true",
         help="then also fly constellations around the proven ones with SGP4, the usual model of real "
-        "satellites, and test them at many places and moments (default: the configuration's)",
+        "satellites, and test them at many places and moments (default: the configuration's). Of a search "
+        "that is finished in the folder already, only this is done",
     )
     parser.add_argument(
         "--side",

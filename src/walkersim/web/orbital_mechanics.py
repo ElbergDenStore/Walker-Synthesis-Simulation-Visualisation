@@ -327,9 +327,11 @@ ENTRIES = (
         (T.sgp4,),
         (
             f"{T.sgp4} is the usual model of real satellites: their public {T.orbit} data, the two-line "
-            "elements, is made for it. It is good to about a kilometre near the time of the data. It is not "
-            "the complete model. That would follow each satellite step by step, with the whole pull of the "
-            "Earth, the air, the Sun and the Moon, and this site does not have one.",
+            "elements, is made for it. These data are good to about a kilometre at their own date and "
+            "quickly get worse, say the authors of the program that this site uses (Vallado and others, "
+            "“Revisiting Spacetrack Report #3”). It is not the complete model. That would follow each "
+            "satellite step by step, with the whole pull of the Earth, the air, the Sun and the Moon, and "
+            "this site does not have one.",
             f"What it adds to a circle are three terms of the Earth’s pull. J2, the flattening, slowly turns "
             f"the {T.plane} and the {T.orbit} within it, and moves the satellite up and down in every "
             f"{T.orbit}. J3, the difference between north and south, makes {T.real_orbit}s lower in the far "

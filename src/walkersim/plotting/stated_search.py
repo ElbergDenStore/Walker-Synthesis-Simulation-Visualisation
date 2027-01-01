@@ -33,9 +33,10 @@ from walkersim.config.result_folder import SEARCH, OtherContentError, check_fold
 from walkersim.exact_coverage.exact_check import Design
 from walkersim.plotting.plain_words import at_least_in_view
 from walkersim.plotting.stated_design import as_printed
-from walkersim.synthesis.candidates import zone_of
-from walkersim.synthesis.explain import constellation_of
+from walkersim.synthesis.candidates import design_of, zone_of
+from walkersim.synthesis.exact_gap import constellation_of_design
 from walkersim.synthesis.sides import Side, region_on_side
+from walkersim.synthesis.smallest.layouts import FreeStar
 from walkersim.synthesis.smallest.result_files import DURATION_S, NUM_USERS, SAMPLE_TIME_S
 from walkersim.synthesis.sweep_files import AltitudeResult, SweepResult, read_sweep, write_atomically
 
@@ -56,6 +57,9 @@ class StatedDesign:
     """Proven margin of the design with this inclination. None after a sampled search."""
     min_satellites_in_view: int = 1
     """How many satellites the design keeps in view of every place at once."""
+    plane_spacing_deg: float | None = None
+    """Between the planes of a Star of a search that tried several distances (`seam_ratio`). None for a Delta
+    and for a Star with the distance of the street-of-coverage formula."""
 
 
 def state_design(config: SynthesisConfig, altitude: AltitudeResult) -> StatedDesign | None:
@@ -64,15 +68,8 @@ def state_design(config: SynthesisConfig, altitude: AltitudeResult) -> StatedDes
     if found is None:
         return None
     inclination, margin_deg = full_angle(found.inclination_deg), None
+    design = design_of(config, altitude.orbit_height_km * 1e3, asdict(found))
     if config.verification == "exact":
-        design = Design(
-            config.kind,
-            altitude.orbit_height_km * 1e3,
-            found.inclination_deg,
-            found.num_planes,
-            found.sats_per_plane,
-            found.phasing,
-        )
         printed = as_printed(design, zone_of(config))
         inclination, margin_deg = printed.inclination, printed.verdict.margin_lower_bound_deg
     return StatedDesign(
@@ -85,6 +82,7 @@ def state_design(config: SynthesisConfig, altitude: AltitudeResult) -> StatedDes
         inclination_deg=inclination,
         margin_deg=margin_deg,
         min_satellites_in_view=config.min_satellites_in_view,
+        plane_spacing_deg=design.plane_spacing_deg if isinstance(design, FreeStar) else None,
     )
 
 
@@ -93,7 +91,6 @@ def simulation_of_design(
 ) -> SimulationConfig:
     """Return a day with a stated design, seen by users all over the region of the search, or of the same
     region on another `side` of the equator."""
-    design = asdict(stated) | {"inclination_deg": float(stated.inclination_deg)}
     latitude_range_deg, without_users = region_on_side(config.latitude_range_deg, side)
     return SimulationConfig(
         start_time_utc=config.start_time_utc,
@@ -101,7 +98,7 @@ def simulation_of_design(
         sample_time_s=SAMPLE_TIME_S,
         min_elevation_deg=config.min_elevation_deg,
         latitude_range_deg=latitude_range_deg,
-        constellation=constellation_of(config, stated.orbit_height_km * 1e3, design),
+        constellation=constellation_of_design(_design_as_stated(stated), zone_of(config)),
         users=UserConfig(
             kind="spiral",
             num_ues=NUM_USERS,
@@ -112,6 +109,17 @@ def simulation_of_design(
         earth_frame=config.earth_frame,
         backhaul=config.backhaul,
     )
+
+
+def _design_as_stated(stated: StatedDesign) -> Design:
+    numbers = {name: getattr(stated, name) for name in ("kind", "num_planes", "sats_per_plane", "phasing")}
+    numbers |= {
+        "orbit_height_m": stated.orbit_height_km * 1e3,
+        "inclination_deg": float(stated.inclination_deg),
+    }
+    if stated.plane_spacing_deg is None:
+        return Design(**numbers)
+    return FreeStar(**numbers, plane_spacing_deg=stated.plane_spacing_deg)
 
 
 def write_designs(search: SweepResult, side: Side | None = None) -> list[StatedDesign]:
@@ -156,6 +164,7 @@ def read_stated_designs(folder: Path | str) -> list[StatedDesign]:
                 inclination_deg=row["inclination_deg"],
                 margin_deg=float(row["margin_deg"]) if row["margin_deg"] else None,
                 min_satellites_in_view=int(row.get("min_satellites_in_view", 1)),
+                plane_spacing_deg=float(row["plane_spacing_deg"]) if row.get("plane_spacing_deg") else None,
             )
             for row in csv.DictReader(file)
         ]
@@ -221,6 +230,13 @@ def _write_smallest(
     write_atomically(path, lambda temporary: save_config(simulation, temporary))
 
 
+def _spacing_text(design: StatedDesign) -> str:
+    """Return ", planes 31.6 degrees apart" for a Star whose search chose the distance, or nothing."""
+    if design.plane_spacing_deg is None or design.num_planes == 1:
+        return ""
+    return f", planes {full_angle(design.plane_spacing_deg)} degrees apart"
+
+
 def _requirement_text(design: StatedDesign) -> str:
     """Return what a design does beyond ordinary coverage: ", at least 2 satellites in view", or nothing."""
     needed = design.min_satellites_in_view
@@ -235,6 +251,6 @@ def _print_designs(folder: Path, designs: Sequence[StatedDesign]) -> None:
         print(
             f"{design.orbit_height_km:g} km: {design.num_sats} satellites, Walker {design.kind.capitalize()} "
             f"{design.num_sats}/{design.num_planes}/{design.phasing:g} at {design.inclination_deg} degrees"
-            f"{_requirement_text(design)}"
+            f"{_spacing_text(design)}{_requirement_text(design)}"
         )
     print(f"Wrote {folder / 'designs.csv'} and the simulations in {folder / 'designs'}")

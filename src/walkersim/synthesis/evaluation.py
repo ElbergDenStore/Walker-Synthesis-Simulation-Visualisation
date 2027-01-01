@@ -14,6 +14,10 @@ UNDECIDED = -2
 candidate does not count as covering, nor as rejected. The rest of the record is then the place of the lowest
 margin."""
 
+SEEN_CLOSER = -1
+"""In `Rejection.start_time`: the gap is not from one of the random start times of a stage but from the closer
+look at a design before it is shown (`closer_look.py`), which starts at `SynthesisConfig.start_time_utc`."""
+
 
 @dataclass(frozen=True)
 class Rejection:
@@ -22,7 +26,8 @@ class Rejection:
     stage: int
     """Index of the stage that found the gap, or `UNDECIDED`."""
     start_time: int
-    """Index of the start time from which it was found; 0 for the exact way, which has only one."""
+    """Index of the start time from which it was found; 0 for the exact way, which has only one; or
+    `SEEN_CLOSER`."""
     num_samples: int
     """Samples that were looked at until then, over all stages and start times."""
     start_time_utc: datetime

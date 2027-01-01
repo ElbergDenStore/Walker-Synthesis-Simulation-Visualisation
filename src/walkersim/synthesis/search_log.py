@@ -95,7 +95,10 @@ def _meaning(config: SynthesisConfig, performance: FilterPerformance) -> str:
         return NOTHING_PASSED
     if config.allows_gaps:
         return f"{designs} met the coverage threshold of every stage, which allows gaps."
-    return f"No gap was found among the sampled users in {designs}.\n{SAMPLED_EVIDENCE}"
+    last = ""
+    if config.num_confirming_start_times:
+        last = " Only the design shown at each height went through the closer look and the last stage."
+    return f"No gap was found among the sampled users in {designs}.{last}\n{SAMPLED_EVIDENCE}"
 
 
 def _what_is_proven(config: SynthesisConfig, performance: FilterPerformance) -> str:
