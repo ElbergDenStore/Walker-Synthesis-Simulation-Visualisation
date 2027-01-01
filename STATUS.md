@@ -118,12 +118,13 @@ The documents were audited against the stored files on 1 January and corrected (
   website always uses all). Both, and the same weakness in every other sampled search, are task 69, under way.
 - **"Orbital mechanics 101" shows why north and south are not alike on real orbits** (task 67): the flattening first,
   then the slow shift from J3, with a fourth moving picture; and an entry on what SGP4 has and leaves out.
-- **What real constellations show** (D65, task 68; `docs/real_constellations.md`, `walkersim real-constellations`):
-  eleven months of public element sets for Starlink, OneWeb, Iridium and Flock, with the storm of May 2024, and today's
-  orbits of six constellations. Every headline number was recomputed by an independent referee with its own code and
-  held. In short: one shell and a band of latitudes are supported, the reason "synchronising is impossible" is not.
-  See "Needs the user" for what that means for the paper. Task 70 corrects what the referee found overstated, and
-  calculates what matching planes costs and what a repeating ground track could gain at most.
+- **What real constellations show** (D65, tasks 68 and 70; `docs/real_constellations.md`,
+  `walkersim real-constellations`): eleven months of public element sets for Starlink, OneWeb, Iridium and Flock, with
+  the storm of May 2024, and today's orbits of six constellations. Every headline number was recomputed by an
+  independent referee with its own code and held; what it found overstated is corrected. In short: one shell and a
+  band of latitudes are supported, the reason "synchronising is impossible" is not, and the reason that holds is
+  arithmetic (no two circular shells of different inclination keep both their planes and their satellites together).
+  The 101 entry on why all planes share one height and inclination now says what the data showed.
 
 A last read of the newest code by fresh eyes found sentences on the website
 that said more than was proven (a range of plane numbers that included one never shown to fail; "the best" where a
@@ -188,8 +189,6 @@ reproduce it.
 ## Next tasks
 
 - #70 A sampled search sees the whole pattern of a constellation, not five moments of it (task 69)
-- #71 The evidence from real constellations after its referee; what matching costs; what a repeating ground track
-  could gain; the 101 says what the data showed (task 70)
 - #72 The search for regional designs on repeating ground tracks, against the band's proven minimum (task 71, D67)
 
 New work starts as a GitHub issue; `python3 tools/tasks.py` lists the open ones.
@@ -337,8 +336,17 @@ Nothing here blocks the work. The first three change what the paper can say.
     8.75 degrees a day. Two shells are two patterns sliding through each other, and each must cover by itself.
   - A sentence the numbers carry is in the document. One they do not carry: "shells of different height or
     inclination always drift apart".
-  - Not shown: whether a design on a repeating ground track would serve one region with fewer satellites than a band
-    needs. No constellation here was built for that. Task 70 calculates a bound; a real answer needs a search.
+  - **The reason that does hold** (section 7, calculated): two circular shells of different inclination can be given
+    heights at which their planes turn alike (0.16 degrees cost 7.5 km, 10 degrees about 400 km), but then their
+    satellites run past each other. Between 300 and 2000 km the only circular orbits that keep step with a shell in
+    planes and in satellites are its own. Not ruled out: shells that meet again after whole turns, small allowed
+    drifts, ellipses.
+  - **A repeating ground track** (section 8, calculated): one place gains at most 8.4 % of time in view per satellite,
+    and a region as wide as the distance between two tracks (24 to 30 degrees) none. In satellites, a design for one
+    place or for Denmark can save at most 18 to 23 % against the band's proven minimum. For Greenland that limit is too
+    weak to decide (23 to 56 %), which is what the search you asked for is to settle.
+  - The 101 links to the document on GitHub; the link is a 404 until the pull request is merged, because it points at
+    the default branch.
   You answered on 1 January: "yes do the search for regional designs too" (D67, task 71, under way). Still yours:
   whether the paper should cite the document.
 - **The "7 km lower" of the website is the shift from J2 and J3 alone**, which is also all that SGP4 has of the
