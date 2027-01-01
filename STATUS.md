@@ -78,8 +78,10 @@ satellites, and for engineers the numbers and commands. It speaks the field's la
 **For the paper**: "Needs the user" below, and `docs/findings.md`, `docs/baseline.md`, `docs/certificate.md`,
 `data/reviewer_experiments/`.
 
-**In progress**: the eighth referee's findings (#64); the documents corrected after an audit that recomputed their
-numbers from the stored files (#63). **Then**: the benchmark baseline
+The documents were audited against the stored files on 1 January and corrected (task 62); the cut-over plan was
+rehearsed again in a throwaway clone (2681 tests before, 2663 after: the 18 that compare with the `.mat` files).
+
+**In progress**: the eighth referee's findings (#64). **Then**: the benchmark baseline
 on a quiet machine (#31), the cut-over (#25).
 
 ## What works
@@ -140,7 +142,6 @@ reproduce it.
 
 `python3 tools/tasks.py` shows which are free and what each one waits for. Delete a line when its issue is closed.
 
-- #63 The documents agree with the data, each other and the code (task 62)
 - #64 What the eighth referee found in the best-elevation search (task 63)
 - #31 Benchmark, then a swarm of speed-up attempts (task 30): the attempts are done and recorded; a baseline on a
   quiet machine is left
@@ -152,7 +153,7 @@ Nothing here blocks the work. The first three change what the paper can say.
 
 - **The paper's optimality claim does not hold as written, and can be replaced by a stronger one**
   (`docs/certificate.md`, written for the answer to the reviewers). The sampled test puts its 2146 users on 22
-  parallels, 1.4 degrees apart. A Walker design's gaps return at fixed latitudes in bands 0.1 to 1 degree
+  parallels, 1.4 degrees apart. A Walker design's gaps return at fixed latitudes in bands of at most 1.3 degrees (mostly 0.3 to 1 degree)
   high, so a gap between two rows is never seen, however many time steps. Coverage of a latitude band by
   circular orbits can instead be decided exactly: all time is one angle, the phase of the constellation, and a
   branch and bound over latitude, longitude and phase gives the lowest margin with a proven bound. It finds:
@@ -189,7 +190,11 @@ Nothing here blocks the work. The first three change what the paper can say.
   degrees only, so these stay upper limits): 15.5 % fewer at 10 degrees, 6.5 % at 20, 0.4 % at 30 (nothing at
   39 heights). With up to 25 planes: 12.8, 3.0 and -6.3 %. What decides is the size of the footprint, so "the
   advantage grows above 900 km" is a statement about 20 degrees only. Reviewer 1's 48 satellites at 1200 km are
-  a real design. **Yours to decide:** which baseline the paper compares with, and how the conclusion is worded.
+  a real design: 4 x 12 with the formula's plane distance (48.57 degrees) has 0.017 degrees to spare about the
+  Earth's own axis and a gap in the axes of the year 2000; with its planes 45.5 degrees apart it has 0.589
+  degrees and covers in both. The report's Star of 65 satellites at 1000 km "down to 85 degrees" holds only with
+  another shift between planes; with the half-stagger it covers down to 85.6 (`docs/findings.md`, finding 14).
+  **Yours to decide:** which baseline the paper compares with, and how the conclusion is worded.
 - **"Smallest Walker Delta" needs its limits named.** The grid's limit of 25 planes costs up to 11 satellites
   at 53 of 71 heights; the smaller designs mostly have one satellite per plane (700 km: 99 instead of 100). The
   step of inclination costs 2 satellites at 890 and 1040 km and nothing at the paper's four heights; the range
@@ -213,7 +218,10 @@ Nothing here blocks the work. The first three change what the paper can say.
   inclination against the celestial equator of the year 2000, which is tilted 0.14 degrees against today's. A
   "polar" orbit then misses the pole and results depend on the calendar year. Some minimal designs cover in
   one set of axes and not in the other (920 km: 64 satellites cover about the Earth's axis, the paper has 68).
-  The paper should say which axes it uses; `iau_2006` reproduces the published numbers.
+  The paper should say which axes it uses; `iau_2006` reproduces the published numbers. **The recommended Star
+  baseline was searched about the Earth's own axis only.** In the axes of the year 2000 the best stored near-polar
+  Star has a gap at 15 of the 71 heights and the best half-stagger Star at 11 (exact check; not stored). If the
+  paper keeps the year-2000 axes, the Star search must be made again in them; say so and it is one run.
 - **The link results of the report change, because the link budget is now right by default (D35).** Beams are
   fixed to the satellite, each beam has its share of the band, interference comes from every satellite in view
   through the user's antenna pattern. Measured with MATLAB's inputs against the package's defaults: Ku example
