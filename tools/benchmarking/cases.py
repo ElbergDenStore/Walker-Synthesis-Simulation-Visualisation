@@ -243,7 +243,7 @@ CASES = (
     ),
     Case(
         "stage-1-pass",
-        "search stage 1: 200 users, 18 times, no gap",
+        "search stage 1: 200 users, 17 times, no gap",
         first_gap(0, PASSING_DESIGN),
         describe_stage_check,
     ),
@@ -255,7 +255,7 @@ CASES = (
     ),
     Case(
         "stage-2-pass",
-        "search stage 2: 800 users, 274 times, no gap",
+        "search stage 2: 800 users, 273 times, no gap",
         first_gap(1, PASSING_DESIGN),
         describe_stage_check,
     ),
