@@ -1,5 +1,5 @@
 # Calculated: the one second shell, from 300 to 2000 km, whose planes turn as fast as those of the first and whose satellites make 'turns_second' turns in 'turns_first' of the first.
-# Commit: ed557453c76eefd5de9f2d44eed48f0834dd5389, with uncommitted changes
+# Commit: 00c559a1b3cbb506a445bc53079fc9299316a24d
 orbit_height_km,inclination_deg,turns_second,turns_first,second_height_km,second_inclination_deg
 547.44,53.054,1,1,547.4,53.054
 547.44,53.054,15,16,854.8,45.595

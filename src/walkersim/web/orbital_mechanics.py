@@ -273,7 +273,8 @@ ENTRIES = (
             "are two patterns that slide through each other, and one cannot be relied on to fill the gaps "
             "of the other.",
             f"OneWeb flies each of its twelve {T.plane}s at a height of its own. So the satellites of one "
-            f"{T.plane} can stay in step, but in most {T.plane}s they pass those of the next by about 20° a day.",
+            f"{T.plane} can stay in step, but in most {T.plane}s they pass those of the next by about "
+            "20° a day.",
             "Further irregularities of the Earth, J3, J4 and so on, are hundreds of times smaller. And a "
             f"Walker {T.constellation} that turns as a whole covers as well as before: the answer holds "
             "however it is turned.",

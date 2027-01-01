@@ -1,5 +1,5 @@
 # Two shells of one constellation: how the second moved against the first.
-# Commit: ed557453c76eefd5de9f2d44eed48f0834dd5389, with uncommitted changes
+# Commit: 00c559a1b3cbb506a445bc53079fc9299316a24d
 constellation,first,second,planes_drift_deg_per_day,planes_drift_J2_deg_per_day,planes_moved_deg,days,slip_along_orbit_deg_per_day,offset_of_planes_first_deg,offset_of_planes_last_deg
 STARLINK,"540.0 km, 53.22°","561.0 km, 43°",-0.94453,-0.9358,-313.59,332,-19.439,,
 STARLINK,"540.0 km, 53.22°","547.4 km, 53.05°",3e-05,-0.0001,0.01,332,-8.752,2.545,2.55

@@ -1,5 +1,5 @@
 # One shell of a constellation today. Satellites outside every shell are in the row 'elsewhere', those without an element set of the last days in the row below it. Distances between planes are in degrees of node, from each plane to the next one east.
-# Commit: ed557453c76eefd5de9f2d44eed48f0834dd5389
+# Commit: 00c559a1b3cbb506a445bc53079fc9299316a24d
 constellation,date,shell,num_sats,height_m_p5,height_m_p95,num_planes,sats_per_plane_median,sats_per_plane_min,sats_per_plane_max,plane_distance_median_deg,plane_distance_min_deg,plane_distance_max_deg,node_rate_deg_per_day,turning_rate_deg_per_day
 hulianwang,2027-01-01,"1150.0 km, 50°",170,-21.0,15.0,12,17,9,18,30.012,29.683,30.446,-3.5851,4788.6
 hulianwang,2027-01-01,"1165.0 km, 86.5°",60,-31.0,14.0,6,10,10,10,30.369,30.061,208.038,-0.3383,4765.2

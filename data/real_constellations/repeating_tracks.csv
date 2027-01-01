@@ -1,5 +1,5 @@
 # Calculated: how long one satellite is in view of a place at the best longitude under a repeating track, against one under a track that does not repeat. Each at its best inclination.
-# Commit: ed557453c76eefd5de9f2d44eed48f0834dd5389, with uncommitted changes
+# Commit: 00c559a1b3cbb506a445bc53079fc9299316a24d
 turns,days,min_elevation_deg,latitude_deg,orbit_height_km,inclination_for_band_deg,time_in_view_band_pct,inclination_for_place_deg,time_in_view_place_pct,gain_of_place,gain_same_inclination,gain_quarter_of_track_distance,gain_half_of_track_distance
 15,1,10.0,0.0,476.1,0.0,7.556,0.0,7.556,1.0,1.0,1.0,1.0
 15,1,10.0,5.0,476.1,0.0,7.037,0.0,7.037,1.0,1.0,1.0,1.0

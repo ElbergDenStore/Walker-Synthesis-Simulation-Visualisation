@@ -87,6 +87,7 @@ def _draw_gain_by_latitude(axes: Axes) -> None:
         ylabel=axis_label("gain of best longitude", "%"),
         xticks=(0, 30, 60, 90),
         ylim=(0, 15),
+        yticks=(0, 5, 10, 15),
     )
     axes.set_title("Largest of 12 to 15 Turns per Day,\nEach at Its Best Inclination", fontsize=10)
     axes.legend(fontsize=SMALL_PT, title="Min. Elevation", title_fontsize=SMALL_PT, loc="upper right")

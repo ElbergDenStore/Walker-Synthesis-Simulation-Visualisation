@@ -1,5 +1,5 @@
 # Satellites of one shell in view of a place, mean over 28 days from 1 May 2024, calculated from the longitudes of its ground tracks alone. To compare with mean_28_days in seen.csv.
-# Commit: ed557453c76eefd5de9f2d44eed48f0834dd5389, with uncommitted changes
+# Commit: 00c559a1b3cbb506a445bc53079fc9299316a24d
 constellation,shell,min_elevation_deg,latitude_deg,longitude_deg,mean_28_days_from_tracks
 STARLINK,"560.0 km, 97.66°",25.0,0.0,-180.0,0.8291
 STARLINK,"560.0 km, 97.66°",25.0,0.0,-170.0,0.813

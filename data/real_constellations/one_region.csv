@@ -1,5 +1,5 @@
 # Calculated: the number of satellites that no constellation for one region can go below, and the fewest that cover its latitudes all around the Earth.
-# Commit: ed557453c76eefd5de9f2d44eed48f0834dd5389, with uncommitted changes
+# Commit: 00c559a1b3cbb506a445bc53079fc9299316a24d
 region,south_deg,north_deg,width_deg,min_elevation_deg,turns_per_day,orbit_height_km,satellites_for_band,satellites_at_least_for_region,saves_at_most_pct
 a place at 55° north,55.0,55.0,0.0,20.0,15,507,72,59,18.1
 Denmark,54.6,57.8,7.1,20.0,15,508,78,60,23.1
