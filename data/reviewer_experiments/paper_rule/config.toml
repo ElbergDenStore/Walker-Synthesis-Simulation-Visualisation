@@ -25,7 +25,6 @@ start_time_utc = 2025-06-01 00:00:00+00:00
 propagator = "kepler"
 earth_frame = "iau_2006"
 user_layout = "equal_area"
-moment_layout = "even"
 num_start_times = 1
 start_time_window_s = 172800.0
 seed = 0

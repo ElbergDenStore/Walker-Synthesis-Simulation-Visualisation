@@ -41,6 +41,7 @@ same names.
 | `DetailedStageConfig` | the last stage, sized by the certainty it must give |
 | `EvenlySpaced` | `count` values from `first` to `last` |
 | `load_config(path)` | read a TOML file |
+| `load_stored_config(path)` (`walkersim.config.toml_files`) | the same for the `config.toml` of a grid search that was made: what a sampled one from an older version does not name is what that version did, not today's default |
 | `save_config(config, path)` | write one |
 | `load_preset(name)` | a configuration that comes with the package |
 | `preset_names(config_class)` | the names of all presets, or of those that hold a `SimulationConfig` or a `SynthesisConfig` |

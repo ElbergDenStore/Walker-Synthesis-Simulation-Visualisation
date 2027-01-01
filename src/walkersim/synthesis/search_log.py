@@ -100,7 +100,8 @@ def _meaning(config: SynthesisConfig, performance: FilterPerformance) -> str:
         return f"{designs} met the coverage threshold of every stage, which allows gaps."
     last = ""
     if config.num_confirming_start_times:
-        last = " Only the design shown at each height went through the closer look and the last stage."
+        what = "the closer look and the last stage" if config.closer_look else "the last stage"
+        last = f" Only the design shown at each height went through {what}."
     elif config.closer_look:
         last = " Nor was there one in a closer look at one repeat of the pattern of each."
     return f"No gap was found among the sampled users in {designs}.{last}\n{SAMPLED_EVIDENCE}"

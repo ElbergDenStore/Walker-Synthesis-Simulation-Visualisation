@@ -266,6 +266,56 @@ def test_another_configuration_does_not_continue_a_sweep(tmp_path: Path) -> None
     assert sweep(other, tmp_path, resume=False).config == other
 
 
+def without_newer_settings(config_path: Path) -> None:
+    """Make a stored configuration one from before the settings of decision D66."""
+    lines = config_path.read_text(encoding="utf-8").splitlines(keepends=True)
+    kept = [line for line in lines if not line.startswith(("moment_layout", "closer_look"))]
+    assert len(kept) == len(lines) - 2
+    config_path.write_text("".join(kept), encoding="utf-8")
+
+
+def test_a_sampled_search_from_before_is_read_as_what_it_did_and_not_continued_in_another_way(
+    tmp_path: Path, capsys
+) -> None:
+    height = EvenlySpaced(first=1200, last=1200, count=1)
+    as_before = replace(SMALL_SWEEP, orbit_heights_km=height, moment_layout="even", closer_look=False)
+    sweep(as_before, tmp_path / "old")
+    without_newer_settings(tmp_path / "old/config.toml")
+    stored = read_sweep(tmp_path / "old")
+    assert stored.config == as_before
+
+    # What `explain` says of the designs is what the search stored.
+    passed = stored.altitudes[0].selected
+    design = ["--planes", passed.num_planes, "--sats-per-plane", passed.sats_per_plane]
+    design += ["--inclination-deg", passed.inclination_deg, "--phasing", passed.phasing]
+    assert walkersim_main(["synthesize", "explain", str(tmp_path / "old"), *map(str, design)]) == 0
+    said = capsys.readouterr().out
+    assert "No gap found among the sampled users" in said and "closer look" not in said
+
+    # The file of a person that names neither setting asks for the search as it is now.
+    save_config(replace(as_before, moment_layout="random", closer_look=True), tmp_path / "new.toml")
+    without_newer_settings(tmp_path / "new.toml")
+    command = [str(tmp_path / "new.toml"), "--output", str(tmp_path / "old")]
+    before = contents_of(tmp_path / "old")
+    assert main(command) == 1
+    message = capsys.readouterr().err
+    assert "another moment_layout, closer_look (there: moment_layout = even, closer_look = False)" in message
+    assert "--no-resume to delete that search and start again" in message
+    assert contents_of(tmp_path / "old") == before
+    # It goes on if it is asked for what it did, and begins again if that is asked for.
+    assert sweep(as_before, tmp_path / "old").altitudes == stored.altitudes
+    assert main([*command, "--no-resume"]) == 0
+    assert read_sweep(tmp_path / "old").config.moment_layout == "random"
+
+
+def test_an_exact_search_from_before_goes_on(tmp_path: Path) -> None:
+    height = EvenlySpaced(first=1200, last=1200, count=1)
+    config = replace(SMALL_SWEEP, orbit_heights_km=height, verification="exact")
+    sweep(config, tmp_path)
+    without_newer_settings(tmp_path / "config.toml")
+    assert sweep(config, tmp_path).config == config
+
+
 def test_command_line(tmp_path: Path, monkeypatch, capsys) -> None:
     calls = []
 

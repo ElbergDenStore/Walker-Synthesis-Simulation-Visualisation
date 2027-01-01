@@ -25,9 +25,10 @@ from pathlib import Path
 
 import numpy as np
 
-from walkersim.config import load_config, save_config
+from walkersim.config import save_config
 from walkersim.config.result_folder import GRIDSEARCH, GRIDSEARCH_FILE, check_folder
 from walkersim.config.synthesis import SynthesisConfig
+from walkersim.config.toml_files import load_stored_config
 from walkersim.provenance import git_state, package_versions
 from walkersim.synthesis.candidates import candidate_grid
 from walkersim.synthesis.gridsearch_result import GridsearchResult
@@ -97,7 +98,7 @@ def write_gridsearch(result: GridsearchResult, folder: Path | str, num_threads: 
 def read_gridsearch(folder: Path | str) -> StoredGridsearch:
     """Read what `write_gridsearch` wrote."""
     folder = Path(folder)
-    config = load_config(folder / "config.toml")
+    config = load_stored_config(folder / "config.toml")
     summary = json.loads((folder / "summary.json").read_text(encoding="utf-8"))
     tier_sizes = [int(row["num_sats"]) for row in _read_rows(folder / GRIDSEARCH_FILE)]
 

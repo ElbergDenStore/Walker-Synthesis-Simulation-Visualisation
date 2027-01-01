@@ -12,6 +12,8 @@ from typing import Any, Literal
 
 import numpy as np
 
+from walkersim.config.synthesis import MomentLayout
+from walkersim.config.toml_files import SAMPLED_BEFORE
 from walkersim.constants import EARTH_RADIUS_EQUATOR_m
 from walkersim.exact_coverage.exact_check import Design, mean_motion_rad_s
 from walkersim.synthesis.smallest.layouts import FreeStar
@@ -111,6 +113,8 @@ class Sgp4Answer:
     num_start_times: int
     num_moments: int
     """From all start times together, for the design that is reported."""
+    moment_layout: MomentLayout
+    """Whether they were random moments or at even steps."""
     num_days: float
     """How long it was followed from each start time."""
     lowest_elevation_deg: float | None
@@ -118,6 +122,16 @@ class Sgp4Answer:
     (`synthesis/closer_look.py`)."""
     design: DesignFound | None
     on_circles: OnCircles | None
+
+    @property
+    def moments_in_words(self) -> str:
+        """The number of moments and how they were spread."""
+        number = f"{self.num_moments:,}"
+        return (
+            f"{number} random moments"
+            if self.moment_layout == "random"
+            else f"{number} evenly spaced moments"
+        )
 
     @property
     def compared_with_proof(self) -> Comparison:
@@ -159,7 +173,8 @@ def read_sgp4_answer(folder: Path | str) -> Sgp4Answer | None:
     path = Path(folder) / ANSWER
     if not path.is_file():
         return None
-    values = _stored(Sgp4Answer, json.loads(path.read_text(encoding="utf-8")), path)
+    older = {"moment_layout": SAMPLED_BEFORE["moment_layout"]}  # an answer without it is from before
+    values = _stored(Sgp4Answer, older | json.loads(path.read_text(encoding="utf-8")), path)
     values["latitude_range_deg"] = tuple(values["latitude_range_deg"])
     values["grids"] = tuple(_grid_tested(grid, path) for grid in values["grids"])
     values["kinds_not_tested"] = tuple(values["kinds_not_tested"])

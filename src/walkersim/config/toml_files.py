@@ -27,17 +27,39 @@ CONFIG_CLASSES = {
 Config = SimulationConfig | SmallestSearchConfig | BestElevationConfig | SynthesisConfig
 
 
+SAMPLED_BEFORE = {"moment_layout": "even", "closer_look": False}
+"""What every sampled search did before `SynthesisConfig` had these settings (decision D66)."""
+
+
 def load_config(path: Path | str) -> Config:
-    """Read a configuration.
+    """Read a configuration that somebody has written. A setting that it leaves out has its default. For the
+    `config.toml` of a result there is `load_stored_config`.
 
     A ValueError names the file and what is wrong in it: the line that is not TOML, the unknown or missing
     key, or the impossible value.
     """
+    return _load(path, {})
+
+
+def load_stored_config(path: Path | str) -> Config:
+    """Read the `config.toml` of a grid search that was made, so that it says what was done.
+
+    `save_config` writes every setting, also the defaults. So if a stored sampled search does not name a
+    setting, it is older than the setting, and did what `SAMPLED_BEFORE` says and not what is the default now.
+    An exact search uses neither.
+    """
+    return _load(path, SAMPLED_BEFORE)
+
+
+def _load(path: Path | str, if_a_sampled_search_leaves_out: dict[str, Any]) -> Config:
     if not Path(path).is_file():
         raise FileNotFoundError(f"there is no file {path} (looked in {Path.cwd()})")
     try:
         with open(path, "rb") as file:
-            return config_from_table(tomllib.load(file))
+            table = tomllib.load(file)
+        if table.get("task") == "synthesize" and table.get("verification") == "sampled":
+            table = if_a_sampled_search_leaves_out | table
+        return config_from_table(table)
     except ValueError as error:
         raise ValueError(f"{path}: {error}") from error
 

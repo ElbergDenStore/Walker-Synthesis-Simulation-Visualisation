@@ -105,6 +105,7 @@ def answer_with_sgp4(
         num_places=thorough.num_ues,
         num_start_times=grid.num_confirming_start_times,
         num_moments=grid.num_confirming_start_times * (round(thorough.duration_s / grid.sample_time_s) + 1),
+        moment_layout=grid.moment_layout,
         num_days=thorough.duration_s / 86_400,
         lowest_elevation_deg=lowest_elevation_deg,
         design=found,

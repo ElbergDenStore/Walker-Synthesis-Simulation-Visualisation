@@ -1,6 +1,8 @@
 """The test with SGP4 after a search: real small searches, what they write, and what the command says."""
 
+import json
 import re
+import shutil
 from dataclasses import replace
 from datetime import UTC, datetime
 from pathlib import Path
@@ -65,6 +67,27 @@ def test_the_same_search_again_takes_what_is_there(
     monkeypatch.setattr("walkersim.synthesis.sweep.gridsearch", None)  # which would fail if it were asked
     command.find_smallest(DENMARK, folder, num_threads=1)
     assert read_sgp4_answer(folder) == answer
+
+
+def test_an_answer_from_before_random_moments_says_even_ones_until_it_is_made_again(
+    folder: Path, answer: Sgp4Answer, tmp_path: Path
+) -> None:
+    old = tmp_path / "old"
+    shutil.copytree(folder, old)
+    values = json.loads((old / ANSWER).read_text(encoding="utf-8"))
+    del values["moment_layout"]
+    (old / ANSWER).write_text(json.dumps(values), encoding="utf-8")
+    grid = old / "sgp4/delta/config.toml"
+    older = re.sub(r"(?m)^(moment_layout|closer_look) .*\n", "", grid.read_text(encoding="utf-8"))
+    grid.write_text(older, encoding="utf-8")
+
+    stored = read_sgp4_answer(old)
+    assert stored == replace(answer, moment_layout="even")
+    assert "6,441 evenly spaced moments" in about_sgp4(read_search(old), stored)
+    # The same search again does not take the old test for one with random moments.
+    command.find_smallest(DENMARK, old, num_threads=1)
+    assert read_sgp4_answer(old) == answer
+    assert 'moment_layout = "random"' in grid.read_text(encoding="utf-8")  # written by a search made anew
 
 
 def test_the_command_never_says_that_sgp4_proves(

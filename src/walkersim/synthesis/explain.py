@@ -28,7 +28,7 @@ from walkersim.angle_text import full_angle
 from walkersim.config.simulation import ConstellationConfig, SimulationConfig, UserConfig
 from walkersim.config.smallest_search import SmallestSearchConfig
 from walkersim.config.synthesis import SynthesisConfig
-from walkersim.config.toml_files import load_config
+from walkersim.config.toml_files import load_stored_config
 from walkersim.exact_coverage.exact_check import Design, ZoneRequirement
 from walkersim.synthesis.candidates import candidate_grid, design_of, zone_of
 from walkersim.synthesis.evaluation import SEEN_CLOSER, Rejection
@@ -240,7 +240,7 @@ def _design_without_grid(options: argparse.Namespace, orbit_height_m: float) -> 
 
 def _config_of_search(folder: Path) -> SynthesisConfig | SmallestSearchConfig:
     path = folder / "config.toml"
-    config = load_config(path) if path.is_file() else None
+    config = load_stored_config(path) if path.is_file() else None
     if not isinstance(config, SynthesisConfig | SmallestSearchConfig):
         raise ValueError(
             f"{folder} is not the folder of a search. walkersim synthesize numerical writes one, with its "

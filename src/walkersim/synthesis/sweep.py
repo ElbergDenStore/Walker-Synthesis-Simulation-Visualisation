@@ -22,7 +22,7 @@ from walkersim.config.backhaul import describe_backhaul, service_requirement
 from walkersim.config.presets import load_config_or_preset, preset_names
 from walkersim.config.result_folder import SEARCH, OtherContentError, check_folder
 from walkersim.config.synthesis import SynthesisConfig
-from walkersim.config.toml_files import load_config, save_config
+from walkersim.config.toml_files import SAMPLED_BEFORE, load_stored_config, save_config
 from walkersim.processors import threads_or_all_processors
 from walkersim.provenance import git_state, package_versions
 from walkersim.synthesis.candidates import candidate_grid
@@ -62,8 +62,9 @@ def sweep(
     """Search every orbit height of `config`, highest first, and write the results to `folder`.
 
     With `resume`, orbit heights that the folder already holds are not searched again; the folder must then
-    have been made with an equal configuration. Without it, the orbit heights in the folder are deleted. A
-    folder that holds anything but a search is refused either way.
+    have been made with an equal configuration. So a sampled search of an older program, with even steps and
+    no closer look, is not continued in another way. Without `resume`, the orbit heights in the folder are
+    deleted. A folder that holds anything but a search is refused either way.
     `store_candidates` also writes the table that says of every candidate why it was rejected. `num_threads`
     is how many processors to use, by default all.
     """
@@ -141,11 +142,15 @@ def _prepare_folder(config: SynthesisConfig, folder: Path, resume: bool) -> None
     check_folder(folder, SEARCH)
     config_path, altitudes = folder / "config.toml", folder / "altitudes"
     if resume and config_path.exists():
-        stored = load_config(config_path)
+        stored = load_stored_config(config_path)
         names = [field.name for field in fields(config)]
         different = [name for name in names if getattr(stored, name) != getattr(config, name)]
         if different:
-            raise OtherSearchError(f"{folder} holds a search with another {', '.join(different)}")
+            there = [f"{name} = {getattr(stored, name)}" for name in SAMPLED_BEFORE if name in different]
+            raise OtherSearchError(
+                f"{folder} holds a search with another {', '.join(different)}"
+                + (f" (there: {', '.join(there)})" if there else "")
+            )
     else:
         for orbit_height_file in altitudes.glob("*km.*"):
             orbit_height_file.unlink()

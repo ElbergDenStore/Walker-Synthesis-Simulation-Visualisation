@@ -31,7 +31,7 @@ from typing import Any
 from walkersim.config.backhaul import service_requirement
 from walkersim.config.result_folder import SEARCH, OtherContentError, check_folder
 from walkersim.config.synthesis import SynthesisConfig
-from walkersim.config.toml_files import load_config
+from walkersim.config.toml_files import load_stored_config
 from walkersim.synthesis.analytical import sweep_walker_star
 from walkersim.synthesis.evaluation import margin_text
 from walkersim.synthesis.passing_designs import PassingDesign, representative_design
@@ -155,7 +155,7 @@ def read_sweep(folder: Path | str) -> SweepResult:
     folder = Path(folder)
     altitudes = [read_altitude(path) for path in (folder / "altitudes").glob("*.json")]
     altitudes.sort(key=lambda altitude: -altitude.orbit_height_km)
-    return SweepResult(folder, load_config(folder / "config.toml"), tuple(altitudes))
+    return SweepResult(folder, load_stored_config(folder / "config.toml"), tuple(altitudes))
 
 
 def filter_performance(folder: Path | str) -> FilterPerformance:

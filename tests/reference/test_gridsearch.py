@@ -128,6 +128,7 @@ def test_the_example_file_has_the_thresholds_of_matlab() -> None:
             verification=preset.verification,
             user_layout=preset.user_layout,
             moment_layout=preset.moment_layout,
+            closer_look=preset.closer_look,
             num_start_times=preset.num_start_times,
             earth_frame=preset.earth_frame,
             ultrafast=preset.ultrafast,

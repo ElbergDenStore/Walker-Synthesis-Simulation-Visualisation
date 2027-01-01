@@ -49,6 +49,7 @@ def answer_of(num_sats: int | None, on_circles: OnCircles = COVERS) -> Sgp4Answe
         num_places=2146,
         num_start_times=3,
         num_moments=6_441,
+        moment_layout="random",
         num_days=16.4,
         lowest_elevation_deg=design and 20.2004,
         design=design or None,
@@ -104,6 +105,8 @@ def test_what_was_found_says_all_that_was_looked_at_with_the_numbers_of_the_answ
     said = sgp4_words.what_was_found(replace(answer_of(45), num_start_times=7, num_moments=15_029))
     assert "15,029 random moments, over 16 days from each of 7 starting times" in said
     assert "nowhere found the highest one below 20.2°" in said
+    older = sgp4_words.what_was_found(replace(answer_of(45), moment_layout="even"))
+    assert "6,441 evenly spaced moments, over 16 days" in older and "random" not in older
 
 
 def test_what_was_not_tested_is_said() -> None:
