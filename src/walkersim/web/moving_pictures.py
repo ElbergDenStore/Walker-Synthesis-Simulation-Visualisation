@@ -1,4 +1,4 @@
-"""The pictures of "Orbital mechanics 101" that are files: three that move, and one that stands still.
+"""The pictures of "Orbital mechanics 101" that are files: four that move, and one that stands still.
 
 They are in static/loops, made by `walkersim figure` (docs/plotting.md, "The moving pictures of the website").
 Each loop has a still picture, for people whose browser asks for less motion and for pages without scripts.
@@ -60,4 +60,17 @@ APOGEE_STAYS = Picture(
     "from north to south and back within four years. That of the one with 63.4° stays in the north.",
     caption=f"Two {T.orbit}s, each seen face on. Four months pass in a second. The small dots show the "
     "satellite every hour: most are near the apogee, where it is slow.",
+)
+NORTH_LOWER = Picture(
+    name="north-lower",
+    file="north-lower.svg",
+    still="north-lower-still.svg",
+    seen=f"Two {T.orbit}s around the Earth, each a circle. The left one begins around the middle of the "
+    "Earth. It moves south until, after 90 days, it is 14 km lower in the north and 14 km higher in the "
+    f"south, and then comes back. The right one, a {T.frozen_orbit}, always stays 7 km lower in the north "
+    "and 7 km higher in the south.",
+    caption=f"Two {T.orbit}s at 1000 km with an {T.inclination} of 75°, each seen face on. Half a month "
+    "passes in a second. The Earth and the height are to scale, but the shift is drawn 50 times too large: "
+    "in reality you could not see it. The dotted circle is where both would be if the Earth were a perfect "
+    "ball.",
 )

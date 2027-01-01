@@ -21,6 +21,9 @@ class Terms:
     is made with an s."""
 
     orbit: str = "orbit"
+    real_orbit: str = "real orbit"
+    """One that the irregular Earth pulls off the perfect circle of a design."""
+    frozen_orbit: str = "frozen orbit"
     orbit_height: str = "orbit height"
     orbital_plane: str = "orbital plane"
     """The circle of satellites that fly one behind the other. Never "shell", which is all of them."""

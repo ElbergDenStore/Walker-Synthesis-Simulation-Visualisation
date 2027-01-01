@@ -191,7 +191,7 @@ For Greenland and the eight common places, at the five answers about the height 
 written once, in `Terms` in `src/walkersim/plotting/plain_words.py`; the entries are in `src/walkersim/web/orbital_mechanics.py`, and
 `term_links.py` makes the links. A shell is all satellites with one orbit height and one inclination, which is the whole of a constellation
 here; the circle of satellites that follow each other is an orbital plane. Tests fail if a word has no entry, leads nowhere, or if a number in
-the text is wrong. Three entries have a moving picture
+the text is wrong. Four entries have a moving picture
 (`moving_pictures.py`), a stored file that a command makes: `docs/plotting.md`, "The moving pictures of the website".
 
 A number of a proof is printed so that what is printed holds (D55): margins are rounded down by the function that the command line uses

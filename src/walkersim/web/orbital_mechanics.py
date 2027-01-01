@@ -10,7 +10,14 @@ fails if a word has no entry, and calculates the numbers in the texts.
 from dataclasses import dataclass
 
 from walkersim.plotting.plain_words import TERMS as T
-from walkersim.web.moving_pictures import APOGEE_STAYS, EARTH_TURNS, GEOSTATIONARY, PLANES_DRIFT, Picture
+from walkersim.web.moving_pictures import (
+    APOGEE_STAYS,
+    EARTH_TURNS,
+    GEOSTATIONARY,
+    NORTH_LOWER,
+    PLANES_DRIFT,
+    Picture,
+)
 
 TITLE = "Orbital mechanics 101"
 ANCHOR = "orbital-mechanics-101"
@@ -247,6 +254,40 @@ ENTRIES = (
             "as well as before: the answer holds however it is turned.",
         ),
         moving_picture=PLANES_DRIFT,
+    ),
+    Entry(
+        "north-and-south",
+        f"{T.real_orbit.capitalize()}s: lower in the north, higher in the south",
+        (T.real_orbit, T.frozen_orbit, "J3"),
+        (
+            "First J2, the flattening. From the middle of the Earth it is 6378 km to the equator, but "
+            "21 km less to a pole. So a satellite on a perfect circle is 21 km higher above the ground "
+            "at the poles than at the equator. J2 also moves the satellite itself up and down, by up to "
+            f"about 1.5 km, twice in every {T.orbit}. All of this is the same in the north as in the "
+            "south.",
+            "J3 is the difference between north and south. The Earth is also very slightly pear-shaped, "
+            "with the narrow end in the north. J3 is more than 400 times weaker than J2, and in a "
+            f"single day you would hardly notice it. But it pushes the same way in every {T.orbit}, and "
+            "over weeks that adds up.",
+            f"The {T.orbit} stays almost a perfect circle, but the whole circle slides south, so that "
+            "its middle is no longer the middle of the Earth. Its satellites then fly lower over the "
+            f"north and higher over the south. At 1000 km, with an {T.inclination} of 75°, a circle that "
+            "is left alone is 14 km lower in the far north after three months. Then it slides back, "
+            "because J2 slowly turns the push around. After six months it is where it began.",
+            f"Halfway out, the two effects balance. An {T.orbit} that is put there from the start stays "
+            f"as it is, and is called a {T.frozen_orbit}. It is about 7 km lower in the far north, and 7 "
+            "km higher in the far south. At other heights it is much the same, and with a smaller "
+            f"{T.inclination} less. Near 63.4° it can be quite different: there J2 no longer turns the "
+            "push, and even smaller irregularities of the Earth count.",
+            f"The answers of this site are {T.proven} for perfect circles, which serve a "
+            f"{T.latitude_band} and its {T.mirror_band} alike. The proof counts the flattened ground, "
+            f"but not J3. With J3, each {T.footprint} is a little smaller in the north and a little "
+            f"larger in the south. At 1000 km and with a {T.minimum_elevation} of 20°, its radius is "
+            "1745 km. If the satellite flies 7 km lower, it is about 8.5 km less. A result says what "
+            "these 7 km would cost. For the far north that is a fair number. Near the equator it is too "
+            f"much, and for {T.orbit}s that are left alone it can be too little.",
+        ),
+        moving_picture=NORTH_LOWER,
     ),
     Entry(
         "guaranteed-elevation",

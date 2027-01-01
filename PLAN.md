@@ -349,6 +349,7 @@ run in parallel.
 | 64 | What the last cold read found: each decision of a result once, asked by the command's report and by the website's words; no sentence beyond its proof (issue 65) | M8 | 61, 63 | each finding fixed or answered; the false sentences are tests that failed before |
 | 65 | What the read of the result classes found: the report for several orbit heights asks the search-wide answer; a stored file without a field fails instead of reading as "nothing undecided"; every property that says "proven" has its own test (issue 66) | M8 | 64 | each finding fixed or answered |
 | 66 | SGP4 as a choice of the synthesis, on the website and the command line (D64; issue 67) | M8 | 65 | a visitor chooses SGP4 and gets, within a minute, an answer that says what was tested, beside the proven one |
+| 67 | Orbital mechanics 101 shows why north and south are not alike: the flattening (J2), then the slow build-up from J3, with a moving picture (issue 68) | M8 | 57, 65 | every number of the entry computed in a test; the direction verified against SGP4 |
 | 24 | README, `docs/deviations.md`, remove MATLAB (reference data kept as fixtures, D30), final report | M6 | all, last (D31) | M6's pass line |
 
 ## Working unattended

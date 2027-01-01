@@ -186,12 +186,14 @@ From `walkersim.link.p618`.
 | `load_table(path)` | read an ITU-R P.618 table as `AtmosphereTable`; `walkersim atmosphere` makes new ones |
 | `atmospheric_loss(table, ue_latitude_deg, ue_longitude_deg, elevation_deg)` | attenuation (dB) and sky temperature (K), `[ue, time]` |
 
-From `walkersim.geometry.orbit_drift`. What the turning, flattened Earth does to an orbit. Closed formulas, first order in J2.
+From `walkersim.geometry.orbit_drift`. What the turning, flattened Earth does to an orbit. Closed formulas, first order in J2 and J3.
 
 | Name | What it does |
 |---|---|
 | `node_drift_deg_per_day(semi_major_axis_m, eccentricity, inclination_deg)` | how fast the orbital plane turns about the Earth's axis; negative is west |
 | `apogee_drift_deg_per_day(semi_major_axis_m, eccentricity, inclination_deg)` | how fast an ellipse turns within its plane; zero at `CRITICAL_INCLINATION_deg` |
+| `frozen_shift_m(inclination_deg)` | how much lower in the far north, and higher in the far south, a frozen orbit is than a circle (J3); not near 63.4 degrees |
+| `shift_south_m(orbit_height_m, inclination_deg, days)` | the same for an orbit that began as a circle and is left alone |
 | `track_shift_deg_per_turn(orbit_height_m, inclination_deg)` | how far west the ground track of a circular orbit moves with each turn |
 | `turns_per_day_under_plane(orbit_height_m, inclination_deg)` | turns of the satellite while the Earth turns once under its plane; a whole number means that the track repeats |
 | `day_under_plane_s(orbit_height_m, inclination_deg)` | how long that takes |

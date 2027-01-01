@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" width="800" height="600" font-family="'Times New Roman', 'Tinos', 'Liberation Serif', 'Nimbus Roman', 'TeX Gyre Termes', 'STIXGeneral', serif" font-size="14" text-anchor="middle" fill="none">
+<title>Two orbits, each seen face on</title>
+<rect width="400" height="300" fill="#10161d"/>
+<text x="100" y="24" fill="#f0f0eb">A circle, left alone</text>
+<text x="100" y="48" fill="#5db4ea" opacity="1">14 km lower</text>
+<circle cx="100" cy="152" r="70.9" fill="#24384a"/><path d="M29.1 152H170.9" stroke="#a2aab3" stroke-dasharray="4 4"/><circle cx="100" cy="152" r="82" stroke="#a2aab3" stroke-dasharray="2 4"/><text x="100" y="106" fill="#a2aab3">north</text><text x="100" y="206" fill="#a2aab3">south</text>
+<g transform="translate(100 156.004)"><g transform="rotate(180.00)"><circle cy="-4.00" r="82" stroke="#5db4ea" stroke-width="2"/></g></g>
+<text x="100" y="264" fill="#5db4ea" opacity="1">14 km higher</text>
+<text x="100" y="288" fill="#f0f0eb" opacity="1">Day 90</text>
+<text x="300" y="24" fill="#f0f0eb">A frozen orbit</text>
+<text x="300" y="48" fill="#ff9650">7 km lower</text>
+<circle cx="300" cy="152" r="70.9" fill="#24384a"/><path d="M229.1 152H370.9" stroke="#a2aab3" stroke-dasharray="4 4"/><circle cx="300" cy="152" r="82" stroke="#a2aab3" stroke-dasharray="2 4"/><text x="300" y="106" fill="#a2aab3">north</text><text x="300" y="206" fill="#a2aab3">south</text>
+<circle cx="300" cy="156.00" r="82" stroke="#ff9650" stroke-width="2"/>
+<text x="300" y="264" fill="#ff9650">7 km higher</text>
+<text x="300" y="288" fill="#a2aab3">Shift drawn 50 times too large</text>
+</svg>

@@ -285,6 +285,9 @@ FIGURES = {
     "apogee-stays": FigureEntry(
         "Website, 101", "moving picture: the apogee stays at 63.4 degrees", "apogee_stays.make"
     ),
+    "north-lower": FigureEntry(
+        "Website, 101", "moving picture: J3 makes orbits lower in the north", "north_lower.make"
+    ),
     "search": FigureEntry(
         "Any search", "smallest constellations against orbit height, from its folder", "search_figures.make"
     ),
