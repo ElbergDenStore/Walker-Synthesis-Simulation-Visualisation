@@ -1,9 +1,9 @@
 """What real constellations have done: measures on the published orbits of satellites over time.
 
 A published orbit is a *two-line element set*: height, inclination and angles of one satellite at one moment,
-fitted to observations, usually a new one every day. From a year of them this folder measures whether the
-satellites of a shell stay in step, whether shells do, and what air drag does. `docs/real_constellations.md`
-has the questions and the answers.
+as a rule a new one every day. It is fitted to observations, or to what the operator says of the orbit. From a
+year of them this folder measures whether the satellites of a shell stay in step, whether shells do, and what
+air drag does. `docs/real_constellations.md` has the questions and the answers.
 
 | File | What it does |
 |---|---|
@@ -12,9 +12,15 @@ has the questions and the answers.
 | `daily` | brings all satellites to the same moments, midnight UTC of every day |
 | `shells` | finds shells, the satellites on station in them, and their planes |
 | `in_step` | measures how far planes, and satellites in them, move against each other |
-| `height_loss` | measures what drag takes, and how often satellites are pushed up again |
+| `height_loss` | measures what drag takes, and how often satellites rise and fall against their shell |
 | `solar_activity` | reads the daily record of the Sun and the Earth's magnetic field |
 | `ground_tracks` | measures whether ground tracks repeat, and what users see of a real shell |
 | `synchronising` | calculates what it would take to keep unlike orbits in step |
-| `constellation_tables`, `year_tables`, `command` | write the tables in `data/real_constellations/` |
+| `repeating_tracks` | calculates what a place gains from satellites whose ground track repeats |
+| `year_shells` | a shell through the year, with the measures above applied to it |
+| `year_tables`, `drag_tables` | the tables of the year |
+| `today_tables` | the table of today's shells |
+| `synchronising_table`, `matching_tables`, `region_tables` | the calculated tables |
+| `csv_table` | writes and reads a table |
+| `command` | `walkersim real-constellations`, which writes all tables in `data/real_constellations/` |
 """

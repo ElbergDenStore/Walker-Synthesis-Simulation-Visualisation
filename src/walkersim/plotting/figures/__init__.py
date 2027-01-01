@@ -308,6 +308,11 @@ FIGURES = {
         "satellites of a real shell in view, against longitude and latitude",
         "real_constellations.make_zonal",
     ),
+    "repeating-tracks": FigureEntry(
+        "docs/real_constellations.md",
+        "time in view of a satellite whose ground track repeats, by longitude and latitude",
+        "repeating_tracks.make",
+    ),
     "search": FigureEntry(
         "Any search", "smallest constellations against orbit height, from its folder", "search_figures.make"
     ),

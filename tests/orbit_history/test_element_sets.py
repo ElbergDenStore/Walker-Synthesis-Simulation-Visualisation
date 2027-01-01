@@ -8,28 +8,41 @@ from sgp4.api import WGS72, Satrec
 
 from tests.orbit_history.made_up_shells import FIRST_DAY, fly
 from walkersim.constants import EARTH_RADIUS_EQUATOR_m
+from walkersim.geometry.orbit_drift import node_drift_deg_per_day
 from walkersim.orbit_history.daily import daily_elements, latest_elements, wrapped_deg
 from walkersim.orbit_history.element_sets import (
     date_text,
     day_number,
+    largest_node_shift_by_axes_deg,
     mean_semi_major_axis_m,
     published_mean_motion_turns_per_day,
-    read_two_line_elements,
+    read_celestrak_csv,
 )
 from walkersim.orbit_history.space_track_series import read_series
 from walkersim.propagation import walker_delta_orbits
 
 # Vallado's first example: Vanguard 1, an element set from the year 2000 that SGP4 is tested with.
 VANGUARD = [
-    "VANGUARD 1",
     "1 00005U 58002B   00179.78495062  .00000023  00000-0  28098-4 0  4753",
     "2 00005  34.2682 348.7242 1859667 331.7664  19.3264 10.82419157413667",
 ]
+VANGUARD_AS_CSV = (
+    "OBJECT_NAME,OBJECT_ID,EPOCH,MEAN_MOTION,ECCENTRICITY,INCLINATION,RA_OF_ASC_NODE,ARG_OF_PERICENTER,"
+    "MEAN_ANOMALY,NORAD_CAT_ID\n"
+    "VANGUARD 1,1958-002B,2000-06-27T18:50:19.733568,10.82419157,.1859667,34.2682,348.7242,331.7664,19.3264,"
+    "{number}\n"
+)
 
 
-def test_the_mean_height_is_the_one_sgp4_uses():
-    record = Satrec.twoline2rv(*VANGUARD[1:], WGS72)
-    sets = read_two_line_elements(VANGUARD)
+def vanguard(tmp_path, number: int = 5):
+    path = tmp_path / "today_vanguard.csv"
+    path.write_text(VANGUARD_AS_CSV.format(number=number))
+    return read_celestrak_csv(path)
+
+
+def test_the_mean_height_is_the_one_sgp4_uses(tmp_path):
+    record = Satrec.twoline2rv(*VANGUARD, WGS72)
+    sets = vanguard(tmp_path)
     assert sets.semi_major_axis_m()[0] == pytest.approx(record.a * 6_378_135.0, abs=0.01)
 
 
@@ -40,13 +53,50 @@ def test_height_and_published_mean_motion_are_each_others_reverse(height_km, inc
     assert mean_semi_major_axis_m(turns, 0.001, inclination_deg) == pytest.approx(axis_m, abs=0.1)
 
 
-def test_a_two_line_element_gives_its_numbers():
-    sets = read_two_line_elements(VANGUARD)
+def test_a_file_from_celestrak_gives_its_numbers(tmp_path):
+    sets = vanguard(tmp_path)
     moment = (datetime(2000, 6, 27, tzinfo=UTC) - datetime(1970, 1, 1, tzinfo=UTC)).days + 0.78495062
     assert sets.satellite.tolist() == [5]
     assert sets.day[0] == pytest.approx(moment, abs=1e-9)
     assert sets.eccentricity[0] == 0.1859667
     assert sets.argument_of_latitude_deg()[0] == pytest.approx((331.7664 + 19.3264) % 360)
+
+
+def test_a_catalogue_number_can_have_six_digits(tmp_path):
+    """The two-line format has no room for them: 873 satellites of the six constellations were missing."""
+    assert vanguard(tmp_path, number=101819).satellite.tolist() == [101819]
+
+
+@pytest.mark.parametrize(("height_km", "inclination_deg"), [(540, 53.217), (490, 43), (774.6, 86.4)])
+def test_the_moving_equator_shifts_nodes_by_no_more_than_the_limit(height_km, inclination_deg):
+    """Planes that turn about an axis which itself tilts, step by step, against the formula."""
+    axis_m = EARTH_RADIUS_EQUATOR_m + height_km * 1e3
+    turn = np.radians(node_drift_deg_per_day(axis_m, 0, inclination_deg))
+    tilt_per_day = np.radians(20.04 / 3600) / 365.25
+    node, inclination = np.radians(np.arange(0, 360, 5.0)), np.radians(inclination_deg)
+    normal = np.stack(
+        [
+            np.sin(inclination) * np.sin(node),
+            -np.sin(inclination) * np.cos(node),
+            np.full(len(node), np.cos(inclination)),
+        ],
+        axis=-1,
+    )
+    largest_deg = 0.0
+    for day in range(332):
+        angle = tilt_per_day * day
+        pole, x = np.array([np.sin(angle), 0, np.cos(angle)]), np.array([np.cos(angle), 0, -np.sin(angle)])
+        seen_deg = np.degrees(np.arctan2(normal @ x, -normal[:, 1]))
+        moved_deg = wrapped_deg(seen_deg - np.degrees(node) - np.degrees(turn) * day)
+        largest_deg = max(largest_deg, np.ptp(moved_deg))
+        # Rotation by one day's turn about the pole of that day (Rodrigues).
+        normal = (
+            normal * np.cos(turn)
+            + np.cross(pole, normal) * np.sin(turn)
+            + np.outer(normal @ pole, pole) * (1 - np.cos(turn))
+        )
+    limit_deg = largest_node_shift_by_axes_deg(height_km * 1e3, inclination_deg)
+    assert 0.8 * limit_deg < largest_deg < 1.02 * limit_deg < 0.001
 
 
 def test_days_are_counted_from_1970():

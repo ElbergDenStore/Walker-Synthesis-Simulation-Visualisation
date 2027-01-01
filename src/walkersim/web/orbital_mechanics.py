@@ -24,6 +24,15 @@ ANCHOR = "orbital-mechanics-101"
 
 
 @dataclass(frozen=True)
+class Source:
+    """A document of this project that has the numbers of an entry and how they were found."""
+
+    title: str
+    path: str
+    """In the repository."""
+
+
+@dataclass(frozen=True)
 class Entry:
     """One entry."""
 
@@ -39,6 +48,7 @@ class Entry:
     moving_picture: Picture | None = None
     """A large picture above the text."""
     picture_below: Picture | None = None
+    source: Source | None = None
 
 
 ENTRIES = (
@@ -164,6 +174,10 @@ ENTRIES = (
             f"12°, and beyond 81° it is below the horizon. Inclined geosynchronous {T.orbit}s, highly "
             f"elliptical ones (the last entry), and Flower Constellations, whose {T.ground_track}s "
             "repeat, are names to look up. This site does not search them.",
+            f"For low circular {T.orbit}s, a {T.ground_track} that repeats every day helps less than one "
+            f"might think. With the best {T.inclination} for a place, a satellite is {T.in_view} at the best "
+            "longitude at most 8.4 % longer than on average. A country as wide as the distance between two "
+            f"{T.ground_track}s, 24° to 30°, has the good longitudes and the bad ones, and gains no time.",
         ),
         moving_picture=EARTH_TURNS,
         picture_below=GEOSTATIONARY,
@@ -245,15 +259,27 @@ ENTRIES = (
             f"{T.orbit_height} and the {T.inclination}. At 550 km, a {T.plane} with 53° turns by 4.5° a "
             "day and one with 70° by 2.6° a day. After 46 days they have moved 90° against each other, "
             "and a pattern made of both is gone.",
-            f"{T.plane.capitalize()}s of the same height and {T.inclination} turn together and keep their "
-            f"distances. That is why a Walker {T.constellation} has one of each, and why Starlink, Kuiper "
-            f"and OneWeb are built from such {T.shell}s. Their {T.shell}s do drift against each other, "
-            f"which does no harm where each {T.shell} covers by itself.",
-            f"Different {T.inclination}s can be kept in step, with heights at which they turn equally "
-            "fast, or with fuel, but it is hard. Further irregularities of the Earth, J3, J4 and so on, "
-            f"are hundreds of times smaller. And a Walker {T.constellation} that turns as a whole covers "
-            "as well as before: the answer holds however it is turned.",
+            f"{T.plane.capitalize()}s of the same height and {T.inclination} turn together. That is why a "
+            f"Walker {T.constellation} has one of each. Within such a {T.shell}, small pushes hold the "
+            "pattern. Of the Starlink satellites that stayed in theirs for eleven months, the middle one "
+            "was 0.02° to 0.05° from its place in the end, in spite of the strongest solar storm in twenty "
+            "years. Without pushes, even alike satellites lose their places: 28 small ones without an "
+            "engine were 19° off after a month.",
+            f"{T.plane.capitalize()}s of two {T.inclination}s can be kept in step too, at two heights at "
+            "which they turn equally fast. Two Starlink shells had such heights, 7.5 km apart, and their "
+            "planes moved against each other by only 0.01° in eleven months. Their inclinations were "
+            "almost the same, though: 10° of difference would take about 400 km. And their satellites did "
+            "not stay together. A lower one goes around faster, and 7.5 km made 8.75° a day. So two shells "
+            "are two patterns that slide through each other, and one cannot be relied on to fill the gaps "
+            "of the other.",
+            f"OneWeb flies each of its twelve {T.plane}s at a height of its own. So the satellites of one "
+            f"{T.plane} can stay in step, but in most {T.plane}s they pass those of the next by about "
+            "20° a day.",
+            "Further irregularities of the Earth, J3, J4 and so on, are hundreds of times smaller. And a "
+            f"Walker {T.constellation} that turns as a whole covers as well as before: the answer holds "
+            "however it is turned.",
         ),
+        source=Source("What real constellations show", "docs/real_constellations.md"),
         moving_picture=PLANES_DRIFT,
     ),
     Entry(

@@ -1,7 +1,8 @@
 """The tables about satellites that nobody pushes: what drag alone does, next to the Sun.
 
 Two groups. "Flock 4Q" are imaging satellites, all alike and without an engine, released together. "Starlink,
-failed" are satellites of several shells that fell without ever rising, while above 500 km.
+not pushed" are satellites of several shells that fell without ever rising, while above 500 km. Why nobody
+pushes them, the data does not say.
 """
 
 from dataclasses import replace
@@ -62,7 +63,7 @@ def _day_rows(name: str, alone: DailyElements, sun: SolarActivity, first_day: in
             "loss_m_p95": loss[index, 2],
             "moved_median_deg": moved[index, 0],
             "moved_p95_deg": moved[index, 1],
-            "F10.7": sun.f107[index],
+            "F10.7": sun.f107_sfu[index],
             "Ap": sun.ap[index],
         }
         for index, day in enumerate(sun.day)
@@ -80,7 +81,7 @@ def _group_row(name: str, alone: DailyElements, sun: SolarActivity, first_day: i
     is_complete = np.isfinite(loss_m).sum(axis=1) >= LEAST_SHARE_OF_GROUP * loss_m.shape[1]
     all_year_m = percentiles_by_day(loss_m, (50,))[:, 0]
     fit = fit_to_sun(
-        all_year_m[is_complete], height_m[is_complete], sun.f107[is_complete], sun.ap[is_complete]
+        all_year_m[is_complete], height_m[is_complete], sun.f107_sfu[is_complete], sun.ap[is_complete]
     )
     rate = np.percentile(shared.relative_rate, (0, 5, 50, 95, 100)).round(3)
     return {

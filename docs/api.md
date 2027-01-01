@@ -422,13 +422,14 @@ From `walkersim.synthesis.stages`.
 ## Real constellations
 
 What published orbits say about shells, planes and drag: `docs/real_constellations.md`. On the command line: `walkersim
-real-constellations DIR --output DIR`, for files that `tools/fetch_orbit_history.py` has downloaded.
+real-constellations DIR --output DIR`, for files that `tools/fetch_orbit_history.py` has downloaded. With `--only calculated`, the tables that
+need none.
 
 From `walkersim.orbit_history.element_sets`.
 
 | Name | What it does |
 |---|---|
-| `read_two_line_elements(lines)` | `ElementSets`: satellite, day, mean motion and angles of every set; `orbit_height_m()` is the mean height |
+| `read_celestrak_csv(path)` | `ElementSets`, from a file that CelesTrak gives with `FORMAT=csv`: satellite, day, mean motion and angles of every set; `orbit_height_m()` is the mean height |
 | `mean_semi_major_axis_m(mean_motion_turns_per_day, eccentricity, inclination_deg)` | the semi-major axis that a published mean motion stands for |
 
 From `walkersim.orbit_history.daily`.
@@ -451,7 +452,7 @@ From `walkersim.orbit_history.in_step`.
 | Name | What it does |
 |---|---|
 | `places_deg(angle_deg)` | the place of each satellite in the pattern, without the motion that all share, `[day, satellite]` |
-| `moved_deg(places, num_days)` | how far each has moved against the others within so many days |
+| `moved_deg(place_deg, num_days)` | how far each has moved against the others within so many days |
 
 From `walkersim.orbit_history.synchronising`. What it takes to keep unlike orbits in step, as closed formulas.
 
@@ -459,6 +460,16 @@ From `walkersim.orbit_history.synchronising`. What it takes to keep unlike orbit
 |---|---|
 | `matching_height_m(orbit_height_m, inclination_deg, other_inclination_deg)` | the height at which planes of another inclination turn as fast |
 | `slip_deg_per_day(orbit_height_m, other_height_m, inclination_deg)` | how far a satellite at another height runs ahead each day |
+| `height_beside_m(orbit_height_m, inclination_deg, other_inclination_deg, turns_ratio)` | the height at which a satellite of another inclination goes around as fast, or `turns_ratio` times as fast |
+| `shell_in_step(orbit_height_m, inclination_deg, turns_ratio)` | height and inclination of the one shell that keeps step in both planes and satellites; with a ratio of 1, the shell itself |
+
+From `walkersim.orbit_history.repeating_tracks`. What a place gains from satellites whose ground track repeats.
+
+| Name | What it does |
+|---|---|
+| `RepeatingTrack` | a circular orbit whose track closes after so many `days` and `turns`, at an `inclination_deg`; `orbit_height_m` is the height that takes |
+| `time_in_view(track, latitude_deg, longitude_deg, min_elevation_deg)` | the share of the time that one satellite is in view, `[latitude, longitude]` |
+| `longest_mean_over_width(share, width)` | the mean share of a region at the best longitude for it |
 
 ## Figures
 

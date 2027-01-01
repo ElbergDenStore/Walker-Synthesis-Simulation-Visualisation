@@ -470,11 +470,13 @@ def test_a_request_that_is_too_long_is_refused(idle: TestClient) -> None:
 
 
 def test_browsers_are_told_to_load_nothing_from_elsewhere(idle: TestClient) -> None:
+    """The one link that leads away, to a document of this project, loads nothing until it is followed."""
+    to_document = f'<a href="{ServerSettings().repository_address}/blob/HEAD/docs/real_constellations.md">'
     for address in ("/", "/queue", "/settings", "/scripts", "/static/style.css", "/nowhere"):
         answer = idle.get(address)
         assert "default-src 'none'" in answer.headers["content-security-policy"]
         assert answer.headers["x-content-type-options"] == "nosniff"
-        assert not re.search(r'(?:src|href)="(?:https?:)?//', answer.text)
+        assert not re.search(r'(?:src|href)="(?:https?:)?//', answer.text.replace(to_document, "<a>"))
         assert "set-cookie" not in answer.headers  # only who asks for a job gets one
 
 
