@@ -29,7 +29,7 @@
 </p>
 {% if config.propagator == "sgp4" %}
 <p>
-  The satellites were moved with {{ t.sgp4 }}, the usual model of real ones. This is what was seen at {{ config.users.num_ues }} places every
+  The satellites were moved with {{ t.sgp4 }}, the usual model of real ones, here without air drag. This is what was seen at {{ config.users.num_ues }} places every
   {{ "%g" | format(config.sample_time_s) }} seconds, and not {{ t.proven }} for what lies between.
 </p>
 {% endif %}

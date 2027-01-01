@@ -7,7 +7,7 @@ proven: a test looked at many places and moments and found no gap. The word is f
 from walkersim.angle_text import full_angle
 from walkersim.config import SmallestSearchConfig
 from walkersim.plotting.plain_words import ARRANGEMENTS, TERMS, satellites_in_words
-from walkersim.synthesis.smallest.sgp4_answer import GridTested, Sgp4Answer
+from walkersim.synthesis.smallest.sgp4_answer import GridTested, Sgp4Answer, has_sun_and_moon
 from walkersim.synthesis.smallest.sgp4_grid import PLANES_IN_ANY_CASE
 from walkersim.web.latitude_bands import Side
 from walkersim.web.real_orbits import spare_in_words
@@ -38,6 +38,17 @@ def what_was_found(answer: Sgp4Answer) -> str:
     )
 
 
+def what_it_includes(orbit_height_km: float) -> str:
+    """Return what SGP4 adds to a circle at an orbit height, and what it leaves out."""
+    adds = (
+        f"{TERMS.sgp4} adds the flattening of the Earth and its difference between north and south to the "
+        "circle"
+    )
+    if has_sun_and_moon(orbit_height_km):
+        return f"{adds}, and at this height the pull of the Sun and the Moon. It has no air drag here."
+    return f"{adds}. It has no air drag here, and no Sun or Moon."
+
+
 def nothing_found(answer: Sgp4Answer) -> str:
     """Return the same if no design of the grid passed."""
     where = band_in_words(answer.latitude_range_deg)
@@ -57,9 +68,9 @@ def compared_with_circles(answer: Sgp4Answer) -> list[str]:
         return [f"That is as many as {smallest} on {circles}."]
     if answer.compared_with_proof == "more":
         why = (
-            f"Real {TERMS.orbit}s rise and fall. Where the satellites fly lower than the circles, each "
-            f"{TERMS.footprint} is smaller, and a {TERMS.constellation} with little to spare then leaves "
-            "gaps."
+            f"{TERMS.real_orbit.capitalize()}s rise and fall. Where the satellites fly lower than the "
+            f"circles, each {TERMS.footprint} is smaller, and a {TERMS.constellation} with little to spare "
+            "then leaves gaps."
         )
         return [f"That is {_difference(answer)} more than {smallest} on {circles}. {why}"]
     return [

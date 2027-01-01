@@ -26,7 +26,12 @@ of which these are 43 thousand. What the test can miss is therefore not late but
 also has the pull of the Moon and the Sun, which shifts the planes over months. There the result holds for its
 days.)
 
-No air drag is set, and no satellite corrects its orbit.
+**What SGP4 has and what not.** It is the usual model of real satellites and not a complete one. Of the
+Earth's field it has J2, J3 and J4, with the WGS 72 constants. It has nothing finer, no pressure of
+sunlight, and below 5900 km no Sun, no Moon and nothing that depends on longitude. Drag is a part of it but
+set to 0 here (`sgp4_records.cpp`), and no satellite corrects its orbit or fails. With a mean eccentricity
+of 0, J3 does not build up over weeks as on a circle that is left alone, which swings twice as far: every
+orbit is frozen from the start.
 """
 
 from dataclasses import replace

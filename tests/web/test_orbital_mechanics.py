@@ -152,7 +152,10 @@ def test_what_lower_orbits_cost_is_what_the_results_say() -> None:
 
 
 def test_what_is_said_of_real_orbits_and_of_j3_leads_to_north_and_south() -> None:
-    for sentence in (ABOUT_NO_ROOM, text_of("proven"), text_of("why-one-inclination")):
+    for sentence in (
+        ABOUT_NO_ROOM,
+        *map(text_of, ("proven", "why-one-inclination", "mirror-band", "sgp4")),
+    ):
         assert '<a class="term" href="#north-and-south">' in with_links(sentence)
 
 

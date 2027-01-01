@@ -226,7 +226,9 @@ the smallest size and its fewest planes, one design then has to pass the long st
 turns up, the next one is tested. The satellites form the same pattern again within an orbit, so a longer test would see nothing new, only more moments in between.
 
 The result begins with the answer for SGP4 and what was tested, compares it with the proven one, and says what the exact check makes of the same design on
-circles. Nothing about SGP4 is called proven. SGP4 makes satellites fly about 7 km lower over the far north and higher over the far south, so the two
+circles. Nothing about SGP4 is called proven. SGP4 is the usual model of real satellites and not a complete one, and the pages
+say what it lacks: it has the Earth's J2, J3 and J4; no finer field and no sunlight; below 5900 km no Sun and Moon; and drag is set to 0 here. All orbits are frozen ones from the
+start; circles that are left alone swing twice as far. It makes satellites fly about 7 km lower over the far north and higher over the far south, so the two
 sides of the equator are not alike: places in the south are tested there, and for places on both sides the northern band is taken, the harder one. New
 Zealand takes 55 satellites with SGP4; the same band in the north 60.
 

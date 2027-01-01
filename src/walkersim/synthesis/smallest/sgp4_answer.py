@@ -10,7 +10,10 @@ from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Any, Literal
 
-from walkersim.exact_coverage.exact_check import Design
+import numpy as np
+
+from walkersim.constants import EARTH_RADIUS_EQUATOR_m
+from walkersim.exact_coverage.exact_check import Design, mean_motion_rad_s
 from walkersim.synthesis.smallest.layouts import FreeStar
 from walkersim.synthesis.smallest.result_files import COMMAND, stored_values
 from walkersim.synthesis.sweep_files import write_atomically
@@ -22,6 +25,17 @@ ANSWER, DESIGN = f"{FOLDER}/answer.json", f"{FOLDER}/design.toml"
 Comparison = Literal["as many", "more", "fewer", "none"]
 """How many satellites it takes with SGP4, compared with the smallest design that is proven for circles.
 "none" if no design of the grid passed."""
+
+SHORTEST_PERIOD_WITH_SUN_AND_MOON_min = 225.0
+"""From this period on, 5900 km up, SGP4 is another model, SDP4 (`sgp4init` in third_party/sgp4/SGP4.cpp):
+with the Sun and the Moon, and what the Earth's pull at different longitudes does to orbits of half a day
+and a day."""
+
+
+def has_sun_and_moon(orbit_height_km: float) -> bool:
+    """Return whether SGP4 includes the pull of the Sun and the Moon at an orbit height."""
+    radius_m = EARTH_RADIUS_EQUATOR_m + orbit_height_km * 1e3
+    return 2 * np.pi / mean_motion_rad_s(radius_m) / 60 >= SHORTEST_PERIOD_WITH_SUN_AND_MOON_min
 
 
 @dataclass(frozen=True)

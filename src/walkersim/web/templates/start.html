@@ -187,7 +187,7 @@
   <fieldset class="if-satellites">
     <legend>How are the {{ t.orbit }}s calculated?</legend>
     <p>
-      Real {{ t.orbit }}s are not perfect circles: they rise and fall by some kilometres. Only for circles can it be {{ t.proven }}
+      {{ t.real_orbit | capitalize }}s are not perfect circles: they rise and fall by some kilometres. Only for circles can it be {{ t.proven }}
       that no place is ever without a satellite.
     </p>
     <div class="choices">
@@ -276,7 +276,7 @@
         that were tried. Where that is too close to call, or takes too long, the result says so.</li>
       <li>You also see how many more satellites it takes with fewer {{ t.orbital_plane }}s, which can be cheaper to launch.</li>
       <li>The {{ t.orbit }}s are perfect circles and no satellite ever breaks. In reality it takes some more. If you choose {{ t.sgp4 }}, you
-        also get an answer for {{ t.orbit }}s like those of real satellites. That one is tested and not {{ t.proven }}.</li>
+        also get an answer for {{ t.orbit }}s that the flattened Earth pulls off the circle. That one is tested and not {{ t.proven }}.</li>
       <li>It is about seeing satellites, not about how fast the internet from them is.</li>
     </ul>
   </section>

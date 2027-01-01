@@ -4,7 +4,7 @@ from walkersim.angle_text import full_angle, latitude_text
 from walkersim.synthesis.evaluation import margin_text
 from walkersim.synthesis.search_log import count_text
 from walkersim.synthesis.smallest.search_result import SmallestSearchResult
-from walkersim.synthesis.smallest.sgp4_answer import DESIGN, DesignFound, Sgp4Answer
+from walkersim.synthesis.smallest.sgp4_answer import DESIGN, DesignFound, Sgp4Answer, has_sun_and_moon
 from walkersim.synthesis.sweep_files import SAMPLED_EVIDENCE
 
 
@@ -40,8 +40,17 @@ def about_sgp4(search: SmallestSearchResult, answer: Sgp4Answer | None) -> str:
             f"  {_on_circles(answer)}",
             "Tested, the fewest satellites first, until one passed:",
             *tested,
-            f"SGP4 was run without air drag. The design to simulate or view is in {search.folder / DESIGN}",
+            _what_it_includes(answer.orbit_height_km),
+            f"The design to simulate or view is in {search.folder / DESIGN}",
         ]
+    )
+
+
+def _what_it_includes(orbit_height_km: float) -> str:
+    sun_and_moon = "with" if has_sun_and_moon(orbit_height_km) else "without"
+    return (
+        "SGP4 is the usual model of real satellites and not a complete one. Here it has the Earth's J2, J3 "
+        f"and J4, no air drag, and is {sun_and_moon} the Sun and the Moon at this height."
     )
 
 

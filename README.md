@@ -107,7 +107,7 @@ The proof holds for circular two-body orbits, a region that is a band of latitud
 requirement (`src/walkersim/config/exact_search.py`). For anything else, such as SGP4 or ground stations, search a grid with
 `verification = "sampled"` in the configuration. It then simulates users at chosen places and times: a gap that it
 finds is real; that it finds none is evidence, not proof. `docs/certificate.md` explains the proof.
-`configs/grid_search_sgp4_1000km.toml` is such a search with SGP4, the usual model of real satellites. With `--test-with-sgp4`, the
+`configs/grid_search_sgp4_1000km.toml` is such a search with SGP4, the usual model of real satellites (the Earth's J2, J3 and J4; here without air drag, and below 5900 km without Sun and Moon). With `--test-with-sgp4`, the
 search for the smallest constellation lays one around its proven designs by itself and sets both answers side by side:
 
 ```bash

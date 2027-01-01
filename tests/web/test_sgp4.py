@@ -9,7 +9,13 @@ from fastapi.testclient import TestClient
 
 from tests.synthesis.smallest import by_hand
 from tests.web.test_pages import check_words_of_the_field, data, idle, run, said_to_everybody, text_of
-from walkersim.synthesis.smallest.sgp4_answer import DesignFound, GridTested, OnCircles, Sgp4Answer
+from walkersim.synthesis.smallest.sgp4_answer import (
+    DesignFound,
+    GridTested,
+    OnCircles,
+    Sgp4Answer,
+    has_sun_and_moon,
+)
 from walkersim.web import sgp4_words
 from walkersim.web.about_limit import about_limit
 from walkersim.web.app import create_app
@@ -18,6 +24,7 @@ from walkersim.web.form import Answers, answers_from, configuration_from, read_a
 from walkersim.web.job_commands import commands_of
 from walkersim.web.job_types import JobRequest
 from walkersim.web.limits import Refusal, check_configuration
+from walkersim.web.orbital_mechanics import ENTRIES
 from walkersim.web.search_cost import expected_seconds
 from walkersim.web.settings import ServerSettings, load_settings
 
@@ -90,6 +97,27 @@ def test_no_sentence_calls_an_answer_with_sgp4_proven(num_sats: int, on_circles:
     for sentence in re.split(r"(?<=\.)\s", all_said(answer_of(num_sats, on_circles))):
         if "proven" in sentence:
             assert "is not proven" in sentence or "circles" in sentence, sentence
+
+
+def test_what_sgp4_has_and_has_not_is_said() -> None:
+    low, high = map(sgp4_words.what_it_includes, (1000, 6000))
+    assert low == (
+        "SGP4 adds the flattening of the Earth and its difference between north and south to the circle. "
+        "It has no air drag here, and no Sun or Moon."
+    )
+    assert "at this height the pull of the Sun and the Moon" in high
+    assert [has_sun_and_moon(height_km) for height_km in (5800, 6000)] == [False, True]
+    entry = " ".join(next(entry for entry in ENTRIES if entry.anchor == "sgp4").text)
+    for said in (
+        "not the complete model",
+        "J2",
+        "J3",
+        "J4",
+        "switched off here",
+        "the Sun and the Moon",
+        "5900 km",
+    ):
+        assert said in entry
 
 
 def test_a_smallest_one_in_too_many_planes_is_named_as_not_tested() -> None:

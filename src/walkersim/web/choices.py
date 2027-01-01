@@ -154,8 +154,10 @@ ORBITS_CHOICES = (
     OrbitsChoice(
         SGP4,
         f"Also with {TERMS.sgp4}, tested",
-        "The model with which real satellites are followed. You get a second answer beside the first, "
-        "tested at many places and moments. Takes about ten seconds longer, more for large answers.",
+        "The usual model of real satellites, not a complete one: it adds the flattening of the Earth and its "
+        "difference between north and south, but no air drag here, and no Sun or Moon below 5900 km. You "
+        "get a second answer beside the first, tested at many places and moments. Takes about ten seconds "
+        "longer, more for large answers.",
     ),
 )
 

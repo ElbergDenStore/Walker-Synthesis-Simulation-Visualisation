@@ -176,6 +176,7 @@ ENTRIES = (
             f"Half an {T.orbit} later, every satellite is exactly on the opposite side of the Earth. So "
             f"whatever happens above a {T.latitude_band} in the north happens again above the one as far "
             f"south of the equator, its {T.mirror_band}. The same satellites cover both.",
+            f"This holds for perfect circles. On {T.real_orbit}s, north and south are not quite alike.",
         ),
         "mirror_band",
     ),
@@ -322,17 +323,25 @@ ENTRIES = (
     ),
     Entry(
         "sgp4",
-        f"{T.sgp4}: {T.orbit}s like those of real satellites",
+        f"{T.sgp4}: what it has, and what it leaves out",
         (T.sgp4,),
         (
-            f"{T.sgp4} is the formula with which real satellites are followed: the public lists of "
-            f"everything in {T.orbit} are made for it. To a circle it adds the flattening of the Earth, and "
-            "that its north and its south do not pull quite alike. Both make a real "
-            f"{T.orbit} rise, fall and drift. A satellite that is meant to fly at 1000 km passes the far "
-            "north about 7 km lower and the far south about 7 km higher. So places in the north can need a "
-            "few more satellites than on perfect circles, and places in the south fewer.",
-            "It is a model too. On this site it is used without the last traces of air, and no satellite "
-            f"corrects its {T.orbit}, as real ones do. All of them work.",
+            f"{T.sgp4} is the usual model of real satellites: their public {T.orbit} data, the two-line "
+            "elements, is made for it. It is good to about a kilometre near the time of the data. It is not "
+            "the complete model. That would follow each satellite step by step, with the whole pull of the "
+            "Earth, the air, the Sun and the Moon, and this site does not have one.",
+            f"What it adds to a circle are three terms of the Earth’s pull. J2, the flattening, slowly turns "
+            f"the {T.plane} and the {T.orbit} within it, and moves the satellite up and down in every "
+            f"{T.orbit}. J3, the difference between north and south, makes {T.real_orbit}s lower in the far "
+            f"north and higher in the far south. J4 is a small correction to the slow turning. Here every "
+            f"satellite begins on its {T.frozen_orbit}, so this shift does not build up: it is there from "
+            "the start and stays. Places in the north can therefore need a few more satellites than on "
+            "perfect circles, and places in the south fewer.",
+            "It leaves out every finer irregularity of the Earth and the pressure of sunlight. Below about "
+            "5900 km it also leaves out the Sun and the Moon, and that the Earth pulls differently at "
+            f"different longitudes. Air drag is a part of {T.sgp4}, but it is switched off here: a real "
+            "satellite at 550 km sinks and is pushed up again. No satellite corrects its "
+            f"{T.orbit} here, and none fails.",
             f"The proof of this site is a calculation for circles. With {T.sgp4} it can only look: at "
             f"thousands of places and moments, whether there is a satellite. A {T.coverage_gap} that it "
             "finds is there. If it finds none, that is strong evidence and not proof, because a small "
