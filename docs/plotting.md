@@ -107,6 +107,9 @@ A table or title that states a design gets it from `as_printed` (`src/walkersim/
 hands it to `write_table(designs=...)`. No figure rounds an inclination itself: a rounded design can have a gap that
 the stored one has not, and `tests/plotting/figures/test_stated_designs.py` reads every table back and checks.
 
+The figures `real-storm`, `real-places`, `real-planes` and `real-zonal` belong to `docs/real_constellations.md`. They are drawn from the tables in
+`data/real_constellations/` and kept there, in `figures/`.
+
 ## The figures of a simulation run
 
 ```bash

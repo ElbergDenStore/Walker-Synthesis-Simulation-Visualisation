@@ -288,6 +288,26 @@ FIGURES = {
     "north-lower": FigureEntry(
         "Website, 101", "moving picture: J3 makes orbits lower in the north", "north_lower.make"
     ),
+    "real-storm": FigureEntry(
+        "docs/real_constellations.md",
+        "height of real satellites and solar activity through the storm of May 2024",
+        "real_constellations.make_storm",
+    ),
+    "real-places": FigureEntry(
+        "docs/real_constellations.md",
+        "how far real satellites move along their orbits, held and left alone",
+        "real_constellations.make_places",
+    ),
+    "real-planes": FigureEntry(
+        "docs/real_constellations.md",
+        "how far the planes of real Starlink shells turn against each other",
+        "real_constellations.make_planes",
+    ),
+    "real-zonal": FigureEntry(
+        "docs/real_constellations.md",
+        "satellites of a real shell in view, against longitude and latitude",
+        "real_constellations.make_zonal",
+    ),
     "search": FigureEntry(
         "Any search", "smallest constellations against orbit height, from its folder", "search_figures.make"
     ),
