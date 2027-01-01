@@ -374,7 +374,7 @@ Nothing here blocks the work. The first three change what the paper can say.
   You answered on 1 January: "yes do the search for regional designs too" (D67, task 71). Its answer, before the
   referee: the paper's region is 107 degrees wide, so among Walker constellations the band is enough for it even
   on a repeating track; only a single place or a narrow country can save satellites (13 % and 5 % at most), with one
-  satellite per orbital plane. You then said that the regional designs stay out of the website and the paper (D68). Still yours: whether the paper should cite `docs/real_constellations.md` for its reason for one shell, and whether the sentence on repeating tracks that the 101 already has (entry on why coverage is zonal) should stay.
+  satellite per orbital plane. You then said that the regional designs stay out of the website and the paper (D68). Still yours: whether the paper should cite `docs/real_constellations.md` for its reason for one shell. The sentence on repeating tracks in the 101 (entry on why coverage is zonal) stays: "keep the sentence in the 101" (you, 1 January).
 - **The "7 km lower" of the website is the shift from J2 and J3 alone**, which is also all that SGP4 has of the
   Earth's field (with J4). An integration with the terms up to J9, whose values were typed from memory and not checked
   against a source, gives 6.4 to 6.7 km at 75 degrees, 9.0 to 9.5 km for polar orbits and a small or reversed shift
