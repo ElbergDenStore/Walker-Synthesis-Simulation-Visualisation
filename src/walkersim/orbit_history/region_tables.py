@@ -10,7 +10,7 @@ import numpy as np
 
 from walkersim.orbit_history.csv_table import Row, write_rows
 from walkersim.orbit_history.repeating_tracks import (
-    RepeatingTrack,
+    RepeatingOrbit,
     longest_mean_over_width,
     longitudes_between_tracks_deg,
     time_in_view,
@@ -74,7 +74,7 @@ def shares_by_inclination(
     """Return the share of the time in view, `[inclination, latitude, longitude]`."""
     shares = []
     for inclination_deg in INCLINATIONS_deg:
-        repeating = RepeatingTrack(*track, inclination_deg)
+        repeating = RepeatingOrbit(*track, inclination_deg)
         longitudes = longitudes_between_tracks_deg(repeating)
         shares.append(time_in_view(repeating, latitudes_deg, longitudes, min_elevation_deg))
     return np.array(shares)
@@ -99,7 +99,7 @@ def _track_rows(track: tuple[int, int], min_elevation_deg: float) -> list[Row]:
                 "days": track[1],
                 "min_elevation_deg": min_elevation_deg,
                 "latitude_deg": latitude,
-                "orbit_height_km": round(RepeatingTrack(*track, inclination_deg).orbit_height_m / 1000, 1),
+                "orbit_height_km": round(RepeatingOrbit(*track, inclination_deg).orbit_height_m / 1000, 1),
                 "inclination_for_band_deg": INCLINATIONS_deg[best_for_band],
                 "time_in_view_band_pct": round(100 * band, 3),
                 "inclination_for_place_deg": inclination_deg,
@@ -124,7 +124,7 @@ def region_rows(turns: int) -> list[Row]:
         shares = shares_by_inclination((turns, 1), latitudes, REGION_MIN_ELEVATION_deg)
         of_region = longest_mean_over_width(shares, min(1, width_deg * turns / 360)).max(axis=0)
         best_for_band = shares.mean(axis=-1).min(axis=1).argmax()
-        height_m = RepeatingTrack(turns, 1, float(INCLINATIONS_deg[best_for_band])).orbit_height_m
+        height_m = RepeatingOrbit(turns, 1, float(INCLINATIONS_deg[best_for_band])).orbit_height_m
         at_least, band = int(np.ceil((1 - ALLOWANCE) / of_region.min())), BAND_COUNTS[name][turns]
         rows.append(
             {

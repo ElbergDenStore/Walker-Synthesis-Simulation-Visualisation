@@ -1,7 +1,7 @@
-"""Constellations for a region that are not Walker constellations: a dense Walker pattern on repeating tracks,
-from which the satellites that the region does not need are taken away.
+"""Constellations for a region that are not Walker constellations: satellites chosen from a dense Walker
+pattern on repeating tracks, as if all others had been taken away.
 
-They stay in one shell, so they stay together as any shell does. Which satellites to keep is a covering
+They stay in one shell, so they stay together as any shell does. Which satellites to choose is a covering
 problem, which `train_cover.py` solves at some places. The exact check then looks for the worst place of the
 whole region. If that has a gap, it joins the places and the choice is made again, until the design is proven
 to cover.

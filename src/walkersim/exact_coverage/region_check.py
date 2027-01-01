@@ -1,7 +1,7 @@
 """Is a region of limited longitudes covered at all times by satellites on a repeating ground track? Decided
 with the proof of `worst_point.py`.
 
-    region = Region((-52.6, -34.4), (165.9, 178.5), min_elevation_deg=20)
+    region = Region((-52.6, -34.4), (165.9, 178.6), min_elevation_deg=20)
     worst = worst_point_of_region(orbits, RepeatingTrack(13), region)
     worst.lower_bound >= 0          # covered at every place of the region, for ever
 

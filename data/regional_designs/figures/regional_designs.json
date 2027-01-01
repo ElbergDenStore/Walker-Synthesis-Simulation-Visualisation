@@ -7,7 +7,7 @@
   "seed": null,
   "notes": "From stored results: walkersim synthesize regional. docs/regional_designs.md explains them.",
   "git": {
-    "commit": "1d08cd84de1fe1a3231f8ab8f334c182496237d5",
+    "commit": "05f3c575cb7cb431801a0f3a2da2d00f204cdacc",
     "dirty": true
   },
   "versions": {
@@ -17,5 +17,5 @@
     "scipy": "1.18.1",
     "matplotlib": "3.11.2"
   },
-  "created_utc": "2027-01-01T19:08:55+00:00"
+  "created_utc": "2027-01-01T21:28:13+00:00"
 }

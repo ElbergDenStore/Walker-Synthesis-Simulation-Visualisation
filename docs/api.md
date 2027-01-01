@@ -310,10 +310,7 @@ From `walkersim.geometry.repeating_track`.
 
 | Name | What it does |
 |---|---|
-| `RepeatingTrack` | a track that closes after so many `turns` in so many `days`. `orbit_height_m(inclination_deg)` is the height that takes, `num_distinct_tracks(num_planes, sats_per_plane, phasing)` on how many different tracks a Walker Delta flies |
-
-This is not the class of the same name in `walkersim.orbit_history.repeating_tracks`, which has an inclination of its own and counts heights as
-published orbits do (up to 6.5 km apart).
+| `RepeatingTrack` | a track that closes after so many `turns` in so many `days`. `orbit_height_m(inclination_deg, mean_motion)` is the height that takes, by default that of a circle, which all designs have; with the mean motion of published orbits it is the mean height of a real satellite, up to 7 km away. `num_distinct_tracks(num_planes, sats_per_plane, phasing)` on how many different tracks a Walker Delta flies |
 
 From `walkersim.exact_coverage.region_check`.
 
@@ -327,10 +324,12 @@ From `walkersim.synthesis.regional`.
 | Name | What it does |
 |---|---|
 | `designs.RegionalWalker` | a Walker Delta at a place over the Earth; `worst_point(region)` checks it |
-| `walker_search.search_walkers(track, region, bound, band)` | the smallest ones for a region, where they have fewer satellites than the band's minimum, with proof |
+| `walker_search.search_walkers(track, region, bound, band)` | for each cell of 2 degrees of inclination, a design for a region with fewer satellites than the band's minimum at its height, or the proof that there is none |
 | `share_bound.ShareBound(track, region)` | how few satellites could ever be enough |
 | `irregular.search_irregular(track, region, inclination_deg)` | a dense Walker pattern with the satellites taken away that the region does not need; proven to cover, not proven to be the smallest |
 | `cases.answer_case(track, region, with_irregular)` | all of this for one region and track |
+| `savings.height_for_band_m(region, num_sats, from_height_m)` | how high the whole band can be served with so many satellites |
+| `savings.lowest_elevation_deg(design, region, day)` | the worst elevation over a region on a day, flown with SGP4 |
 
 From `walkersim.synthesis.smallest.best_angles`. One layout: planes, satellites per plane and phasing, with its angles open
 (`walkersim.synthesis.smallest.layouts`).
@@ -497,7 +496,7 @@ From `walkersim.orbit_history.repeating_tracks`. What a place gains from satelli
 
 | Name | What it does |
 |---|---|
-| `RepeatingTrack` | a circular orbit whose track closes after so many `days` and `turns`, at an `inclination_deg`; `orbit_height_m` is the height that takes |
+| `RepeatingOrbit` | a circular orbit whose track closes after so many `days` and `turns`, at an `inclination_deg`; `orbit_height_m` is the mean height that takes, as published orbits count it |
 | `time_in_view(track, latitude_deg, longitude_deg, min_elevation_deg)` | the share of the time that one satellite is in view, `[latitude, longitude]` |
 | `longest_mean_over_width(share, width)` | the mean share of a region at the best longitude for it |
 

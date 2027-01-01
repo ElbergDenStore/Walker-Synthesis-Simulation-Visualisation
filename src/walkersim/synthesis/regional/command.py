@@ -6,6 +6,8 @@ It makes the tables in `data/regional_designs/`, which docs/regional_designs.md 
 - `cases.csv` for the regions of `cases.py`;
 - `places.csv` for single places from the equator to 80 degrees of latitude;
 - `widths.csv` for a piece of the parallel of 30 degrees that gets wider;
+- `savings.csv` with what each saving in the first two is worth, and `other_way_round.csv` (both from
+  `savings.py`), made last, from the stored rows;
 - `cases_irregular.csv` and `places_irregular.csv` with the satellites of the irregular designs.
 
 A table is written after each answer. Answers that are in it already are not searched again.
@@ -29,9 +31,20 @@ from walkersim.synthesis.regional.cases import (
     place_at,
     region_named,
 )
-from walkersim.synthesis.regional.tables import ABOUT_CASES, ABOUT_SATELLITES, case_row, satellite_rows
+from walkersim.synthesis.regional.savings import other_way_row, saving_row
+from walkersim.synthesis.regional.tables import (
+    ABOUT_CASES,
+    ABOUT_OTHER_WAY,
+    ABOUT_SATELLITES,
+    ABOUT_SAVINGS,
+    case_row,
+    satellite_rows,
+)
 
 TABLES = ("cases", "places", "widths")
+TABLES_FROM_THEM = ("savings", "other_way_round")
+WAYS_ROUND = (("Greenland", 20.0, "14/1"), ("The paper's region", 25.0, "13/1"))
+"""The questions of `other_way_round.csv`."""
 LATITUDES_deg = range(0, 81, 10)
 TRACKS_OF_PLACES = tuple(RepeatingTrack(turns) for turns in (15, 14, 13, 12))
 TRACKS_OF_IRREGULAR_PLACES = (RepeatingTrack(15), RepeatingTrack(13))
@@ -86,7 +99,30 @@ def main(arguments: Sequence[str] | None = None) -> int:
         if options.track and str(question.track) != options.track:
             continue
         _answer(question, options.output)
+    is_about_all = not (options.region or options.track)
+    if is_about_all and options.table in (None, "savings"):
+        _write_savings(options.output)
+    if is_about_all and options.table in (None, "other_way_round"):
+        _write_other_way_round(options.output)
     return 0
+
+
+def _write_savings(folder: Path) -> None:
+    """Write `savings.csv` from the rows of `cases.csv` and `places.csv` that save satellites."""
+    stored = [row for table in ("cases", "places") for row in read_rows(folder / f"{table}.csv")]
+    rows = [saving_row(row) for row in stored if int(row["saved_sats"]) > 0]
+    write_rows(folder / "savings.csv", rows, ABOUT_SAVINGS)
+
+
+def _write_other_way_round(folder: Path) -> None:
+    """Write `other_way_round.csv`, next to the rows of `cases.csv`."""
+    stored = {_key_of_row(row): row for row in read_rows(folder / "cases.csv")}
+    rows = [
+        other_way_row(question.name, question.region, question.track, stored[question.key])
+        for question in questions()
+        if (question.name, question.region.min_elevation_deg, str(question.track)) in WAYS_ROUND
+    ]
+    write_rows(folder / "other_way_round.csv", rows, ABOUT_OTHER_WAY)
 
 
 def _answer(question: Question, folder: Path) -> None:
@@ -98,12 +134,14 @@ def _answer(question: Question, folder: Path) -> None:
     started = time.monotonic()
     answer = answer_case(question.track, question.region, question.with_irregular)
     row = case_row(question.name, question.region, question.track, answer)
-    write_rows(path, [*rows, row], ABOUT_CASES)
     if answer.irregular is not None:
-        path = folder / f"{question.table}_irregular.csv"
-        satellites = read_rows(path) if path.exists() else []
+        satellites_path = folder / f"{question.table}_irregular.csv"
+        stored = read_rows(satellites_path) if satellites_path.exists() else []
+        # A run that was stopped right here has left the satellites without their row.
+        satellites = [satellite for satellite in stored if _key_of_row(satellite) != question.key]
         satellites += satellite_rows(question.name, question.region, answer)
-        write_rows(path, satellites, ABOUT_SATELLITES)
+        write_rows(satellites_path, satellites, ABOUT_SATELLITES)
+    write_rows(path, [*rows, row], ABOUT_CASES)  # last, because a question with a row counts as answered
     irregular = (
         f", irregular {row['irregular_sats']} of {row['irregular_band_sats']}" if answer.irregular else ""
     )
@@ -133,7 +171,7 @@ def _parser() -> argparse.ArgumentParser:
         metavar="DIR",
         help="folder of the tables",
     )
-    parser.add_argument("--table", choices=TABLES, help="make only this table")
+    parser.add_argument("--table", choices=(*TABLES, *TABLES_FROM_THEM), help="make only this table")
     parser.add_argument("--region", metavar="NAME", help="only the rows of this name")
     parser.add_argument("--track", metavar="TURNS/DAYS", help="only this track, for example 13/1")
     return parser
