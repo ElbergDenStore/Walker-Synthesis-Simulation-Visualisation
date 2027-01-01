@@ -99,12 +99,12 @@ What was left after that (`held_counts.csv`):
 |---|---|---|---|---|---|
 | over the equator, 24 h | 1269 | 554 | 484 | 715 | 28 |
 | inclined, 24 h | 43 | 22 | 22 | 21 | 3 |
-| long ellipse | 285 | 134 | 15 | 151 | 6 |
+| long ellipse | 285 | 94 | 15 | 191 | 6 |
 | medium height, round | 349 | 157 | 116 | 192 | 101 |
-| low, Sun-synchronous | 1353 | 1249 | 76 | 104 | 1 |
-| low, other | 9433 | 8121 | 12 | 1312 | 24 |
+| low, Sun-synchronous | 1353 | 1002 | 76 | 351 | 1 |
+| low, other | 9433 | 7399 | 12 | 2034 | 24 |
 
-**How good is the rule?** In low orbits nothing holds a dead satellite, and 25 of 1416 passed: 1.8 %. All are at 840 km or higher, where
+**How good is the rule?** In low orbits nothing holds a dead satellite, and 25 of 2385 passed: 1.0 %. All are at 840 km or higher, where
 there is hardly any air, and near a cycle by chance. Among the flown, Cosmos 2390 at 1485 km is probably such a case. Below 840 km
 no satellite passed that is left alone.
 
@@ -195,7 +195,7 @@ In the first figure, CSK is COSMO-SkyMed, S is Sentinel, TH is Tianhui and C is 
 
 ![Height and inclination of Sun-synchronous satellites, with the curve from J2, and their local times](../data/real_regional/figures/real_sun.png)
 
-- **With the Sun** is by far the most common way to match height and inclination: 1249 of the 8401 flown low satellites. The curve is J2 alone. Those that also hold their track keep their local time best: half of them moved by less
+- **With the Sun** is by far the most common way to match height and inclination: 1002 of the 8401 flown low satellites. The curve is J2 alone. Those that also hold their track keep their local time best: half of them moved by less
   than 0.2 minutes in the year, against 6.6 for the others (`sun_synchronous.csv`). The favourite times are around 6 and 18 h, 10 h and 22 h.
 - **With each other.** Of all groups of 8 satellites or more with one name today (Starlink: 1 % of it), no pair of different inclination turns alike (`planes_in_step.csv`). The nearest are two groups of the American SDA at 941 and 950 km, 0.18 degrees apart: their planes drift by
   0.016 degrees a day, 6 a year. **The matched pair of Starlink shells of 2024 is gone**, and nothing has replaced it: the three inclined shells of today turn against each other by 1 to 3 degrees a day.
