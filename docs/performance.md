@@ -59,33 +59,41 @@ instead of wall time does not help. A higher priority (`nice`) did not help eith
 
 ## Baseline
 
-**Provisional: the machine was busy all the time.** Other work took one to four of the four processors, and not
-one repeat was quiet. From what was seen in better moments, the times for one thread are 10 to 30 % too long.
-The times for four threads say nothing yet: for the quick cases they are mostly waiting for a free processor.
+Commit `c697ecf`, 1 January 2027, with nothing else running on the machine. Intel Xeon at 2.1 GHz (family 6, model
+207), 4 virtual processors in a cloud machine, Linux 6.18, GCC 13.3, `-O3`. The JSON file has the rest.
 
-To take it again on a quiet machine, run this and replace the table:
+The machine is shared with other people's machines, so even alone the repeats of a case differ by 5 to 30 %, and
+the benchmark calls most cases "unsteady". Take a difference below about 15 % between two runs for noise, and
+compare with `--against`, which measures the two states in turns. For the three searches with four threads the
+tool answered "machine busy" in every repeat although nothing else ran: they use all four processors themselves.
+
+To take it again:
 
     uv run --no-sync python -m tools.benchmark run --output data/benchmarks/baseline.json
 
-Commit `1d847f3`, 31 December 2026. Intel Xeon at 2.1 GHz (family 6, model 207), 4 virtual processors in a cloud
-machine, Linux 6.18, GCC 13.3, `-O3`. The JSON file has the rest.
-
 | Case | What | 1 thread, best | median | 4 threads, best | median |
 |---|---|---|---|---|---|
-| `positions-kepler` | 56 satellites at 2147 times, two-body motion, equator_of_date | 1.87 ms | 1.99 ms | - | - |
-| `positions-iau-2006` | the same with precession and nutation, iau_2006 | 77.2 ms | 80 ms | - | - |
-| `positions-sgp4` | the same with SGP4 | 32.2 ms | 33 ms | - | - |
-| `stage-1-pass` | search stage 1: 200 users, 18 times, no gap | 0.0863 ms | 0.09 ms | 3.62 ms | 3.99 ms |
-| `stage-1-fail` | search stage 1, gap at the first time step | 0.0366 ms | 0.0398 ms | 0.0732 ms | 1.67 ms |
-| `stage-2-pass` | search stage 2: 800 users, 274 times, no gap | 2.34 ms | 2.46 ms | 4.35 ms | 4.86 ms |
-| `stage-2-fail` | search stage 2, gap at the second time step | 0.0766 ms | 0.0839 ms | 0.236 ms | 0.378 ms |
-| `stage-3-pass` | search stage 3: 2146 users, 2147 times, no gap | 31.9 ms | 34.6 ms | 43.5 ms | 47.3 ms |
-| `stage-3-fail` | search stage 3, gap at the fourth time step | 0.184 ms | 0.195 ms | 0.368 ms | 4 ms |
-| `search-1040km` | the Delta sweep at one orbit height | 4700 ms | 5059 ms | 4280 ms | 4684 ms |
-| `coverage` | 21 460 users, 2146 times, counting all visible satellites | 2788 ms | 3145 ms | 2807 ms | 2903 ms |
-| `link` | coverage and downlink of the preset default_walker_star | 3.29 ms | 3.82 ms | 5.46 ms | 9.48 ms |
+| `positions-kepler` | 56 satellites at 2147 times, two-body motion, equator_of_date | 1.58 ms | 2.03 ms | - | - |
+| `positions-iau-2006` | the same with precession and nutation, iau_2006 | 68 ms | 85.7 ms | - | - |
+| `positions-sgp4` | the same with SGP4 | 29.2 ms | 39.7 ms | - | - |
+| `stage-1-pass` | search stage 1: 200 users, 17 times, no gap | 0.098 ms | 0.118 ms | 0.398 ms | 0.516 ms |
+| `stage-1-fail` | search stage 1, gap at the first time step | 0.044 ms | 0.0474 ms | 0.185 ms | 0.197 ms |
+| `stage-2-pass` | search stage 2: 800 users, 273 times, no gap | 2.42 ms | 2.73 ms | 2.02 ms | 2.21 ms |
+| `stage-2-fail` | search stage 2, gap at the second time step | 0.073 ms | 0.0919 ms | 0.286 ms | 0.312 ms |
+| `stage-3-pass` | search stage 3: 2146 users, 2147 times, no gap | 28.1 ms | 34.5 ms | 12.7 ms | 13.3 ms |
+| `stage-3-fail` | search stage 3, gap at the fourth time step | 0.198 ms | 0.244 ms | 0.508 ms | 0.593 ms |
+| `search-1040km` | the sampled Delta sweep at one orbit height | 4523 ms | 4867 ms | 1444 ms | 1555 ms |
+| `search-1040km-exact` | the same candidates, decided exactly | 340 ms | 427 ms | 310 ms | 385 ms |
+| `search-global-exact` | every Delta of the preset global_delta up to 182 satellites, 500 km | 2772 ms | 3475 ms | 1602 ms | 1748 ms |
+| `search-every-delta` | the main search: every Delta for Greenland from 1000 km | 1768 ms | 2163 ms | - | - |
+| `exact-proof` | proof that one design covers, with its margin | 5.21 ms | 8.05 ms | - | - |
+| `coverage` | 21 460 users, 2146 times, counting all visible satellites | 449 ms | 527 ms | 346 ms | 369 ms |
+| `link` | coverage and downlink of the preset default_walker_star | 1408 ms | 1505 ms | 382 ms | 425 ms |
 
-The stages 1 and 2 of that commit looked at 18 and 274 times. Today it is 17 and 273 (decision D52).
+The table before any speed-up was tried (commit `1d847f3`, on a busy machine) is in
+`git show 8d242b7:docs/performance.md`; "Attempts" below quotes its numbers where an attempt is compared with them.
+`coverage` took 2788 ms there. Its 3.29 ms for `link` cannot be compared with anything: the first attempt
+below already measured 1154 ms for that case.
 
 ## What a search costs
 
