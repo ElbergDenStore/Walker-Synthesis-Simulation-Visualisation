@@ -63,7 +63,7 @@ and 1000 km, for example, all smaller designs had already failed at a greater he
    size. With both kinds that is twice the smaller of their two smallest sizes, and the table ends at the size up to which both were searched,
    so every line is compared with both. **What the table claims:** each line is the fewest satellites, of all constellations searched, for its
    number of planes or fewer, and no line is missing up to the size that is printed below the table. If the search was stopped, a line only
-   says that the design covers. "With 2 planes nothing covers" is proven for any number of
+   says that the design covers. "With 2 planes none of those searched covers" is proven for any number of
    satellites: with 720 in each plane and a slightly lower minimum elevation there is still a gap at every choice of angles
    (`size_bound.py`).
 4. **The design as printed.** The angles are rounded to a few decimals first and proven afterwards.
