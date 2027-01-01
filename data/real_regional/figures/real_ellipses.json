@@ -6,7 +6,7 @@
   "seed": null,
   "notes": "Calculated with SGP4 from CelesTrak's element sets of 1 January 2027; docs/real_regional_constellations.md says how and with what limits.",
   "git": {
-    "commit": "0a35db2dab871982f001034b0eb8cfbbff18314c",
+    "commit": "69fa9cbe55d7630d4ccdb0e86156b2e5e9b37527",
     "dirty": false
   },
   "versions": {
@@ -16,5 +16,5 @@
     "scipy": "1.18.1",
     "matplotlib": "3.11.2"
   },
-  "created_utc": "2027-01-01T21:11:45+00:00"
+  "created_utc": "2027-01-01T21:39:36+00:00"
 }
