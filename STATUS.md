@@ -71,7 +71,7 @@ satellites, and for engineers the numbers and commands. It speaks the field's la
   command) found no wrong number and no false claim of coverage; what they found around the numbers is fixed (task
   65). Since then every "This is proven" says what it holds for (perfectly circular orbits of equal height, every
   satellite working), what flying 7 km lower would cost, and, where the smallest design has no room for that, offers
-  the search for a slightly higher elevation as one tap. A town finds its country if it is a capital. A search is
+  the search for a slightly higher elevation as one tap; every other line of the choice that has no room is marked. A town finds its country if it is a capital. A search is
   stopped after 25 minutes (8 on the public settings), and that number is the same on every page.
   **Yours to set before it is public:** `repository_address` and `paper_address` in the site's settings
   (`docs/server.md`); the first defaults to this repository on GitHub.
@@ -89,7 +89,7 @@ satellites, and for engineers the numbers and commands. It speaks the field's la
 
 The documents were audited against the stored files on 1 January and corrected (task 62).
 
-**The plan's tasks are closed but one** (#66, a follow-up of the read described here). A last read of the newest code by fresh eyes found sentences on the website
+**Every task of the plan is closed.** A last read of the newest code by fresh eyes found sentences on the website
 that said more than was proven (a range of plane numbers that included one never shown to fail; "the best" where a
 question stayed open). They are corrected, and each decision about a result is now written once and asked by both the
 command line and the website (task 64). What is left is yours: "Needs the user" below, first of all merging the pull
@@ -100,7 +100,7 @@ request. Until it is merged the default branch `dev` holds the MATLAB toolkit, s
 
 Commands: `walkersim simulate`, `walkersim synthesize analytical | numerical | best-elevation | grid | table |
 explain | designs | nearest-miss`, `walkersim figure`, `walkersim view`, `walkersim atmosphere`,
-`walkersim certify`, `walkersim serve`. `make check` runs lint, the build and about 2750 tests in about sixteen minutes on this machine while other work runs (51 skip:
+`walkersim certify`, `walkersim serve`. `make check` runs lint, the build and about 2840 tests in about eighteen minutes on this machine while other work runs (51 skip:
 47 need the GPU build, 4 lack inputs; 6 are expected failures that document decisions D27 and D28). CI runs the
 same on every push, and the GPU build as a second job.
 
@@ -151,9 +151,7 @@ reproduce it.
 
 ## Next tasks
 
-- #66 What the read of the result classes found: proven means proven at every height, in every file (task 65)
-
-New work starts as a GitHub issue; `python3 tools/tasks.py` lists the open ones.
+None. New work starts as a GitHub issue; `python3 tools/tasks.py` lists the open ones.
 
 ## Needs the user
 

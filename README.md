@@ -62,15 +62,18 @@ uv run walkersim synthesize numerical greenland
           48          8 x 6  Delta        4        76.42             -     0.8865
           49          7 x 7  Delta        2        75.35             -     0.7296
           52         4 x 13  Delta        3        78.65             -     0.6604
-          57         3 x 19  Delta        0        72.49             -     0.0179
-          68         2 x 34  Delta        0      74.7015             -     0.0003   fewest planes
+          57         3 x 19  Delta        0        72.49             -     0.0179*
+          68         2 x 34  Delta        0      74.7015             -     0.0003*  fewest planes
+  * If all its satellites flew 7 km lower, it would leave gaps.
 ```
 
 The fewest satellites often fly in many planes, and each plane takes a launch of its own. So the answer is a choice: 52
 satellites in 4 planes do the same as 45 in 9. Every line is proven for every place in the region and all time, with exactly
 the angles printed, and so is that nothing smaller covers: the search goes through every number of planes, every phasing and
-every inclination. The margin says how much a design forgives; real orbits use up to about 0.1 degrees of it. `--max-planes 6`
-sets a limit. To look at one of the lines:
+every inclination. The proof is for circular orbits of equal height with every satellite working, and the margin says how much a
+design forgives: satellites 7 km lower, which is how far the Earth's own field moves a well-kept orbit, use about 0.08
+degrees of it at this height. The lines marked `*` have less, and the command says which minimum elevation to ask for
+instead (20.2 degrees). `--max-planes 6` sets a limit. To look at one of the lines:
 
 ```bash
 uv run walkersim view runs/greenland/designs/1000km_delta_4x13.toml --users covered
