@@ -173,7 +173,8 @@ def test_from_each_result_the_other_question_is_one_click(anna: TestClient, resu
     asked = {"use": "answers", "places": "Denmark", "view": "open", "arrangement": "star", "planes": "six"}
     first = run(anna, "/searches", asked | {"in_view": "two"})
     page = anna.get(first).text
-    num_sats = int(re.search(r"The smallest Walker Star of those searched, [^.]* has (\d+) satellites for 10°\.", text_of(page))[1])
+    answer = r"The smallest Walker Star of those searched, [^.]* has (\d+) satellites for 10°\."
+    num_sats = int(re.search(answer, text_of(page))[1])
     suggested = re.search(r'<input name="num_sats"[^>]* value="(\d+)"', page)[1]
     assert int(suggested) == more_satellites(num_sats)
     second = anna.post(f"{first}/best-elevation", data={"num_sats": suggested}).url.path
