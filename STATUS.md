@@ -46,15 +46,17 @@ the report, checked against MATLAB (table below). MATLAB is still in the reposit
 the axes in which orbits are given (D39). `docs/deviations.md` has each difference with its effect.
 
 **Coverage is proven, not sampled** (D40, D47, D57). The exact check decides for all places and all time whether a
-Walker constellation of circular orbits covers a band of latitudes, with at least k satellites in view (D58). Seven
+Walker constellation of circular orbits covers a band of latitudes, with at least k satellites in view (D58). Eight
 independent referees attacked it and the searches built on it with code of their own; their verdicts and the faults
-they found, all fixed, are in `docs/certificate.md`. An eighth is examining the newest search (the best elevation).
+they found are in `docs/certificate.md`. An eighth compared the best-elevation search with its own on 197
+requests: no wrong elevation and no wrong other side; one sentence that is false where a limit of planes is the
+reason, on the command line and on the website, is being corrected (#64).
 
 **Three searches on the command line**, each proven as printed (D55):
 - `walkersim synthesize numerical greenland`: the smallest constellation without a grid (D60), then the choice of
   satellites against orbital planes (45 in 9 planes down to 68 in 2). The first number after about a second.
 - `walkersim synthesize best-elevation greenland --num-sats 60`: the highest elevation that a given number of
-  satellites guarantees (24.99 degrees), with the proven other side (none reaches 25.00). Not refereed yet.
+  satellites guarantees (24.99 degrees), with the proven other side (none reaches 25.00).
 - `walkersim synthesize grid`: the paper's grid search, kept so that `data/sweeps/` regenerates as stored.
 
 **The website** (D56, D59, D61, D62; `docs/server.md`): `uv run walkersim serve`, then a browser. "Optimal Walker
@@ -76,8 +78,8 @@ satellites, and for engineers the numbers and commands. It speaks the field's la
 **For the paper**: "Needs the user" below, and `docs/findings.md`, `docs/baseline.md`, `docs/certificate.md`,
 `data/reviewer_experiments/`.
 
-**In progress**: an eighth referee (the best-elevation search, and the fixes after the seventh); the documents
-corrected after an audit that recomputed their numbers from the stored files (#63). **Then**: the benchmark baseline
+**In progress**: the eighth referee's findings (#64); the documents corrected after an audit that recomputed their
+numbers from the stored files (#63). **Then**: the benchmark baseline
 on a quiet machine (#31), the cut-over (#25).
 
 ## What works
@@ -139,6 +141,7 @@ reproduce it.
 `python3 tools/tasks.py` shows which are free and what each one waits for. Delete a line when its issue is closed.
 
 - #63 The documents agree with the data, each other and the code (task 62)
+- #64 What the eighth referee found in the best-elevation search (task 63)
 - #31 Benchmark, then a swarm of speed-up attempts (task 30): the attempts are done and recorded; a baseline on a
   quiet machine is left
 - #25 README, deviations, remove MATLAB, final report (task 24), last (D31)
@@ -192,7 +195,7 @@ Nothing here blocks the work. The first three change what the paper can say.
   step of inclination costs 2 satellites at 890 and 1040 km and nothing at the paper's four heights; the range
   70 to 80 degrees costs satellites at 660, 840 and 850 km. **Yours to decide:** which limits the paper states
   and why (one satellite per plane may mean one launch per plane).
-- **The proof was attacked by seven independent referees and held for everything the paper uses** (D50). The
+- **The proof was attacked by eight independent referees and held for everything the paper uses** (D50). The
   first reproduced, with its own code, all 71 verdicts on the paper's designs (38 gaps, 33 covering), found no
   gap in the tightest exact design at any height (284 designs) and no covering design among 64 828 smaller ones.
   It found four faults outside the paper's range; all are fixed. The second attacked what was added after the
