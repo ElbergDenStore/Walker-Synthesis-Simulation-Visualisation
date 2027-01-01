@@ -39,7 +39,8 @@ def title_of(job: Job) -> str:
         return ", ".join([where, heights, *_what_else_differs(request, config)])
     if request.kind == "simulation":
         constellation = plain_words.constellation_in_words(config)
-        return f"{where}: {length_in_words(config.duration_s)} with {constellation}"
+        moved = f", moved with {TERMS.sgp4}" if config.propagator == "sgp4" else ""
+        return f"{where}: {length_in_words(config.duration_s)} with {constellation}{moved}"
     if request.kind == "figures":
         return f"{where}: {plain_words.constellation_in_words(config)}, figures for engineers"
     num_sats = request.design.num_planes * request.design.sats_per_plane
@@ -69,6 +70,8 @@ def _what_else_differs(request: JobRequest, config: SynthesisConfig | ZoneSearch
         return [*differences, "grid search from a text"]
     if (most := config.max_num_planes) is not None:
         differences.append(f"up to {most} {TERMS.plane}{'' if most == 1 else 's'}")
+    if getattr(config, "test_with_sgp4", False):
+        differences.append(f"also with {TERMS.sgp4}")
     if config.has_inclination_limit:
         first, last = map(full_angle, config.inclination_range_deg)
         differences.append(f"{TERMS.inclination} {first}°" + ("" if first == last else f" to {last}°"))

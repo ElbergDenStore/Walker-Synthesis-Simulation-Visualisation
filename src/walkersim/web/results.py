@@ -13,10 +13,11 @@ from walkersim.plotting.plain_words import satellites_in_words
 from walkersim.plotting.stated_search import DURATION_S, StatedDesign
 from walkersim.synthesis.best_elevation.search_result import BestElevationResult
 from walkersim.synthesis.smallest.lower_orbits import elevation_with_room_deg, has_room
+from walkersim.synthesis.smallest.sgp4_answer import read_sgp4_answer
 from walkersim.synthesis.sweep_files import SweepResult
-from walkersim.web import elevation_words, job_folder, search_words
+from walkersim.web import elevation_words, job_folder, search_words, sgp4_words
 from walkersim.web.configuration_text import configuration_of, satellites_needed
-from walkersim.web.job_commands import DESIGN_OF_SEARCH, PICTURES
+from walkersim.web.job_commands import DESIGN_OF_SEARCH, PICTURES, RESULT
 from walkersim.web.job_types import Job, JobRequest
 from walkersim.web.other_question import higher_elevation_after, more_satellites_after, with_room_after
 from walkersim.web.real_orbits import IDEAL_ORBITS_ONLY, ask_instead, what_it_holds_for
@@ -29,6 +30,7 @@ def _result_of_search(folder: Path, job: Job, settings: ServerSettings) -> dict[
     search = job_folder.search_in(folder, job.request)
     config = configuration_of(job.request.configuration)
     smallest = search.smallest
+    sgp4 = read_sgp4_answer(folder / RESULT) if config.test_with_sgp4 else None
     height = None
     if smallest is not None:
         (height,) = [one for one in search.heights if one.orbit_height_km == smallest.orbit_height_km]
@@ -38,6 +40,8 @@ def _result_of_search(folder: Path, job: Job, settings: ServerSettings) -> dict[
         "found": search_words,
         "search": search,
         "smallest": smallest,
+        "sgp4": sgp4,
+        "sgp4_words": sgp4_words,
         "height": height,
         "whether_fewer": search_words.whether_fewer(search),
         "holds_for": smallest and what_it_holds_for(smallest, config, search.has_room),

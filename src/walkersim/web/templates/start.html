@@ -184,6 +184,22 @@
     </div>
   </fieldset>
 
+  <fieldset class="if-satellites">
+    <legend>How are the {{ t.orbit }}s calculated?</legend>
+    <p>
+      {{ t.real_orbit | capitalize }}s are not perfect circles: they rise and fall by some kilometres. Only for circles can it be {{ t.proven }}
+      that no place is ever without a satellite.
+    </p>
+    <div class="choices">
+      {% for choice in orbits_choices %}
+      <label class="choice">
+        <input type="radio" name="orbits" value="{{ choice.key }}" {{ "checked" if choice.key == answers.orbits }}>
+        <strong>{{ choice.name }}</strong> {{ choice.explanation }}
+      </label>
+      {% endfor %}
+    </div>
+  </fieldset>
+
   <fieldset>
     <legend>Which kind of {{ t.constellation }}?</legend>
     <div class="choices">
@@ -245,6 +261,8 @@
       <li>You also see how much lower they stand with fewer {{ t.orbital_plane }}s, which can be cheaper to launch.</li>
       <li>It is one {{ t.shell }}: all satellites have the same {{ t.orbit_height }} and the same {{ t.inclination }}.</li>
       <li>The {{ t.orbit }}s are perfect circles and no satellite ever breaks. In reality they stand a little lower.</li>
+      <li>There is no test with {{ t.sgp4 }} for this question, because an answer to a hundredth of a degree would take a test for each
+        angle. For that, ask the other question, with the angle that you find here.</li>
       <li>It is about seeing satellites, not about how fast the internet from them is.</li>
     </ul>
   </section>
@@ -257,7 +275,8 @@
       <li>“Smallest” means the smallest of all {{ t.walker_delta }}s and polar {{ t.walker_star }}s that your answers allow, not only of some
         that were tried. Where that is too close to call, or takes too long, the result says so.</li>
       <li>You also see how many more satellites it takes with fewer {{ t.orbital_plane }}s, which can be cheaper to launch.</li>
-      <li>The {{ t.orbit }}s are perfect circles and no satellite ever breaks. In reality it takes some more.</li>
+      <li>The {{ t.orbit }}s are perfect circles and no satellite ever breaks. In reality it takes some more. If you choose {{ t.sgp4 }}, you
+        also get an answer for {{ t.orbit }}s that the flattened Earth pulls off the circle. That one is tested and not {{ t.proven }}.</li>
       <li>It is about seeing satellites, not about how fast the internet from them is.</li>
     </ul>
   </section>

@@ -27,6 +27,12 @@
 <p class="lead">
   {{ plain.constellation_in_words(config) }}{{ "." if is_proven else ", followed for %s." | format(words.length_in_words(config.duration_s)) }}
 </p>
+{% if config.propagator == "sgp4" %}
+<p>
+  The satellites were moved with {{ t.sgp4 }}, the usual model of real ones, here without air drag. This is what was seen at {{ config.users.num_ues }} places every
+  {{ "%g" | format(config.sample_time_s) }} seconds, and not {{ t.proven }} for what lies between.
+</p>
+{% endif %}
 {% if is_proven %}
 <p>{{ parts.always_in_view(config, needed, latitude_bands.served_in_words(job.request.places, band_proven)) }}</p>
 <p>{{ holds_for }}</p>

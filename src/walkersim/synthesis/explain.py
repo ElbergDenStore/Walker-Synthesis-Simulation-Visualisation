@@ -47,12 +47,16 @@ def find_candidate(
     sats_per_plane: int,
     inclination_deg: float,
     phasing: float | None,
+    plane_spacing_deg: float | None = None,
 ) -> np.void:
     """Return the element of `candidate_grid` with this architecture and the nearest inclination.
 
     The nearest inclination must be within one step of the grid. A delta needs its `phasing`; a star has none
-    to choose, so it must be None.
+    to choose, so it must be None. A star of a search that tried several distances between the planes needs
+    `plane_spacing_deg`, and the nearest one is taken.
     """
+    if config.seam_ratio is not None and plane_spacing_deg is None:
+        raise ValueError("this search tried several distances between the planes: give --plane-spacing-deg")
     if config.kind == "delta" and phasing is None:
         raise ValueError(f"a Walker Delta needs its --phasing: a whole number from 0 to {num_planes - 1}")
     if config.kind == "star" and phasing is not None:
@@ -62,6 +66,9 @@ def find_candidate(
     if config.kind == "delta":
         is_same &= grid["phasing"] == phasing
     same = grid[is_same]
+    if config.seam_ratio is not None and len(same):
+        distance = np.abs(same["seam_ratio"] - (180 / plane_spacing_deg - (num_planes - 1)))
+        same = same[same["seam_ratio"] == same["seam_ratio"][distance.argmin()]]
     distance_deg = np.abs(same["inclination_deg"] - inclination_deg)
     spacing = config.inclination_deg
     step_deg = abs(spacing.last - spacing.first) / max(spacing.count - 1, 1)
@@ -183,10 +190,15 @@ def _explainer(
         _design_without_grid(options, 1e6)  # or the reason why there is none
         return explain
 
-    if options.plane_spacing_deg is not None:
+    if options.plane_spacing_deg is not None and config.seam_ratio is None:
         raise ValueError("--plane-spacing-deg is for a search without a grid; a grid search sets it itself")
     candidate = find_candidate(
-        config, options.planes, options.sats_per_plane, options.inclination_deg, options.phasing
+        config,
+        options.planes,
+        options.sats_per_plane,
+        options.inclination_deg,
+        options.phasing,
+        options.plane_spacing_deg,
     )
 
     def explain_candidate(orbit_height_m: float) -> _Explanation:
@@ -266,7 +278,8 @@ def _parse_arguments(arguments: Sequence[str]) -> argparse.Namespace:
         "--plane-spacing-deg",
         type=float,
         metavar="D",
-        help="of a star after a search without a grid: the angle between neighbouring planes",
+        help="of a star after a search without a grid, or after one of a grid with several distances: the "
+        "angle between neighbouring planes",
     )
     parser.add_argument(
         "--start-times",

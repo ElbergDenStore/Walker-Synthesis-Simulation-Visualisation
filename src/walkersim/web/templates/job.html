@@ -93,7 +93,14 @@
   {{ elevation.so_far(found, search, config, is_over=False) }}
   {% elif search %}
   {{ so_far(is_over=False) }}
-  {% if search.is_finished %}<p>All numbers are known. Now it looks for the best {{ t.inclination }} of each.</p>{% endif %}
+  {% if search.is_finished and config.test_with_sgp4 and search.heights | rejectattr("has_best_margins") | list == [] %}
+  <p>
+    All of this is {{ t.proven }} for perfect circles. Now {{ t.constellation }}s around it are tested with {{ t.sgp4 }}, and this page shows that
+    answer beside it.
+  </p>
+  {% elif search.is_finished %}
+  <p>All numbers are known. Now it looks for the best {{ t.inclination }} of each.{% if config.test_with_sgp4 %} Then follows the test with {{ t.sgp4 }}.{% endif %}</p>
+  {% endif %}
   {% elif is_grid and job.request.kind == "search" %}
   <p>
     It tries one {{ t.constellation }} after the other, those with the fewest satellites first, until one is enough.

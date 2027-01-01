@@ -107,6 +107,12 @@ The proof holds for circular two-body orbits, a region that is a band of latitud
 requirement (`src/walkersim/config/exact_search.py`). For anything else, such as SGP4 or ground stations, search a grid with
 `verification = "sampled"` in the configuration. It then simulates users at chosen places and times: a gap that it
 finds is real; that it finds none is evidence, not proof. `docs/certificate.md` explains the proof.
+`configs/grid_search_sgp4_1000km.toml` is such a search with SGP4, the usual model of real satellites (the Earth's J2, J3 and J4; here without air drag, and below 5900 km without Sun and Moon). With `--test-with-sgp4`, the
+search for the smallest constellation lays one around its proven designs by itself and sets both answers side by side:
+
+```bash
+uv run walkersim synthesize numerical greenland --test-with-sgp4 --output runs/greenland_sgp4
+```
 
 **In a browser**, for people who do not work with satellites: on the website "Optimal Walker Constellation Synthesis" one
 chooses a region and asks one of two questions. How many satellites does it take? The answer is the smallest constellation that always keeps a
@@ -152,6 +158,7 @@ uv run walkersim simulate my_constellation.toml
 | `configs/smallest_with_limits.toml` | the smallest constellation with at most so many planes, or from a launch site that reaches only some inclinations |
 | `configs/best_elevation.toml` | the highest elevation that so many satellites can guarantee |
 | `configs/grid_search_1000km.toml` | a grid search at one orbit height |
+| `configs/grid_search_sgp4_1000km.toml` | the same with SGP4 and sampled places and moments |
 
 Names carry their units (`orbit_height_m`, `frequency_Hz`), and a number that looks like the wrong unit is refused with a
 hint. The classes in `src/walkersim/config/` explain every setting. From Python:

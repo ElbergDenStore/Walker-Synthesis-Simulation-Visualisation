@@ -31,9 +31,9 @@ same names.
 | `UserConfig` | how users are placed: `kind` (a name in `walkersim.users.DISTRIBUTIONS`), the settings that this kind needs, and `excluded_boxes` without users |
 | `ExcludedBox` | a latitude and a longitude range |
 | `LinkConfig` | the downlink: frequency and bandwidth of the system (Hz), PFD target (dBW/m²/MHz), receiver gain and noise, `rx_antenna` (`flat_array` facing the zenith, or a `dish` that turns), losses, `interference` (`all_satellites`, `serving_satellite`, `none`), `BeamConfig` |
-| `SmallestSearchConfig` | the main search: `kind` (`delta`, `star`, `both`), orbit heights (km), region, minimum elevation, `min_satellites_in_view` (1 by default); optional limits `max_num_planes` and `inclination_range_deg` |
+| `SmallestSearchConfig` | the main search: `kind` (`delta`, `star`, `both`), orbit heights (km), region, minimum elevation, `min_satellites_in_view` (1 by default); optional limits `max_num_planes` and `inclination_range_deg`; `test_with_sgp4` (false by default) for a test with SGP4 after the proof |
 | `BestElevationConfig` | the search for the best elevation: `num_sats`, the most satellites it may use, and the fields of `SmallestSearchConfig` but for the minimum elevation, which is the answer |
-| `SynthesisConfig` | a grid search: `verification` (`exact`, `sampled`), orbit heights (km; an `EvenlySpaced` or a list), region, `min_satellites_in_view` (1 by default: how many satellites every place must have at or above `min_elevation_deg` at once; more than 1 only with `exact`), ranges of planes, satellites and inclination, `min_num_sats`; for a sampled search also `user_layout` (`spiral` by default), stages, number of start times, seed |
+| `SynthesisConfig` | a grid search: `verification` (`exact`, `sampled`), orbit heights (km; an `EvenlySpaced` or a list), region, `min_satellites_in_view` (1 by default: how many satellites every place must have at or above `min_elevation_deg` at once; more than 1 only with `exact`), ranges of planes, satellites and inclination, `min_num_sats`, `max_num_sats`, `seam_ratio` (of a star: several distances between its planes, as an `EvenlySpaced`), `stop_at_fewest_planes` (of the smallest size, only the fewest planes); for a sampled search also `propagator` (`kepler`, `sgp4`), `user_layout` (`spiral` by default), stages, number of start times, seed, `num_confirming_start_times` (the last stage only for the design that is shown, from so many start times) |
 | `BackhaulConfig` | how a satellite must reach the ground network to serve, for a simulation or a search: `ground_stations` and, optionally, `inter_satellite_links`. Without one, every satellite serves |
 | `GroundStationConfig` | name, place and minimum elevation (default 10 degrees) of a ground station |
 | `InterSatelliteLinkConfig` | `topology` (`grid`, `grid_and_seam`, `all_in_view`), minimum altitude of the line of sight (default 80 km), optional longest link (m) and number of hops |
@@ -239,6 +239,29 @@ From `walkersim.synthesis.smallest.command`. On the command line: `walkersim syn
 | `find_smallest(config, folder, num_threads, resume, max_minutes, side)` | search every height of a `SmallestSearchConfig`; returns a `SmallestSearchResult` with `smallest`, `answer_is` and, per height, `designs`: those that no other beats in both satellites and planes. After `max_minutes` it returns what is proven until then; the same call continues later. `side` ("south" or "both") says where the users of the simulations stand |
 | `family_of(config, kind)` | the constellations that a configuration allows: what the minimum is the minimum of |
 
+With `test_with_sgp4 = true`, or the option `--test-with-sgp4` of the command, constellations around the proven ones are then flown with
+SGP4 at the orbit height of the smallest, and the answer is written to `sgp4/` in the folder of the search: `answer.json`, `design.toml` to simulate or
+view, and `delta/` and `star/`, each an ordinary grid search. Nothing of it is proven but what the exact check says of the same design on circles
+(`on_circles`). `docs/server.md` has the rule for the grid and what it costs.
+
+From `walkersim.synthesis.smallest.sgp4_answer`.
+
+| Name | What it does |
+|---|---|
+| `read_sgp4_answer(folder)` | the `Sgp4Answer` in the folder of a search, or None: `design`, `compared_with_proof` (`as many`, `more`, `fewer`, `none`), `on_circles`, `grids`, and at how many places and moments the design was tested |
+
+From `walkersim.synthesis.smallest.sgp4_grid`.
+
+| Name | What it does |
+|---|---|
+| `grid_around(search, kind, fewer_than, side)` | the grid search with SGP4, a `SynthesisConfig`, around the designs of one kind of a `SmallestSearchResult` |
+
+From `walkersim.synthesis.smallest.sgp4_test`.
+
+| Name | What it does |
+|---|---|
+| `answer_with_sgp4(search, num_threads, side)` | search these grids, write the folder `sgp4/` and return the `Sgp4Answer`. `side` as for `find_smallest` |
+
 From `walkersim.synthesis.smallest.result_files`.
 
 | Name | What it does |
@@ -336,7 +359,7 @@ From `walkersim.synthesis.explain`. On the command line: `walkersim synthesize e
 
 | Name | What it does |
 |---|---|
-| `find_candidate(config, num_planes, sats_per_plane, inclination_deg, phasing)` | one design of a search |
+| `find_candidate(config, num_planes, sats_per_plane, inclination_deg, phasing, plane_spacing_deg)` | one design of a search |
 | `constellation_of(config, orbit_height_m, candidate)` | its `ConstellationConfig`, for a simulation of your own |
 | `simulation_of(config, orbit_height_m, candidate, rejection)` | for a design with a gap (`explain_design` returns it as a `Rejection`): the `SimulationConfig` in which the gap shows. After a sampled search, the stage that found it; after an exact one, one user at the place of the gap, at the start and at the time of the gap |
 

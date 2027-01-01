@@ -96,9 +96,18 @@ class SmallestSearchConfig(ZoneSearchConfig):
     """A search for the smallest constellations at one or more orbit heights."""
 
     min_elevation_deg: float
+    test_with_sgp4: bool = False
+    """Whether constellations around the proven ones are then also flown with SGP4, the usual model of real
+    satellites, at the orbit height of the smallest. They are tested at many places and moments, which is
+    evidence and not proof. Not with more than one satellite in view."""
 
     def __post_init__(self) -> None:
         super().__post_init__()
+        is_possible = not self.test_with_sgp4 or self.min_satellites_in_view == 1
+        expected = (
+            "false with min_satellites_in_view above 1: a test only looks for places without any satellite"
+        )
+        check(self, "test_with_sgp4", is_possible, expected)
         check_region(self)
         heights_km = self.orbit_heights_km
         if isinstance(heights_km, EvenlySpaced):  # its ends are enough here, however many lie between them

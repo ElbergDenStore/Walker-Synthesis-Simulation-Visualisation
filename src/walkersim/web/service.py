@@ -11,11 +11,12 @@ from walkersim.config import BestElevationConfig, SimulationConfig, SynthesisCon
 from walkersim.config.smallest_search import SmallestSearchConfig, ZoneSearchConfig
 from walkersim.plotting.plain_words import TERMS
 from walkersim.provenance import git_state, package_versions
+from walkersim.synthesis.smallest.sgp4_answer import DESIGN
 from walkersim.web import job_folder
 from walkersim.web.addresses import AddressNames
 from walkersim.web.configuration_text import as_text, configuration_of, satellites_needed
 from walkersim.web.form import Answers, configuration_from, places_in
-from walkersim.web.job_commands import DESIGN_OF_SEARCH
+from walkersim.web.job_commands import DESIGN_OF_SEARCH, RESULT
 from walkersim.web.job_types import DesignChoice, Job, JobRequest, Visitor
 from walkersim.web.jobs import JobStore, QueueLimits
 from walkersim.web.latitude_bands import band_to_search
@@ -90,7 +91,7 @@ class Service:
     ) -> Job:
         config = checked.config
         if isinstance(config, SmallestSearchConfig):
-            kind, family = "search", f"search {config.kind}"
+            kind, family = "search", f"search {config.kind}{' with sgp4' if config.test_with_sgp4 else ''}"
         elif isinstance(config, BestElevationConfig):
             kind, family = "best_elevation", f"best elevation {config.kind}"
         elif isinstance(config, SynthesisConfig):
@@ -130,7 +131,17 @@ class Service:
         design = job_folder.design_in(folder, search.request, orbit_height_km, num_planes)
         if design is None:
             raise Refusal("The search has found no such design, or it has not come to it yet.")
-        path = job_folder.configuration_of_design(folder, design)
+        return self._ask_day_with(job_folder.configuration_of_design(folder, design), search, visitor)
+
+    def ask_simulation_with_sgp4(self, search: Job, visitor: Visitor) -> Job:
+        """Queue a day, flown with SGP4, with the design that the test with SGP4 of a search found."""
+        path = self.folder_of(search) / RESULT / DESIGN
+        if search.request.kind != "search" or not path.is_file():
+            raise Refusal(f"This search has found no {TERMS.constellation} with {TERMS.sgp4}.")
+        return self._ask_day_with(path, search, visitor)
+
+    def _ask_day_with(self, path: Path, search: Job, visitor: Visitor) -> Job:
+        """Queue the simulation in a file that a search has written."""
         return self.ask_with_text(
             path.read_text(encoding="utf-8"),
             visitor,

@@ -1,0 +1,20 @@
+# A grid search with SGP4, the usual model of real satellites, in place of perfect circles: the smallest Walker Deltas
+# for the Arctic region at 1000 km, around the 56 satellites that are proven for circles. Nothing can be proven with
+# SGP4, so places and moments are sampled: a gap that is found is real, and that none is found is evidence.
+# It takes about ten seconds. To have such a grid laid around the proven designs of any region:
+#     walkersim synthesize numerical FILE --test-with-sgp4
+task = "synthesize"
+kind = "delta"
+propagator = "sgp4"
+verification = "sampled"
+orbit_heights_km = [1000]
+latitude_range_deg = [54.583333333333336, 83.66666666666667]  # 54°35' N to 83°40' N
+min_elevation_deg = 20
+num_planes_range = [1, 25]
+sats_per_plane_range = [1, 70]
+inclination_deg = { first = 71.875, last = 82, count = 82 }  # steps of an eighth of a degree
+min_num_sats = 50
+max_num_sats = 70
+target_num_candidates = 1
+stop_at_fewest_planes = true     # of the smallest size, take the fewest planes
+num_confirming_start_times = 20  # the last, long stage is for the design that is shown only

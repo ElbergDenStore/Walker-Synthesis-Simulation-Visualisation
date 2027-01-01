@@ -77,7 +77,8 @@ def _job_page(
     }
     search = service.store.get(job.request.asked_from) if job.request.asked_from else None
     content["asked_from"] = search.id if search else None
-    content["band_proven"] = _band_proven(search) if search else None
+    is_sgp4 = getattr(content["config"], "propagator", "") == "sgp4"  # of which nothing is proven
+    content["band_proven"] = _band_proven(search) if search and not is_sgp4 else None
     if content["band_proven"] and job.request.kind == "simulation":
         content["holds_for"] = holds_for_followed(
             service.folder_of(search), search.request, content["config"]
@@ -151,6 +152,12 @@ def simulate(job: TheJob, form: Form, visitor: TheVisitor, service: TheService) 
     num_planes = int(_number(form, "num_planes")) if "num_planes" in form else None
     new = service.ask_simulation(job, _number(form, "orbit_height_km"), visitor, num_planes)
     return RedirectResponse(f"/jobs/{new.id}", 303)
+
+
+@router.post("/jobs/{job_id}/simulate-sgp4")
+def simulate_with_sgp4(job: TheJob, visitor: TheVisitor, service: TheService) -> Response:
+    """Queue a day with the design that the test with SGP4 has found, flown with SGP4."""
+    return RedirectResponse(f"/jobs/{service.ask_simulation_with_sgp4(job, visitor).id}", 303)
 
 
 @router.post("/jobs/{job_id}/more-planes")

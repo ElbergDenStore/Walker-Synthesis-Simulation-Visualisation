@@ -12,6 +12,19 @@ def about_limit(checked: CheckedConfiguration, settings: ServerSettings) -> str:
 
     The time is that of the search alone, which the page of a job and that of its result name too. The
     pictures come after it."""
+    return " ".join(filter(None, [_about_time(checked, settings), _about_sgp4(checked)]))
+
+
+def _about_sgp4(checked: CheckedConfiguration) -> str:
+    """Return at which of several orbit heights the test with SGP4 is done."""
+    is_tested = getattr(checked.config, "test_with_sgp4", False)
+    if not is_tested or len(set(checked.config.orbit_height_values_km())) == 1:
+        return ""
+    which = f"one {TERMS.orbit_height} only, the one that takes the fewest satellites"
+    return f"The test with {TERMS.sgp4} is done from {which}."
+
+
+def _about_time(checked: CheckedConfiguration, settings: ServerSettings) -> str:
     if not checked.has_plane_limit_of_site and not checked.is_too_long_to_finish:
         return ""
     minutes = f"{settings.search_minutes:g} minutes"

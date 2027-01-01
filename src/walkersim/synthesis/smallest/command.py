@@ -48,6 +48,9 @@ from walkersim.synthesis.smallest.result_files import (
 )
 from walkersim.synthesis.smallest.search import FamilySearch, with_larger_margin
 from walkersim.synthesis.smallest.search_result import not_searched_yet
+from walkersim.synthesis.smallest.sgp4_answer import ANSWER, DESIGN, read_sgp4_answer
+from walkersim.synthesis.smallest.sgp4_report import about_sgp4
+from walkersim.synthesis.smallest.sgp4_test import answer_with_sgp4
 from walkersim.synthesis.sweep import OtherSearchError
 from walkersim.synthesis.sweep_files import write_atomically
 
@@ -83,9 +86,12 @@ def find_smallest(
     have been made with an equal configuration. Without it, all that an earlier search left is deleted.
     `num_threads` is how many processors to use, by default all. The result does not depend on it.
 
+    With `config.test_with_sgp4`, the test with SGP4 follows once everything is proven (`sgp4_test.py`);
+    `read_sgp4_answer(folder)` returns what it has found.
+
     After `max_minutes` the search ends and returns what is proven until then: see `is_finished` of the
-    result, of an orbit height and of a kind. `side` puts the users in the simulations of the designs on
-    another side of the equator (`walkersim/synthesis/sides.py`).
+    result, of an orbit height and of a kind. The test with SGP4 is then left out. `side` puts the users in
+    the simulations of the designs on another side of the equator (`walkersim/synthesis/sides.py`).
     """
     folder = Path(folder)
     num_threads = threads_or_all_processors(num_threads)
@@ -100,6 +106,8 @@ def find_smallest(
             logger.info(f"Stopped after {max_minutes:g} minutes, as asked.")
     search = read_search(folder)
     write_designs(search, side)
+    if config.test_with_sgp4 and search.is_finished:
+        answer_with_sgp4(search, num_threads=num_threads, side=side)
     return search
 
 
@@ -186,7 +194,8 @@ def _prepare_folder(config: SmallestSearchConfig, folder: Path, resume: bool) ->
             raise OtherSearchError(f"{folder} holds a search with another {', '.join(different)}")
     else:
         old_files = [*(folder / "heights").glob("*km.json"), *(folder / "designs").glob("*km_*.toml")]
-        old_files += [folder / name for name in ("answer.json", "designs.csv", "smallest_design.toml")]
+        names = ("answer.json", "designs.csv", "smallest_design.toml", ANSWER, DESIGN)
+        old_files += [folder / name for name in names]
         for path in old_files:
             path.unlink(missing_ok=True)
         folder.mkdir(parents=True, exist_ok=True)
@@ -205,6 +214,8 @@ def main(arguments: Sequence[str] | None = None) -> int:
             config = replace(config, orbit_heights_km=as_config_value(options.orbit_height_km))
         if options.max_planes is not None:
             config = replace(config, max_num_planes=options.max_planes)
+        if options.test_with_sgp4:
+            config = replace(config, test_with_sgp4=True)
         folder = options.output or Path("runs") / Path(options.config).stem
         print(f"{question(config)}\n", flush=True)
         search = find_smallest(
@@ -238,7 +249,8 @@ def main(arguments: Sequence[str] | None = None) -> int:
             file=sys.stderr,
         )
         return 1
-    print("\n\n".join(filter(None, ["", tables(search), meaning(search)])).removeprefix("\n"))
+    with_sgp4 = about_sgp4(search, read_sgp4_answer(folder)) if config.test_with_sgp4 else ""
+    print("\n\n".join(filter(None, ["", tables(search), meaning(search), with_sgp4])).removeprefix("\n"))
     if search.smallest is not None:
         print(
             f"\nWrote {folder / 'designs.csv'}, and each design to simulate or view in {folder / 'designs'}"
@@ -269,6 +281,12 @@ def _parser() -> argparse.ArgumentParser:
         type=float,
         metavar="M",
         help="stop after this time and keep what is proven until then (default: no limit)",
+    )
+    parser.add_argument(
+        "--test-with-sgp4",
+        action="store_true",
+        help="then also fly constellations around the proven ones with SGP4, the usual model of real "
+        "satellites, and test them at many places and moments (default: the configuration's)",
     )
     parser.add_argument(
         "--side",
