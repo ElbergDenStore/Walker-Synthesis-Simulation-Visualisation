@@ -49,8 +49,8 @@ the axes in which orbits are given (D39). `docs/deviations.md` has each differen
 Walker constellation of circular orbits covers a band of latitudes, with at least k satellites in view (D58). Eight
 independent referees attacked it and the searches built on it with code of their own; their verdicts and the faults
 they found are in `docs/certificate.md`. An eighth compared the best-elevation search with its own on 197
-requests: no wrong elevation and no wrong other side; one sentence that is false where a limit of planes is the
-reason, on the command line and on the website, is being corrected (#64).
+requests: no wrong elevation and no wrong other side; the one sentence that was false where a limit of planes was
+the reason is corrected, and every such sentence now names what was searched (task 63).
 
 **Three searches on the command line**, each proven as printed (D55):
 - `walkersim synthesize numerical greenland`: the smallest constellation without a grid (D60), then the choice of
@@ -81,14 +81,14 @@ satellites, and for engineers the numbers and commands. It speaks the field's la
 The documents were audited against the stored files on 1 January and corrected (task 62); the cut-over plan was
 rehearsed again in a throwaway clone (2681 tests before, 2663 after: the 18 that compare with the `.mat` files).
 
-**In progress**: the eighth referee's findings (#64). **Then**: the benchmark baseline
+**In progress**: nothing but the two last tasks below. **Then**: the benchmark baseline
 on a quiet machine (#31), the cut-over (#25).
 
 ## What works
 
 Commands: `walkersim simulate`, `walkersim synthesize analytical | numerical | best-elevation | grid | table |
 explain | designs | nearest-miss`, `walkersim figure`, `walkersim view`, `walkersim atmosphere`,
-`walkersim certify`, `walkersim serve`. `make check` runs lint, the build and about 2680 tests in about sixteen minutes on this machine while other work runs (51 skip:
+`walkersim certify`, `walkersim serve`. `make check` runs lint, the build and about 2750 tests in about sixteen minutes on this machine while other work runs (51 skip:
 47 need the GPU build, 4 lack inputs; 6 are expected failures that document decisions D27 and D28). CI runs the
 same on every push, and the GPU build as a second job.
 
@@ -142,7 +142,6 @@ reproduce it.
 
 `python3 tools/tasks.py` shows which are free and what each one waits for. Delete a line when its issue is closed.
 
-- #64 What the eighth referee found in the best-elevation search (task 63)
 - #31 Benchmark, then a swarm of speed-up attempts (task 30): the attempts are done and recorded; a baseline on a
   quiet machine is left
 - #25 README, deviations, remove MATLAB, final report (task 24), last (D31)
