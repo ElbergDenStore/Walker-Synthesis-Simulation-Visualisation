@@ -266,8 +266,8 @@ to which no line of the choice is missing; `fewer_planes`, what is proven of eac
 of satellites; `every_line_is_fewest`; and `with_far_fewer_planes`, a design with at most 5 % more satellites than `smallest` and fewer
 than half its planes. Whatever says "proven" is False without a design. A `KindResult` (`walkersim.synthesis.smallest.kind_result`) has
 `undecided_layouts` and its own `complete_up_to`. Of the whole search, `has_room` says whether the margin of `smallest` is at least what
-it costs if all satellites fly 7 km lower (an estimate, `lower_orbits.py`), and `elevation_with_room_deg` which minimum elevation to ask
-for if it is not. In `designs.csv`,
+it costs if all satellites fly 7 km lower (an estimate, `lower_orbits.py`), `without_room` has every design for which it is not, and `elevation_with_room_deg` which minimum elevation to ask
+for instead. In `designs.csv`,
 `fewest_of_its_kind` is `proven` or `undecided`: whether each design has the fewest satellites of its kind for its number of planes or fewer.
 
 From `walkersim.synthesis.smallest.search`: the pieces, for another question.

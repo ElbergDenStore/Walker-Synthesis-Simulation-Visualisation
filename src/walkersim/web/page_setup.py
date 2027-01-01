@@ -24,6 +24,7 @@ from walkersim.web import drawings, latitude_bands, orbital_mechanics, wording
 from walkersim.web.about_band import about_other_side
 from walkersim.web.job_commands import files_to_write
 from walkersim.web.job_types import Job, Visitor
+from walkersim.web.real_orbits import ABOUT_NO_ROOM, NO_ROOM
 from walkersim.web.service import Service
 from walkersim.web.settings import ServerSettings
 from walkersim.web.term_links import with_links
@@ -82,6 +83,8 @@ def make_templates(settings: ServerSettings) -> Jinja2Templates:
     environment.globals["mechanics"] = orbital_mechanics
     environment.globals["geometry"] = drawings
     environment.globals["files_to_write"] = files_to_write
+    environment.globals["no_room"] = NO_ROOM
+    environment.globals["about_no_room_said"] = ABOUT_NO_ROOM
     environment.filters["angle"] = full_angle
     environment.filters["margin"] = margin_text
     environment.filters["with_links"] = with_links

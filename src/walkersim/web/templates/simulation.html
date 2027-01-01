@@ -28,7 +28,8 @@
   {{ plain.constellation_in_words(config) }}{{ "." if is_proven else ", followed for %s." | format(words.length_in_words(config.duration_s)) }}
 </p>
 {% if is_proven %}
-<p>{{ parts.always_in_view(config, needed, latitude_bands.served_in_words(job.request.places, band_proven)) }} {{ ideal_orbits_only }}</p>
+<p>{{ parts.always_in_view(config, needed, latitude_bands.served_in_words(job.request.places, band_proven)) }}</p>
+<p>{{ holds_for }}</p>
 {% endif %}
 <p>
   {% if is_proven %}To see what that looks like, the satellites were followed for {{ words.length_in_words(config.duration_s) }}, above {{ config.users.num_ues }} places.{% endif %}

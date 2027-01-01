@@ -35,6 +35,7 @@ it is largest. This is exact on a ball if all satellites are equally much lower.
 """
 
 import math
+from decimal import ROUND_CEILING, ROUND_FLOOR, Decimal
 from typing import Protocol
 
 import numpy as np
@@ -45,6 +46,22 @@ from walkersim.geometry.satellite_view import earth_central_angle_deg
 LOWER_BY_m = 7e3
 NOT_A_LIMIT = "This shows the size of the effect and is not a limit."
 """Said after every number from here, by the commands and on the pages."""
+
+
+def rounded_loss(lost: float, num_decimals: int) -> float:
+    """Return what a design would lose, an angle or a distance, as it is printed: rounded up, so that it is
+    never said to lose less than it does."""
+    return _rounded(lost, num_decimals, ROUND_CEILING)
+
+
+def rounded_spare(spare: float, num_decimals: int) -> float:
+    """Return what a design has to spare as it is printed: rounded down, so that it is never said to have more
+    than it has. `margin_text` in `walkersim/synthesis/evaluation.py` does this for a margin in degrees."""
+    return _rounded(spare, num_decimals, ROUND_FLOOR)
+
+
+def _rounded(number: float, num_decimals: int, direction: str) -> float:
+    return float(Decimal(str(number)).quantize(Decimal(1).scaleb(-num_decimals), direction))
 
 
 def elevation_lost_deg(orbit_height_m: float, elevation_deg: float, lower_by_m: float = LOWER_BY_m) -> float:
@@ -73,7 +90,7 @@ class WithMargin(Protocol):
 
 def has_room(design: WithMargin, min_elevation_deg: float) -> bool:
     """Return whether the margin of a design is at least what it costs if all its satellites fly `LOWER_BY_m`
-    lower. An estimate, as all of this."""
+    lower. An estimate, as all of this, and made with the numbers before they are rounded for a text."""
     return design.margin_deg >= margin_lost_deg(design.orbit_height_km * 1e3, min_elevation_deg)
 
 

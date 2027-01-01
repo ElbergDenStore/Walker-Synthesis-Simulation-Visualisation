@@ -23,7 +23,12 @@ from walkersim.synthesis.best_elevation.search_result import (
     HeightResult,
     KindResult,
 )
-from walkersim.synthesis.smallest.lower_orbits import NOT_A_LIMIT, LOWER_BY_m, elevation_lost_deg
+from walkersim.synthesis.smallest.lower_orbits import (
+    NOT_A_LIMIT,
+    LOWER_BY_m,
+    elevation_lost_deg,
+    rounded_loss,
+)
 from walkersim.synthesis.smallest.those_searched import has_limits, one_searched
 from walkersim.web.search_words import only_these, planes
 
@@ -206,7 +211,9 @@ def if_lower(rated: RatedDesign) -> str:
     """Return how much lower the elevation would be that a design guarantees, if all its satellites flew
     `LOWER_BY_m` lower. That is the size of what real orbits cost, and not a limit of it
     (`synthesis/smallest/lower_orbits.py`)."""
-    lost_deg = elevation_lost_deg(rated.design.orbit_height_km * 1e3, rated.min_elevation_deg)
+    lost_deg = rounded_loss(
+        elevation_lost_deg(rated.design.orbit_height_km * 1e3, rated.min_elevation_deg), 2
+    )
     reached = degrees(rated.min_elevation_deg)
     return (
         f"Real {TERMS.orbit}s rise and fall by some kilometres. If all satellites flew "

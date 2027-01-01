@@ -106,7 +106,8 @@ Fewer satellites are enough, and the search is quicker, if they fly higher, with
   {{ parts.why_fewer_planes() }} This is the choice{% if several_heights %} at {{ "%g" | format(height.orbit_height_km) }} km{% endif %}, from the
   fewest satellites to the fewest {{ t.plane }}s:
 </p>
-{{ parts.designs_table(job, designs, choice_at=height, shown=smallest) }}
+{{ parts.designs_table(job, designs, choice_at=height, shown=smallest, without_room=without_room) }}
+{{ parts.about_no_room(designs, without_room) }}
 <p>{{ found.about_the_choice(height) }}</p>
 {% else %}
 <h2>With fewer {{ t.orbital_plane }}s?</h2>
@@ -131,12 +132,13 @@ Fewer satellites are enough, and the search is quicker, if they fly higher, with
 
 {% if several_heights %}
 <h2>At every {{ t.orbit_height }}</h2>
-{{ parts.best_of_heights(job, search.heights, shown=smallest) }}
+{{ parts.best_of_heights(job, search.heights, shown=smallest, without_room=without_room) }}
+{{ parts.about_no_room(without_room, without_room) }}
 <p>Each height is a {{ t.shell }} of its own, and one of them is enough.</p>
 <div data-part="heights">{{ parts.picture_or_not_yet(job, by_name, "Satellites needed at each %s" | format(t.orbit_height), is_drawing) }}</div>
 <details>
   <summary>All choices at every height</summary>
-  {% for one in search.heights if one.designs %}{{ parts.designs_table(job, one.designs, shown=smallest) }}{% endfor %}
+  {% for one in search.heights if one.designs %}{{ parts.designs_table(job, one.designs, shown=smallest, without_room=without_room) }}{% endfor %}
 </details>
 {% endif %}
 

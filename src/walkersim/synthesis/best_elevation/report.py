@@ -17,7 +17,12 @@ from walkersim.synthesis.best_elevation.search_result import (
     KindResult,
 )
 from walkersim.synthesis.search_log import count_text
-from walkersim.synthesis.smallest.lower_orbits import NOT_A_LIMIT, LOWER_BY_m, elevation_lost_deg
+from walkersim.synthesis.smallest.lower_orbits import (
+    NOT_A_LIMIT,
+    LOWER_BY_m,
+    elevation_lost_deg,
+    rounded_loss,
+)
 from walkersim.synthesis.smallest.meaning import beyond_the_limits
 from walkersim.synthesis.smallest.report import family_in_words
 from walkersim.synthesis.smallest.those_searched import NAMES, has_limits, one_searched, only_these
@@ -226,7 +231,7 @@ def meaning(search: BestElevationResult) -> str:
     if search.best is None:
         return ""
     config, best = search.config, search.best
-    lost_deg = elevation_lost_deg(best.design.orbit_height_km * 1e3, best.min_elevation_deg)
+    lost_deg = rounded_loss(elevation_lost_deg(best.design.orbit_height_km * 1e3, best.min_elevation_deg), 2)
     sentences = [
         "Every line is proven, for circular two-body orbits, all places of the region and all time: the "
         "design keeps\nthis elevation with exactly the angles printed, and none searched with as few planes "

@@ -1,8 +1,8 @@
 """The places a visitor can choose, and the latitudes between which each one lies.
 
-The list is data/places.csv, which make_places.py makes from the borders of Natural Earth. A constellation
-covers a band all around the Earth, so of a place only its southernmost and northernmost points count;
-latitude_bands.py puts the bands of several places together.
+The list is data/places.csv, which make_places.py makes from the borders and capitals of Natural Earth. A
+constellation covers a band all around the Earth, so of a place only its southernmost and northernmost points
+count; latitude_bands.py puts the bands of several places together.
 
 Overseas territories are places of their own: the band of France ends in Corsica, not in French Guiana. A
 small part far from the rest, such as Australia's Macquarie Island half way to the Antarctic, is left out too:

@@ -9,7 +9,22 @@ from walkersim.constants import EARTH_RADIUS_EQUATOR_m
 from walkersim.exact_coverage.exact_check import Design, ZoneRequirement, check_exactly
 from walkersim.propagation import sgp4_propagator, walker_delta_orbits
 from walkersim.synthesis.best_elevation.search import rate
-from walkersim.synthesis.smallest.lower_orbits import LOWER_BY_m, elevation_lost_deg, margin_lost_deg
+from walkersim.synthesis.smallest.lower_orbits import (
+    LOWER_BY_m,
+    elevation_lost_deg,
+    margin_lost_deg,
+    rounded_loss,
+    rounded_spare,
+)
+
+
+def test_a_loss_is_rounded_up_and_what_is_to_spare_down() -> None:
+    """The pages rounded both down, and the command rounded the loss to the nearest hundredth."""
+    above, at, below = 0.0801, 0.08, 0.0799
+    assert [rounded_loss(lost, 2) for lost in (above, at, below)] == [0.09, 0.08, 0.08]
+    assert [rounded_spare(spare, 2) for spare in (above, at, below)] == [0.08, 0.08, 0.07]
+    assert (rounded_loss(11.01, 0), rounded_spare(11.99, 0)) == (12, 11)
+
 
 PAPER = (54.58, 83.67)
 DESIGNS = [

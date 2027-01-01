@@ -89,6 +89,12 @@ class HeightResult:
         return [*choice[:1], *(design for design in choice[1:] if design.num_sats <= self.complete_up_to)]
 
     @property
+    def kinds_without_smallest(self) -> list[str]:
+        """The kinds whose search still goes on without a design. Each is searched until it has its smallest
+        one, also above the number of satellites that is enough in the other kind."""
+        return [kind.kind for kind in self.kinds if not kind.designs and not kind.is_finished]
+
+    @property
     def undecided(self) -> list[tuple[str, UndecidedLayout]]:
         """The kind and the numbers of every undecided layout that would belong to the choice if it covers,
         the smallest first."""
@@ -224,15 +230,26 @@ class SmallestSearchResult:
         return [layout for height in self.heights for layout in height.undecided_below(fewest)]
 
     @property
+    def without_room(self) -> list[FoundDesign]:
+        """The designs of all orbit heights that have no room for real orbits: if all their satellites flew as
+        much lower as real ones do, their margin would not be enough. An estimate (`lower_orbits.py`), not a
+        proof."""
+        return [
+            design
+            for height in self.heights
+            for design in height.designs
+            if not has_room(design, self.config.min_elevation_deg)
+        ]
+
+    @property
     def has_room(self) -> bool:
-        """Whether `smallest` still covers by its margin if all satellites fly as much lower as real orbits
-        do: an estimate (`lower_orbits.py`), not a proof. False without a design."""
-        return self.smallest is not None and has_room(self.smallest, self.config.min_elevation_deg)
+        """Whether `smallest` is not one of those `without_room`. False without a design."""
+        return self.smallest is not None and self.smallest not in self.without_room
 
     @property
     def elevation_with_room_deg(self) -> float:
-        """A minimum elevation to ask for instead of that of the configuration, if `smallest` has no room:
-        what covers at it, from any orbit height of the search, still keeps the one asked for if it flies as
+        """A minimum elevation to ask for instead of that of the configuration, if a design has no room: what
+        covers at it, from any orbit height of the search, still keeps the one asked for if it flies as
         much lower."""
         heights_m = [height_km * 1e3 for height_km in self.config.orbit_height_values_km()]
         return max(elevation_with_room_deg(height_m, self.config.min_elevation_deg) for height_m in heights_m)

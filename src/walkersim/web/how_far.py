@@ -3,12 +3,14 @@
 What is proven on the way is said by search_words.py and elevation_words.py. Here it is only said what was
 checked, which the progress file of the search holds.
 
+"At the latest" is where the search ends by itself. It may be stopped before, when its time is over.
+
 No remaining time is given. The estimate of search_cost.py can be wrong by a factor of two in either
 direction, and the last sizes take longest. Where similar searches have finished on this server, the page says
 how long those took.
 """
 
-from walkersim.plotting.plain_words import TERMS, satellites_in_words
+from walkersim.plotting.plain_words import ARRANGEMENTS, TERMS, satellites_in_words
 from walkersim.synthesis.best_elevation.search_result import BestElevationResult
 from walkersim.synthesis.best_elevation.search_result import HeightResult as ElevationsAtHeight
 from walkersim.synthesis.smallest.search import LARGEST_SIZE_IN_TRADE
@@ -32,7 +34,8 @@ def how_far(search: SmallestSearchResult | BestElevationResult) -> str:
         if height.is_finished:
             continue
         if isinstance(search, BestElevationResult):
-            now = _planes_checked(height, most=search.config.max_num_planes or search.config.num_sats)
+            num_sats = search.config.num_sats
+            now = _planes_checked(height, most=min(search.config.max_num_planes or num_sats, num_sats))
         else:
             now = _sizes_checked(height)
         if now:
@@ -42,7 +45,7 @@ def how_far(search: SmallestSearchResult | BestElevationResult) -> str:
 
 def _sizes_checked(height: HeightResult) -> str:
     """Return how far the search for the fewest satellites is. It goes upwards, one kind of constellation
-    after the other, and once the smallest number is known, on to those with fewer orbital planes."""
+    after the other until each has its smallest, and then on to those with fewer orbital planes."""
     checked = height.complete_up_to
     so_far = f"Checked up to {satellites_in_words(checked)}. " if checked > 0 else ""
     if height.answer_is == NONE_SO_FAR:
@@ -50,6 +53,9 @@ def _sizes_checked(height: HeightResult) -> str:
     fewest = height.smallest.num_sats
     if height.answer_is == SMALLEST_SO_FAR:
         return f"{so_far}The answer is the first number that is enough, {fewest} at the latest."
+    if height.kinds_without_smallest:
+        kinds = " and ".join(f"{ARRANGEMENTS[kind]}" for kind in height.kinds_without_smallest)
+        return f"Every smaller number of satellites is checked. Now it looks for the smallest {kinds}."
     return (
         f"Every smaller number of satellites is checked. For fewer {TERMS.orbital_plane}s it goes on up to "
         f"{LARGEST_SIZE_IN_TRADE * fewest} satellites at the latest."

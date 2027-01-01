@@ -12,6 +12,9 @@ CAMERA_DISTANCE_M = 9_500e3
 NUM_USERS_AROUND_GAP = 800
 """About 240 km apart in the region from 55 to 84 degrees north."""
 
+WORST_GAP = "Worst Gap"
+"""In the legend, the ring around the place of the gap, which can be too small to be seen otherwise."""
+
 
 def check_picture_path(path: Path) -> None:
     """Raise a ValueError if no picture can be written to this path."""
@@ -56,6 +59,7 @@ def draw_gap(
             time_s=rejection.seconds_since_start,
             users="covered",
             min_satellites_in_view=min_satellites_in_view,
+            mark_center=WORST_GAP,
         ),
         camera=Camera(
             latitude_deg=rejection.latitude_deg,

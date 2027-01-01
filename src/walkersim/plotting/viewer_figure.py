@@ -28,7 +28,8 @@ COLOR_TOLERANCE = 8
 
 def figure_around(image: np.ndarray, scene: Scene, title: str, mark_center: str) -> Figure:
     """Return a figure of the house size with a title, the 3D image `[row, column, rgb]` below it, and a
-    legend of what can be seen in the image."""
+    legend of what can be seen in the image. `mark_center` is what the legend calls a ring around the middle
+    of the image; without it there is none."""
     apply_style()
     figure = plt.figure(layout="none")
     num_lines = title.count("\n") + 1
