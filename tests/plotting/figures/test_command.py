@@ -93,6 +93,7 @@ AVAILABLE_FIGURES = {
     "real-low-tracks": "real_low_tracks",
     "real-track-places": "real_track_places",
     "real-followers": "real_followers",
+    "real-oneweb": "real_oneweb",
     "real-sun": "real_sun",
     "repeating-tracks": "repeating_tracks",
     "regional-designs": "regional_designs",

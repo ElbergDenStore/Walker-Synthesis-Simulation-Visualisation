@@ -1,0 +1,69 @@
+# One payload above the low orbits that works and did not keep a track by the rule.
+# Commit: 871409ffcc337d82532d3c33c898f6ff3e373836, with uncommitted changes
+kind,turns,days,number,name,owner,launched,state,on_station,status_2027,perigee_km,apogee_km,inclination_deg,track_longitude_deg,band_deg,distance_between_tracks_deg,chance,apogee_longitude_deg,largest_step_m,days_seen
+"medium height, round",157,16,1361,LCS 1,US,1965,working,True,+,2782,2799,32.14,0.12,11.235,2.293,0.029,,2,336
+"medium height, round",51,8,8820,LAGEOS 1,US,1976,working,True,+,5838,5946,109.86,4.123,6.002,7.059,0.029,,1,334
+long ellipse,39,19,14129,PHASE 3B (AO-10),GER,1983,working,True,P,3952,35500,27.24,5.629,14.419,9.231,0.027,198.3,407,336
+"medium height, round",17,8,19751,COSMOS 1989 (ETALON 1),CIS,1989,working,True,+,19065,19186,64.62,7.454,29.356,21.176,0.027,,11,336
+"medium height, round",17,8,20026,COSMOS 2024 (ETALON 2),CIS,1989,working,True,+,19071,19172,65.28,16.98,55.28,21.176,0.027,,18,337
+"medium height, round",58,9,22195,LAGEOS 2,IT,1992,working,True,+,5617,5951,52.66,2.233,12.642,6.207,0.031,,3,313
+long ellipse,22,17,23802,POLAR,US,1996,working,True,P,8084,50139,79.2,3.344,66.85,16.364,0.024,157.1,47,337
+long ellipse,40,3,23893,USA 119,US,1996,working,True,+,482,1707,63.33,2.904,259.365,9.0,0.029,319.9,162,337
+long ellipse,37,22,26113,IMAGE,US,2000,working,True,P,678,46186,93.99,9.136,11.077,9.73,0.027,7.1,780,334
+"medium height, round",4,1,26857,OMNI-M1,NICO,2001,working,True,P,10573,10630,45.01,51.664,2562.881,90.0,0.028,,12,337
+long ellipse,7,8,30580,THEMIS A,US,2007,working,True,+,949,78418,8.03,21.883,170.08,51.429,0.024,292.3,145,337
+long ellipse,7,8,30797,THEMIS D,US,2007,working,True,+,1011,78356,3.6,10.192,175.26,51.429,0.024,80.3,799,337
+long ellipse,7,8,30798,THEMIS E,US,2007,working,True,+,1053,78315,5.62,28.738,163.558,51.429,0.024,73.0,345,337
+long ellipse,6,1,37818,TACSAT 4,US,2011,working,False,+,372,12198,62.82,30.306,1263.82,60.0,0.029,215.0,1278,337
+long ellipse,12,1,38745,EXPRESS-MD2,CIS,2012,working,False,P,261,3211,49.85,1.956,2494.587,30.0,0.029,208.1,2450,337
+"medium height, round",5,1,39188,O3B FM5,O3B,2013,working,True,+,8065,8073,0.06,34.684,250.843,72.0,0.028,,2,337
+"medium height, round",5,1,39190,O3B FM2,O3B,2013,working,True,+,8065,8073,0.04,10.35,252.893,72.0,0.028,,2,336
+"medium height, round",5,1,39191,O3B PFM,O3B,2013,working,True,+,8065,8073,0.06,40.424,255.116,72.0,0.028,,21,337
+long ellipse,29,2,39269,POPACS 2,US,2013,working,False,+,310,1052,81.0,11.482,351.526,12.414,0.029,163.2,1222,338
+long ellipse,43,3,39270,POPACS 3,US,2013,working,True,+,316,1191,81.01,5.927,176.514,8.372,0.029,154.0,579,337
+"medium height, round",5,1,40079,O3B FM3,O3B,2014,working,True,+,8062,8076,0.05,35.76,256.752,72.0,0.028,,11,336
+"medium height, round",5,1,40080,O3B FM7,O3B,2014,working,True,+,8067,8071,0.05,47.118,254.979,72.0,0.028,,23,337
+"medium height, round",5,1,40081,O3B FM6,O3B,2014,working,True,+,8065,8073,0.05,42.667,253.495,72.0,0.028,,3,337
+"medium height, round",5,1,40082,O3B FM8,O3B,2014,working,True,+,8065,8073,0.05,15.557,250.445,72.0,0.028,,4,337
+long ellipse,37,20,40128,GSAT0201 (GALILEO 5),ESA,2014,working,True,B,17085,26114,49.56,1.652,0.817,9.73,0.014,358.0,29,333
+long ellipse,37,20,40129,GSAT0202 (GALILEO 6),ESA,2014,working,True,B,17086,26113,49.56,4.823,1.265,9.73,0.018,350.9,30,334
+"medium height, round",5,1,40348,O3B FM10,O3B,2014,working,True,+,8065,8073,0.05,42.586,239.75,72.0,0.03,,19,323
+"medium height, round",5,1,40349,O3B FM11,O3B,2014,working,True,+,8066,8072,0.06,17.011,258.332,72.0,0.028,,3,337
+"medium height, round",5,1,40350,O3B FM12,O3B,2014,working,True,+,8065,8073,0.06,0.304,254.383,72.0,0.028,,2,337
+"medium height, round",5,1,40351,O3B FM9,O3B,2014,working,True,+,8065,8073,0.06,6.142,254.111,72.0,0.028,,14,336
+long ellipse,2,7,40482,MMS 1,US,2015,working,False,+,3635,178933,55.42,127.495,768.238,180.0,0.0058,180.4,335895,334
+long ellipse,2,7,40483,MMS 2,US,2015,working,False,+,3627,178946,55.31,129.094,769.007,180.0,0.0058,140.2,360511,334
+long ellipse,2,7,40484,MMS 3,US,2015,working,False,+,3641,178925,55.44,123.04,771.672,180.0,0.0058,93.3,451515,334
+long ellipse,2,7,40485,MMS 4,US,2015,working,False,+,3643,178979,55.35,91.739,802.851,180.0,0.0058,111.0,324141,334
+long ellipse,27,2,40555,COSMOS 2504,CIS,2015,working,True,+,578,1483,82.52,10.987,279.907,13.333,0.029,18.7,66,337
+long ellipse,2,1,41032,COSMOS 2510 (EKS 1),CIS,2015,working,False,+,1330,38987,63.05,72.892,97.591,180.0,0.014,141.1,5443,336
+"medium height, round",17,10,41550,GSAT0210 (GALILEO 13),ESA,2016,working,True,+,23217,23227,55.3,0.427,11.941,21.176,0.026,,43,337
+long ellipse,5,2,41896,ARASE (ERG),JPN,2016,working,False,+,367,32034,31.45,30.9,2418.022,72.0,0.028,347.1,2539,335
+long ellipse,2,1,42719,COSMOS 2518 (EKS 2),CIS,2017,working,True,+,973,39323,63.22,36.063,150.257,180.0,0.018,239.3,6038,334
+long ellipse,15,2,43229,PODSAT,US,2018,working,False,+,192,9085,26.85,15.528,1585.748,24.0,0.029,42.5,13404,337
+"medium height, round",5,1,43231,O3B FM15,O3B,2018,working,True,+,8065,8073,0.05,46.962,254.775,72.0,0.029,,2,334
+"medium height, round",5,1,43232,O3B FM16,O3B,2018,working,True,+,8065,8073,0.06,64.714,259.482,72.0,0.028,,2,337
+"medium height, round",5,1,43233,O3B FM14,O3B,2018,working,True,+,8065,8073,0.06,52.007,259.703,72.0,0.028,,90,337
+"medium height, round",5,1,43234,O3B FM13,O3B,2018,working,True,+,8065,8073,0.06,41.033,248.951,72.0,0.029,,5,330
+"medium height, round",5,1,44112,O3B FM20,O3B,2019,working,True,+,8065,8073,0.05,48.372,257.257,72.0,0.028,,17,337
+"medium height, round",5,1,44113,O3B FM19,O3B,2019,working,True,+,8067,8071,0.06,45.526,235.36,72.0,0.029,,6,330
+"medium height, round",5,1,44114,O3B FM17,O3B,2019,working,True,+,8065,8073,0.04,4.281,255.282,72.0,0.029,,50,335
+"medium height, round",5,1,44115,O3B FM18,O3B,2019,working,True,+,8065,8073,0.05,31.436,258.677,72.0,0.028,,27,337
+long ellipse,9,2,44344,DSX,US,2019,working,True,+,5992,12050,42.19,12.777,729.619,40.0,0.028,46.7,21,336
+long ellipse,99,7,51102,SHIYAN-13 (SY-13),PRC,2022,working,True,+,387,1290,98.52,1.171,44.502,3.636,0.029,313.3,228,337
+"medium height, round",70,11,53105,LARES-2,IT,2022,working,True,+,5882,5894,70.14,1.186,35.368,5.143,0.029,,1,334
+"medium height, round",32,5,53109,GREENCUBE (IO-117),IT,2022,working,True,+,5832,5852,70.12,3.587,28.148,11.25,0.028,,2,338
+"medium height, round",5,1,54153,SKIF-D,CIS,2022,working,True,+,8048,8069,89.99,47.574,234.766,72.0,0.028,,108,337
+"medium height, round",5,1,54755,O3B MPOWER F1,O3B,2022,working,True,P,8060,8078,0.05,18.375,256.562,72.0,0.028,,64,337
+"medium height, round",5,1,54756,O3B MPOWER F2,O3B,2022,working,True,P,8061,8077,0.05,45.749,257.33,72.0,0.028,,58,337
+long ellipse,189,25,55447,APSTAR-6E SPS,PRC,2023,working,True,+,2049,7045,28.65,0.515,1.716,1.905,0.029,182.8,4,337
+"medium height, round",5,1,56367,O3B MPOWER F4,O3B,2023,working,True,P,8060,8078,0.06,65.695,257.782,72.0,0.029,,71,335
+"medium height, round",5,1,56368,O3B MPOWER F3,O3B,2023,working,True,P,8060,8078,0.06,56.044,256.636,72.0,0.028,,35,337
+"medium height, round",5,1,58346,O3B MPOWER F5,O3B,2023,working,True,P,8058,8079,0.06,9.605,227.167,72.0,0.031,,91,306
+"medium height, round",5,1,58347,O3B MPOWER F6,O3B,2023,working,True,P,8059,8078,0.06,36.973,231.592,72.0,0.031,,68,306
+"medium height, round",17,10,59598,GSAT0225 (GALILEO 29),ESA,2024,working,False,+,23214,23230,54.76,5.923,242.591,21.176,0.027,,212600,335
+"medium height, round",17,10,59600,GSAT0227 (GALILEO 30),ESA,2024,working,False,+,23213,23232,54.77,3.423,65.734,21.176,0.027,,279285,337
+"medium height, round",12,7,61182,GSAT0232 (GALILEO 32),ESA,2024,working,False,+,23216,23229,55.36,21.356,309.601,30.0,0.046,,308878,194
+"medium height, round",17,10,61183,GSAT0226 (GALILEO 31),ESA,2024,working,False,+,23216,23228,55.35,8.156,60.631,21.176,0.047,,140719,192
+"medium height, round",11,6,61186,BEIDOU-3 M25,PRC,2024,working,False,+,21515,21542,54.89,14.839,172.859,32.727,0.047,,330620,192
+"medium height, round",2,1,61187,BEIDOU-3 M27,PRC,2024,working,False,+,21520,21536,54.88,102.049,5101.71,180.0,0.047,,191535,191

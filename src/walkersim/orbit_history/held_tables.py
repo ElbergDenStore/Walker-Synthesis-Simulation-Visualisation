@@ -8,7 +8,7 @@ keep a track, so those that are left alone say something about the rule only abo
 `high_not_held.csv`: each working payload on a medium, a long or an inclined 24-hour orbit that does
 not.
 `navigation_steps.csv`: how often, and by how much, navigation satellites changed height.
-`held_systems.csv`: those that do, put together by owner, name and cycle; without geostationary and low satellites.
+`held_systems.csv`: those that do, put together by owner, name and cycle; without geostationary and low ones.
 """
 
 import re
@@ -58,7 +58,7 @@ def write_held(satellites: Sequence[TrackedSatellite], output: Path) -> list[Pat
         write_rows(
             output / "held_by_height.csv",
             height_rows(satellites),
-            "Low payloads by mean height: how many were flown or left alone, and how many of both held a track.",
+            "Low payloads by mean height: flown and left alone, and how many of both held a track.",
         ),
         write_rows(
             output / "held_limits.csv",
@@ -153,9 +153,8 @@ def limit_rows(satellites: Sequence[TrackedSatellite]) -> list[Row]:
         for name, value in asdict(LIMITS).items()
         for factor in (0.5, 2)
     ]
-    variants.append(
-        ("share_of_pass x 2 and most_chance x 10", replace(LIMITS, share_of_pass=0.5, most_chance=0.1))
-    )
+    both = replace(LIMITS, share_of_pass=0.5, most_chance=0.03)
+    variants.append(("share_of_pass x 2 and most_chance x 3", both))
     return [{"limits": text} | _held_under(limits, low) for text, limits in variants]
 
 
@@ -163,14 +162,15 @@ def _held_under(limits: Limits, low: Sequence[TrackedSatellite]) -> Row:
     cycles = [(one, best_held_cycle(one.history, limits)) for one in low]
     held = [(one, cycle) for one, cycle in cycles if limits.allow(cycle)]
     flown = [(one, cycle) for one, cycle in held if one.is_flown]
-    ((name, num),) = Counter(system_name(one.payload.name) for one, _ in flown).most_common(1)
+    names = Counter(system_name(one.payload.name) for one, _ in flown)
+    name, num = names.most_common(1)[0] if names else ("", 0)
     bands_deg = [cycle.band_deg for one, cycle in flown if system_name(one.payload.name) == name]
     return {
         "num_flown_and_held": len(flown),
         "num_left_alone_and_held": len(held) - len(flown),
         "most_common_name": name,
         "num_of_that_name": num,
-        "median_band_of_that_name_deg": round(float(np.median(bands_deg)), 3),
+        "median_band_of_that_name_deg": round(float(np.median(bands_deg)), 3) if flown else "",
     }
 
 

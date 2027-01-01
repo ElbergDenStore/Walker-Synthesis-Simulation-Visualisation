@@ -88,8 +88,8 @@ def write_low_shells(
         write_rows(
             output / "large_shells.csv",
             [_cycle_row(*each) for each in shells if each[1].num_sats >= LEAST_SATS_IN_LARGE_SHELL],
-            "A low shell of 100 satellites or more today, and the cycle of up to 30 days nearest to its turns "
-            "per day. One element set each: nothing here says that a track is held.",
+            "A low shell of 100 satellites or more today, and the cycle of up to 30 days nearest to its "
+            "turns per day. One element set each: nothing here says that a track is held.",
         ),
     ]
 
@@ -191,7 +191,7 @@ def plane_rows(
 ) -> list[Row]:
     """Return a row per height, the lowest first. Several planes at one height are one row.
 
-    The inclination asked for follows from the rate of J2, cos(i) / a^3.5: it must be that of the middle plane.
+    The inclination asked for follows from the rate of J2, cos(i) / a^3.5, which must be the same for all.
     """
     shells = sorted(
         find_shells(orbit_height_m, inclination_deg, LEAST_SATS_IN_PLANE), key=lambda one: one.orbit_height_m

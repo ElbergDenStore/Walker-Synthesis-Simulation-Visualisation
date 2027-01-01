@@ -1,0 +1,134 @@
+# One system at one latitude: mean number of satellites at 10 degrees or higher where fewest and where most are seen, and how many of the 72 longitudes always have the satellite that counts at 20 degrees or higher. From and to leave out the widest gap between these longitudes only.
+# Commit: 871409ffcc337d82532d3c33c898f6ff3e373836, with uncommitted changes
+system,latitude_deg,fewest_in_view,most_in_view,fewest_over_most,num_longitudes_never_in_view,num_longitudes_served,served_from_deg,served_to_deg
+Michibiki,-60,0.0,4.48,0.0,19,25,75.0,-165.0
+Michibiki,-40,0.0,5.36,0.0,26,39,40.0,-130.0
+Michibiki,-20,0.0,6.0,0.0,26,42,35.0,-120.0
+Michibiki,0,0.0,6.0,0.0,24,44,30.0,-115.0
+Michibiki,20,0.0,6.0,0.0,25,42,35.0,-120.0
+Michibiki,40,0.0,5.45,0.0,26,39,40.0,-130.0
+Michibiki,60,0.0,4.92,0.0,19,25,75.0,-165.0
+Michibiki,70,0.2,3.61,0.06,0,18,95.0,-180.0
+Michibiki,80,0.79,1.41,0.56,0,0,,
+"Michibiki, four at once",-60,0.0,4.48,0.0,19,0,,
+"Michibiki, four at once",-40,0.0,5.36,0.0,26,1,140.0,140.0
+"Michibiki, four at once",-20,0.0,6.0,0.0,26,16,100.0,175.0
+"Michibiki, four at once",0,0.0,6.0,0.0,24,19,95.0,-175.0
+"Michibiki, four at once",20,0.0,6.0,0.0,25,17,95.0,175.0
+"Michibiki, four at once",40,0.0,5.45,0.0,26,2,135.0,140.0
+"Michibiki, four at once",60,0.0,4.92,0.0,19,0,,
+"Michibiki, four at once",70,0.2,3.61,0.06,0,0,,
+"Michibiki, four at once",80,0.79,1.41,0.56,0,0,,
+"NavIC, four at once",-60,0.0,2.77,0.0,19,0,,
+"NavIC, four at once",-40,0.0,3.78,0.0,24,0,,
+"NavIC, four at once",-20,0.0,4.0,0.0,26,4,75.0,90.0
+"NavIC, four at once",0,0.0,4.0,0.0,28,9,70.0,110.0
+"NavIC, four at once",20,0.0,4.0,0.0,26,4,75.0,90.0
+"NavIC, four at once",40,0.0,3.78,0.0,24,0,,
+"NavIC, four at once",60,0.0,2.77,0.0,19,0,,
+"NavIC, four at once",70,0.0,2.02,0.0,13,0,,
+"NavIC, four at once",80,0.28,1.17,0.24,0,0,,
+"BeiDou, 24 hours only, four at once",-60,0.77,6.84,0.11,0,0,,
+"BeiDou, 24 hours only, four at once",-40,0.0,7.5,0.0,13,14,90.0,155.0
+"BeiDou, 24 hours only, four at once",-20,0.0,8.33,0.0,24,20,70.0,165.0
+"BeiDou, 24 hours only, four at once",0,0.0,9.0,0.0,27,22,65.0,170.0
+"BeiDou, 24 hours only, four at once",20,0.0,8.33,0.0,24,20,70.0,165.0
+"BeiDou, 24 hours only, four at once",40,0.0,7.51,0.0,13,14,90.0,155.0
+"BeiDou, 24 hours only, four at once",60,0.78,6.87,0.11,0,0,,
+"BeiDou, 24 hours only, four at once",70,1.2,4.4,0.27,0,0,,
+"BeiDou, 24 hours only, four at once",80,1.55,2.23,0.7,0,0,,
+"BeiDou, medium only, four at once",-60,8.78,8.81,1.0,0,72,-180.0,180.0
+"BeiDou, medium only, four at once",-40,7.96,7.99,1.0,0,72,-180.0,180.0
+"BeiDou, medium only, four at once",-20,8.32,8.36,0.99,0,72,-180.0,180.0
+"BeiDou, medium only, four at once",0,9.15,9.31,0.98,0,72,-180.0,180.0
+"BeiDou, medium only, four at once",20,8.32,8.35,1.0,0,72,-180.0,180.0
+"BeiDou, medium only, four at once",40,7.96,7.99,1.0,0,72,-180.0,180.0
+"BeiDou, medium only, four at once",60,8.78,8.81,1.0,0,72,-180.0,180.0
+"BeiDou, medium only, four at once",70,9.29,9.32,1.0,0,72,-180.0,180.0
+"BeiDou, medium only, four at once",80,9.49,9.53,1.0,0,72,-180.0,180.0
+"BeiDou, all, four at once",-60,9.57,15.64,0.61,0,72,-180.0,180.0
+"BeiDou, all, four at once",-40,7.96,15.48,0.51,0,72,-180.0,180.0
+"BeiDou, all, four at once",-20,8.32,16.68,0.5,0,72,-180.0,180.0
+"BeiDou, all, four at once",0,9.16,18.27,0.5,0,72,-180.0,180.0
+"BeiDou, all, four at once",20,8.32,16.68,0.5,0,72,-180.0,180.0
+"BeiDou, all, four at once",40,7.96,15.49,0.51,0,72,-180.0,180.0
+"BeiDou, all, four at once",60,9.58,15.66,0.61,0,72,-180.0,180.0
+"BeiDou, all, four at once",70,10.5,13.71,0.77,0,72,-180.0,180.0
+"BeiDou, all, four at once",80,11.07,11.74,0.94,0,72,-180.0,180.0
+"GPS, four at once",-60,10.06,10.26,0.98,0,72,-180.0,180.0
+"GPS, four at once",-40,9.14,9.4,0.97,0,72,-180.0,180.0
+"GPS, four at once",-20,9.47,9.87,0.96,0,72,-180.0,180.0
+"GPS, four at once",0,10.41,11.03,0.94,0,72,-180.0,180.0
+"GPS, four at once",20,9.45,9.78,0.97,0,72,-180.0,180.0
+"GPS, four at once",40,9.11,9.39,0.97,0,72,-180.0,180.0
+"GPS, four at once",60,10.0,10.24,0.98,0,72,-180.0,180.0
+"GPS, four at once",70,10.73,10.83,0.99,0,72,-180.0,180.0
+"GPS, four at once",80,11.0,11.05,1.0,0,72,-180.0,180.0
+"GLONASS, four at once",-60,7.97,8.01,1.0,0,72,-180.0,180.0
+"GLONASS, four at once",-40,6.87,6.93,0.99,0,72,-180.0,180.0
+"GLONASS, four at once",-20,6.64,6.73,0.99,0,40,-80.0,-100.0
+"GLONASS, four at once",0,6.76,6.86,0.99,0,0,,
+"GLONASS, four at once",20,6.64,6.74,0.99,0,38,-90.0,-110.0
+"GLONASS, four at once",40,6.87,6.94,0.99,0,72,-180.0,180.0
+"GLONASS, four at once",60,7.99,8.03,1.0,0,72,-180.0,180.0
+"GLONASS, four at once",70,8.23,8.27,1.0,0,72,-180.0,180.0
+"GLONASS, four at once",80,8.36,8.4,1.0,0,72,-180.0,180.0
+"Galileo, four at once",-60,9.4,9.43,1.0,0,72,-180.0,180.0
+"Galileo, four at once",-40,8.42,8.45,1.0,0,72,-180.0,180.0
+"Galileo, four at once",-20,8.75,8.78,1.0,0,72,-180.0,180.0
+"Galileo, four at once",0,9.66,9.7,1.0,0,72,-180.0,180.0
+"Galileo, four at once",20,8.75,8.78,1.0,0,72,-180.0,180.0
+"Galileo, four at once",40,8.41,8.46,1.0,0,72,-180.0,180.0
+"Galileo, four at once",60,9.4,9.43,1.0,0,72,-180.0,180.0
+"Galileo, four at once",70,9.85,9.87,1.0,0,72,-180.0,180.0
+"Galileo, four at once",80,10.05,10.07,1.0,0,72,-180.0,180.0
+ASBM,-60,0.13,0.16,0.83,0,0,,
+ASBM,-40,0.14,0.21,0.69,0,0,,
+ASBM,-20,0.21,0.38,0.55,0,0,,
+ASBM,0,0.33,0.68,0.49,0,0,,
+ASBM,20,0.62,1.1,0.56,0,0,,
+ASBM,40,1.0,1.09,0.92,0,0,,
+ASBM,60,1.37,1.38,0.99,0,13,120.0,15.0
+ASBM,70,1.43,1.44,0.99,0,72,-180.0,180.0
+ASBM,80,1.46,1.47,0.99,0,72,-180.0,180.0
+Arktika-M,-60,0.01,0.04,0.33,0,0,,
+Arktika-M,-40,0.01,0.12,0.06,0,0,,
+Arktika-M,-20,0.0,0.36,0.0,20,0,,
+Arktika-M,0,0.0,0.97,0.0,24,0,,
+Arktika-M,20,0.3,0.95,0.32,0,0,,
+Arktika-M,40,0.91,1.47,0.62,0,0,,
+Arktika-M,60,1.48,1.6,0.92,0,26,40.0,-80.0
+Arktika-M,70,1.57,1.62,0.97,0,72,-180.0,180.0
+Arktika-M,80,1.61,1.63,0.99,0,72,-180.0,180.0
+Meridian,-60,0.06,0.17,0.36,0,0,,
+Meridian,-40,0.05,0.4,0.12,0,0,,
+Meridian,-20,0.0,1.0,0.0,14,0,,
+Meridian,0,0.0,2.4,0.0,14,0,,
+Meridian,20,0.94,2.35,0.4,0,48,25.0,-40.0
+Meridian,40,2.26,3.55,0.64,0,72,-180.0,180.0
+Meridian,60,3.58,3.89,0.92,0,72,-180.0,180.0
+Meridian,70,3.83,3.95,0.97,0,72,-180.0,180.0
+Meridian,80,3.94,3.99,0.99,0,72,-180.0,180.0
+EKS,-60,0.07,0.15,0.44,0,0,,
+EKS,-40,0.05,0.32,0.16,0,0,,
+EKS,-20,0.0,0.8,0.0,6,0,,
+EKS,0,0.0,1.91,0.0,12,0,,
+EKS,20,0.96,1.88,0.51,0,44,-80.0,-155.0
+EKS,40,1.81,2.77,0.65,0,64,-115.0,-140.0
+EKS,60,2.85,3.08,0.93,0,72,-180.0,180.0
+EKS,70,3.04,3.13,0.97,0,72,-180.0,180.0
+EKS,80,3.13,3.16,0.99,0,72,-180.0,180.0
+Shiyan-10 and TJS,-60,0.06,0.14,0.41,0,0,,
+Shiyan-10 and TJS,-40,0.03,0.3,0.12,0,0,,
+Shiyan-10 and TJS,-20,0.0,0.77,0.0,16,0,,
+Shiyan-10 and TJS,0,0.0,1.92,0.0,16,0,,
+Shiyan-10 and TJS,20,0.76,1.88,0.4,0,50,-60.0,-120.0
+Shiyan-10 and TJS,40,1.81,2.86,0.63,0,72,-180.0,180.0
+Shiyan-10 and TJS,60,2.89,3.12,0.93,0,72,-180.0,180.0
+Shiyan-10 and TJS,70,3.08,3.17,0.97,0,72,-180.0,180.0
+Shiyan-10 and TJS,80,3.17,3.19,0.99,0,72,-180.0,180.0
+O3b,-40,6.73,6.74,1.0,0,72,-180.0,180.0
+O3b,-20,8.57,8.58,1.0,0,72,-180.0,180.0
+O3b,0,9.05,9.06,1.0,0,72,-180.0,180.0
+O3b,20,8.57,8.57,1.0,0,72,-180.0,180.0
+O3b,40,6.73,6.74,1.0,0,72,-180.0,180.0

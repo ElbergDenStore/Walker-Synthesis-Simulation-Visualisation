@@ -21,6 +21,7 @@ from matplotlib import pyplot as plt
 from matplotlib.collections import QuadMesh
 from matplotlib.colorbar import Colorbar
 from matplotlib.figure import Figure
+from matplotlib.ticker import FixedLocator
 
 from walkersim.orbit_history.csv_table import read_rows
 from walkersim.plotting.figures.output import figure_command
@@ -38,6 +39,8 @@ PLATE = ccrs.PlateCarree()
 LEVELS_deg = np.arange(10, 91, 10)
 TRACK_COLOR = ORANGE
 SMALL_PT = 9
+TINY_PT = 7
+POLAR_PARALLELS_deg = (40, 60, 80)
 LONGEST_STEP_deg = 60.0
 """Two places of a track further apart than this lie on both sides of the edge of the map."""
 
@@ -63,20 +66,25 @@ def tracks_of(file: str, system: str, by: str = "system") -> list[np.ndarray]:
     ]
 
 
+def num_sats_of(system: str) -> str:
+    """Return how many satellites a system had on the day of the tables."""
+    return next(row["num_sats"] for row in read_rows(TABLES / "service.csv") if row["system"] == system)
+
+
 def draw_24_hours() -> Figure:
     """Draw Michibiki, NavIC and the part of BeiDou that goes around once a day."""
     apply_style()
     projection = ccrs.PlateCarree(central_longitude=120)
     figure, all_axes = plt.subplots(2, 2, subplot_kw={"projection": projection})
     shown = (
-        ("Michibiki", "Michibiki, 6 Satellites:\nthe Highest One"),
-        ("NavIC, four at once", "NavIC, 4 Satellites:\nAll Four at Once"),
-        ("BeiDou, 24 hours only, four at once", "BeiDou's 24-Hour Part, 9:\nFour at Once"),
+        ("Michibiki", "Michibiki, {} Satellites:\nthe Highest One"),
+        ("NavIC, four at once", "NavIC, {} Satellites:\nFour at Once"),
+        ("BeiDou, 24 hours only, four at once", "BeiDou, 24 Hours, {} Satellites:\nFour at Once"),
     )
     for axes, (system, title) in zip(all_axes.flat, shown, strict=False):
         mesh = _draw_service(axes, system)
         axes.set_extent((20, 220, -72, 72), crs=PLATE)
-        axes.set_title(title, fontsize=SMALL_PT)
+        axes.set_title(title.format(num_sats_of(system)), fontsize=SMALL_PT)
     _scale_in_last_part(figure, mesh, all_axes)
     _headline(figure, "Systems for One Region: Lowest Elevation over a Day")
     return figure
@@ -88,35 +96,35 @@ def draw_ellipses() -> Figure:
     projection = ccrs.LambertAzimuthalEqualArea(central_latitude=90)
     figure, all_axes = plt.subplots(2, 3, subplot_kw={"projection": projection})
     shown = (
-        ("ASBM", "ASBM, 2 Sat., 16 h"),
-        ("Arktika-M", "Arktika-M, 2 Sat., 12 h"),
-        ("Meridian", "Meridian, 5 Sat., 12 h"),
-        ("EKS", "EKS, 4 Sat., 12 h"),
-        ("Shiyan-10 and TJS", "Shiyan-10, TJS, 4, 12 h"),
+        ("ASBM", "ASBM, {} Sat., 16 h"),
+        ("Arktika-M", "Arktika-M, {} Sat., 12 h"),
+        ("Meridian", "Meridian, {} Sat., 12 h"),
+        ("EKS", "EKS, {} Sat., 12 h"),
+        ("Shiyan-10 and TJS", "Shiyan, TJS, {} Sat., 12 h"),
     )
     for axes, (system, title) in zip(all_axes.flat, shown, strict=False):
         mesh = _draw_service(axes, system)
         edge_m = 7.35e6  # 20 degrees north
         axes.set_extent((-edge_m, edge_m, -edge_m, edge_m), crs=projection)
-        axes.set_title(title, fontsize=SMALL_PT)
+        axes.set_title(title.format(num_sats_of(system)), fontsize=SMALL_PT)
     _scale_in_last_part(figure, mesh, all_axes)
     _headline(figure, "Long Ellipses, 20° N to the Pole:\nLowest Elevation of the Highest Satellite")
     return figure
 
 
 def draw_bands() -> Figure:
-    """Draw GLONASS with the one track of all its satellites, and O3b."""
+    """Draw GLONASS with the track of one of its satellites, and O3b."""
     apply_style()
     figure, all_axes = plt.subplots(2, 1, subplot_kw={"projection": PLATE})
     shown = (
-        ("GLONASS, four at once", "GLONASS, 24 Satellites on One Track: Four at Once"),
-        ("O3b", "O3b, 30 Satellites over the Equator: the Highest One"),
+        ("GLONASS, four at once", "GLONASS, {} Satellites: Four at Once. Line: One of Them"),
+        ("O3b", "O3b, {} Satellites over the Equator: the Highest One"),
     )
     for axes, (system, title) in zip(all_axes, shown, strict=True):
         mesh = _draw_service(axes, system)
         axes.set_global()
-        axes.set_title(title, fontsize=SMALL_PT)
-    _style_scale(figure.colorbar(mesh, ax=all_axes, shrink=0.8, pad=0.02, ticks=LEVELS_deg))
+        axes.set_title(title.format(num_sats_of(system)), fontsize=SMALL_PT)
+    _style_scale(figure.colorbar(mesh, ax=all_axes, shrink=0.8, pad=0.02, panchor=False, ticks=LEVELS_deg))
     _headline(figure, "Systems for a Band: Lowest Elevation over a Repeat")
     return figure
 
@@ -173,7 +181,14 @@ def _draw_land(axes: GeoAxes) -> None:
     land = list(shapereader.Reader(LAND_FILE).geometries())
     axes.add_geometries(land, crs=PLATE, facecolor="0.82", edgecolor="none", zorder=1)
     axes.add_geometries(land, crs=PLATE, facecolor="none", edgecolor="0.1", linewidth=0.5, zorder=3)
-    axes.gridlines(linestyle=":", color="0.4", linewidth=0.4, zorder=3)
+    lines = axes.gridlines(linestyle=":", color="0.4", linewidth=0.4, zorder=3)
+    if isinstance(axes.projection, ccrs.LambertAzimuthalEqualArea):
+        lines.ylocator = FixedLocator(POLAR_PARALLELS_deg)
+        for latitude in POLAR_PARALLELS_deg:
+            axes.text(0, latitude, f"{latitude}°", transform=PLATE, fontsize=TINY_PT - 1, zorder=5)
+    else:
+        labels = axes.gridlines(draw_labels={"bottom": "x", "left": "y"}, linewidth=0)
+        labels.xlabel_style = labels.ylabel_style = {"size": TINY_PT}
 
 
 def _draw_line(axes: GeoAxes, track: np.ndarray, color: str, width: float) -> None:
@@ -206,17 +221,18 @@ def _scale_in_last_part(figure: Figure, mesh: QuadMesh, all_axes: np.ndarray) ->
 
 
 def _style_scale(bar: Colorbar) -> None:
-    bar.set_label(axis_label("lowest elevation", "deg"), fontsize=SMALL_PT + 1)
+    bar.set_label(f"{axis_label('lowest elevation', 'deg')}\nNo Colour: below 10°", fontsize=SMALL_PT)
     bar.ax.tick_params(labelsize=SMALL_PT)
 
 
-def _save(figure: Figure, output_dir: Path, name: str) -> list[Path]:
+def save_survey_figure(figure: Figure, output_dir: Path, name: str, sources: str = SOURCES) -> list[Path]:
+    """Save a figure of the survey under its name on the command line, and close it."""
     path = save_figure(
         figure,
         output_dir / f"{name.replace('-', '_')}.png",
         command=figure_command(name),
         config={"tables": TABLES.relative_to(REPOSITORY).as_posix()},
-        notes=SOURCES,
+        notes=sources,
     )
     plt.close(figure)
     return [path]
@@ -224,19 +240,19 @@ def _save(figure: Figure, output_dir: Path, name: str) -> list[Path]:
 
 def make_24_hours(output_dir: Path) -> list[Path]:
     """Write `real_24_hours.png`."""
-    return _save(draw_24_hours(), output_dir, "real-24-hours")
+    return save_survey_figure(draw_24_hours(), output_dir, "real-24-hours")
 
 
 def make_ellipses(output_dir: Path) -> list[Path]:
     """Write `real_ellipses.png`."""
-    return _save(draw_ellipses(), output_dir, "real-ellipses")
+    return save_survey_figure(draw_ellipses(), output_dir, "real-ellipses")
 
 
 def make_bands(output_dir: Path) -> list[Path]:
     """Write `real_bands.png`."""
-    return _save(draw_bands(), output_dir, "real-bands")
+    return save_survey_figure(draw_bands(), output_dir, "real-bands")
 
 
 def make_low_tracks(output_dir: Path) -> list[Path]:
     """Write `real_low_tracks.png`."""
-    return _save(draw_low_tracks(), output_dir, "real-low-tracks")
+    return save_survey_figure(draw_low_tracks(), output_dir, "real-low-tracks")

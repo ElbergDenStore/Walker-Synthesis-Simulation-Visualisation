@@ -1,0 +1,13 @@
+# draft
+# Commit: e50701e92fff18a69743a30b1559bd3f2e5d723e, with uncommitted changes
+limits,num_flown_and_held,num_left_alone_and_held,most_common_name,num_of_that_name,median_band_of_that_name_deg
+as stated,57,7,SENTINEL,5,0.013
+widest_band_deg x 0.5,57,5,SENTINEL,5,0.013
+widest_band_deg x 2,57,7,SENTINEL,5,0.013
+share_of_pass x 0.5,59,1,SENTINEL,5,0.013
+share_of_pass x 2,57,7,SENTINEL,5,0.013
+longest_cycle_days x 0.5,41,10,HAIYANG,5,0.602
+longest_cycle_days x 2,51,6,SENTINEL,5,0.013
+most_chance x 0.5,43,0,HAIYANG,5,0.602
+most_chance x 2,65,16,SENTINEL,5,0.013
+share_of_pass x 2 and most_chance x 3,186,24,STARLINK,115,9.152

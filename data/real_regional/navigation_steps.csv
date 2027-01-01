@@ -1,0 +1,7 @@
+# draft
+# Commit: e50701e92fff18a69743a30b1559bd3f2e5d723e, with uncommitted changes
+name,turns,days,num_sats,num_held,num_with_step_over_100_m,num_with_step_over_1_km,num_steps_over_100_m,largest_step_m,years_seen_together
+BEIDOU,13,7,26,26,6,0,7,456,23.9
+GLONASS,17,8,25,25,4,0,4,380,23.0
+GSAT,17,10,25,24,1,0,1,169,22.9
+NAVSTAR,2,1,36,36,25,23,25,8292,33.0

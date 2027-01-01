@@ -338,6 +338,11 @@ FIGURES = {
         "low satellites that follow each other on one track",
         "real_in_step.make_followers",
     ),
+    "real-oneweb": FigureEntry(
+        "docs/real_regional_constellations.md",
+        "how the heights and inclinations of OneWeb's planes make them turn alike",
+        "real_in_step.make_oneweb",
+    ),
     "real-sun": FigureEntry(
         "docs/real_regional_constellations.md",
         "planes that turn with the Sun: height, inclination and local time",

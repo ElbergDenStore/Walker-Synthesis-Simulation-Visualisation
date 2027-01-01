@@ -63,8 +63,8 @@ BANDS = (
     Band("Michibiki", 30.0, 45.0, 50.0, None, 561, west_deg=125.0, east_deg=150.0),
 )
 """Found and proven by `walkersim synthesize numerical CONFIG --orbit-height-km 1000`, where CONFIG is the
-preset `greenland` with the latitudes and the elevation of the band; for Michibiki stopped with `--max-minutes 6`.
-That is a higher layer than this one, so its answers are written down here, and
+preset `greenland` with the latitudes and the elevation of the band; for Michibiki stopped after
+`--max-minutes 6`. That is a higher layer than this one, so its answers are written down here, and
 tests/orbit_history/test_real_regional_tables.py asks for the quickest again."""
 
 
