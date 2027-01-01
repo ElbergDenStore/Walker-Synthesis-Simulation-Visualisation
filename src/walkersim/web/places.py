@@ -81,6 +81,8 @@ class Place:
     """The places in the list that belong to this one but reach beyond its band, largest first."""
     includes: str = ""
     """What the place consists of, where the name does not say it."""
+    capitals: tuple[str, ...] = ()
+    """Of a country: the towns that lead to it when somebody types them. No other town does."""
 
 
 @lru_cache(maxsize=1)
@@ -95,9 +97,9 @@ def all_places() -> dict[str, Place]:
 def _place_in(row: dict[str, str]) -> Place:
     """Return the place in a row of the file."""
     names = ("south_deg", "north_deg", "view_latitude_deg", "view_longitude_deg")
-    far_parts = tuple(filter(None, row["far_parts"].split(SEPARATOR)))
+    several = {name: tuple(filter(None, row[name].split(SEPARATOR))) for name in ("far_parts", "capitals")}
     numbers = {name: float(row[name]) for name in names}
-    return Place(row["name"], row["group"], **numbers, far_parts=far_parts, includes=row["includes"])
+    return Place(row["name"], row["group"], **numbers, **several, includes=row["includes"])
 
 
 def places_by_group() -> dict[str, list[Place]]:

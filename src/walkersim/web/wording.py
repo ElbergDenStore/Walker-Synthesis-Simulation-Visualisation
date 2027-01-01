@@ -72,6 +72,11 @@ def gap_in_words(needed: int) -> str:
     return f"a {TERMS.coverage_gap}, a place and moment with fewer than {needed} satellites {TERMS.in_view},"
 
 
+def share_in_words(share_pct: float) -> str:
+    """Return a percentage, rounded down, so that it is 100 only if nothing is missing: "100", "99.9999"."""
+    return full_angle(math.floor(share_pct * 1e4) / 1e4)
+
+
 def about(number: float) -> str:
     """Return a number with two digits that count: 471.9 is "470"."""
     size = 10 ** max(math.floor(math.log10(max(number, 1))) - 1, 0)
@@ -98,6 +103,11 @@ def duration_in_words(duration_s: float) -> str:
     if minutes < 90:
         return "about a minute" if minutes == 1 else f"about {minutes} minutes"
     return f"about {duration_s / 3600:.0f} hours"
+
+
+def length_in_words(duration_s: float) -> str:
+    """Return for how long satellites were followed: "a day", which is the usual time, or "6 hours"."""
+    return "a day" if duration_s == 86_400 else clock_in_words(duration_s)
 
 
 def clock_in_words(duration_s: float) -> str:

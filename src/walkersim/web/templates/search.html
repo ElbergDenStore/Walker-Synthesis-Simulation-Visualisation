@@ -186,8 +186,8 @@ Fewer satellites are enough, and the search is quicker, if they fly higher, with
         <td>{{ design.kind | capitalize }} {{ design.walker_notation }}</td>
         <td>{{ design.num_planes }} × {{ design.sats_per_plane }}</td>
         <td>{{ design.inclination_deg | angle }}°</td>
-        <td>{% if design.plane_spacing_deg is not none and design.num_planes > 1 %}{{ design.plane_spacing_deg | angle }}°{% else %}{{ (360 / design.num_planes) | round(2) | angle }}°{% endif %}</td>
-        <td>{{ "%.4f°" | format(design.margin_deg) }}</td>
+        <td>{{ parts.planes_apart(design) }}</td>
+        <td>{{ design.margin_deg | margin }}°</td>
       </tr>
       {% endfor %}{% endfor %}
     </tbody>

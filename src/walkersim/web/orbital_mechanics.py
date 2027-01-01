@@ -40,9 +40,9 @@ ENTRIES = (
         f"{T.orbit.capitalize()} and {T.orbit_height}",
         (T.orbit, T.orbit_height),
         (
-            "A satellite flies sideways so fast, more than 7 km every second, that it falls around the Earth "
-            f"instead of onto it. Its path is its {T.orbit}. On this site every {T.orbit} is a circle around "
-            "the middle of the Earth.",
+            "A satellite flies sideways so fast that it falls around the Earth instead of onto it: more than "
+            "7 km every second if it flies low, and about 3 km on the geostationary orbit, far up. Its path "
+            f"is its {T.orbit}. On this site every {T.orbit} is a circle around the middle of the Earth.",
             f"The {T.orbit_height}, or altitude, is how far above the ground that is. At 1000 km, once "
             "around takes 105 minutes. A higher satellite sees more of the Earth, so fewer are needed. A "
             "lower one is nearer to you, so its signal is stronger and arrives sooner.",
@@ -274,7 +274,9 @@ ENTRIES = (
             f"times. It is shown by calculation for every place in the {T.latitude_band} and every moment.",
             f"This holds for ideal {T.orbit}s: perfect circles, with every satellite working and exactly "
             f"where it should be. Real {T.orbit}s are disturbed a little, by the bulge of the Earth, the "
-            f"Moon and the Sun, and satellites fail, so a real {T.constellation} needs some more.",
+            "Moon and the Sun, and low down by the last traces of air, which make a satellite sink: at 550 "
+            "km it has to push itself up again and again. Satellites also fail. So a real "
+            f"{T.constellation} needs some more of them.",
         ),
     ),
     Entry(

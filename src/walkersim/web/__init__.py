@@ -35,7 +35,7 @@ Only these files know the web framework:
     start_page.py     the first page
     job_pages.py      the pages of a job and of the queue
     results.py        what the page of a result needs from the folder of its job; search_words.py and
-                      elevation_words.py say what a search has found
+                      elevation_words.py say what a search has found, how_far.py how far it is
     api.py            the same as JSON, for scripts
     health.py         whether the website works, for a program that watches it
     page_setup.py     what all pages share: templates, the cookie, the size of a request, security headers

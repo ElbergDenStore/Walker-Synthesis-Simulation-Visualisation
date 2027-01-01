@@ -51,6 +51,11 @@
 </div>
 {% endmacro %}
 
+{% macro planes_apart(design) -%}
+{# The angle between neighbouring planes without rounding it: 360°/P is exact, and 51.43° is not. #}
+{%- if design.num_planes == 1 %}–{% elif design.plane_spacing_deg is not none %}{{ design.plane_spacing_deg | angle }}°{% else %}360°/{{ design.num_planes }}{% endif %}
+{%- endmacro %}
+
 {% macro look_at(job, design) %}
 <form method="post" action="/jobs/{{ job.id }}/simulate">
   <input type="hidden" name="orbit_height_km" value="{{ design.orbit_height_km }}">
@@ -171,8 +176,17 @@ Every {{ t.orbital_plane }} takes rocket launches of its own, so more satellites
 
 <h3>The same on your own computer</h3>
 <p>
-  Save the text above under the name that stands over it, or unpack the download below. Then run these commands of the
-  program <code>walkersim</code>, on which this website is built, in the same folder:
+  This website is built on the program <code>walkersim</code>.
+  {% if repository_address %}
+  It is at <a href="{{ repository_address }}">{{ repository_address }}</a>, where the README says how to install it.
+  {% else %}
+  Ask the owner of this website where to get it.
+  {% endif %}
+  It was written for the paper {% if paper_address %}<a href="{{ paper_address }}">{{ paper_title }}</a>{% else %}“{{ paper_title }}”{% endif %}.
+</p>
+<p>
+  Save the text above under the name that stands over it, or unpack the download below. Then run these commands in the
+  same folder:
 </p>
 <pre class="commands">{% for command in commands %}<code>{{ command.as_typed() }}</code>
 {% endfor %}</pre>

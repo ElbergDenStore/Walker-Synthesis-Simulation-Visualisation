@@ -127,7 +127,7 @@ PLANES_CHOICES = (
     PlanesChoice(
         "any",
         "As many as it takes",
-        f"You see what every smaller number of {TERMS.plane}s costs, too.",
+        f"You also see what fewer {TERMS.plane}s cost.",
         None,
     ),
     PlanesChoice("twelve", "At most 12", "As the satellites of OneWeb have.", 12),

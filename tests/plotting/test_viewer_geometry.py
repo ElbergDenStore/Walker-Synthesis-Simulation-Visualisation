@@ -10,7 +10,13 @@ from walkersim.constants import EARTH_RADIUS_EQUATOR_m
 from walkersim.coverage import simulate_service
 from walkersim.geodesy import ecef_to_geodetic
 from walkersim.geometry.satellite_view import earth_central_angle_deg
-from walkersim.plotting.viewer_geometry import ConstellationMotion, footprint_outlines, latitude_circle
+from walkersim.plotting.viewer_geometry import (
+    MOST_ORBITS,
+    ConstellationMotion,
+    footprint_outlines,
+    latitude_circle,
+    orbits_to_draw,
+)
 from walkersim.propagation import EARTH_FRAMES, kepler_propagator, walker_delta_orbits
 from walkersim.simulate import propagator_from_config
 
@@ -121,3 +127,11 @@ def test_latitude_circle() -> None:
     latitude_deg, _, height_m = ecef_to_geodetic(latitude_circle(54.6))
     np.testing.assert_allclose(latitude_deg, 54.6, atol=1e-9)
     np.testing.assert_allclose(height_m, 0, atol=1e-3)
+
+
+def test_of_very_many_orbits_only_some_are_drawn_evenly_spread() -> None:
+    assert list(orbits_to_draw(9)) == list(range(9))
+    chosen = orbits_to_draw(241)
+    assert len(set(chosen)) == MOST_ORBITS and chosen.max() < 241
+    steps = np.diff(np.append(chosen, 241))
+    assert steps.max() - steps.min() <= 1

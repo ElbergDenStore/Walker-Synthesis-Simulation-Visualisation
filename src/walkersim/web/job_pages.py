@@ -10,7 +10,8 @@ from fastapi.responses import FileResponse, RedirectResponse, Response, Streamin
 from walkersim.config import SynthesisConfig
 from walkersim.web import job_folder
 from walkersim.web.configuration_text import configuration_of, satellites_needed
-from walkersim.web.job_commands import commands_to_repeat
+from walkersim.web.how_far import how_far
+from walkersim.web.job_commands import DESIGN_OF_SEARCH, commands_to_repeat
 from walkersim.web.job_types import DesignChoice, Job
 from walkersim.web.limits import checked_number
 from walkersim.web.page_setup import Form, TheJob, TheService, TheVisitor, job_of, page
@@ -66,14 +67,22 @@ def _job_page(
         "search_minutes": service.settings.search_minutes,
         "doing": service.workers.doing.get(job.id, "Starting"),
     }
-    asked_from = job.request.asked_from
-    content["asked_from"] = asked_from if asked_from and service.store.get(asked_from) else None
+    search = service.store.get(job.request.asked_from) if job.request.asked_from else None
+    content["asked_from"] = search.id if search else None
+    content["band_proven"] = _band_proven(search) if search else None
     if job.state == "done" or (job.state == "running" and job_folder.is_searched(folder, job.request)):
         result = result_page_of(job)
         content |= _figures_for_engineers(job, service) | {"is_open_for_engineers": is_open_for_engineers}
         content |= {"files": job_folder.files_of(folder), "printed": job_folder.printed_by(folder, 1).strip()}
         return page(request, result.template, **content, **result.content(folder, job, service.settings))
     return _waiting_page(request, job, is_own, service, content)
+
+
+def _band_proven(search: Job) -> tuple[float, float] | None:
+    """Return the latitudes that every design of a search is proven to cover. None after a sampled search."""
+    config = configuration_of(search.request.configuration)
+    is_sampled = isinstance(config, SynthesisConfig) and config.verification != "exact"
+    return None if is_sampled or not hasattr(config, "orbit_height_values_km") else config.latitude_range_deg
 
 
 def _figures_for_engineers(job: Job, service: Service) -> dict[str, Any]:
@@ -98,7 +107,7 @@ def _waiting_page(
     outlook = queue.outlook(job) if job.state == "queued" else None
     elapsed_s = now - (job.started_at or now)
     folder = service.folder_of(job)
-    search = job_folder.search_in(folder, job.request)
+    search = None if content["is_grid"] else job_folder.search_in(folder, job.request)
     return page(
         request,
         "job.html",
@@ -110,7 +119,9 @@ def _waiting_page(
         next_look_s=next_look_s(outlook.wait_s if outlook else elapsed_s),
         max_minutes=service.settings.max_minutes,
         found=words_of(job),
-        search=None if content["is_grid"] else search,
+        search=search,
+        how_far=how_far(search) if search and job.state == "running" else "",
+        is_search_with_result=job.request.kind in DESIGN_OF_SEARCH and not content["is_grid"],
         size_tried=job_folder.size_tried(folder) if content["is_grid"] else None,
     )
 

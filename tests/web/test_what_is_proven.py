@@ -131,12 +131,14 @@ def test_the_best_of_the_other_kind_is_the_best_only_if_it_is_proven() -> None:
 
 
 def test_the_time_that_is_announced_is_the_time_that_a_search_gets() -> None:
-    """Before the search the page said 30 minutes, and after it 25.5."""
+    """Before the search the page said 25.5 minutes, and while it ran 30."""
     large = {"places": "The whole Earth", "view": "blocked", "height": "low", "in_view": "own"}
     config = configuration_from(read_answers(large | {"min_satellites_in_view": "4"}))
     settings = ServerSettings(max_expected_minutes=1e9)
     said = about_limit(check_configuration(as_text(config), settings), settings)
-    assert set(re.findall(r"([\d.]+) minutes", said)) == {"25.5"} and said.count("25.5 minutes") == 2
+    assert re.findall(r"([\d.]+) minutes", said) == ["25"] and settings.search_minutes == 25
+    assert said.startswith("This search is so large that it will probably be stopped after 25 minutes")
+    assert "finish" not in said
 
 
 def test_the_fewest_planes_are_called_so_only_if_fewer_never_cover(idle: TestClient) -> None:

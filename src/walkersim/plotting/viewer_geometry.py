@@ -22,6 +22,8 @@ from walkersim.simulate import propagator_from_config
 POINTS_PER_ORBIT = 241
 POINTS_PER_FOOTPRINT = 721  # still smooth in a close view of a coverage gap
 POINTS_PER_LATITUDE_CIRCLE = 361
+MOST_ORBITS = 24
+"""More lines hide the Earth and the footprints below them: of 241 orbits, hardly anything else was seen."""
 
 
 class ConstellationMotion:
@@ -107,6 +109,13 @@ def footprint_outlines(
         covered = np.where(is_covered, middle, covered)
         not_covered = np.where(is_covered, not_covered, middle)
     return ground_points(covered)
+
+
+def orbits_to_draw(num_planes: int) -> np.ndarray:
+    """Return the numbers of the orbital planes whose orbits are drawn: all, or `MOST_ORBITS` of them at
+    distances as equal as possible."""
+    num_drawn = min(num_planes, MOST_ORBITS)
+    return np.arange(num_drawn) * num_planes // num_drawn
 
 
 def latitude_circle(latitude_deg: float) -> np.ndarray:

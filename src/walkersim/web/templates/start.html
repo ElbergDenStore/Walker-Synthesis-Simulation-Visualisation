@@ -73,7 +73,8 @@
           {% for place in members %}
           <option {{ "selected" if place.name in answers.places }} {{ "data-common" if place.name in common_places }}
             data-south="{{ place.south_deg }}" data-north="{{ place.north_deg }}" data-latitude="{{ place.view_latitude_deg }}"
-            data-longitude="{{ place.view_longitude_deg }}" data-also="{{ other_names.get(place.name, "") }}">{{ place.name }}</option>
+            data-longitude="{{ place.view_longitude_deg }}" data-also="{{ other_names.get(place.name, "") }}"
+            data-capitals="{{ place.capitals | join("; ") }}">{{ place.name }}</option>
           {% endfor %}
         </optgroup>
         {% endfor %}
@@ -231,7 +232,7 @@
   <div id="limit" class="limit" role="status" {{ "hidden" if not limit }}>{% if limit %}<p>{{ limit }}</p>{% endif %}</div>
   <p class="go"><button name="use" value="answers"><span class="if-satellites">Find the smallest number</span><span
       class="if-elevation">Find the highest elevation</span></button>
-    <span>The number mostly comes within seconds, the pictures a little later. Very many satellites take minutes.</span></p>
+    <span id="usual-time" {{ "hidden" if limit }}>The number mostly comes within seconds, the pictures a little later. Very many satellites take minutes.</span></p>
   <p id="form-problem" class="problem" role="status" hidden></p>
 
   <section class="meaning if-elevation">
@@ -239,7 +240,8 @@
     <ul>
       <li>It is a {{ t.guaranteed_elevation }}, for example 25°: at every place in the {{ t.latitude_band }}, at every moment, as many satellites
         as you asked for stand at least that high.</li>
-      <li>It is {{ t.proven }}, and so is that no {{ t.walker_delta }} and no polar {{ t.walker_star }} with so many satellites does better.</li>
+      <li>It is {{ t.proven }}, and so is that no {{ t.walker_delta }} and no polar {{ t.walker_star }} with so many satellites that your
+        answers allow does better by a hundredth of a degree. Where that is too close to call, the result says so.</li>
       <li>You also see how much lower they stand with fewer {{ t.orbital_plane }}s, which can be cheaper to launch.</li>
       <li>It is one {{ t.shell }}: all satellites have the same {{ t.orbit_height }} and the same {{ t.inclination }}.</li>
       <li>The {{ t.orbit }}s are perfect circles and no satellite ever breaks. In reality they stand a little lower.</li>
@@ -252,7 +254,8 @@
       <li>It is {{ t.proven }}: at every place in the {{ t.latitude_band }}, at every moment, as many satellites as you asked for are high
         enough.</li>
       <li>It is one {{ t.shell }}: all satellites have the same {{ t.orbit_height }} and the same {{ t.inclination }}.</li>
-      <li>“Smallest” means the smallest of all {{ t.walker_delta }}s and polar {{ t.walker_star }}s, not only of some that were tried.</li>
+      <li>“Smallest” means the smallest of all {{ t.walker_delta }}s and polar {{ t.walker_star }}s that your answers allow, not only of some
+        that were tried. Where that is too close to call, or takes too long, the result says so.</li>
       <li>You also see how many more satellites it takes with fewer {{ t.orbital_plane }}s, which can be cheaper to launch.</li>
       <li>The {{ t.orbit }}s are perfect circles and no satellite ever breaks. In reality it takes some more.</li>
       <li>It is about seeing satellites, not about how fast the internet from them is.</li>

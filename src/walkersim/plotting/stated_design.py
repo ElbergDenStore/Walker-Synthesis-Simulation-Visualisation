@@ -22,6 +22,7 @@ from walkersim.exact_coverage.exact_check import (
     check_exactly,
     find_gap,
 )
+from walkersim.synthesis.evaluation import margin_text
 from walkersim.synthesis.smallest.layouts import FreeStar
 
 FEWEST_DECIMALS = 2
@@ -72,13 +73,15 @@ class PrintedDesign:
             planes = f", planes {full_angle(self.design.plane_spacing_deg)} degrees apart"
         covers = "covers" if self.verdict.is_covered else "HAS A GAP"
         # For a design that covers, this is the proven bound, at most 0.0001 degrees below the lowest margin.
-        margin_deg = (
-            self.verdict.margin_lower_bound_deg if self.verdict.is_covered else self.verdict.lowest_margin_deg
+        margin = (
+            margin_text(self.verdict.margin_lower_bound_deg)
+            if self.verdict.is_covered
+            else f"{self.verdict.lowest_margin_deg:.4f}"
         )
         return (
             f"{self.design.orbit_height_m / 1e3:g} km, latitudes {south} to {north}, {self.design.kind} "
             f"{self.walker_notation} at {self.inclination} degrees{planes}: {covers}, "
-            f"margin {margin_deg:.4f} degrees"
+            f"margin {margin} degrees"
         )
 
 

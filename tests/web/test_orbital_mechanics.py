@@ -25,6 +25,7 @@ from walkersim.web import drawings, orbital_mechanics
 from walkersim.web.moving_pictures import APOGEE_STAYS, EARTH_TURNS, GEOSTATIONARY, PLANES_DRIFT
 from walkersim.web.orbital_mechanics import ENTRIES
 from walkersim.web.page_setup import make_templates
+from walkersim.web.settings import ServerSettings
 from walkersim.web.term_links import ANCHORS, with_links
 
 SIDEREAL_DAY_s = 86164.1
@@ -57,6 +58,10 @@ def test_how_long_an_orbit_takes_and_how_far_the_earth_turns() -> None:
     turned_deg = 360 * period_s(1000) / SIDEREAL_DAY_s
     assert f"takes {minutes:.0f} minutes" in text_of("orbit")
     assert 2 * math.pi * (EARTH_RADIUS_EQUATOR_m + 1200e3) / period_s(1200) > 7000
+    assert "more than 7 km every second if it flies low" in text_of("orbit")
+    far_up_m = EARTH_RADIUS_EQUATOR_m + 35_786e3
+    assert f"about {2 * math.pi * far_up_m / period_s(35_786) / 1e3:.0f} km on the geost" in text_of("orbit")
+    assert "traces of air" in text_of("proven")
     assert f"turns by {turned_deg:.0f}° below it" in text_of("zonal-coverage")
     assert pytest.approx(turned_deg, abs=0.01) == drawings.EARTH_TURNS_PER_ORBIT_deg
 
@@ -123,7 +128,7 @@ def test_text_is_escaped_and_the_longest_word_wins() -> None:
 def test_every_loop_has_a_still_picture_for_people_who_want_no_motion() -> None:
     folder = Path(orbital_mechanics.__file__).parent / "static/loops"
     entries = [entry for entry in ENTRIES if entry.moving_picture]
-    page = make_templates().env.get_template("orbital_mechanics.html").render()
+    page = make_templates(ServerSettings()).env.get_template("orbital_mechanics.html").render()
     assert [entry.moving_picture.name for entry in entries] == ["earth-turns", "planes-drift", "apogee-stays"]
     for shown in (entry.moving_picture for entry in entries):
         assert shown.file != shown.still

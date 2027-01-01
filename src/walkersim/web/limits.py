@@ -164,7 +164,7 @@ def _check_zone_search(
         _check_num_sats(config, settings)
         advice = FEWER_SATELLITES[advice]
     searched = with_limit_if_needed(config, settings)
-    seconds = _check_time(searched, settings.max_expected_minutes, advice)
+    seconds = _check_time(searched, settings.max_expected_minutes, TOO_LONG, settings.search_minutes, advice)
     return CheckedConfiguration(
         searched, as_text(searched), seconds, searched != config, not will_finish(searched, settings)
     )
@@ -187,13 +187,24 @@ def _check_num_heights(config: SynthesisConfig | ZoneSearchConfig, settings: Ser
     _check_limit(num_heights, settings.max_orbit_heights, f"{TERMS.orbit_height}s", "Search fewer")
 
 
-def _check_time(config: SynthesisConfig | ZoneSearchConfig, max_minutes: float, advice: str) -> float:
-    """Return how many seconds a search will probably take, or refuse it."""
+TOO_LONG, NOT_SURE = "too long for this website", "too long to be sure of an answer"
+"""Why a search is refused: one that shows what it has when it is stopped, and one that then shows nothing."""
+
+
+def _check_time(
+    config: SynthesisConfig | ZoneSearchConfig,
+    max_minutes: float,
+    why: str,
+    stopped_after_minutes: float,
+    advice: str,
+) -> float:
+    """Return how many seconds a search will probably take, or refuse it if that is more than `max_minutes`,
+    and say `why`. The time that the visitor reads is the one after which such a search is stopped."""
     seconds = expected_seconds(config)
     if seconds > 60 * max_minutes:
         raise Refusal(
-            f"This search would probably take {_minutes_in_words(seconds)}. This website takes searches of "
-            f"up to {max_minutes:g} minutes. {advice}."
+            f"This search would probably take {_minutes_in_words(seconds)}, {why}: it would be "
+            f"stopped after {stopped_after_minutes:g} minutes. {advice}."
         )
     return seconds
 
@@ -296,7 +307,7 @@ def _check_grid_search(config: SynthesisConfig, settings: ServerSettings, advice
         "Narrow num_planes_range or sats_per_plane_range, or lower the count of inclination_deg",
     )
     # It says nothing when it is stopped, so it is taken only if it will finish.
-    seconds = _check_time(config, settings.minutes_to_finish, advice)
+    seconds = _check_time(config, settings.minutes_to_finish, NOT_SURE, settings.max_minutes, advice)
     if config.verification == "sampled":
         num_planes, sats_per_plane = config.num_planes_range[1], config.sats_per_plane_range[1]
         partners = _num_backhaul_partners(config.backhaul, config.kind, num_planes, sats_per_plane)

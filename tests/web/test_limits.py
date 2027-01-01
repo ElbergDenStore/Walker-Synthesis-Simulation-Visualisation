@@ -163,8 +163,13 @@ def test_the_limits_come_from_the_settings_file(tmp_path: Path) -> None:
 
 def test_the_document_lists_every_setting_with_both_its_values() -> None:
     document = (Path(__file__).parents[2] / "docs/server.md").read_text(encoding="utf-8")
-    rows = re.findall(r"^\| `(\w+)` \| ([\d_.]+|none) \| ([\d_.]*) \|", document, flags=re.MULTILINE)
-    laptop = {name: "" if value == "none" else float(value) for name, value, _ in rows}
+    rows = re.findall(
+        r"^\| `(\w+)` \| ([\d_.]+|none|https://\S+) \| ([\d_.]*) \|", document, flags=re.MULTILINE
+    )
+    laptop = {
+        name: "" if value == "none" else value if value.startswith("https") else float(value)
+        for name, value, _ in rows
+    }
     changed = {name: float(value) for name, _, value in rows if value}
     assert laptop == dataclasses.asdict(ServerSettings())
     assert laptop | changed == dataclasses.asdict(load_settings(is_public=True))
@@ -181,10 +186,21 @@ def test_a_file_of_the_owner_goes_before_the_public_settings(tmp_path: Path) -> 
         'proxy_address = "10.0.0.0/8"',
         "proxy_address = 1",
         "max_minutes = nan",
+        'paper_address = "javascript:alert(1)"',
+        'repository_address = "example.org/program"',
     ):
         path.write_text(wrong, encoding="utf-8")
         with pytest.raises(ValueError, match="settings.toml"):
             load_settings(path)
+
+
+def test_the_time_in_a_refusal_is_the_one_after_which_a_search_is_stopped() -> None:
+    """It named 120 minutes, where the page of the same search says 25."""
+    text = preset_path("greenland").read_text(encoding="utf-8").replace("[59.8, 83.6]", "[0, 90]")
+    said = refusal_of(
+        text.replace("[1000]", "[200]").replace("min_elevation_deg = 20", "min_elevation_deg = 50")
+    )
+    assert "too long for this website: it would be stopped after 25 minutes." in said and "120" not in said
 
 
 def test_a_checked_search_is_a_search() -> None:

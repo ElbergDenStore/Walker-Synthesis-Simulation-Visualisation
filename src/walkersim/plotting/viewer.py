@@ -8,7 +8,8 @@ From the command line, with a preset or a configuration file:
 
     walkersim view default_walker_star --pole --output runs/star.png
 
-viewer_scene.py holds what is drawn, `ViewOptions` and `Camera`.
+viewer_scene.py holds what is drawn, `ViewOptions` and `Camera`, and viewer_figure.py the title and the legend
+around it.
 """
 
 import argparse
@@ -20,13 +21,8 @@ from collections.abc import Sequence
 from datetime import timedelta
 from pathlib import Path
 
-import numpy as np
 import pyvista as pv
 from matplotlib import pyplot as plt
-from matplotlib.cm import ScalarMappable
-from matplotlib.colors import Normalize
-from matplotlib.figure import Figure
-from matplotlib.lines import Line2D
 
 from walkersim.angle_text import full_angle, latitude_text
 from walkersim.config import SimulationConfig, load_config_or_preset
@@ -34,27 +30,12 @@ from walkersim.config.backhaul import describe_backhaul
 from walkersim.plotting.in_view_option import add_in_view_option
 from walkersim.plotting.plain_words import constellation_in_words
 from walkersim.plotting.save import check_figure_path, save_figure
-from walkersim.plotting.style import (
-    FIGURE_SIZE_IN,
-    FONT_SIZE_PT,
-    RESOLUTION_DPI,
-    apply_style,
-    axis_label,
-    figure_title,
-)
-from walkersim.plotting.viewer_scene import (
-    NOT_COVERED_COLOR,
-    Camera,
-    Scene,
-    ViewOptions,
-    visible_count_colormap,
-)
+from walkersim.plotting.style import figure_title
+from walkersim.plotting.viewer_figure import IMAGE_SIZE_PX, figure_around
+from walkersim.plotting.viewer_scene import Camera, Scene, ViewOptions, visible_count_colormap
 from walkersim.simulate import users_from_config
 from walkersim.users import Users
 
-# The part of the figure below the title, which the 3D image fills
-IMAGE_HEIGHT_SHARE = 0.83
-LINES_ABOVE_IMAGE = 3  # of a title in the normal font size
 WINDOW_SIZE_PX = (1200, 900)
 
 
@@ -98,19 +79,18 @@ def render_constellation(
     """
     options = options or ViewOptions()
     camera = camera or Camera.over_region(config)
-    width_in, height_in = FIGURE_SIZE_IN
-    size_px = (round(width_in * RESOLUTION_DPI), round(height_in * RESOLUTION_DPI * IMAGE_HEIGHT_SHARE))
-    scene = build_scene(config, options, camera, users, off_screen=True, size_px=size_px)
+    scene = build_scene(config, options, camera, users, off_screen=True, size_px=IMAGE_SIZE_PX)
     try:
         image = scene.plotter.screenshot(return_img=True)
     finally:
         scene.plotter.close()
 
-    figure = _figure_around(image, scene, _title(config, options), options.mark_center)
+    figure = figure_around(image, scene, _title(config, options), options.mark_center)
     settings = {
         "simulation": dataclasses.asdict(dataclasses.replace(config, link=None)),
         "view": dataclasses.asdict(options),
         "camera": dataclasses.asdict(camera),
+        "num_orbits_drawn": scene.num_orbits_drawn,
     }
     if users is not None:
         # The places drawn take the place of the configured users, which are not in the picture.
@@ -257,55 +237,6 @@ def _parse_arguments(arguments: Sequence[str]) -> argparse.Namespace:
     return parser.parse_args(arguments)
 
 
-def _figure_around(image: np.ndarray, scene: Scene, title: str, mark_center: str) -> Figure:
-    """Return a figure of the house size with a title, the 3D image below it, and a legend."""
-    apply_style()
-    figure = plt.figure(layout="none")
-    num_lines = title.count("\n") + 1
-    font_size_pt = FONT_SIZE_PT * min(1, LINES_ABOVE_IMAGE / num_lines)
-    figure.text(0.5, 0.985, title, ha="center", va="top", weight="bold", fontsize=font_size_pt)
-
-    # The image has as many pixels as this area, so Matplotlib does not resample it.
-    axes = figure.add_axes((0, 0, 1, IMAGE_HEIGHT_SHARE))
-    axes.imshow(image, interpolation="none", aspect="auto")
-    axes.set_axis_off()
-
-    shapes = {"line": {"linewidth": 2}, "point": {"linestyle": "none", "marker": "o"}}
-    shapes["arrow"] = {"linestyle": "none", "marker": r"$\rightarrow$", "markersize": 14}
-    handles = [
-        Line2D([], [], label=label, color=color, **shapes[shape])
-        for label, color, shape in scene.legend_entries()
-    ]
-    if mark_center:
-        ring = {"marker": "o", "markersize": 16, "markerfacecolor": "none", "markeredgewidth": 2}
-        handles += axes.plot(
-            0.5,
-            0.5,
-            transform=axes.transAxes,
-            color=NOT_COVERED_COLOR,
-            linestyle="none",
-            label=mark_center,
-            **ring,
-        )
-    axes.legend(handles=handles, loc="lower left", handlelength=1.2)
-    if scene.max_visible_count is not None:
-        _add_count_colorbar(figure, scene.max_visible_count)
-    return figure
-
-
-def _add_count_colorbar(figure: Figure, max_visible_count: int) -> None:
-    colors = ScalarMappable(
-        Normalize(-0.5, max_visible_count + 0.5), visible_count_colormap(max_visible_count)
-    )
-    colorbar_axes = figure.add_axes((0.89, 0.12, 0.025, 0.6))
-    figure.colorbar(
-        colors,
-        cax=colorbar_axes,
-        ticks=range(max_visible_count + 1),
-        label=axis_label("visible satellites", None),
-    )
-
-
 def _title(config: SimulationConfig, options: ViewOptions) -> str:
     """Return the title with every setting that changes the image, or in plain words what it is."""
     if options.plain_words:
@@ -324,7 +255,7 @@ def _title(config: SimulationConfig, options: ViewOptions) -> str:
     else:
         parameters["min. latitude"] = latitude_text(min(config.latitude_range_deg))
     if constellation.kind == "star" or options.footprints or options.users != "none":
-        parameters["min. elevation"] = f"{config.min_elevation_deg:g}°"
+        parameters["min. elevation"] = f"{full_angle(config.min_elevation_deg)}°"
     if config.backhaul is not None:
         parameters["backhaul"] = describe_backhaul(config.backhaul)
     time = config.start_time_utc + timedelta(seconds=options.time_s)

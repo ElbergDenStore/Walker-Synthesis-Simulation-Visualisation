@@ -14,7 +14,7 @@ from walkersim.web.configuration_text import AnyConfig, configuration_of, satell
 from walkersim.web.job_commands import DESIGN_OF_SEARCH
 from walkersim.web.job_types import Job, JobRequest
 from walkersim.web.latitude_bands import MOST_NAMES, names_in_words, served_in_words
-from walkersim.web.wording import heights_in_words
+from walkersim.web.wording import heights_in_words, length_in_words
 
 
 def title_of(job: Job) -> str:
@@ -38,7 +38,8 @@ def title_of(job: Job) -> str:
         heights = f"{called} {heights_in_words(heights_km)}"
         return ", ".join([where, heights, *_what_else_differs(request, config)])
     if request.kind == "simulation":
-        return f"{where}: {plain_words.constellation_in_words(config)} followed"
+        constellation = plain_words.constellation_in_words(config)
+        return f"{where}: {length_in_words(config.duration_s)} with {constellation}"
     if request.kind == "figures":
         return f"{where}: {plain_words.constellation_in_words(config)}, figures for engineers"
     num_sats = request.design.num_planes * request.design.sats_per_plane

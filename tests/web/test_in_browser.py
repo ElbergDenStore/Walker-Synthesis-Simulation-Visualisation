@@ -63,6 +63,10 @@ def test_two_people_search_wait_and_read_their_results(address: str, tmp_path: P
     assert "Someone else's: running" in seen["queue"] and "Yours: waiting" in seen["queue"]
     assert seen["matchesAtFirst"] == 0 and seen["mostMatches"] == 5
     assert seen["nearMiss"][0] == "Denmark"
+    assert seen["towns"]["nuuk"][0] == "Greenland, all of it, with Nuuk"
+    assert seen["towns"]["rome"][0] == "Italy, all of it, with Rome"
+    (not_found,) = seen["towns"]["aarhus"]
+    assert "Type the country instead, for example Greenland" in not_found
     assert seen["whileTyping"] == ["India"]
     assert seen["chosenTwice"] == ["India", "Denmark"]
     assert seen["exampleChosen"] == ["India", "Greenland"]

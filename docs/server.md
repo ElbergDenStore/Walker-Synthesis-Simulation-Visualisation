@@ -38,9 +38,10 @@ that are still being sent after 5 seconds are cut off.
 2. Wait. The page says how many jobs are ahead and, once similar jobs have finished on this server, about how long that
    takes. As soon as a number of satellites is proven to be enough, it is the headline. Below it stands what is proven so far: up to how many
    satellites nothing is enough, for each kind of constellation, whether a smaller number may still come, and the choices with fewer
-   planes as they are found.
+   planes as they are found. It also says how far the search is and where it ends at the latest (`how_far.py`): "Checked up to 349 satellites. The answer is the
+   first number that is enough, 528 at the latest." It gives no remaining time, because the estimate can be wrong by a factor of two.
 3. Read the result: the number of satellites, and the choice between fewer satellites and fewer orbital planes, a line for each. "Look at it" draws
-   the pictures of any line, in a job of its own of about ten seconds. Then follow what is covered, what the other kind of constellation would need, every orbit height, and
+   the pictures of any line, in a job of its own of about ten seconds; its page begins with what is proven of the line, and then tells of the day that was followed. Then follow what is covered, what the other kind of constellation would need, every orbit height, and
    what was searched. The pictures come one after the other. "Why not fewer?" shows the smaller constellation that comes closest,
    at its worst moment.
 4. "For engineers" opens the Walker notation with phasing, angles and margins, the configuration, the commands that repeat the job, and
@@ -136,8 +137,9 @@ An open page looks again after a tenth of the time that it has waited, so a numb
 pictures take about six seconds for every search. Every command starts Python and its libraries anew, about 1 s; the globe is about
 0.5 s of drawing and 1.5 s of preparing the scene and writing the file; a map is projected and laid out in 1 to 2 s.
 
-**When the time is over.** A job may take 10 minutes on a public website. A search is told to end after 85 % of that (`--max-minutes`), so that there is
-time for the pictures. This shorter time is the one that the pages name. It writes what is proven as it goes (`progress.py` in `src/walkersim/synthesis/smallest/` and `best_elevation/`), so it always leaves a result: the page shows
+**When the time is over.** A job may take 10 minutes on a public website. A search is told to end after 85 % of that, in whole minutes (`--max-minutes 8`), so that there is
+time for the pictures. This shorter time is the one that every sentence about a search names: the warning on the first page, the page while it runs, and the result. Only the queue and jobs of
+other kinds speak of the 10 minutes. The search writes what is proven as it goes (`progress.py` in `src/walkersim/synthesis/smallest/` and `best_elevation/`), so it always leaves a result: the page shows
 the number that is enough, whether fewer may be, up to which size nothing is, how many heights were finished, and what makes a search
 quicker. If nothing was found, it says up to which size nothing is enough. A search that is stopped with the server continues where it was.
 
@@ -154,7 +156,7 @@ minimum elevations, one, two and four in view, and the five answers about the he
 |---|---|---|
 | Finishes | 287 | Every single height with one in view, except the whole Earth from 550 km with a blocked view |
 | Finishes with the 25 planes of the website | 70 | Mostly low orbits with two or four in view, and "Compare" for a wide band |
-| Is stopped after 8.5 minutes and shows what it has | 48 | "Compare" with four in view or with a blocked view and two in view; 550 km with a blocked view and four in view; and the whole Earth in a few more |
+| Is stopped after 8 minutes and shows what it has | 48 | "Compare" with four in view or with a blocked view and two in view; 550 km with a blocked view and four in view; and the whole Earth in a few more |
 
 The 25 are enough for an answer everywhere: with 12 planes nothing covers the whole Earth from 550 km with a blocked view. For Greenland or
 Norway no choice comes near that limit.
@@ -190,6 +192,9 @@ here; the circle of satellites that follow each other is an orbital plane. Tests
 the text is wrong. Three entries have a moving picture
 (`moving_pictures.py`), a stored file that a command makes: `docs/plotting.md`, "The moving pictures of the website".
 
+A number of a proof is printed so that what is printed holds (D55): margins are rounded down by the function that the command line uses
+(`margin_text`), and inclinations and distances between planes are not rounded (360°/7, not 51.43°). `tests/web/test_numbers_hold.py` reads them back.
+
 Visitors see pictures drawn with `--plain`: the same commands and the same drawing, with titles and legends in the same words. Only the map of
 the satellites in view has colours of its own. They are in the folder `pictures/` of a result. The pictures with all symbols and settings
 are under "For engineers", once somebody has asked for them: a job of its own (`figures`) simulates the day again, with what
@@ -205,7 +210,8 @@ such a day speaks of the fewest that were in view instead.
 **Choosing places.** Eight common places (`COMMON_PLACES` in `places.py`) are there to tap. The other 356 are shown only when something is typed,
 at most five: names that begin with it, then those in which a later word does, then those that have it inside, then those that begin
 with nearly the same letters, with one mistake for every four letters typed ("swizerland"). Other names count too, such as "Danmark" or "USA". Of
-equals, the shorter name goes first. A chosen place goes away only when somebody takes it away or sets a band of their own. The place that the page
+equals, the shorter name goes first. Towns are not in the list, but a capital leads to its country, after the places that fit as well by their own name: "Nuuk" finds "Greenland, all of
+it, with Nuuk". The capitals are those of Natural Earth. Jerusalem is left out, because whose capital it is is disputed. For any other town the page says to type the country. A chosen place goes away only when somebody takes it away or sets a band of their own. The place that the page
 opens with is marked as an example, and the first choice replaces it.
 
 **Who is next:** the oldest job of the visitor who has waited longest. A visitor waits from the moment they asked or, if one of
@@ -230,6 +236,8 @@ file given with `--settings` goes before both.
 | `niceness` | 10 |  | How much a job stands back for other programs: 0 not at all, 19 the most |
 | `device` | none |  | The GPU for simulations: `"gpu"` or its name ("A GPU") |
 | `proxy_address` | none |  | The address from which the proxy connects, such as `"127.0.0.1"` ("On the internet") |
+| `repository_address` | https://github.com/ElbergDenStore/Walker-Synthesis-Simulation-Visualisation |  | Where the program can be had, a link in "The same on your own computer". `""` for none: the page then says to ask the owner |
+| `paper_address` | none |  | Where the paper can be read for which the program was written, a link on its title there, for example `"https://doi.org/..."`. Without it, the page gives the title only |
 | `max_minutes` | 30.0 | 10 | A job that takes longer is stopped |
 | `max_memory_GB` | 4.0 | 2 | A job whose processes together need more is stopped (on Linux; measured every second) |
 | `max_file_GB` | 1.0 |  | The largest single file that a job may write (on Linux) |
@@ -254,7 +262,7 @@ file given with `--settings` goes before both.
 - *One processor per job, three jobs at once.* The search itself is a small part of most jobs; the rest is a simulated day and
   the pictures. With more processors, raise `--workers`, one less than there are.
 - *10 minutes, 2 GB.* The largest search that is expected to finish needs about five minutes of a processor that it has for itself. The expectation can be too
-  low by almost half, and the 8.5 minutes that a search has leave room for that. A machine that is twice as slow stops more of the
+  low by almost half, and the 8 minutes that a search has leave room for that. A machine that is twice as slow stops more of the
   large ones, which then show what they have proven.
 - *Simulations.* The largest that is accepted (`max_simulation_work`) should take about five minutes with a link, by a measured one of half its
   size, and takes seconds without. A day with up to 2300 satellites of a search, for “Look at it”, stays below this limit.
@@ -702,7 +710,7 @@ follow each other: each of the two buttons sends what belongs to it.
 
 `docs/conventions.md` says how to add a question to the first page, and a kind of job.
 
-The list of places and the latitudes between which they lie is `data/places.csv`, made from the borders and seas of Natural Earth;
+The list of places and the latitudes between which they lie is `data/places.csv`, made from the borders, seas and capitals of Natural Earth;
 `make_places.py` says how, and makes it again. What else people may type for a place is in `places.py`.
 
 The tests are in `tests/web/`. `test_attacks.py` and `test_server.py` hold what a security review did to the

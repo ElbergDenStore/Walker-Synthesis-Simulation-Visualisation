@@ -60,7 +60,7 @@
     {% elif outlook.wait_s is not none %}It starts in {{ words.duration_in_words(outlook.wait_s) }}, if it goes like
     earlier searches of this size.
     {% else %}How long that takes cannot be said: nothing like them has finished here before, or one of them takes longer
-    than usual. Each ends after {{ "%g" | format(max_minutes) }} minutes at most, so the queue always moves on.
+    than usual. Each ends after {{ "%g" | format(max_minutes) }} minutes at most, pictures included, so the queue always moves on.
     {% endif %}
     {% if usual_duration_s is not none %}It then takes {{ words.duration_in_words(usual_duration_s) }}.{% endif %}
   </p>
@@ -87,6 +87,7 @@
   {% else %}
   <h1>{{ doing }} …</h1>
   {% endif %}
+  {% if how_far %}<p>{{ how_far }}</p>{% endif %}
   {% if search and is_about_elevation %}
   {{ elevation.so_far(found, search, config, is_over=False) }}
   {% elif search %}
@@ -98,14 +99,21 @@
     {% if size_tried %}So far, up to {{ size_tried }} satellites were not enough.{% endif %}
   </p>
   {% endif %}
+  {% set ends %}
+  {% if is_search_with_result %}
+  The search is stopped after {{ "%g" | format(search_minutes) }} minutes at the latest, and you then see what is {{ t.proven }} until then.
+  {% else %}
+  It ends after {{ "%g" | format(max_minutes) }} minutes at most.
+  {% endif %}
+  {% endset %}
   <p>
     Running for {{ words.clock_in_words(elapsed_s) }}.
     {% if usual_duration_s is none %}
-    It ends after {{ "%g" | format(max_minutes) }} minutes at most.
+    {{ ends }}
     {% elif elapsed_s <= usual_duration_s %}
     Earlier ones like it took {{ words.duration_in_words(usual_duration_s) }}, with all pictures.
     {% else %}
-    That is longer than earlier ones like it took. It ends after {{ "%g" | format(max_minutes) }} minutes at most.
+    That is longer than earlier ones like it took. {{ ends }}
     {% endif %}
   </p>
   {{ cancel_button() }}

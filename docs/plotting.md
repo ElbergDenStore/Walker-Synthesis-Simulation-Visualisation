@@ -66,6 +66,10 @@ In Python, `view_constellation` and `render_constellation` do the same, with `Vi
   shown. Their tracks over the turning Earth would not close, and would hide the shape of the constellation.
 - **Frame:** at one instant the image is the same in both. `earth_fixed`, the default, keeps the globe still when
   the slider moves, so the region stays in view. `inertial` keeps the orbital planes still and turns the globe.
+- **Many orbits:** of more than 24 orbital planes, 24 orbits are drawn, evenly spread, because hundreds of lines hide the Earth and the
+  footprints. The legend says so ("Orbit (24 of 241)"), and so does `num_orbits_drawn` in the sidecar. All satellites are drawn.
+- **Legend:** it lists what can be seen in this picture: in a close view, the orbits and satellites are often outside of it. The globe moves to
+  the right as far as the legend needs, if it is seen in full.
 - **Footprints** end where the satellite is at the minimum elevation above the WGS84 horizon, as in the coverage
   simulation. A user inside a line is covered, also in a close view.
 - **User colours** (`visible_count`) use one scale for all instants of a simulation, so images can be compared.

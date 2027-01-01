@@ -140,7 +140,7 @@
         <td>{{ design.num_planes }} × {{ design.sats_per_plane }}</td>
         <td>{{ "%g" | format(design.phasing) }}</td>
         <td>{{ design.inclination_deg }}°</td>
-        <td>{{ "%.4f°" | format(design.margin_deg) if design.margin_deg is not none else "none" }}</td>
+        <td>{{ (design.margin_deg | margin) ~ "°" if design.margin_deg is not none else "none" }}</td>
       </tr>
       {% endfor %}
     </tbody>

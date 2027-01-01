@@ -19,7 +19,12 @@ from walkersim.coverage import simulate_service
 from walkersim.geodesy import geodetic_to_ecef
 from walkersim.plotting import plain_words
 from walkersim.plotting.style import BLUE, COLORMAP, GREEN, ORANGE, PURPLE
-from walkersim.plotting.viewer_geometry import ConstellationMotion, footprint_outlines, latitude_circle
+from walkersim.plotting.viewer_geometry import (
+    ConstellationMotion,
+    footprint_outlines,
+    latitude_circle,
+    orbits_to_draw,
+)
 from walkersim.plotting.viewer_globe import INCLUDED_MAP, coastlines, globe_mesh, land_map
 from walkersim.simulate import backhaul_from_config
 from walkersim.users import Users
@@ -109,6 +114,7 @@ class Scene:
         self._options = options
         self._users = users
         self._backhaul = backhaul_from_config(config)
+        self._orbits_drawn = orbits_to_draw(config.constellation.num_planes)
         self._drawn: dict[str, bool] = {}
         """Whether the last `draw` showed such an object, by its name in the legend, if it can be absent."""
         self.max_visible_count = self._highest_visible_count() if options.users == "visible_count" else None
@@ -138,10 +144,16 @@ class Scene:
             )
             self._draw_points("ground stations", stations_m, size=40, color=GROUND_STATION_COLOR)
 
+    @property
+    def num_orbits_drawn(self) -> int:
+        """How many orbits are drawn. A constellation with very many orbital planes has more."""
+        return len(self._orbits_drawn)
+
     def draw(self, time_s: float) -> None:
         """Draw everything that moves, in place of what was drawn for another instant."""
         satellites_m = self.motion.satellites(time_s)
-        self._draw_lines("orbits", self.motion.orbit_rings(time_s), ORBIT_COLOR, width=7)
+        orbits_m = self.motion.orbit_rings(time_s)[self._orbits_drawn]
+        self._draw_lines("orbits", orbits_m, ORBIT_COLOR, width=7)
         if self._backhaul is None:
             self._draw_points("satellites", satellites_m, size=32, color=SATELLITE_COLOR)
         else:
@@ -209,6 +221,9 @@ class Scene:
         is_plain = self._options.plain_words
         names = plain_words.LEGEND if is_plain else {}
         names = names | plain_words.users_in_legend(self._options.min_satellites_in_view, is_plain)
+        num_planes = self._config.constellation.num_planes
+        if self.num_orbits_drawn < num_planes:
+            names["Orbit"] = f"Orbit ({self.num_orbits_drawn} of {num_planes})"
         return [(names.get(label, label), color, shape) for label, color, shape in drawn]
 
     def visible_counts(self, times_s: np.ndarray) -> np.ndarray:

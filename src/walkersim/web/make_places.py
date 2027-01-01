@@ -1,4 +1,4 @@
-"""Makes the list of places, data/places.csv, from the borders of Natural Earth (1:50 million; the parts of
+"""Makes the list of places, data/places.csv, from the borders and capitals of Natural Earth (1:50 million; parts of
 countries 1:10 million):
 
     python -m walkersim.web.make_places
@@ -61,6 +61,11 @@ NORDIC_INCLUDES = (
 LANDSCAPES = ("Alps", "Amazon basin", "Andes", "Himalayas", "Sahara")
 CALLED = {"Europe": "Europe without Russia", "Asia": "Asia without Russia"}
 """Continents that are not in the list as a whole."""
+KINDS_OF_CAPITAL = ("Admin-0 capital", "Admin-0 region capital")
+"""Of a country, and of a territory such as Greenland. The second counts only where there is none of the
+first: Edinburgh and Batumi are no capitals of the countries in the list."""
+DISPUTED_CAPITALS = ("Jerusalem",)
+"""Towns that the list gives to nobody."""
 KINDS_OF_COUNTRY = ("Sovereign country", "Sovereignty", "Country", "Geo unit", "Dependency", "Disputed")
 
 
@@ -71,7 +76,7 @@ def make_places_file() -> None:
     records = list(
         shapereader.Reader(shapereader.natural_earth("50m", "cultural", "admin_0_map_units")).records()
     )
-    countries = _countries(records)
+    countries = _with_capitals(_countries(records), records)
     (denmark,) = [place for place in countries if place.name == "Denmark"]
     areas = [
         Place("The whole Earth", AREAS, -90, 90, 20, 10),
@@ -85,7 +90,35 @@ def make_places_file() -> None:
         file.write("# Made by: python -m walkersim.web.make_places, from Natural Earth (public domain)\n")
         writer = csv.DictWriter(file, list(asdict(areas[0])), lineterminator="\n")
         writer.writeheader()
-        writer.writerows(asdict(place) | {"far_parts": SEPARATOR.join(place.far_parts)} for place in places)
+        for place in places:
+            several = {name: SEPARATOR.join(getattr(place, name)) for name in ("far_parts", "capitals")}
+            writer.writerow(asdict(place) | several)
+
+
+def _with_capitals(countries: list[Place], records: Iterable[Any]) -> list[Place]:
+    """Return the countries with their capitals, by their English name and the one on the map. A town outside
+    of the band of its country is left out, because the constellation would not serve it."""
+    from cartopy.io import shapereader
+
+    codes = {record.attributes["ADM0_A3"]: record.attributes["ADMIN"] for record in records}
+    towns: dict[tuple[str, str], list[Any]] = defaultdict(list)
+    for town in shapereader.Reader(
+        shapereader.natural_earth("10m", "cultural", "populated_places")
+    ).records():
+        towns[codes.get(town.attributes["ADM0_A3"], ""), town.attributes["FEATURECLA"]].append(town)
+
+    def capitals(country: Place) -> tuple[str, ...]:
+        of_country, of_territory = (towns[country.name, kind] for kind in KINDS_OF_CAPITAL)
+        names = [
+            name
+            for town in of_country or of_territory
+            if country.south_deg <= town.geometry.y <= country.north_deg
+            for name in (town.attributes["NAME_EN"], town.attributes["NAME"])
+            if name not in country.name and name not in DISPUTED_CAPITALS
+        ]
+        return tuple(dict.fromkeys(" ".join(name.split()) for name in names))
+
+    return [replace(country, capitals=capitals(country)) for country in countries]
 
 
 def _with_far_parts(places: list[Place]) -> list[Place]:

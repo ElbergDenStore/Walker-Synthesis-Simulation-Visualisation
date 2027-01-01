@@ -86,6 +86,7 @@ async function follow(changed) {
   formProblem.textContent = formProblem.hidden ? "" : now.problem;
   showSaid(document.getElementById("limit"), [now.limit || ""]);
   document.getElementById("limit").hidden = !now.limit;
+  document.getElementById("usual-time").hidden = Boolean(now.limit);
   document.getElementById("text-note").textContent = (changed === "text" && now.problem) || now.note || "";
   if (now.problem) return;
   if (now.about_band) showSaid(document.getElementById("about-band"), now.about_band);

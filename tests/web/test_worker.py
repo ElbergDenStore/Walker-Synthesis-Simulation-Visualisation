@@ -74,7 +74,7 @@ def test_a_search_is_told_how_long_it_may_take_and_leaves_time_for_the_pictures(
     start("", max_minutes=10, threads_per_job=1)
     wait_until(lambda: is_over(store, job))
     assert (tmp_path / "jobs" / job.id / "starts.txt").read_text().splitlines() == [
-        "synthesize numerical configuration.toml --output result --threads 1 --max-minutes 8.5"
+        "synthesize numerical configuration.toml --output result --threads 1 --max-minutes 8"
     ]
 
 

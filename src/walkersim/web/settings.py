@@ -7,10 +7,12 @@ lists them all.
 
 import dataclasses
 import ipaddress
+import math
 import os
 import tomllib
 from dataclasses import dataclass
 from pathlib import Path
+from urllib.parse import urlsplit
 
 PUBLIC_SETTINGS = Path(__file__).parent / "data/public.toml"
 GIGABYTE = 1024**3
@@ -18,6 +20,9 @@ SHARE_FOR_SEARCH = 0.85
 """Of the time of a job. The pictures take about 15 seconds of one processor."""
 SHARE_THAT_IS_SURE = 0.6
 """Of the time that a job may search. The expectation can be too low by more than half."""
+
+ADDRESSES_OF_PAGES = ("repository_address", "paper_address")
+"""The settings that a page shows as a link."""
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -38,6 +43,13 @@ class ServerSettings:
     """The address from which a proxy in front of this server connects, such as "127.0.0.1". Only from there
     is `X-Forwarded-For` believed. Empty: there is no proxy, and a visitor is where the connection comes
     from."""
+
+    repository_address: str = "https://github.com/ElbergDenStore/Walker-Synthesis-Simulation-Visualisation"
+    """Where the pages say that the program can be had, for whoever wants to run it. Empty: they say to ask
+    the owner."""
+    paper_address: str = ""
+    """Where the paper can be read for which the program was written. Empty: the pages name it without a
+    link."""
 
     max_minutes: float = 30.0
     """A job that takes longer is stopped."""
@@ -89,13 +101,16 @@ class ServerSettings:
 
     @property
     def search_minutes(self) -> float:
-        """How long a job may search. The rest of its time is for the pictures of what it has found."""
-        return SHARE_FOR_SEARCH * self.max_minutes
+        """How long a job may search. The rest of its time is for the pictures of what it has found.
+
+        These are whole minutes, from two on, because this is the time that the pages name."""
+        minutes = SHARE_FOR_SEARCH * self.max_minutes
+        return float(math.floor(minutes)) if minutes >= 2 else minutes
 
     @property
     def minutes_to_finish(self) -> float:
         """A search that is expected to take no longer than this will finish, also on a busy machine."""
-        return SHARE_THAT_IS_SURE * self.search_minutes
+        return SHARE_THAT_IS_SURE * SHARE_FOR_SEARCH * self.max_minutes
 
 
 def load_settings(path: Path | None = None, *, is_public: bool = False) -> ServerSettings:
@@ -123,11 +138,18 @@ def _read(path: Path) -> dict[str, int | float | str]:
         if types[name] is str:
             if not isinstance(value, str):
                 raise ValueError(f"{path}: {name} is {value!r}, expected a text")
+            if name in ADDRESSES_OF_PAGES:
+                _check_address_of_page(value, f"{path}: {name}")
             continue
         is_number = type(value) is types[name] or (types[name] is float and type(value) is int)
         if not is_number or not value >= 0:  # NaN is not
             raise ValueError(f"{path}: {name} is {value!r}, expected a number of 0 or more")
     return table
+
+
+def _check_address_of_page(value: str, name: str) -> None:
+    if value and not (urlsplit(value).scheme in ("https", "http") and urlsplit(value).netloc):
+        raise ValueError(f"{name} is {value!r}, expected an address that begins with https://")
 
 
 def _check_address(value: object, name: str) -> None:

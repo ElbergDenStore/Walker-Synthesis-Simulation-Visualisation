@@ -7,28 +7,30 @@ from walkersim.web.settings import ServerSettings
 
 
 def about_limit(checked: CheckedConfiguration, settings: ServerSettings) -> str:
-    """Return the limit of orbital planes that this website sets, and whether the search will probably be
-    stopped all the same and what is then shown. Empty if the search will do all that was asked.
+    """Return what this website will do of a search for lack of time: look at a limited number of orbital
+    planes, or stop it and show what is proven until then. Empty if the search will do all that was asked.
 
-    The time is that of the search alone, which the page of a result names too. The pictures of a job come
-    after it."""
-    minutes, said = f"{settings.search_minutes:g} minutes", []
-    if checked.has_plane_limit_of_site:
-        said.append(
-            f"This is a large search. With every number of {TERMS.orbital_plane}s, it would not finish in "
-            f"the {minutes} that a search may take here. So this website will look at up to "
-            f"{checked.config.max_num_planes} {TERMS.orbital_plane}s."
+    The time is that of the search alone, which the page of a job and that of its result name too. The
+    pictures come after it."""
+    if not checked.has_plane_limit_of_site and not checked.is_too_long_to_finish:
+        return ""
+    minutes = f"{settings.search_minutes:g} minutes"
+    planes = f"up to {checked.config.max_num_planes} {TERMS.orbital_plane}s"
+    if not checked.is_too_long_to_finish:
+        return (
+            f"This is a large search. So that it finishes in the {minutes} that a search may take here, this "
+            f"website will look at {planes} only."
         )
-    if checked.is_too_long_to_finish:
-        what = (  # each orbit height by itself would finish (limits.py)
-            f"the answers for the greatest {TERMS.orbit_height}s, which come first."
-            if isinstance(checked.config, BestElevationConfig)
-            else f"mostly a number of satellites that is enough, but not whether fewer are, or not every "
-            f"choice with fewer {TERMS.plane}s."
-        )
-        search = "It" if said else "This search"
-        said.append(
-            f"{search} is so large that it will probably not come to its end in {minutes}. You will then see "
-            f"what is {TERMS.proven} until then: {what}"
-        )
-    return " ".join(said)
+    although = (
+        f", although this website will look at {planes} only" if checked.has_plane_limit_of_site else ""
+    )
+    shown = (  # each orbit height by itself would finish (limits.py)
+        f"the answers for the greatest {TERMS.orbit_height}s, which come first."
+        if isinstance(checked.config, BestElevationConfig)
+        else f"mostly a number of satellites that is enough, but not whether fewer are, or not every choice "
+        f"with fewer {TERMS.plane}s."
+    )
+    return (
+        f"This search is so large that it will probably be stopped after {minutes}{although}. You will then "
+        f"see what is {TERMS.proven} until then: {shown}"
+    )

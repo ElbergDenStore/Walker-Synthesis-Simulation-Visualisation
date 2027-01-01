@@ -156,6 +156,11 @@ async function main() {
   await second.click("#place-search");
   await second.keyboard.type("danmarc");
   seen.nearMiss = await second.locator("#place-matches [role=option]").allTextContents();
+  const matchesFor = async (typed) => {
+    await second.fill("#place-search", typed);
+    return second.locator("#place-matches > div").allTextContents();
+  };
+  seen.towns = { nuuk: await matchesFor("nuuk"), rome: await matchesFor("Rome"), aarhus: await matchesFor("Aarhus") };
   await second.fill("#place-search", "an");
   seen.mostMatches = await second.locator("#place-matches [role=option]").count();
   seen.whileTyping = await chosenPlaces(second);

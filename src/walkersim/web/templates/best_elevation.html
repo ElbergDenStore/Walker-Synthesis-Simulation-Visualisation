@@ -182,7 +182,7 @@ The search is quicker with fewer satellites, fewer {{ t.orbital_plane }}s, one {
         <td>{{ design.kind | capitalize }} {{ design.walker_notation }}</td>
         <td>{{ design.num_planes }} × {{ design.sats_per_plane }}</td>
         <td>{{ design.inclination_deg | angle }}°</td>
-        <td>{% if design.plane_spacing_deg is not none and design.num_planes > 1 %}{{ design.plane_spacing_deg | angle }}°{% else %}{{ (360 / design.num_planes) | round(2) | angle }}°{% endif %}</td>
+        <td>{{ parts.planes_apart(design) }}</td>
       </tr>
       {% endfor %}{% endfor %}
     </tbody>

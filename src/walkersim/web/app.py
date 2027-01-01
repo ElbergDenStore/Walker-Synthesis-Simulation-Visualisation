@@ -49,7 +49,7 @@ def create_app(data_folder: Path, settings: ServerSettings) -> FastAPI:
         openapi_url="/api/openapi.json",
     )
     app.state.service = Service(data_folder, settings)
-    app.state.templates = make_templates()
+    app.state.templates = make_templates(settings)
     max_bytes = settings.max_text_bytes * FORM_OVERHEAD
     # The one that is added last meets a request first.
     app.add_middleware(BodyLimit, max_bytes=max_bytes)

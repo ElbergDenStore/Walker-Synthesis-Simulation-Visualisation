@@ -4,6 +4,7 @@ The files are those of the commands (job_commands.py); this file only finds and 
 from a visitor is never made into a path: it is looked up in the list of files that are there.
 """
 
+import json
 import re
 import zipfile
 from collections.abc import Iterator
@@ -28,7 +29,7 @@ from walkersim.web.job_commands import (
     SEARCH_ASKED_ABOUT,
 )
 from walkersim.web.job_types import DesignChoice, JobRequest
-from walkersim.web.wording import clock_in_words
+from walkersim.web.wording import length_in_words
 
 ALL_FILES = "everything.zip"
 """The address of all files in one, which is made while it is sent (`packed`) and never stored."""
@@ -73,7 +74,7 @@ CAPTIONS = {
     "Globe": (
         "The satellites around the Earth",
         f"One moment, seen from above. Each dark dot is a satellite, each blue line an {TERMS.orbit}, and "
-        f"each orange line the edge of a {TERMS.footprint}.",
+        f"each orange line the edge of a {TERMS.footprint}.{{orbits_left_out}}",
     ),
     "Smallest_Constellations": (
         f"Satellites needed at each {TERMS.orbit_height}",
@@ -98,14 +99,15 @@ CAPTIONS = {
     "Map_UE_Distribution": ("The places that were followed", ""),
     "Gap": (
         "The worst moment",
-        f"Seen from above the {TERMS.coverage_gap}, which is in the middle of the purple circle. The orange "
+        f"Seen from above the {TERMS.coverage_gap}, which is in the middle of the {{middle_of}}. The orange "
         f"lines are the edges of the {TERMS.footprint}s. The purple points have {{too_few}} high enough in "
         "the sky.",
     ),
 }
 """By file name, in the order in which a page shows them: title and caption. `pictures_of` fills in the names
-in braces: how long the satellites were followed, and how many are needed. The same name can be there twice,
-for everyone, and with all symbols and settings for engineers."""
+in braces: how long the satellites were followed, how many are needed, and what the picture shows
+(`_shown_in`). The same name can be there twice, for everyone, and with all symbols and settings for
+engineers."""
 
 
 MORE_FOR_EVERYONE = {
@@ -181,7 +183,7 @@ def pictures_of(folder: Path, duration_s: float, min_satellites_in_view: int = 1
     finished = [name for name in files if name.endswith(".png") and f"{name[:-4]}.json" in files]
     needed = min_satellites_in_view
     said = {
-        "followed": "a day" if duration_s == 86_400 else clock_in_words(duration_s),
+        "followed": length_in_words(duration_s),
         "needed": needed,
         "enough": "a satellite" if needed == 1 else f"at least {needed} satellites",
         "too_few": "no satellite" if needed == 1 else f"fewer than {needed} satellites",
@@ -192,8 +194,29 @@ def pictures_of(folder: Path, duration_s: float, min_satellites_in_view: int = 1
         for name in finished:
             if Path(name).stem == stem:
                 more = MORE_FOR_EVERYONE.get(stem, "") if name.startswith(f"{PICTURES}/") else ""
-                pictures.append(Picture(name, title.format(**said), (caption + more).format(**said)))
+                filled_in = said | _shown_in(folder / f"{name[:-4]}.json")
+                pictures.append(Picture(name, title.format(**said), (caption + more).format(**filled_in)))
     return sorted(pictures, key=lambda picture: not picture.is_for_everyone)
+
+
+def _shown_in(path: Path) -> dict[str, str]:
+    """Return what the captions of the 3D pictures say of one of them, from the file that was written with it:
+    whether a ring marks its middle, and how many orbits it leaves out."""
+    try:
+        drawn = json.loads(path.read_text(encoding="utf-8"))["config"]
+    except ValueError:  # it is being written at this moment
+        drawn = {}
+    has_ring = drawn.get("view", {}).get("mark_center")
+    shown = {"middle_of": "purple circle" if has_ring else "picture", "orbits_left_out": ""}
+    if "num_orbits_drawn" in drawn:
+        num_drawn = drawn["num_orbits_drawn"]
+        num_planes = drawn["simulation"]["constellation"]["num_planes"]
+        if num_drawn < num_planes:
+            shown["orbits_left_out"] = (
+                f" Only {num_drawn} of the {num_planes} {TERMS.orbit}s are drawn, so that the Earth can be "
+                "seen."
+            )
+    return shown
 
 
 def printed_by(folder: Path, number: int) -> str:

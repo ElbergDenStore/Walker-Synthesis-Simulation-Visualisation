@@ -118,14 +118,25 @@ const plain = (text) => text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase
 // How well a place fits what was typed; smaller is better. Best are places with a name that begins with it, then those in
 // which a later word does, then those that have it inside, and last those that begin with nearly the same letters, as
 // "Danmarc" for Denmark. Of equals, the shortest name: "nor" is Norway before North America.
-function distance(option, typed) {
-  const names = [option.value.replace(/^The /, ""), ...option.dataset.also.split(", ").filter(Boolean)].map(plain);
-  return Math.min(...names.map((name) => {
+function distanceOf(names, typed) {
+  return Math.min(...names.filter(Boolean).map(plain).map((name) => {
     const at = name.indexOf(typed);
     if (at >= 0) return 1000 * (at === 0 ? 0 : ` ${name}`.includes(` ${typed}`) ? 1 : 2) + name.length;
     const mistakes = mistakesIn(typed, name);
     return mistakes <= typed.length / 4 ? 1000 * (2 + mistakes) + name.length : Infinity;
   }));
+}
+
+// A country is also found by its capital, after the places that fit as well by their own name. `capital` is then the
+// one that fits, so that the list can say that the whole country is meant.
+function match(option, typed) {
+  const own = distanceOf([option.value.replace(/^The /, ""), ...option.dataset.also.split(", ")], typed);
+  const found = { option, away: own, capital: "" };
+  for (const capital of option.dataset.capitals.split("; ")) {
+    const away = distanceOf([capital], typed) + 500;
+    if (away < found.away) Object.assign(found, { away, capital });
+  }
+  return found;
 }
 
 // How many letters are wrong, missing or too many in what was typed, against the beginning of a name (the distance of
@@ -156,17 +167,17 @@ function showMatches() {
   const typed = plain(search.value.trim());
   if (!typed) return hideMatches();
   const found = [...list.options]
-    .map((option) => ({ option, away: distance(option, typed) }))
+    .map((option) => match(option, typed))
     .filter(({ away }) => away < Infinity)
     .sort((one, other) => one.away - other.away)
     .slice(0, MOST_MATCHES);
-  matches.replaceChildren(...found.map(({ option }) => {
-    const item = element("option", option.value);
+  matches.replaceChildren(...found.map(({ option, capital }) => {
+    const item = element("option", option.value + (capital && `, all of it, with ${capital}`));
     item.id = `place-${option.index}`;
     item.setAttribute("aria-selected", option.selected && !list.hasAttribute("data-example"));
     return item;
   }));
-  if (!found.length) matches.append(element("presentation", "There is no such place in the list. Try a country, a sea or a larger area.", "none"));
+  if (!found.length) matches.append(element("presentation", "This is not in the list. Of the towns, it has only capitals. Type the country instead, for example Greenland, or a sea.", "none"));
   matches.hidden = false;
   search.setAttribute("aria-expanded", "true");
   // On a phone the keyboard covers the lower half, so the field goes to the top.

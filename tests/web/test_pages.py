@@ -733,3 +733,28 @@ def test_a_script_can_name_places(idle: TestClient) -> None:
     assert refused.status_code == 422 and "Atlantis" in refused.json()["error"]
     simulation = (REPOSITORY / "configs/arctic_ground_stations.toml").read_text(encoding="utf-8")
     assert idle.post("/api/jobs", json=wanted | {"configuration": simulation}).status_code == 422
+
+
+def test_the_usual_time_is_not_promised_beside_the_warning(idle: TestClient) -> None:
+    usual = '<span id="usual-time" {}>The number mostly comes within seconds'
+    assert usual.format("") in idle.get("/").text
+    large = {"places": "The whole Earth", "view": "blocked", "height": "low", "in_view": "four"}
+    job = idle.post("/searches", data=large | {"use": "answers"}).url.path
+    page = idle.get(f"/?job={job.rpartition('/')[2]}").text
+    assert usual.format("hidden") in page and "will probably be stopped after 25 minutes" in page
+
+
+def test_the_first_page_claims_no_more_than_the_searches_prove(idle: TestClient) -> None:
+    page = text_of(idle.get("/").text)
+    assert "that your answers allow does better by a hundredth of a degree." in page
+    assert "the smallest of all Walker Deltas and polar Walker Stars that your answers allow" in page
+
+
+def test_a_capital_leads_to_its_country_and_no_disputed_one_does() -> None:
+    places = all_places()
+    assert places["Greenland"].capitals == ("Nuuk",)
+    assert places["Denmark"].capitals == ("Copenhagen", "København")
+    assert places["United Kingdom"].capitals == ("London",)
+    assert places["Israel"].capitals == ()
+    everywhere = [town for place in places.values() for town in place.capitals]
+    assert len(everywhere) == len(set(everywhere)) > 180

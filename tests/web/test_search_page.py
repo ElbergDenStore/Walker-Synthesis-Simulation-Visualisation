@@ -13,6 +13,7 @@ from fastapi.testclient import TestClient
 from tests.web.conftest import SMALL_SEARCH
 from tests.web.test_pages import (
     QUICK,
+    REPOSITORY,
     SETTINGS,
     anna,
     check_words_of_the_field,
@@ -35,6 +36,7 @@ from walkersim.synthesis.smallest.result_files import (
 )
 from walkersim.web.app import create_app
 from walkersim.web.service import Service
+from walkersim.web.settings import ServerSettings
 
 __all__ = ["anna", "data", "idle", "search"]
 """The fixtures of test_pages.py: a server that works with one finished search, and one that does not work."""
@@ -248,7 +250,7 @@ def test_a_large_search_gets_a_limit_of_planes_and_says_so_before_and_after(tmp_
     visitor = TestClient(create_app(tmp_path, settings))
     large = {"use": "answers", "places": "The whole Earth", "view": "blocked", "height": "higher"}
     before = visitor.post("/two-views", data=large).json()
-    assert "So this website will look at up to 25" in text_of(before["limit"])
+    assert "this website will look at up to 25 orbital planes only" in text_of(before["limit"])
     assert before["answers"]["planes"] == "any" and "max_num_planes" not in before["text"]
 
     job = visitor.post("/searches", data=large).url.path
@@ -310,3 +312,23 @@ def test_a_limit_that_a_visitor_set_is_named_and_one_click_takes_it_away(anna: T
     wider = run(anna, f"{first}/more-planes", {})
     assert "You allowed" not in text_of(anna.get(wider).text)
     assert anna.post(f"{wider}/more-planes").status_code == 422
+
+
+def test_the_part_for_engineers_says_where_to_get_the_program(tmp_path: Path) -> None:
+    def shown(name: str, **addresses: str) -> str:
+        visitor = TestClient(create_app(tmp_path / name, ServerSettings(**addresses)))
+        job = visitor.post("/searches", data={"use": "answers"}).url.path
+        service = visitor.app.state.service
+        service.store.take_next()
+        in_folder_of(service, job, [kind_result("delta", 41)])
+        service.store.finish(job.rpartition("/")[2], "done")
+        return visitor.get(job).text
+
+    page = shown("default")
+    address = ServerSettings().repository_address
+    assert f"git clone {address}.git" in (REPOSITORY / "README.md").read_text(encoding="utf-8")
+    assert f'<a href="{address}">' in page and "how to install it" in page
+    assert "“Optimal Regional LEO Walker NTN Constellation Synthesis”" in page
+    page = shown("own", repository_address="", paper_address="https://example.org/paper?a=1&b=2")
+    assert "Ask the owner of this website where to get it." in page and address not in page
+    assert '<a href="https://example.org/paper?a=1&amp;b=2">Optimal Regional LEO' in page

@@ -8,6 +8,7 @@
 {% block main %}
 {% import "parts.html" as parts %}
 {% set orbit = config.constellation %}
+{% set is_proven = band_proven is not none and summary.min_visible_satellites >= needed %}{# and the day agrees #}
 <p class="over">{{ title_of(job) }}</p>
 {% set num_sats = orbit.num_planes * orbit.sats_per_plane %}
 {% if asked_from and summary.min_visible_satellites >= needed %}
@@ -24,15 +25,19 @@
 <h1>There are times without a satellite</h1>
 {% endif %}
 <p class="lead">
-  {{ plain.constellation_in_words(config) }}, followed for {{ words.clock_in_words(config.duration_s) }}.
+  {{ plain.constellation_in_words(config) }}{{ "." if is_proven else ", followed for %s." | format(words.length_in_words(config.duration_s)) }}
 </p>
+{% if is_proven %}
+<p>{{ parts.always_in_view(config, needed, latitude_bands.served_in_words(job.request.places, band_proven)) }}</p>
+{% endif %}
 <p>
+  {% if is_proven %}To see what that looks like, the satellites were followed for {{ words.length_in_words(config.duration_s) }}, above {{ config.users.num_ues }} places.{% endif %}
   {% if needed > 1 %}
   Every place that was followed had at least {{ plain.satellites_in_words(summary.min_visible_satellites) }} at the {{ t.minimum_elevation }} of
   {{ config.min_elevation_deg | angle }}° or higher at every moment that was looked at.
   {% else %}
   The worst place had a satellite at the {{ t.minimum_elevation }} of {{ config.min_elevation_deg | angle }}° or higher for
-  {{ "%.6g" | format(summary.worst_coverage_pct) }} % of the time.
+  {{ words.share_in_words(summary.worst_coverage_pct) }} % of the time.
   {% if summary.longest_gap_s %}The longest {{ t.coverage_gap }} was about {{ words.clock_in_words(summary.longest_gap_s) }}.{% endif %}
   The fewest at one place and moment {{ "was" if summary.min_visible_satellites == 1 else "were" }} {{ summary.min_visible_satellites }}.
   {% endif %}
