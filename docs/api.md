@@ -467,7 +467,7 @@ From `walkersim.orbit_history.repeating_tracks`. What a place gains from satelli
 
 | Name | What it does |
 |---|---|
-| `RepeatingTrack(turns, days, inclination_deg)` | a circular orbit whose track closes after so many days; `orbit_height_m` is the height that takes |
+| `RepeatingTrack` | a circular orbit whose track closes after so many `days` and `turns`, at an `inclination_deg`; `orbit_height_m` is the height that takes |
 | `time_in_view(track, latitude_deg, longitude_deg, min_elevation_deg)` | the share of the time that one satellite is in view, `[latitude, longitude]` |
 | `longest_mean_over_width(share, width)` | the mean share of a region at the best longitude for it |
 
