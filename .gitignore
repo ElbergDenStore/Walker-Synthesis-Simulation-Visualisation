@@ -19,13 +19,7 @@ log.txt
 .claude/settings.local.json
 .claude/worktrees/
 
-# MATLAB
-*.asv
-*.mlx
-*.mlsx
+# What `walkersim figure` draws
 /figures/
-plotting_scripts/**/figures/
-simulation_output/
-temp_ue/
 
 Litterature/

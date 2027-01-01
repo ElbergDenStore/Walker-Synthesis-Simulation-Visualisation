@@ -24,11 +24,8 @@ Then:
 ```bash
 git clone https://github.com/ElbergDenStore/Walker-Synthesis-Simulation-Visualisation.git
 cd Walker-Synthesis-Simulation-Visualisation
-git switch claude/inspiring-bell-p4sltp
 make
 ```
-
-The third line is needed until pull request 1 is merged: the default branch `dev` still holds only the MATLAB toolkit, where `make` fails.
 
 `make` lets uv create a Python environment in `.venv` with the exact versions in `uv.lock`, and compiles the C++ core. It
 takes a minute or two the first time. Run it again after a change to the C++ code; Python code needs no build.
@@ -180,8 +177,8 @@ print(result.summary["worst_coverage_pct"])
 
 ## Good to know
 
-- The original MATLAB toolkit (`*.m`, `functions/`, `plotting_scripts/`) is still in the repository as the reference, and
-  nothing above needs it. It is removed with the last task of the port, see [PLAN.md](PLAN.md).
+- The MATLAB toolkit that this program replaced is in the history of the repository. Its last commit is `235445d`; release
+  `v1.0.0` is the version that the paper cites. `tests/reference/data/` keeps its results, and the tests compare with them.
 - 3D pictures on a Linux machine without a graphics card need `sudo apt install libosmesa6 libegl1 libgl1`. The warning
   "bad X server connection" that they print there is harmless.
 - Not included yet: the uplink, and a longest allowed gap instead of continuous coverage as the aim of a search.

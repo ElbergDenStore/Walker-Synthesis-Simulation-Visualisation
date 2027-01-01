@@ -33,14 +33,15 @@ Last updated: 2027-01-01. Branch: `claude/inspiring-bell-p4sltp`, pull request 1
   D36 in `PLAN.md`: right by default, MATLAB's behaviour only as explicit inputs of the reference tests.
 - So: work on unattended until at least 18:00 on 31 December; never ask; the ThinkPad (clone at
   `~/Walker-Synthesis-Simulation-Visualisation`, MATLAB R2026b in `~/MATLAB/R2026b`, the WorldPop raster in
-  the clone's `functions/data/`) may be used without asking. Decisions that are the user's still go under
+  the clone's `functions/data/`, a folder that git no longer tracks) may be used without asking. Decisions that are the user's still go under
   "Needs the user" and do not block the rest.
 
 ## Now
 
 **The port** is done: engine, both propagators, link budget, searches and every figure and table of the paper and
-the report, checked against MATLAB (table below). MATLAB is still in the repository; removing it is the last task
-(#25, `port/CUTOVER.md`).
+the report, checked against MATLAB (table below). **MATLAB is out of the repository** since 1 January (task 24): no `.m` or
+`.mat` file is left, `tests/reference/data/` keeps MATLAB's results for the tests, and the toolkit is in the history
+(`git show 235445d:<path>`; release `v1.0.0` is the version the paper cites).
 
 **Right where MATLAB was not** (D35): the link budget, the geometry of the Walker Star, the analytical baseline, and
 the axes in which orbits are given (D39). `docs/deviations.md` has each difference with its effect.
@@ -78,17 +79,20 @@ satellites, and for engineers the numbers and commands. It speaks the field's la
 **For the paper**: "Needs the user" below, and `docs/findings.md`, `docs/baseline.md`, `docs/certificate.md`,
 `data/reviewer_experiments/`.
 
-The documents were audited against the stored files on 1 January and corrected (task 62); the cut-over plan was
-rehearsed again in a throwaway clone (2681 tests before, 2663 after: the 18 that compare with the `.mat` files).
+The documents were audited against the stored files on 1 January and corrected (task 62).
 
-**In progress**: nothing but the two last tasks below. **Then**: the benchmark baseline
-on a quiet machine (#31), the cut-over (#25).
+**One task is open** (#65): a last read of the newest code by fresh eyes found sentences on the website that say
+more than was proven (a range of plane numbers that includes one never shown to fail; "the best" where a question
+stayed open), because each decision was written once for the command line and once for the website. Being fixed.
+Everything else is yours: "Needs the user" below, first of all merging the pull
+request. Until it is merged the default branch `dev` holds the MATLAB toolkit, so a clone needs
+`git switch claude/inspiring-bell-p4sltp` before `make`.
 
 ## What works
 
 Commands: `walkersim simulate`, `walkersim synthesize analytical | numerical | best-elevation | grid | table |
 explain | designs | nearest-miss`, `walkersim figure`, `walkersim view`, `walkersim atmosphere`,
-`walkersim certify`, `walkersim serve`. `make check` runs lint, the build and about 2750 tests in about sixteen minutes on this machine while other work runs (51 skip:
+`walkersim certify`, `walkersim serve`. `make check` runs lint, the build and about 2730 tests in about sixteen minutes on this machine while other work runs (51 skip:
 47 need the GPU build, 4 lack inputs; 6 are expected failures that document decisions D27 and D28). CI runs the
 same on every push, and the GPU build as a second job.
 
@@ -131,20 +135,17 @@ reproduce it.
 - **GPU (D46):** `make gpu`, then `walkersim simulate ... --device gpu` counts visible satellites on an OpenCL
   device and gives the processor's counts exactly. Checked here on a processor implementation of OpenCL only;
   it has never run on a real GPU.
-- **Ready for cut-over:** MATLAB's reference results are test fixtures in HDF5 (`tests/reference/data/`, equal to
-  the `.mat` originals bit for bit), and no test needs a `.mat` file or the MATLAB tree any more. Removing MATLAB
-  was rehearsed in a throwaway clone and left `make check` green with no new skip; `port/CUTOVER.md` has the
-  commands. Nothing has been removed yet.
+- **The reference:** MATLAB's results are test fixtures in HDF5 (`tests/reference/data/`, equal to the `.mat`
+  originals bit for bit; `docs/reference_data.md`). The files under `port/` that the plan names are in the history:
+  `git show 6195ee4:port/<file>`.
 - **Why a design fails:** `walkersim synthesize explain` gives the place and time of its first gap and draws it.
 - **What the port found** is in `docs/findings.md`; where it differs from MATLAB, in `docs/deviations.md`.
 
 ## Next tasks
 
-`python3 tools/tasks.py` shows which are free and what each one waits for. Delete a line when its issue is closed.
+- #65 What the last cold read found: each decision once, no sentence beyond its proof (task 64)
 
-- #31 Benchmark, then a swarm of speed-up attempts (task 30): the attempts are done and recorded; a baseline on a
-  quiet machine is left
-- #25 README, deviations, remove MATLAB, final report (task 24), last (D31)
+New work starts as a GitHub issue; `python3 tools/tasks.py` lists the open ones.
 
 ## Needs the user
 
@@ -257,8 +258,7 @@ Nothing here blocks the work. The first three change what the paper can say.
 - **The ThinkPad stops answering when nobody is at it.** Commands there that its own Claude Code does not
   approve automatically wait for a click, and time out after 30 minutes. That hit `rm` of a leftover file and
   the command that brings the clone up to date (the long `git diff` listing that must precede a fast-forward).
-  The clone is therefore at commit `f1d191c` and has a leftover `port/matlab_reference/historic_sweep.mat`
-  that makes one inventory test fail there. Until someone approves prompts on that machine, or its permission
+  The clone was therefore last seen at commit `f1d191c` (the owner pulled it by hand on 31 December). Until someone approves prompts on that machine, or its permission
   settings allow these commands, the ThinkPad cannot follow the branch, so four population figures with the
   new link budget and the GPU benchmark wait. Everything else runs in the cloud. (At `f1d191c`, `make check`
   on the ThinkPad passed 948 tests, including the population reader on the real WorldPop raster, and
@@ -273,8 +273,8 @@ Nothing here blocks the work. The first three change what the paper can say.
   documents name commits that exist only on this branch (`6195ee4`, the MATLAB export) or in the history
   (`235445d`, the last commit of the MATLAB toolkit; `5ac575c`; tag `v1.0.0`). A squash would leave those names
   pointing at nothing. For the same reason a new repository without this history would need the old one online.
-- **On the ThinkPad, move the WorldPop raster out of `functions/data/` before you pull the cut-over.** The file
-  is untracked there, so removing MATLAB does not delete it, but a later `git clean` would. Point
+- **On the ThinkPad, move the WorldPop raster out of `functions/data/` when you next pull.** The file is
+  untracked there, so the pull that removes MATLAB does not delete it, but a later `git clean` would. Point
   `WALKERSIM_WORLDPOP_TIF` at its new place.
 - **SGP4 for circular designs agrees with the toolbox to 30 m, not the planned 10 m** (decision D27). The
   toolbox's perigee position for a circular orbit is rounding noise and cannot be followed. Coverage results

@@ -1,7 +1,7 @@
-# Working on the port (instructions for AI agents)
+# Working on this repository (instructions for AI agents)
 
-This repository holds a MATLAB toolkit that designs and simulates Walker satellite constellations. It is being
-ported to a C++ core (`src/core`) with a Python package (`src/walkersim`). MATLAB is removed at the end.
+This repository designs and simulates Walker satellite constellations: a C++ core (`src/core`) with a Python package
+(`src/walkersim`). It replaced a MATLAB toolkit, which is in the history: `git show 235445d:<path>`.
 
 ## Where to look
 
@@ -12,8 +12,7 @@ ported to a C++ core (`src/core`) with a Python package (`src/walkersim`). MATLA
 | GitHub issues | The tasks. Each has its own "Done when". |
 | `docs/conventions.md` | How code is written here. Binding. |
 | `docs/api.md` | The public functions of the Python package, on one page |
-| The `.m` files | The specification of what the port must do |
-| `port/matlab_reference/` | MATLAB's own results, which the port is tested against. `export_log.txt` lists them. |
+| `tests/reference/data/` | MATLAB's own results, which the tests compare with. `docs/reference_data.md` describes them. |
 
 The repository is the memory. Write what you learn into these files, the issue or the commit message. Never
 leave it only in a chat or in an agent's private memory.
@@ -43,7 +42,7 @@ Use `gh api` for anything else on GitHub. Cloud sessions refuse `gh issue`, `gh 
 
 **Scope**
 - Do one task at a time, and only that task. Report other problems; do not fix them on the side.
-- Do not change or delete any `.m` or `.mat` file before task 24.
+- Do not change the files in `tests/reference/data/`.
 - Do not change the paper and report repositories.
 
 **Correctness**
@@ -51,7 +50,7 @@ Use `gh api` for anything else on GitHub. Cloud sessions refuse `gh issue`, `gh 
 - If a tolerance in `PLAN.md` cannot be met, measure by how much and report it. Loosening it takes a new
   decision row in `PLAN.md`, marked for the user.
 - Never invent reference numbers. A test without its reference file is skipped and names the file.
-- Fix a MATLAB bug in the port, and log it in `docs/deviations.md`: what MATLAB did, what the port does, the
+- Log a new difference from the MATLAB toolkit in `docs/deviations.md`: what MATLAB did, what the program does, the
   effect on results.
 
 **Readability**
@@ -74,7 +73,7 @@ Use `gh api` for anything else on GitHub. Cloud sessions refuse `gh issue`, `gh 
 4. Update `STATUS.md`: delete the task's line, add a line under "What works" if something new works. Replace
    text rather than adding to it.
 5. Record a decision with real alternatives as a new row in `PLAN.md`.
-6. Commit and push to the port branch. Put the measured numbers in the commit message.
+6. Commit and push to the branch named in `STATUS.md`. Put the measured numbers in the commit message.
 7. Close the issue with `tools/tasks.py close` and a comment: what was done, the numbers, what is not verified.
 8. When a milestone is complete, rewrite "Now" in `STATUS.md` and the pull request's description.
 
@@ -90,7 +89,7 @@ These rules apply when the user is away (`/autonomous`).
 - Some decisions are the user's: a result that changes, a tolerance that cannot be met, anything under "After
   the port" in `PLAN.md`. Write the question and the options under "Needs the user" in `STATUS.md`. Stop that
   line of work and continue with the others.
-- If GitHub refuses issues or pull requests, keep pushing the branch, keep the tasks as files in `port/tasks/`,
+- If GitHub refuses issues or pull requests, keep pushing the branch, keep the tasks as files in `docs/tasks/`,
   and say so at the top of `STATUS.md`.
 
 **One orchestrator, up to four workers**
@@ -101,14 +100,14 @@ These rules apply when the user is away (`/autonomous`).
 - The person who starts the session names the model the workers run on.
 
 **What the orchestrator tells a worker**
-- The issue number, the name of the port branch, and the files it may touch.
-- To read `AGENTS.md`, `PLAN.md`, `docs/conventions.md` and the MATLAB files the issue names before writing code.
-- To run `git merge --ff-only <port branch>` first. A new worktree can start from an old commit.
+- The issue number, the name of the branch in `STATUS.md`, and the files it may touch.
+- To read `AGENTS.md`, `PLAN.md` and `docs/conventions.md` before writing code.
+- To run `git merge --ff-only <that branch>` first. A new worktree can start from an old commit.
 - To commit in its worktree, and not to push, claim or close anything.
 - To report: its branch and commits, what was measured against the reference, what is not done or not
-  verified, MATLAB bugs found, and anything another task needs to know.
+  verified, and anything another task needs to know.
 
 **What the orchestrator does with the result**
 - Read the diff and check it against the issue. Send it back if it falls short.
-- Merge it into the port branch, then follow "Finishing a task". Run `make check` after the merge, not only
+- Merge it into the branch named in `STATUS.md`, then follow "Finishing a task". Run `make check` after the merge, not only
   before it.

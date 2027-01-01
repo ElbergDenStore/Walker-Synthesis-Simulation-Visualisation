@@ -436,7 +436,6 @@ echo 'export PATH="$HOME/.local/bin:$PATH"' >> ~/.profile
 . ~/.profile
 git clone https://github.com/ElbergDenStore/Walker-Synthesis-Simulation-Visualisation.git app
 cd app
-git switch claude/inspiring-bell-p4sltp
 make
 uv run --no-sync python -m compileall -q src .venv
 uv run --no-sync walkersim simulate default_walker_delta
@@ -446,7 +445,7 @@ mkdir ~/data
 exit
 ```
 
-The line with `git switch` is needed until pull request 1 is merged: until then the default branch `dev` has no website. `make` takes about two minutes. The line with `compileall` prepares the Python files, which the service itself is not allowed to
+`make` takes about two minutes. The line with `compileall` prepares the Python files, which the service itself is not allowed to
 do (without it, every job loses some seconds). The next two download the outline of the continents, which the service cannot do
 either. All three commands after it must end with `Wrote ...`; messages about `Xcursor` and `DISPLAY` do not matter.
 

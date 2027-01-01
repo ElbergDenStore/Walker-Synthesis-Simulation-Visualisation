@@ -2,6 +2,8 @@
 
 The *why* of the port: goal, decisions, how it is checked, milestones and tasks.
 Written 2026-12-30 from a planning session with the user. Target: done on 2027-01-03, without the user.
+**The port was finished on 2027-01-01** and MATLAB is out of the repository. This document stays as the record: new
+decisions are new rows, and the tables that name MATLAB files say where each part came from.
 
 ## Goal
 
@@ -125,7 +127,6 @@ data/                         results the package made: sweeps, gridsearch, cert
 tests/                        mirrors src/walkersim; tests/reference/ compares with the MATLAB export
 third_party/                  Vallado's SGP4 and ERFA, unchanged
 tools/                        tasks.py (the issues), benchmark.py, gpu_benchmark.py
-port/                         the export script and the reference data; removed with MATLAB
 docs/                         conventions, api, findings, deviations, certificate, baseline, performance, gpu
 ```
 
@@ -343,6 +344,7 @@ run in parallel.
 | 61 | The website's second question: how good can N satellites be? The highest guaranteed elevation in words, pictures and numbers; from either question's result the other is one click (issue 62) | M8 | 55, 59 | 56 satellites for the paper's region read 20.39 degrees with the proof's other side |
 | 62 | The documents agree with the data, each other and the code: what an audit found that recomputed their numbers from the stored files (issue 63) | M6 | all of M7 and M8 | each item corrected or answered; the cut-over plan rehearsed again |
 | 63 | What the eighth referee found in the best-elevation search: no "cannot" where the truth is "not among those searched" or "not decided"; a raised limit is printed; no crash on a Star with plane distance 0 (issue 64) | M8 | 55, 61 | the referee's cases are tests that failed before |
+| 64 | What the last cold read found: each decision of a result once, asked by the command's report and by the website's words; no sentence beyond its proof (issue 65) | M8 | 61, 63 | each finding fixed or answered; the false sentences are tests that failed before |
 | 24 | README, `docs/deviations.md`, remove MATLAB (reference data kept as fixtures, D30), final report | M6 | all, last (D31) | M6's pass line |
 
 ## Working unattended
@@ -389,7 +391,7 @@ every section; `environment.mat` records the versions.
   paper's comparison figure and table are drawn from and checked against.
 - To repeat one section: `EXPORT_SECTIONS=<name> matlab -batch "run('port/export_matlab_reference.m')"`.
 
-To start the port, use the prompt in `port/KICKOFF.md`.
+The files under `port/` named in this plan are in the history: `git show 6195ee4:port/<file>`.
 
 ## After the port (not part of done; each is the user's decision)
 

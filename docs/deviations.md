@@ -4,6 +4,7 @@ One row for each place where `walkersim`, as it runs by default, does something 
 MATLAB did, what the package does, and what that does to results. The package does the correct thing and has no switch to
 MATLAB's behaviour (decision D35 in `PLAN.md`). The tests in `tests/reference/` show that the kernels still give MATLAB's numbers
 when they are handed MATLAB's inputs, which are in `matlab_inputs.py` and `matlab_link.py` there.
+The MATLAB files named below are those of commit `235445d`.
 
 What matters for the paper and the report is in [findings.md](findings.md). Not listed here: features that MATLAB did not have and that
 change nothing unless they are asked for (ground stations and links between satellites, the dish antenna, the GPU).

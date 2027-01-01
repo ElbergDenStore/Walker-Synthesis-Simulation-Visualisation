@@ -1,5 +1,5 @@
 ---
-description: "Carry on with the port while the user is away: hand out tasks to workers, review, merge, report."
+description: "Carry on with the work while the user is away: hand out tasks to workers, review, merge, report."
 agent: "agent"
 argument-hint: "The model the workers run on, then optionally what to focus on"
 ---
@@ -30,8 +30,7 @@ options. That line of work stops and the others go on.
 **Stop** when every open task is done or waits for the user. Then write the report, as your last message and in
 the pull request's description:
 - What was finished, one line per issue.
-- What was measured against the MATLAB reference, with the numbers.
-- Every deviation from MATLAB.
+- What was measured against the reference data, with the numbers.
 - What was skipped or not verified, and why.
 - What needs the user: each question with its options, and each command to run.
 

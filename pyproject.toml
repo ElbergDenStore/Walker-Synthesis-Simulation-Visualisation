@@ -45,7 +45,7 @@ build-backend = "scikit_build_core.build"
 
 [tool.scikit-build]
 wheel.packages = ["src/walkersim"]
-# The repository holds far more than the package (MATLAB sources, map files, reference data).
+# The repository holds far more than the package (reference data, stored results, documents).
 # A source archive leaves out everything at the top level except these.
 sdist.exclude = [
     "/*",
