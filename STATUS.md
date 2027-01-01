@@ -60,7 +60,7 @@ the reason is corrected, and every such sentence now names what was searched (ta
   satellites guarantees (24.99 degrees), with the proven other side (none reaches 25.00).
 - `walkersim synthesize grid`: the paper's grid search, kept so that `data/sweeps/` regenerates as stored.
 
-**The website** (D56, D59, D61, D62; `docs/server.md`): `uv run walkersim serve`, then a browser. "Optimal Walker
+**The website** (D56, D59, D61 to D63; `docs/server.md`): `uv run walkersim serve`, then a browser. "Optimal Walker
 Constellation Synthesis" asks "How many satellites does it take to service YOUR region?" and "How good can N
 satellites be?" on one form: one or several places (combined by their distance from the equator, with the mirror band
 shown), the minimum elevation or the number of satellites, the orbit height, Walker Delta, Walker Star or both, and
@@ -275,6 +275,13 @@ Nothing here blocks the work. The first three change what the paper can say.
   the counts equal the processor's and prints the times. Expect little: the processor kernel became about 6
   times faster after the backend was written (the large case takes 4.1 s on four threads here), and 1.7 s of
   that stays on the processor with a GPU too, so the most a GPU can gain is about 2.4 times.
+- **Three decisions about the website were taken while you were away; say if you want any of them otherwise.**
+  D61: the site never starts a search it expects not to finish without saying so, and a stopped search shows what it
+  proved. D62: for "How good can N satellites be?" a number that cannot be finished is refused instead, because a
+  half-finished maximum would be quoted as the answer. D63: every "This is proven" says that it holds for perfectly
+  circular orbits of equal height with every satellite working, shows what 7 km lower would cost, marks the designs
+  without room for that, and offers the search for a slightly higher elevation. The public limits (8 minutes for a
+  search, 10 for a job with its pictures) are in `web/data/public.toml`.
 - **When you merge the pull request, use a merge commit, not a squash.** The reference fixtures and several
   documents name commits that exist only on this branch (`6195ee4`, the MATLAB export) or in the history
   (`235445d`, the last commit of the MATLAB toolkit; `5ac575c`; tag `v1.0.0`). A squash would leave those names
