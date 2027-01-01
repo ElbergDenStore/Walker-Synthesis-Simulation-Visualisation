@@ -112,10 +112,15 @@ The documents were audited against the stored files on 1 January and corrected (
   to 60 degrees south from 800 km, 0.56 degrees too low at the worst moment): 20 start times turn the Earth under the
   same pattern of satellites and see no more of it than one. The design that is shown now first passes a closer look at
   one whole repeat of its pattern (`synthesis/closer_look.py`); 15 answers were then checked by a program of its own
-  and none had a gap. No number given before changed. A cold read of the closer look then found that it leaves out
-  a sliver of the pattern (0.5 to 2 %) for a Delta with phasing above 0, so that 5 of 2133 designs were reported 0.01
-  to 0.07 degrees better than they are, and that it is not enough for a region that is not all longitudes (the
-  website always uses all). Both, and the same weakness in every other sampled search, are task 69, under way.
+  and none had a gap. No number given before changed. A cold read of the closer look then found two errors in it (a
+  sliver of the pattern left out for a Delta with phasing above 0; not enough for a region that is not all
+  longitudes); both are fixed.
+- **Every sampled search now sees the whole pattern** (D66, task 69): a stage looks at a random moment in every 660 s
+  and not every 660 s, and every design that passes goes through the closer look. Of 121 designs with a known gap, 41
+  passed before and 1 now. The SGP4 test needs 3 start times in place of 20 and takes about 6 s in place of 10. The
+  paper's reference tests and every stored number are unchanged; `moment_layout = "even"` with `closer_look = false`
+  is the old search. A sampled search stays evidence: against the exact check the closer look was more than 0.01
+  degrees too high for 27 of 1925 designs, at worst 0.043.
 - **"Orbital mechanics 101" shows why north and south are not alike on real orbits** (task 67): the flattening first,
   then the slow shift from J3, with a fourth moving picture; and an entry on what SGP4 has and leaves out.
 - **What real constellations show** (D65, tasks 68 and 70; `docs/real_constellations.md`,
@@ -188,7 +193,6 @@ reproduce it.
 
 ## Next tasks
 
-- #70 A sampled search sees the whole pattern of a constellation, not five moments of it (task 69)
 - #72 The search for regional designs on repeating ground tracks, against the band's proven minimum (task 71, D67)
 
 New work starts as a GitHub issue; `python3 tools/tasks.py` lists the open ones.
