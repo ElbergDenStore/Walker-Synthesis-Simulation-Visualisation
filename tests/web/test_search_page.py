@@ -104,7 +104,10 @@ DELTA = FoundDesign(1000.0, "delta", 45, 9, 5, 5, 75.4, None, 0.2)
 RUNNING = {
     "nothing yet": (
         [kind_result("delta", 0), kind_result("star", 43)],
-        ["Walker Stars: none with up to 43 satellites is enough.", "Walker Deltas: not begun yet."],
+        [
+            "Walker Stars: none of those searched with up to 43 satellites is enough.",
+            "Walker Deltas: not begun yet.",
+        ],
         ["are enough", "may"],
     ),
     "a number that can improve": (
@@ -112,7 +115,7 @@ RUNNING = {
         [
             "52 satellites are enough 4 orbital planes of 13",
             "It is still being searched whether fewer are enough",
-            "Walker Deltas: none with up to 41 satellites is enough.",
+            "Walker Deltas: none of those searched with up to 41 satellites is enough.",
         ],
         ["Fewer are not enough"],
     ),
@@ -121,7 +124,8 @@ RUNNING = {
         [
             "45 satellites are enough 9 orbital planes of 5",
             "Fewer are not enough. The search goes on for constellations with fewer orbital planes",
-            "Walker Deltas in fewer than 9 orbital planes: none with up to 47 satellites is enough so far.",
+            "Walker Deltas in fewer than 9 orbital planes: none of those searched with up to 47 satellites "
+            "is enough so far.",
         ],
         ["whether fewer"],
     ),
@@ -166,7 +170,8 @@ def test_a_search_that_was_stopped_shows_what_is_proven_and_what_to_change(
     service.store.finish(job.rpartition("/")[2], state, "Stopped, because it needed more memory.")
     page = idle.get(job).text
     text = text_of(said_to_everybody(page))
-    assert "52 satellites" in text and "Walker Deltas: none with up to 41 satellites is enough." in text
+    assert "52 satellites" in text
+    assert "Walker Deltas: none of those searched with up to 41 satellites is enough." in text
     assert re.search("it is open whether fewer are|It is open whether fewer are enough", text)
     assert "Why not fewer?" not in text  # it is not known that fewer are not enough
     assert "Change" in text
@@ -174,7 +179,7 @@ def test_a_search_that_was_stopped_shows_what_is_proven_and_what_to_change(
 
     in_folder_of(service, job, [kind_result("delta", 41), kind_result("star", 51)])
     text = text_of(said_to_everybody(idle.get(job).text))
-    assert "Walker Stars: none with up to 51 satellites is enough." in text
+    assert "Walker Stars: none of those searched with up to 51 satellites is enough." in text
     assert "No answer in" in text or "This did not work" in text
 
 
@@ -199,7 +204,7 @@ def test_smaller_ones_that_are_too_close_to_call_are_said_in_a_plain_line(
     text = text_of(said_to_everybody(page))
     assert (
         "45 satellites are enough. Whether fewer are could not be decided for 1 smaller constellation, too "
-        "close to call. All others with fewer satellites are not enough." in text
+        "close to call. All others of those searched with fewer satellites are not enough." in text
     )
     assert "Why not fewer?" not in text and "You have found 45 satellites" in text
     assert "not every one to be the fewest satellites" in text
@@ -210,7 +215,7 @@ def test_smaller_ones_that_are_too_close_to_call_are_said_in_a_plain_line(
     nothing = dataclasses.replace(undecided, designs=(), is_finished=True)
     in_folder_of(service, job, [nothing])
     text = text_of(said_to_everybody(idle.get(job).text))
-    assert "No constellation was found that is enough Nearly every constellation that was searched" in text
+    assert "No constellation was found that is enough Nearly every constellation of those searched" in text
 
 
 def test_the_table_says_what_is_proven_of_its_lines(idle: TestClient) -> None:
@@ -227,9 +232,12 @@ def test_the_table_says_what_is_proven_of_its_lines(idle: TestClient) -> None:
     )
     service.store.finish(job.rpartition("/")[2], "done")
     text = text_of(said_to_everybody(idle.get(job).text))
-    assert "Each line is proven to be the fewest satellites for its number of orbital planes." in text
-    assert "nothing with up to 90 satellites is enough. More were not searched." in text
-    assert "Every constellation with fewer satellites has a coverage gap." in text
+    assert (
+        "Each line is proven to be the fewest satellites, of those searched, for its number of orbital "
+        "planes." in text
+    )
+    assert "none of those searched with up to 90 satellites is enough. More were not searched." in text
+    assert "Every constellation of those searched, with fewer than 45 satellites, has a coverage gap." in text
     in_folder_of(service, job, RUNNING["the smallest number"][0])
     text = text_of(said_to_everybody(idle.get(job).text))
     assert "Each line is proven to be enough, but not every one to be the fewest satellites." in text
@@ -294,7 +302,10 @@ def test_a_limit_that_a_visitor_set_is_named_and_one_click_takes_it_away(anna: T
     first = run(anna, "/searches", QUICK | {"planes": "three"})
     page = text_of(anna.get(first).text)
     assert "You allowed up to 3 orbital planes. With more, fewer satellites may be enough." in page
-    assert "Every constellation with fewer satellites in up to 3 orbital planes has a coverage gap" in page
+    assert re.search(
+        r"of those searched, with fewer than \d+ satellites and at most 3 orbital planes, has a coverage gap",
+        page,
+    )
     assert "up to 3 planes" in page and "Search again with any number of planes" in page
     wider = run(anna, f"{first}/more-planes", {})
     assert "You allowed" not in text_of(anna.get(wider).text)

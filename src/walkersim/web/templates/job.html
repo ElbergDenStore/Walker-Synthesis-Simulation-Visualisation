@@ -22,7 +22,7 @@
   {% elif height.smallest %}
   <p>
     {% if height.answer_is == found.THE_SMALLEST %}
-    Fewer are not enough{{ at_height(height) }}.
+    {{ found.fewer_are_not_enough(config) }}{{ at_height(height) }}.
     {% else %}
     Whether fewer are enough{{ at_height(height) }} is too close to call.
     {% endif %}
@@ -31,6 +31,7 @@
   {% elif not is_over %}
   <p>It goes through every {{ t.constellation }}, those with the fewest satellites first{{ at_height(height) }}:</p>
   {% endif %}
+  {% if found.only_these(config) %}<p>{{ found.only_these(config) }}</p>{% endif %}
   <ul>{% for said in found.what_is_open(height, is_over) %}<li>{{ said }}</li>{% endfor %}</ul>
 </div>
 {% endfor %}
@@ -78,7 +79,7 @@
   <h1 data-number="{{ best.min_elevation_deg }}">At least {{ found.degrees(best.min_elevation_deg) }}</h1>
   <p class="lead">
     {{ "A satellite" if needed == 1 else "%d satellites" | format(needed) }} can always stand that high: {{ words.planes_in_words(best.design) }},
-    {{ t.orbit_height }} {{ "%g" | format(best.design.orbit_height_km) }} km. This is {{ t.proven }}{{ ", but a higher answer may still come" if not search.is_finished }}.
+    {{ t.orbit_height }} {{ "%g" | format(best.design.orbit_height_km) }} km. This is {{ t.proven }}{{ ", but a higher answer may still come" if not search.is_answered }}.
   </p>
   {% elif smallest %}
   <h1 data-number="{{ smallest.num_sats }}">{{ smallest.num_sats }} satellite{{ " is" if smallest.num_sats == 1 else "s are" }} enough</h1>

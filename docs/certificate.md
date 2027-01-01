@@ -109,10 +109,12 @@ one elevation has the same gap, at the same place and time, at every higher one.
   rounded down to a hundredth. Then the same layout is asked again, until it says no.
 - Sizes below the bound of `size_bound.py`, taken at the elevation asked, are not looked at. The bound is a count of satellites in view
   on average, which only falls when the limit rises.
-- Layouts come with the fewest planes first. So the same two sides hold for each line of the table, among all with as few planes.
+- Layouts come with the fewest planes first. So the same two sides hold for each line of the table, among all with as few planes. Where a
+  question with some number of planes stayed undecided, its second side is raised, also if no design with so many planes was found and the
+  table has no line for it. Then a sentence below the table names that number of planes and the raised elevation.
 - **Undecided.** If the main search cannot settle a layout at one elevation, it is asked at 0.01, 0.02, 0.04 ... degrees more, until it
-  says no. The second side then names that elevation, for this and all later layouts, and the answer says that what lies between could not
-  be decided. This happens where all worst places of a design are equally bad: a ring right above the equator, over 0 to 5.5 degrees,
+  says no. The second side then names that elevation, for this and all later layouts. The later ones are not asked about what lies
+  between, so the answer says that it is open, and not that each was undecided there. This happens where all worst places of a design are equally bad: a ring right above the equator, over 0 to 5.5 degrees,
   has 33.02 and 33.04.
 
 Not used are the main search's conclusions from one orbit height to a lower one and from planes of ever more satellites. The answer is an
@@ -127,9 +129,16 @@ elevation, seen from the ground; the margins of the other sections are angles at
   satellites, 1 to 3 in view, some with a limit of planes), 165 lines of tables, no disagreement. Two of them had an undecided gap of 0.02
   degrees.
 
-**Not refereed yet.** No second agent has attacked this search, and it is as good as the main search on which it builds. As there, everything holds for
-circular orbits of equal height. If all satellites fly 7 km lower, the best designs at 500, 1000 and 1200 km lose 0.29, 0.15 and 0.13
-degrees of elevation.
+**What a "no" is about.** "None" always means none of those searched, and the sentence names each limit that was set: the number of satellites,
+of planes, the inclinations, the kind (`smallest/those_searched.py`). With at most 3 planes, none with exactly 97 satellites keeps a satellite above
+the horizon over the paper's region from 1000 km. In 97 planes, 97 satellites keep 27 degrees there.
+
+**Refereed** by the eighth referee ("Independent check"): no elevation and no "none reaches" was wrong. As in the main search, everything holds for
+circular orbits of equal height. The Earth's irregular field takes a real orbit about 7 km below its circle, at every orbit height. What that costs depends on the
+orbit height and on the elevation e: (R / r) cos e / d for each metre, with the slant range d (`smallest/lower_orbits.py` has the
+derivation). If all satellites fly 7 km lower, 20 degrees become 0.36 degrees less at 400 km, 0.29 at 500, 0.15 at 1000, 0.13 at 1200 and 0.08 at 2000
+km. The largest loss is 0.49 degrees at 400 km and 0.09 at 2000, both near 40 degrees. The answer states it for its own design. It is the size of the effect
+and not a bound, because real satellites are not all equally much lower, nor exactly in their places.
 
 ## Counts
 
@@ -327,6 +336,31 @@ the number of processors. Its sentence was: "For circular two-body orbits, every
 for each kind and height is proven unless undecided layouts are reported; but do not show the 'fewer planes' rows as proven when both kinds are
 searched, nor the first number as the smallest, until a1 and a2 are fixed." These are the first two faults above. It did not check Stars with free
 stagger or inclination, minima above about 165 satellites, or more than 4 in view.
+
+An eighth referee attacked the search for the best elevation and the corrections after the seventh, with its own orbits, ellipsoid and search.
+The argument held: one pass over the layouts, the raised limits, the kinds in turns, and exactly N.
+
+- **None reaches:** 197 requests (3 to 150 satellites, 1 to 3 in view, 400 to 2000 km; strips, caps, the equator, southern bands, the globe; with and without
+  limits). 376 658 layouts were asked at the elevation that the answer calls out of reach, and none covers. Its search left 8 undecided; for
+  these this program puts the best 0.002 to 0.02° below that elevation.
+- **Designs:** 1 431 stated ones, none with a gap. 18 cases of exactly N that are more than 1° below the best with at most N agree.
+- **Stopped and continued:** 48 searches with 285 stops: each limit on the way equals the final one, and every final file is the same.
+- **The main search with both kinds:** about 105 requests, and about 385 runs with layouts made undecided: no line beaten, none missing, no wrong
+  smallest size.
+
+What was wrong is what the program said at the edges. Corrected since, each with a test that failed before:
+
+- "Exactly N satellites cannot be arranged to keep a satellite above the horizon" was printed where a limit of planes, or an undecided layout, was the
+  reason. The website said it too. The same pattern was found and corrected in other sentences of both searches.
+- A limit that was raised at a number of planes without a design was in the files only, and not in the table.
+- With the single plane made undecided, the main search could give a Star with its planes on top of each other, and ended with an error. Such a
+  Star is one plane, and is not given any more.
+- A search killed in the milliseconds between two writings could go on without the kind it was at.
+- "Real orbits can take 0.1 to 0.3 degrees off" is wrong at low and at high orbits.
+
+Its sentence was: "For circular two-body orbits, both elevations shown, for at most N satellites, exactly N and each line of planes, held against
+an independent search and may be called proven; correct the sentence 'exactly N cannot be arranged' before the page goes public." It did not check more than 150
+satellites, more than 3 in view, several heights in one search, several processors, or the users on the other side of the equator.
 
 Not checked again: the sampled runs and the planted gaps. Not checked by anybody: the GPU part on a real GPU.
 

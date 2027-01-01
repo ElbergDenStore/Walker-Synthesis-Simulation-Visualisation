@@ -5,8 +5,8 @@ from collections.abc import Sequence
 from walkersim.synthesis.search_log import count_text
 from walkersim.synthesis.smallest.found_design import UndecidedLayout
 from walkersim.synthesis.smallest.search_result import HeightResult, SmallestSearchResult
+from walkersim.synthesis.smallest.those_searched import NAMES, joined, only_these
 
-NAMES = {"delta": "Walker Delta", "star": "Walker Star"}
 LAYOUTS_NAMED = 5
 """Of a longer list of undecided layouts, only the number of the others is printed."""
 
@@ -53,9 +53,9 @@ def what_is_open(search: SmallestSearchResult) -> list[str]:
             if kind.searched_to == 0:
                 lines.append(f"{where}: not searched.")
                 continue
-            what = "nothing"
+            what = "none of those searched"
             if kind.designs:
-                what = f"nothing in fewer than {count_text(kind.designs[-1].num_planes, 'plane')}"
+                what += f" in fewer than {count_text(kind.designs[-1].num_planes, 'plane')}"
             lines.append(
                 f"{where}: {what} with up to {count_text(kind.searched_to, 'satellite')} covers. More were "
                 "not tried."
@@ -64,7 +64,8 @@ def what_is_open(search: SmallestSearchResult) -> list[str]:
     if num_missing:
         were = "was" if num_missing == 1 else "were"
         lines.append(f"{count_text(num_missing, 'orbit height')} {were} not searched.")
-    return ["The search was stopped before its end.", *lines] if lines else []
+    stopped = f"The search was stopped before its end. {only_these(search.config)}".rstrip()
+    return [stopped, *lines] if lines else []
 
 
 def listed_layouts(kind: str, layouts: Sequence[UndecidedLayout]) -> str:
@@ -72,13 +73,9 @@ def listed_layouts(kind: str, layouts: Sequence[UndecidedLayout]) -> str:
     numbers = list(dict.fromkeys((layout.num_sats, layout.num_planes) for layout in layouts))
     said = [f"{num_sats} satellites in {count_text(planes, 'plane')}" for num_sats, planes in numbers]
     more = [f"{len(said) - LAYOUTS_NAMED} more"] if len(said) > LAYOUTS_NAMED else []
-    return f"{_joined([*said[:LAYOUTS_NAMED], *more], 'and')} ({NAMES[kind]})"
+    return f"{joined([*said[:LAYOUTS_NAMED], *more])} ({NAMES[kind]})"
 
 
 def listed_planes(planes: Sequence[int]) -> str:
     numbers = [str(number) for number in planes]
-    return f"{_joined(numbers, 'or')} {'plane' if numbers == ['1'] else 'planes'}"
-
-
-def _joined(parts: Sequence[str], last_word: str) -> str:
-    return f" {last_word} ".join(filter(None, [", ".join(parts[:-1]), parts[-1]]))
+    return f"{joined(numbers, 'or')} {'plane' if numbers == ['1'] else 'planes'}"

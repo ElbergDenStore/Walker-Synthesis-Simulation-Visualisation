@@ -62,7 +62,8 @@ def _search_kind(
     most_planes = min(family.num_planes_range[1], config.num_sats)
     last = min(up_to_planes, most_planes)
     (known,) = [one.answer for one in progress.height.kinds if one.kind == kind]
-    if known.is_finished or known.planes_settled >= last:
+    # If all planes are settled and only the word is missing that the kind is finished, it is said below.
+    if known.is_finished or (known.planes_settled >= last and last < most_planes):
         return
     logger.info("Walker %s, %g km, up to %d planes", kind.capitalize(), height_km, last)
     follow = progress.follower_of(kind)

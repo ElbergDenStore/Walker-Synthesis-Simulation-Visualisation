@@ -127,7 +127,7 @@ def test_a_search_that_is_out_of_time_keeps_what_is_proven_and_continues_later(
     arguments = ["synthesize", "numerical", str(tmp_path / "norway.toml"), "--output", str(tmp_path / "part")]
     assert walkersim_main([*arguments, "--threads", "1", "--max-minutes", "1"]) == 0
     printed = capsys.readouterr().out
-    assert "1200 km, Walker Delta: nothing with up to 29 satellites covers. More were not tried." in printed
+    assert "1200 km, Walker Delta: none of those searched with up to 29 satellites" in printed
     assert "1 orbit height was not searched." in printed
     assert "Every smaller design" not in printed
 
@@ -194,7 +194,10 @@ def test_what_is_printed_says_what_was_searched(norway: Path) -> None:
     assert "any number of planes" in asked and "every inclination from 0 to 90 degrees" in asked
     text = tables(search)
     assert "36 in 3" in text and "39 in 3" in text
-    assert "Still fewer planes do not cover, with up to twice the fewest satellites." in text
+    assert (
+        "With still fewer planes, none of those searched with up to twice the fewest satellites covers."
+        in text
+    )
     said = meaning(search)
     assert "Every smaller design of those searched has a gap." in said and "you allowed" not in said
     assert "34 satellites are enough as a Walker Delta" in first_answer(1200, search.heights[1].kinds[0])
@@ -209,7 +212,7 @@ def test_a_limit_that_a_person_set_is_named(tmp_path: Path) -> None:
     ]
     assert "up to 3 planes, as you asked" in question(config)
     assert "uses all 3 planes that you allowed. With more, fewer satellites may be enough." in meaning(search)
-    assert "With 1 plane nothing covers, however many satellites it holds." in tables(search)
+    assert "With 1 plane none of those searched covers, however many satellites it holds." in tables(search)
 
 
 def test_nothing_found_is_said_with_its_reason(
@@ -225,8 +228,12 @@ def test_nothing_found_is_said_with_its_reason(
     save_config(config, tmp_path / "few.toml")
     arguments = ["synthesize", "numerical", str(tmp_path / "few.toml"), "--output", str(tmp_path / "out")]
     assert walkersim_main([*arguments, "--threads", "1"]) == 0
-    assert "Nothing that was searched covers the region." in capsys.readouterr().out
-    assert "no Walker Delta covers (however many satellites each plane holds)" in caplog.text
+    printed = capsys.readouterr().out
+    assert "No Walker Delta of those searched, with at most 4 orbital planes, covers the region." in printed
+    assert "At 550 km that holds for any number of satellites." in printed
+    assert (
+        "no Walker Delta of those searched covers (however many satellites each plane holds)" in caplog.text
+    )
     assert not (tmp_path / "out/designs.csv").exists()
 
 

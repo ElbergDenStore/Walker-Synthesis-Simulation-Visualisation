@@ -59,7 +59,8 @@ the result of each question the other is one tap away, with everything carried o
 - The answer has two sides, both from the search itself: the elevation that the constellation guarantees, and one that is proven to be out of
   reach (`none_reaches_deg`), mostly a hundredth of a degree above. If fewer satellites do better than all, it also says what exactly so many do.
 - The table shows what fewer orbital planes cost. The pictures take the guaranteed elevation for the minimum elevation.
-- Too few satellites are an answer: "5 satellites are not enough", and how many it takes at least.
+- Too few satellites are an answer: "5 satellites are not enough", and how many it takes at least. If a limit was set, by the visitor or by this
+  website, no page says what satellites cannot do, only what none "of those searched" does, and names the limit.
 - While the search runs, the page says what is guaranteed so far, and up to how many planes nothing does better.
 
 ![The result on a phone: 24.99 degrees above the horizon with at most 60 satellites, the way back to the first question, a drawing of the angle, and what fewer orbital planes cost](images/website_best_elevation_phone.png)
