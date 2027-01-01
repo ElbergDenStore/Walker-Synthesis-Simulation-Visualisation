@@ -504,14 +504,24 @@ From `walkersim.orbit_history.repeating_tracks`. What a place gains from satelli
 Which real satellites keep a ground track, and what real regional systems serve: `docs/real_regional_constellations.md`. On the command line, `walkersim
 real-constellations DIR --only regional --output DIR`.
 
-From `walkersim.orbit_history.payloads`, `track_hold` and `held_tracks`.
+From `walkersim.orbit_history.payloads`.
 
 | Name | What it does |
 |---|---|
 | `read_payloads(path)` | every `Payload` of the catalogue, by number |
 | `read_payload_series(folder, payloads)` | the element sets of all of them through the year |
-| `track_history(sets)` | `TrackHistory` of one satellite: `turns_per_day`, and `longitude_deg(turns, days)` of its track at every set |
+
+From `walkersim.orbit_history.track_hold`.
+
+| Name | What it does |
+|---|---|
+| `track_history(sets)` | `TrackHistory` of one satellite: `turns_per_day`, and the longitude of its track at every set for a cycle of so many turns and days |
 | `best_held_cycle(history)` | the `HeldCycle` that it keeps best, with the `band_deg` it stayed in and the `chance` of that |
+
+From `walkersim.orbit_history.held_tracks`.
+
+| Name | What it does |
+|---|---|
 | `track_satellites(sets, payloads)` | a `TrackedSatellite` for each payload, with `is_held` and `is_flown` |
 
 From `walkersim.orbit_history.service`. Ellipses and high orbits included.
