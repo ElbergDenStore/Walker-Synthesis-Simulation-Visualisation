@@ -28,6 +28,8 @@ Last updated: 2027-01-01. Branch: `claude/inspiring-bell-p4sltp`, pull request 1
   five matches while typing, a chosen place stays chosen; the 101 to show with moving pictures why coverage
   is zonal, why all planes share height and inclination (J2), and the 63.4 degrees of elliptical orbits; "it
   should be correct but also simple enough for people to understand" (D59, tasks 56 and 57).
+- 2027-01-01: "For the synthesis i would like an option to synthesize using sgp4 propagator for the gridsearch. It
+  cannot be too expensive. Also a gpu sgp4 propagator exists i think." (D64, task 66.)
 - 2026-12-30, later: "if you see something stupid, dont port stupidity, i need you to be intelligent and
   reflective not just doing tasks fast. This is what the subagents are for, you need to think." Hence D35 and
   D36 in `PLAN.md`: right by default, MATLAB's behaviour only as explicit inputs of the reference tests.
@@ -89,7 +91,7 @@ satellites, and for engineers the numbers and commands. It speaks the field's la
 
 The documents were audited against the stored files on 1 January and corrected (task 62).
 
-**Every task of the plan is closed.** A last read of the newest code by fresh eyes found sentences on the website
+**One task is open** (#67, SGP4 as a choice of the synthesis, asked for on 1 January). A last read of the newest code by fresh eyes found sentences on the website
 that said more than was proven (a range of plane numbers that included one never shown to fail; "the best" where a
 question stayed open). They are corrected, and each decision about a result is now written once and asked by both the
 command line and the website (task 64). What is left is yours: "Needs the user" below, first of all merging the pull
@@ -151,7 +153,9 @@ reproduce it.
 
 ## Next tasks
 
-None. New work starts as a GitHub issue; `python3 tools/tasks.py` lists the open ones.
+- #67 SGP4 as a choice of the synthesis, on the website and the command line (task 66)
+
+New work starts as a GitHub issue; `python3 tools/tasks.py` lists the open ones.
 
 ## Needs the user
 
