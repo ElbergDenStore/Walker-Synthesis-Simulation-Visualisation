@@ -33,6 +33,12 @@ Last updated: 2027-01-01. Branch: `claude/inspiring-bell-p4sltp`, pull request 1
 - 2027-01-01, later: "does 101 show the assymmetry of the real world due to j3 where North hemisphere has satellites
   10 km higher or some shit. J3 builds up slowly. J2 is easy to see and understand" (task 67. On a frozen orbit the
   satellites are lower in the north, not higher: about 7.5 km times the sine of the inclination.)
+- 2027-01-01, on SGP4: "I expect sgp4 to include all the perturbations" (it has J2, J3 and J4, and drag is off here;
+  the site now says so). Then: "For modelling i don't need any more precision. However, i do want to investigate how
+  impossible synchronized orbits are. I saw a plot of solar activity which is impossible to predict but for the same
+  satellites in the same walker constellation they will not drift out of phasing while others would. Is it possible
+  to evaluate something from historic tles or something or what can we do to show evidence of zonal regions making
+  more sense?" (D65, task 68.) The cloud environment was given CelesTrak and Figshare for it.
 - 2026-12-30, later: "if you see something stupid, dont port stupidity, i need you to be intelligent and
   reflective not just doing tasks fast. This is what the subagents are for, you need to think." Hence D35 and
   D36 in `PLAN.md`: right by default, MATLAB's behaviour only as explicit inputs of the reference tests.
@@ -165,8 +171,10 @@ reproduce it.
 
 ## Next tasks
 
-None but a last read of the SGP4 files by fresh eyes, under way. New work starts as a GitHub issue;
-`python3 tools/tasks.py` lists the open ones.
+- #67 SGP4 as a choice of the synthesis: built and merged; a last read by fresh eyes is under way
+- #69 What real constellations show about shells, drift and drag (task 68)
+
+New work starts as a GitHub issue; `python3 tools/tasks.py` lists the open ones.
 
 ## Needs the user
 
@@ -302,11 +310,6 @@ Nothing here blocks the work. The first three change what the paper can say.
   against a source, gives 6.4 to 6.7 km at 75 degrees, 9.0 to 9.5 km for polar orbits and a small or reversed shift
   near 66 degrees. The site says that its number shows the size of the effect and is not a limit. Say if the number
   should follow the inclination with the further terms; their values must then be taken from a source first.
-- **SGP4 is not every perturbation** (your message of 1 January: "I expect sgp4 to include all the perturbations").
-  It has J2, J3 and J4, no further terms, no Sun or Moon at these heights, and air drag is set to zero for a Walker
-  design. A propagator that integrates the orbit with the full field, air, Sun and Moon would be a new backend
-  behind the existing interface, sampled like SGP4 and slower; it needs your choices (mass and area for drag, solar
-  activity, station keeping). Not built; say if you want it.
 - **When you merge the pull request, use a merge commit, not a squash.** The reference fixtures and several
   documents name commits that exist only on this branch (`6195ee4`, the MATLAB export) or in the history
   (`235445d`, the last commit of the MATLAB toolkit; `5ac575c`; tag `v1.0.0`). A squash would leave those names
