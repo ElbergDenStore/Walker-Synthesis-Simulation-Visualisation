@@ -14,15 +14,18 @@ one number per element set shows at once whether the track repeats and whether i
 is the longitude at which the satellite crosses the equator northward; on an ellipse it is that plus a
 constant, as long as the perigee stays (`longitude_of_apogee_deg` says where the satellite really hangs).
 
-**Chance.** Every number of turns is near some N / D. `chance` is the probability that a satellite with any
-odd number of turns would seem to hold some track of up to D days as well as this one does.
+**Chance.** Every number of turns is near some N / D. `HeldCycle.chance` is the probability that a satellite
+whose turns per day are any number at all, and never change, would seem to hold *some* track of up to
+`Limits.longest_cycle_days` as well as this one does (`chance_of_any_cycle`). Trying many cycles makes that
+several times larger than for the one cycle that was found.
 """
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from functools import cache
 from math import gcd
 
 import numpy as np
+from numpy.typing import ArrayLike
 
 from walkersim.constants import J2000_JULIAN_DATE
 from walkersim.orbit_history.daily import wrapped_deg
@@ -33,11 +36,34 @@ from walkersim.orbit_history.ground_tracks import (
     SIDEREAL_RATE_deg_per_day,
 )
 
-LONGEST_CYCLE_DAYS = 30
-"""Cycles of more days cannot be told from chance: there are too many of them."""
 NO_NODE_BELOW_deg = 1.0
 """Over the equator an orbital plane has no node to speak of: a hundredth of a degree moves it by tens."""
 SETS_BEFORE_AND_AFTER = 5
+PERCENT_IN_BAND = (2, 98)
+"""The sets that lie furthest west and east are left out of the band: some are wrong."""
+
+
+@dataclass(frozen=True)
+class Limits:
+    """What a track must keep to be called held. `held_limits.csv` shows what each limit decides."""
+
+    widest_band_deg: float = 10.0
+    share_of_pass: float = 0.25
+    """The band may be at most this part of the distance to the next pass of the same track."""
+    longest_cycle_days: int = 30
+    """Longer cycles are so many that some of them fits every satellite."""
+    most_chance: float = 0.01
+
+    def band_deg(self, turns: ArrayLike) -> np.ndarray:
+        """Return how wide the band may be for a cycle of so many turns."""
+        return np.minimum(self.widest_band_deg, 360 / np.asarray(turns) * self.share_of_pass)
+
+    def allow(self, cycle: "HeldCycle") -> bool:
+        """Return whether the cycle counts as held."""
+        return bool(cycle.band_deg <= self.band_deg(cycle.turns)) and cycle.chance < self.most_chance
+
+
+LIMITS = Limits()
 
 
 @dataclass(frozen=True)
@@ -74,6 +100,7 @@ class HeldCycle:
     band_deg: float
     """Width of the band of longitudes that it stayed in for 96 % of the sets."""
     chance: float
+    """How likely a track of any cycle is held this well by chance."""
 
     @property
     def distance_between_tracks_deg(self) -> float:
@@ -119,23 +146,65 @@ def cycles_per_turn(longest_days: int) -> int:
     return sum(gcd(turns, days) == 1 for days in range(1, longest_days + 1) for turns in range(1, days + 1))
 
 
-def best_held_cycle(history: TrackHistory) -> HeldCycle:
-    """Return the cycle of up to `LONGEST_CYCLE_DAYS` whose being held is least likely to be chance."""
+def best_held_cycle(history: TrackHistory, limits: Limits = LIMITS) -> HeldCycle:
+    """Return the cycle, of those not longer than the limit, whose being held is least likely to be chance."""
     turns_per_day = history.turns_per_day
-    days_seen = np.ptp(history.earth_turned_deg) / 360
-    found = []
-    for days in range(1, LONGEST_CYCLE_DAYS + 1):
+    days_seen = float(np.ptp(history.earth_turned_deg) / 360)
+    best: HeldCycle | None = None
+    smallest_chance = np.inf
+    for days in range(1, limits.longest_cycle_days + 1):
         turns = max(1, round(turns_per_day * days))
         if gcd(turns, days) > 1:
             continue
         longitude_deg = history.longitude_deg(turns, days)
-        low_deg, high_deg = np.percentile(longitude_deg, (2, 98))
+        low_deg, high_deg = np.percentile(longitude_deg, PERCENT_IN_BAND)
         band_deg = float(high_deg - low_deg)
-        # A satellite stays within the band if its turns per day are this close to the cycle's, on either side
-        reach = band_deg / 360 / days_seen * turns_per_day
-        chance = min(1.0, 2 * reach * cycles_per_turn(days))
-        found.append(HeldCycle(turns, days, float(np.median(longitude_deg)), band_deg, chance))
-    return min(found, key=lambda cycle: cycle.chance)
+        chance = 2 * reach_of_band(band_deg, turns_per_day, days_seen) * cycles_per_turn(days)
+        if chance < smallest_chance:
+            smallest_chance = chance
+            best = HeldCycle(turns, days, float(np.median(longitude_deg)), band_deg, 1.0)
+    return replace(best, chance=chance_of_any_cycle(smallest_chance, turns_per_day, days_seen, limits))
+
+
+def reach_of_band(band_deg: ArrayLike, turns_per_day: ArrayLike, days_seen: float) -> np.ndarray:
+    """Return how far from a cycle's the turns per day may be if the track is to stay within a band."""
+    low, high = PERCENT_IN_BAND
+    days_in_band = days_seen * (high - low) / 100
+    return np.asarray(band_deg) / 360 / days_in_band * np.asarray(turns_per_day)
+
+
+def chance_of_any_cycle(
+    smallest_chance: float, turns_per_day: float, days_seen: float, limits: Limits = LIMITS
+) -> float:
+    """Return how likely it is that, of all cycles, some one is held as well as the best one was.
+
+    `smallest_chance` is that of the best cycle as if no other had been tried. With any other cycle of up to D
+    days the same is reached by a satellite whose turns per day are within smallest_chance / (2 x number of
+    such cycles) of N / D, and whose band is not too wide. The answer is the share of all turns per day, from
+    half a turn below to half a turn above, that lies within reach of at least one cycle.
+    """
+    turns, days = _cycles_around(round(turns_per_day), limits.longest_cycle_days)
+    fraction = turns / days
+    reach = np.minimum(
+        smallest_chance / 2 / np.array([cycles_per_turn(int(number)) for number in days]),
+        reach_of_band(limits.band_deg(turns), fraction, days_seen),
+    )
+    order = np.argsort(fraction - reach)
+    start, end = (fraction - reach)[order], (fraction + reach)[order]
+    covered_before = np.concatenate([[-np.inf], np.maximum.accumulate(end)[:-1]])
+    return float(np.clip(end - np.maximum(start, covered_before), 0, None).sum())
+
+
+@cache
+def _cycles_around(whole_turns: int, longest_days: int) -> tuple[np.ndarray, np.ndarray]:
+    """Return turns and days of every cycle from half a turn a day below a whole number to half above."""
+    found = [
+        (turns, days)
+        for days in range(1, longest_days + 1)
+        for turns in range(1, (whole_turns + 1) * days)
+        if gcd(turns, days) == 1 and abs(turns / days - whole_turns) <= 0.5
+    ]
+    return tuple(np.array(found).T)
 
 
 def largest_step_m(sets: ElementSets) -> float:
@@ -145,9 +214,17 @@ def largest_step_m(sets: ElementSets) -> float:
     return float(np.abs(step_m - np.median(step_m)).max()) if len(step_m) else float("nan")
 
 
+def num_steps(sets: ElementSets, least_step_m: float) -> int:
+    """Return how many separate times the semi-major axis made a step of at least this size."""
+    step_m = _steps_m(sets)
+    is_large = np.abs(step_m - np.median(step_m)) > least_step_m if len(step_m) else np.array([], dtype=bool)
+    return int(np.diff(is_large.astype(int), prepend=0).clip(0).sum())
+
+
 def largest_rise_m(sets: ElementSets) -> float:
     """Return the largest growth of the semi-major axis in the same sense. Air drag can only lower an orbit,
-    by sudden large steps in a storm, so in low orbits a rise shows an engine where a step does not."""
+    by sudden large steps in a storm, so in low orbits a rise shows an engine where a step does not. The usual
+    change is not taken off here."""
     step_m = _steps_m(sets)
     return float(step_m.max()) if len(step_m) else float("nan")
 

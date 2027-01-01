@@ -12,8 +12,8 @@ from pathlib import Path
 
 import numpy as np
 
-from walkersim.orbit_history.element_sets import ElementSets, day_number
-from walkersim.orbit_history.space_track_series import _numbers_in
+from walkersim.orbit_history.element_sets import ElementSets
+from walkersim.orbit_history.space_track_series import series_rows
 
 WORKING_CODES = frozenset("+PBSX")
 """CelesTrak's codes for operational, partly operational, backup or standby, spare, and extended mission. "-"
@@ -48,21 +48,10 @@ def read_payloads(path: Path) -> dict[int, Payload]:
 
 
 def read_payload_series(folder: Path, payloads: dict[int, Payload]) -> ElementSets:
-    """Return the element sets of all payloads in the daily files of the public year.
-
-    `read_series` in space_track_series.py reads the same files by the names of the satellites. Predictions,
-    which hold for a day after their file, are left out here as there.
-    """
+    """Return the element sets of all payloads in the daily files of the public year."""
     numbers = array("d")  # a list of lists would take some gigabytes
-    paths = sorted(folder.glob("*space_track_data.csv"))
-    if not paths:
-        raise FileNotFoundError(f"{folder} has no file *space_track_data.csv")
-    for path in paths:
-        day_after_file = day_number(path.stem.split("_")[2]) + 1  # full_data_2024-05-10_2024-05-11_space_...
-        with path.open(encoding="utf-8", newline="") as file:
-            for row in csv.DictReader(file):
-                if _number_of(row) in payloads and (values := _numbers_in(row))[1] <= day_after_file:
-                    numbers.extend(values)
+    for _, values in series_rows(folder, lambda row: _number_of(row) in payloads):
+        numbers.extend(values)
     columns = np.frombuffer(numbers).reshape(-1, 8).T
     return ElementSets(columns[0].astype(int), *columns[1:]).in_order()
 

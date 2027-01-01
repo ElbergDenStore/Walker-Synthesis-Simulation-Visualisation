@@ -63,6 +63,8 @@ class Service:
     """Satellites at `SEEN_FROM_deg` or higher, on average."""
     middle_range_m: np.ndarray
     """Distance to the satellite that counts, the median over time."""
+    farthest_range_m: np.ndarray
+    """The same at the moment when it is farthest."""
 
 
 def service_over(positions_m: np.ndarray, num_needed: int) -> Service:
@@ -80,17 +82,19 @@ def service_over(positions_m: np.ndarray, num_needed: int) -> Service:
     for start in range(0, num_times, STEPS_AT_ONCE):
         sine, range_m = _seen_from(places_m, up, positions_m[start : start + STEPS_AT_ONCE])
         which = np.argsort(-sine, axis=-1)[..., num_needed - 1 : num_needed]
-        counts = np.take_along_axis(sine, which, axis=-1)[..., 0]
-        lowest = np.minimum(lowest, counts.min(axis=0))
+        sine_that_counts = np.take_along_axis(sine, which, axis=-1)[..., 0]
+        lowest = np.minimum(lowest, sine_that_counts.min(axis=0))
         num_in_view += (sine >= np.sin(np.radians(SEEN_FROM_deg))).sum(axis=(0, 2))
         ranges.append(np.take_along_axis(range_m, which, axis=-1)[..., 0].astype(np.float32))
     shape = grid[0].shape
+    ranges_m = np.concatenate(ranges)
     return Service(
         latitude_deg,
         longitude_deg,
         np.degrees(np.arcsin(lowest)).reshape(shape),
         (num_in_view / num_times).reshape(shape),
-        np.median(np.concatenate(ranges), axis=0).reshape(shape),
+        np.median(ranges_m, axis=0).reshape(shape),
+        ranges_m.max(axis=0).reshape(shape),
     )
 
 
@@ -123,19 +127,15 @@ def share_of_earth(is_inside: np.ndarray, latitude_deg: np.ndarray) -> float:
     return float((area * is_inside).sum() / area.sum())
 
 
-def unevenness(service: Service) -> float:
-    """Return how unlike the longitudes are at the latitudes that a system serves.
+def unevenness(mean_in_view: np.ndarray) -> np.ndarray:
+    """Return how unlike the longitudes of each latitude are, `[latitude]`, from `[latitude, longitude]`.
 
-    Those are the latitudes, up to 70 degrees, that on average over their longitudes have at least half as
-    many satellites in view as the best latitude. At each of them the mean number in view at the longitude
-    that sees fewest is divided by that at the one that sees most, and the smallest quotient is returned. 1 is
-    a service for whole bands of latitudes; 0 means that some of the band never sees a satellite. Beyond 70
-    degrees all longitudes are near each other.
+    The mean number of satellites in view at the longitude that sees fewest, divided by that at the one that
+    sees most. 1 is a service alike for the whole band, 0 means that part of the band never sees a satellite,
+    and NaN that nobody at the latitude does. How many satellites are needed at once plays no part.
     """
-    mean_in_view = service.mean_in_view[np.abs(service.latitude_deg) <= 70]
-    of_latitude = mean_in_view.mean(axis=1)
-    served = mean_in_view[of_latitude >= of_latitude.max() / 2]
-    return float((served.min(axis=1) / served.max(axis=1)).min())
+    fewest, most = mean_in_view.min(axis=1), mean_in_view.max(axis=1)
+    return np.divide(fewest, most, out=np.full(len(most), np.nan), where=most > 0)
 
 
 def delay_ms(range_m: float) -> float:
@@ -143,6 +143,6 @@ def delay_ms(range_m: float) -> float:
     return 1000 * range_m / SPEED_OF_LIGHT_m_s
 
 
-def loss_against_1000_km_dB(range_m: float) -> float:
-    """Return how much weaker a signal arrives than from 1000 km away: 20 log10(d / 1000 km)."""
-    return float(20 * np.log10(range_m / 1e6))
+def loss_against_dB(range_m: float, other_range_m: float) -> float:
+    """Return how much weaker a signal arrives than over another distance: 20 log10(d / d_other)."""
+    return float(20 * np.log10(range_m / other_range_m))

@@ -14,7 +14,7 @@ columns. What their description does not say, found by looking:
 
 import csv
 import re
-from collections.abc import Sequence
+from collections.abc import Callable, Iterator, Sequence
 from datetime import datetime
 from pathlib import Path
 
@@ -28,6 +28,23 @@ MINUTES_PER_DAY = 1440.0
 def read_series(folder: Path, name_prefixes: Sequence[str]) -> tuple[ElementSets, dict[int, str]]:
     """Return the element sets of all satellites whose name begins so, and the satellites' names by number."""
     rows, names = [], {}
+    for row, numbers in series_rows(
+        folder, lambda row: row["Satellite_Name"].startswith(tuple(name_prefixes))
+    ):
+        rows.append(numbers)
+        names[numbers[0]] = row["Satellite_Name"].strip()
+    columns = np.array(rows).T
+    return ElementSets(columns[0].astype(int), *columns[1:]).in_order(), names
+
+
+def series_rows(
+    folder: Path, is_wanted: Callable[[dict[str, str]], bool]
+) -> Iterator[tuple[dict[str, str], list[float]]]:
+    """Yield the wanted rows of all daily files, each as text by column name and as numbers.
+
+    The numbers are in the order of the fields of `ElementSets`. Predictions, which hold for a day after their
+    file, are left out.
+    """
     paths = sorted(folder.glob("*space_track_data.csv"))
     if not paths:
         raise FileNotFoundError(f"{folder} has no file *space_track_data.csv")
@@ -37,13 +54,8 @@ def read_series(folder: Path, name_prefixes: Sequence[str]) -> tuple[ElementSets
         end_of_file_day = day_number(dates[1]) + 1
         with path.open(encoding="utf-8", newline="") as file:
             for row in csv.DictReader(file):
-                if row["Satellite_Name"].startswith(tuple(name_prefixes)):
-                    numbers = _numbers_in(row)
-                    if numbers[1] <= end_of_file_day:
-                        rows.append(numbers)
-                        names[numbers[0]] = row["Satellite_Name"].strip()
-    columns = np.array(rows).T
-    return ElementSets(columns[0].astype(int), *columns[1:]).in_order(), names
+                if is_wanted(row) and (numbers := _numbers_in(row))[1] <= end_of_file_day:
+                    yield row, numbers
 
 
 def _numbers_in(row: dict[str, str]) -> list[float]:
