@@ -1,5 +1,5 @@
 # One payload above the low orbits that works and did not keep a track by the rule.
-# Commit: 871409ffcc337d82532d3c33c898f6ff3e373836, with uncommitted changes
+# Commit: ac8f1c28defefb4336bd19b6f343a3cd48e478f7
 kind,turns,days,number,name,owner,launched,state,on_station,status_2027,perigee_km,apogee_km,inclination_deg,track_longitude_deg,band_deg,distance_between_tracks_deg,chance,apogee_longitude_deg,largest_step_m,days_seen
 "medium height, round",157,16,1361,LCS 1,US,1965,working,True,+,2782,2799,32.14,0.12,11.235,2.293,0.029,,2,336
 "medium height, round",51,8,8820,LAGEOS 1,US,1976,working,True,+,5838,5946,109.86,4.123,6.002,7.059,0.029,,1,334

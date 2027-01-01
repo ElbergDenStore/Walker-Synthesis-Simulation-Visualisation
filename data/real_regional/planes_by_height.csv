@@ -1,5 +1,5 @@
 # The planes of OneWeb at one height, in the year and today: how fast they turn, and the inclination that J2 asks for at that height if they are to turn like the middle plane.
-# Commit: 871409ffcc337d82532d3c33c898f6ff3e373836, with uncommitted changes
+# Commit: ac8f1c28defefb4336bd19b6f343a3cd48e478f7
 period,orbit_height_km,num_sats,inclination_deg,inclination_asked_deg,node_rate_J2_deg_per_day,node_rate_measured_deg_per_day,satellites_run_ahead_of_plane_below_deg_per_day
 year,1174.85,49,87.9318,87.9307,-0.19899,-0.19857,0.0
 year,1178.88,50,87.925,87.9269,-0.19927,-0.19886,-3.79

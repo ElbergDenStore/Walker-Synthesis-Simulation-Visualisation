@@ -1,5 +1,5 @@
 # Places below a satellite every ten minutes, over a repeat of its track.
-# Commit: 871409ffcc337d82532d3c33c898f6ff3e373836, with uncommitted changes
+# Commit: ac8f1c28defefb4336bd19b6f343a3cd48e478f7
 system,name,minute,latitude_deg,longitude_deg,height_km
 Michibiki,QZS-2 (MICHIBIKI-2),0,38.96,146.32,38941
 Michibiki,QZS-2 (MICHIBIKI-2),10,38.77,146.58,38925

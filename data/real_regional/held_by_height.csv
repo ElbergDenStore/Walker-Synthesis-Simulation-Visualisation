@@ -1,5 +1,5 @@
-# Low payloads by mean height: how many were flown or left alone, and how many of both kept a track.
-# Commit: 871409ffcc337d82532d3c33c898f6ff3e373836, with uncommitted changes
+# Low payloads by mean height: flown and left alone, and how many of both held a track.
+# Commit: ac8f1c28defefb4336bd19b6f343a3cd48e478f7
 from_km,to_km,num_payloads,num_flown,num_flown_and_held,num_left_alone,num_left_alone_and_held
 0,600,7953,7000,20,953,0
 600,840,903,496,30,407,0
