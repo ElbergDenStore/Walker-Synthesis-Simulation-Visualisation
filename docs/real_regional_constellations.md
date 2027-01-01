@@ -6,7 +6,7 @@ other. They were found by a rule in the catalogue of all payloads and not taken 
 `PLAN.md`).
 
 Two sets of data: **the year**, 28 April 2024 to 31 March 2025, with an orbit nearly every day for 12 732 payloads; and
-**today**, 1 January 2027, with one orbit for each of 17 019 active satellites. Every number is from a table in
+**today**, 1 January 2027, with one orbit for each of 17 019 active satellites. Numbers are from the tables in
 `data/real_regional/`, named in brackets. What a system is *for* is not in the data: such statements have a source, or are marked
 *not sourced*.
 
@@ -182,7 +182,7 @@ In the first figure, CSK is COSMO-SkyMed, S is Sentinel, TH is Tianhui and C is 
 ![The tracks of TeLEOS-2 around the equator and of CSG-1 over Italy](../data/real_regional/figures/real_low_tracks.png)
 
 - **Tightest**: Sentinel-1A, TerraSAR-X, the three RCM and a few Chinese satellites kept their track within 0.003 to 0.006 degrees, which is 300 to 700 m, for eleven months of a strong Sun.
-- **Trains.** In the year, 17 tracks carried two satellites or more (`same_track.csv`). The largest, of two nations: **four Italian COSMO-SkyMed and CSG and two Argentine SAOCOM**, and a fifth Italian one, seven in all, pass the same
+- **Trains.** In the year, 17 tracks carried two satellites or more (`same_track.csv`). The largest, of two nations: **five Italian satellites (COSMO-SkyMed and its successor CSG) and two Argentine SAOCOM** pass the same
   lines within 1.5 km, on whole days of a cycle of 16. They [work together for emergencies](https://directory.eoportal.org/satellite-missions/saocom). A third CSG has joined since, and the first COSMO-SkyMed is no longer there. Others: TerraSAR-X, TanDEM-X and the
   Spanish [PAZ](https://www.dlr.de/en/rb/research-operation/missions/earth-observation-science/paz); Landsat 8 and 9, [8 days apart](https://www.usgs.gov/faqs/what-landsat-satellite-constellation); the three Canadian RCM, 4 days apart.
 - **Same plane, other track.** Sentinel-5P flies [a few minutes behind Suomi NPP](https://sentinel.esa.int/web/sentinel/missions/sentinel-5p/orbit) in the same cycle, but its track lies a quarter of a pass beside, because the Earth turns in those minutes.
@@ -203,14 +203,14 @@ In the first figure, CSK is COSMO-SkyMed, S is Sentinel, TH is Tianhui and C is 
 
 ## What this means for a design
 
-- **For one region, real systems go high.** At 1000 km a satellite is in view for minutes, wherever its track runs. `docs/regional_designs.md` finds the same from the other side: low regional designs save little. Nobody flies one.
+- **For one region, real systems go high.** At 1000 km a satellite is in view for minutes, wherever its track runs. `docs/regional_designs.md` finds the same from the other side: low regional designs save little. None was found in the data.
 - **Ellipses are the real competitor in the far north**: 2 to 5 satellites against 36 to 82. A fair comparison needs the link: 31 to 33 dB, and the antenna that makes up for it.
 - **Holding a track is not the obstacle.** 88 low satellites do it, and some within 700 m.
 - **If a track is to repeat, stay away from one and two turns a day**, or plan to push. Seventeen turns in 8 or 10 days keep themselves.
 
 ## Limits
 
-- **What the catalogue leaves out.** 746 payloads in Earth orbit have no published elements, 710 of them American. Military satellites on ellipses would be among them *(not sourced)*, so "all" here means all that are published.
+- **What the catalogue leaves out.** 746 payloads in Earth orbit have no published elements, 710 of them American (counted in `satcat.csv` of that day; not in a table here). Military satellites on ellipses would be among them *(not sourced)*, so "all" here means all that are published.
 - **The year ends in March 2025.** Satellites launched later have one orbit here, and nothing is said about whether they hold it.
 - **Whether a satellite works** is CelesTrak's word of today, not of the year. A satellite that failed in between counts as flown if its orbit shows a step or its track is held against drift, and else as left alone.
 - **"Not pushed"** means no step above 1 km in height within ten days. Smaller pushes cannot be told from the Moon's pull.
