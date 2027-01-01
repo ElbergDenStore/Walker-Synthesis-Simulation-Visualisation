@@ -104,7 +104,7 @@ def test_todays_shells_come_from_a_two_line_element_file(tmp_path):
     (tmp_path / "today_madeup.tle").write_text("\n".join(lines))
     assert main([str(tmp_path), "--output", str(tmp_path), "--only", "today"]) == 0
     shell, elsewhere = read_rows(tmp_path / "shells_today.csv")
-    assert (shell["shell"], shell["num_sats"]) == ("1200.0 km, 87.90°", "30")
+    assert (shell["shell"], shell["num_sats"]) == ("1200.0 km, 87.9°", "30")
     assert (shell["num_planes"], shell["sats_per_plane_max"]) == ("6", "5")
     assert float(shell["plane_distance_max_deg"]) == pytest.approx(60, abs=0.01)
     assert (elsewhere["shell"], elsewhere["num_sats"]) == ("elsewhere", "0")

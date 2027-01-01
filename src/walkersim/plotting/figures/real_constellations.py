@@ -36,8 +36,8 @@ from walkersim.plotting.style import (
 TABLES = REPOSITORY / "data/real_constellations"
 SHELL = "540.0 km, 53.22°"
 MATCHED_SHELL = "547.4 km, 53.05°"
-OTHER_SHELLS = ("570.0 km, 70.00°", "561.0 km, 43.00°")
-IRIDIUM_SHELL = "774.6 km, 86.40°"
+OTHER_SHELLS = ("570.0 km, 70°", "561.0 km, 43°")
+IRIDIUM_SHELL = "774.6 km, 86.4°"
 ALONE = "Flock 4Q"
 STORM = (np.datetime64("2024-05-10"), np.datetime64("2024-05-12"))
 AUTUMN_STORM = (np.datetime64("2024-10-10"), np.datetime64("2024-10-12"))

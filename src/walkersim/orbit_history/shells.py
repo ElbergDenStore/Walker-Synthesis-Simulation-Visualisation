@@ -11,6 +11,7 @@ from dataclasses import dataclass
 
 import numpy as np
 
+from walkersim.angle_text import full_angle
 from walkersim.orbit_history.daily import DailyElements
 
 HEIGHT_WINDOW_m = 1000.0
@@ -33,8 +34,12 @@ class Shell:
 
     @property
     def name(self) -> str:
-        """Return for example "547.5 km, 53.05°"."""
-        return f"{self.orbit_height_m / 1000:.1f} km, {self.inclination_deg:.2f}°"
+        """Return for example "547.5 km, 53.05°".
+
+        A name for a measured shell, whose satellites differ in the third decimal. It is not the statement of
+        a design, which would have to keep every digit.
+        """
+        return f"{self.orbit_height_m / 1000:.1f} km, {full_angle(round(self.inclination_deg, 2))}°"
 
 
 def find_shells(orbit_height_m: np.ndarray, inclination_deg: np.ndarray, least_sats: int) -> list[Shell]:
