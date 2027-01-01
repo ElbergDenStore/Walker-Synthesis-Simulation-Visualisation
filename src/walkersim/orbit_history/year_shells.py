@@ -71,13 +71,17 @@ class StationedShell:
         return moved_since_deg(self.places_deg, self.first_day)
 
     def planes_moved_deg(self) -> np.ndarray:
-        """Return how far each plane is from where it was among the others on the first day, `[day,
-        plane]`."""
-        nodes = [
-            percentiles_by_day(self.places_of_nodes_deg[:, self.plane == number], (50,))
+        """Return how far each plane is from where it was among the others on the first day, `[day, plane]`.
+
+        A plane moves as the middle one of its satellites does. Each of them is compared with its own node on
+        the first day, so that nothing changes when some of them leave.
+        """
+        moved = moved_since_deg(self.places_of_nodes_deg, self.first_day)
+        of_planes = [
+            percentiles_by_day(moved[:, self.plane == number], (50,))
             for number in range(self.plane.max() + 1)
         ]
-        return moved_since_deg(np.hstack(nodes), self.first_day)
+        return moved_since_deg(np.hstack(of_planes), self.first_day)
 
     def planes_turned_deg(self) -> np.ndarray:
         """Return how far all planes together have turned since the first day, `[day]`. East is positive."""

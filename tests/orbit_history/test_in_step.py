@@ -19,6 +19,7 @@ from walkersim.orbit_history.shells import (
     planes_from_nodes,
 )
 from walkersim.orbit_history.synchronising import slip_deg_per_day
+from walkersim.orbit_history.year_shells import stationed_shells
 from walkersim.propagation import walker_delta_orbits
 
 NUM_DAYS = 60
@@ -112,3 +113,22 @@ def test_a_missing_satellite_and_missing_days_change_nothing_for_the_others():
     moved = moved_deg(places_deg(argument_deg), 30)
     assert np.isnan(moved[:, 11]).all()
     assert np.nanmax(np.abs(moved)) < 0.05
+
+
+def test_a_plane_does_not_move_when_some_of_its_satellites_leave():
+    """Three satellites of a plane stand 0.3 degrees beside the other two, and leave halfway."""
+    orbits = [
+        CircularOrbit(
+            orbit.radius_m,
+            orbit.inclination_rad,
+            orbit.ascending_node_rad + np.radians(0.3 if number in (0, 1, 2) else 0),
+            orbit.argument_of_latitude_rad,
+        )
+        for number, orbit in enumerate(walker())
+    ]
+    daily = daily_elements(fly(orbits, NUM_DAYS), DAYS)
+    daily.orbit_height_m[30:, :3] += 5e3
+    (shell,) = stationed_shells("MADE UP", daily, first_day=1, least_sats=30)
+    assert shell.num_on_station[1] == 40
+    assert shell.num_on_station[-1] == 37
+    assert np.nanmax(np.abs(shell.plane_distance_change_deg())) < 1e-3
