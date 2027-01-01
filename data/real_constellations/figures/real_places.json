@@ -1,0 +1,20 @@
+{
+  "command": "walkersim figure real-places",
+  "config": {
+    "tables": "data/real_constellations"
+  },
+  "seed": null,
+  "notes": "Measured from public two-line elements (Figshare 29067764, CelesTrak); docs/real_constellations.md says how and with what limits.",
+  "git": {
+    "commit": "7ebc19e948b7e191cf9a361d78e27b13bc4ceedc",
+    "dirty": false
+  },
+  "versions": {
+    "python": "3.13.18",
+    "walkersim": "0.1.0",
+    "numpy": "2.6.0",
+    "scipy": "1.18.1",
+    "matplotlib": "3.11.2"
+  },
+  "created_utc": "2027-01-01T11:03:56+00:00"
+}
