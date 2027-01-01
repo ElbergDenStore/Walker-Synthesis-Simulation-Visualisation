@@ -114,7 +114,13 @@ AVAILABLE_TABLES = [
     "table-elevation-limits",
     "table-propagators",
 ]
-MOVING_PICTURES = ["earth-turns", "geostationary", "planes-drift", "apogee-stays"]  # see test_loops.py
+MOVING_PICTURES = [
+    "earth-turns",
+    "geostationary",
+    "planes-drift",
+    "north-lower",
+    "apogee-stays",
+]  # see test_loops.py
 
 
 def skip_without_map_data(scale: str) -> None:

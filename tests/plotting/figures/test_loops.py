@@ -14,7 +14,13 @@ import walkersim
 from walkersim.cli import main
 from walkersim.constants import EARTH_RADIUS_EQUATOR_m
 from walkersim.geometry.orbit_drift import geostationary_elevation_deg
-from walkersim.plotting.figures import apogee_stays, earth_turns, geostationary_view, planes_drift
+from walkersim.plotting.figures import (
+    apogee_stays,
+    earth_turns,
+    geostationary_view,
+    north_lower,
+    planes_drift,
+)
 from walkersim.plotting.figures.globe_frames import map_directions, turned_about_z
 
 ON_THE_WEBSITE = Path(str(files(walkersim))) / "web/static/loops"
@@ -22,12 +28,15 @@ NUMBERS = {
     "earth-turns": earth_turns.numbers,
     "geostationary": geostationary_view.numbers,
     "planes-drift": planes_drift.numbers,
+    "north-lower": north_lower.numbers,
     "apogee-stays": apogee_stays.numbers,
 }
 DRAWINGS = {
     "geostationary": geostationary_view.draw,
     "planes-drift": lambda: planes_drift.draw(is_moving=True),
     "planes-drift-still": lambda: planes_drift.draw(is_moving=False),
+    "north-lower": lambda: north_lower.draw(is_moving=True),
+    "north-lower-still": lambda: north_lower.draw(is_moving=False),
     "apogee-stays": lambda: apogee_stays.draw(is_moving=True),
     "apogee-stays-still": lambda: apogee_stays.draw(is_moving=False),
 }
@@ -86,7 +95,7 @@ def test_the_command_draws_the_turning_earth(tmp_path: Path) -> None:
     assert record["command"] == "walkersim figure earth-turns --frames-per-turn 1"
 
 
-@pytest.mark.parametrize("name", ["planes-drift", "apogee-stays"])
+@pytest.mark.parametrize("name", ["planes-drift", "north-lower", "apogee-stays"])
 def test_the_command_draws_a_loop_and_its_still_picture(name: str, tmp_path: Path) -> None:
     assert main(["figure", name, "--output", str(tmp_path)]) == 0
     assert {path.name for path in tmp_path.iterdir()} == {f"{name}.svg", f"{name}-still.svg", f"{name}.json"}
@@ -151,7 +160,7 @@ def test_the_day_colours_a_band_around_the_globe_without_a_hole(one_day: np.ndar
     assert not is_coloured[latitude_deg > edge_deg + 0.5].any()
 
 
-# The two drawings
+# The drawings
 
 
 def test_planes_turn_clockwise_from_above_and_only_equal_ones_together() -> None:
@@ -183,6 +192,26 @@ def test_the_satellite_is_slow_at_the_apogee() -> None:
     anomaly = apogee_stays.eccentric_anomaly_rad(hours)
     assert anomaly - apogee_stays.ECCENTRICITY * np.sin(anomaly) == pytest.approx(hours)
     assert np.count_nonzero(np.cos(anomaly) < 0) == 9
+
+
+def test_the_circle_left_alone_sinks_in_the_north_and_comes_back() -> None:
+    """Its centre begins at the Earth's, is moved down (south) by twice the frozen shift, and returns. At
+    `ENLARGED` times its size the shift must still leave the orbit outside the Earth."""
+    frozen_km, whole_turn = north_lower.frozen_shift_km(), north_lower.days_shown()
+    moved_km = [north_lower.shift_km(day) for day in (0, whole_turn / 4, whole_turn / 2, whole_turn)]
+    assert moved_km == pytest.approx([0, frozen_km, 2 * frozen_km, 0], abs=1e-9)
+
+    drawing = north_lower.draw(is_moving=True)
+    (turning,) = re.findall(r'translate\(100 ([\d.]+)\)"><g [^>]*><circle cy="([-\d.]+)"', drawing)
+    (turned_deg,) = re.findall(r'type="rotate"[^>]*values="0;([-\d.]+)"', drawing)
+    turning_y, orbit_y = float(turning[0]), float(turning[1])
+    earth_y = north_lower.LEFT_CENTER[1]
+    assert float(turned_deg) == 360  # clockwise: above 63.4 degrees an ellipse turns against the flight
+    assert turning_y + orbit_y == pytest.approx(earth_y, abs=0.01)
+    shift_drawn_km = (turning_y - orbit_y - earth_y) / north_lower.UNITS_PER_m / north_lower.ENLARGED / 1e3
+    assert shift_drawn_km == pytest.approx(2 * frozen_km, abs=0.02)
+    assert north_lower.ORBIT_RADIUS - (turning_y - orbit_y - earth_y) > north_lower.EARTH_RADIUS
+    assert "14 km lower" in north_lower.draw(is_moving=False)
 
 
 def _numbers_in(drawing: str) -> list[float]:

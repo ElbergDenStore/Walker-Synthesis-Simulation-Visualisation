@@ -27,7 +27,7 @@ IDEAL_ORBITS_ONLY = (
 NO_ROOM = "*"
 """In a table, the mark of a design that has no room for real orbits."""
 ABOUT_NO_ROOM = (
-    f"{NO_ROOM} No room for real {TERMS.orbit}s, which rise and fall by some kilometres: if all satellites "
+    f"{NO_ROOM} No room for {TERMS.real_orbit}s, which rise and fall by some kilometres: if all satellites "
     f"flew {LOWER_BY_m / 1e3:g} km lower, this {TERMS.constellation} would leave gaps."
 )
 """What stands below such a table."""
@@ -52,9 +52,9 @@ def what_it_holds_for(
         spare += ", so they would then leave gaps"
     return (
         f"{IDEAL_ORBITS_ONLY} "
-        f"Real {TERMS.orbit}s rise and fall by some kilometres. If all satellites flew {LOWER_BY_m / 1e3:g} "
-        f"km lower, the radius of each {TERMS.footprint} would be about {lost_km:g} km smaller. "
-        f"These satellites have {spare}. {NOT_A_LIMIT}"
+        f"{TERMS.real_orbit.capitalize()}s rise and fall by some kilometres. If all satellites flew "
+        f"{LOWER_BY_m / 1e3:g} km lower, the radius of each {TERMS.footprint} would be about {lost_km:g} km "
+        f"smaller. These satellites have {spare}. {NOT_A_LIMIT}"
     )
 
 

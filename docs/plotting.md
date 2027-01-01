@@ -176,11 +176,11 @@ same of a design that you name.
 
 ## The moving pictures of the website
 
-"Orbital mechanics 101" on the website shows three loops and a drawing. They are files of the package, in
+"Orbital mechanics 101" on the website shows four loops and a drawing. They are files of the package, in
 `src/walkersim/web/static/loops/`, and are made by commands like every figure. The website draws nothing itself.
 
 ```bash
-for name in earth-turns geostationary planes-drift apogee-stays; do
+for name in earth-turns geostationary planes-drift north-lower apogee-stays; do
     walkersim figure $name --output src/walkersim/web/static/loops
 done
 ```
@@ -190,6 +190,7 @@ done
 | `earth-turns` | the Earth turning under one low orbit, and the band of latitudes that the satellite passes over | 12 s: 15 turns of the satellite, 23.6 hours, 7100 times as fast | `.avif`, 0.45 MB; still: `.jpg` |
 | `geostationary` | how low a geostationary satellite stands in the north, to scale | a still picture | `.svg`, 1 kB |
 | `planes-drift` | two equal orbital planes that turn together, and two of different inclination that drift apart | 10 s: 46 days, 6 days a second | `.svg`, 17 kB; still: `.svg` |
+| `north-lower` | a circular orbit that slides south and back, lower in the north, and a frozen orbit that stays halfway; the shift drawn 50 times too large | 12 s: 181 days, half a month a second | `.svg`, 12 kB; still: `.svg` |
 | `apogee-stays` | the apogee of an ellipse at 45 degrees, which wanders, and at 63.4 degrees, where it stays | 12 s: 4 years, 4 months a second | `.svg`, 9 kB; still: `.svg` |
 
 - **Numbers:** the rates come from `walkersim.geometry.orbit_drift`, the satellite of `earth-turns` from SGP4. The `.json`
@@ -197,7 +198,9 @@ done
   then run the command again.
 - **What is left out:** `apogee-stays` shows the Earth's flattening alone. The Moon and the Sun also move such high orbits,
   and real satellites correct for them. `planes-drift` leaves out J3 and J4, which are some 400 to 700 times smaller
-  than J2.
+  than J2. `north-lower` shows J3 alone with the turning by J2. The terms after it (J4 to J9) change its 7.2 km at 75 degrees to
+  6.7 km, those of a polar orbit from 7.5 to 9 km, and between about 60 and 68 degrees most of the shift: that is from an
+  integration of the orbit that is not part of the package. The dip and rise by J2 within each orbit, 1.4 km, is not drawn.
 - **Format:** the drawings are SVG that moves by itself (`<animate>`): a few kilobytes, sharp at every size, no
   script. The globe needs frames. Its 240 frames of 800 x 600 pixels have 6.4 MB as animated WebP and 0.45 MB as AVIF, which
   every browser since 2023 plays; an older one shows the still picture.
