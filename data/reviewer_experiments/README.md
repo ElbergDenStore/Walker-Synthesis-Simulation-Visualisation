@@ -1,6 +1,6 @@
 # Experiments for the reviewers
 
-Three questions about the paper, answered with the exact check: nothing here is sampled. `docs/findings.md` (finding 5
+Four questions about the paper, answered with the exact check, and the paper's own search by samples to compare with. `docs/findings.md` (finding 5
 and part B) says what the answers mean for the text. **These are results of this program, not MATLAB's.**
 
 | Folder | Question |
@@ -8,14 +8,19 @@ and part B) says what the answers mean for the text. **These are results of this
 | `elevation_limits/` | Does the Delta still save satellites at a minimum elevation of 10 or 30 degrees? (reviewer 3) |
 | `global/` | What are the right numbers for the paper's Table 5, the constellations for global coverage? |
 | `grid/` | Is the minimum of the grid the minimum? |
+| `satellites_in_view/` | How many satellites does it take to keep two, three or four in view instead of one? |
+| `paper_rule/` | What does the paper's search find when this program runs it? **Sampled: 310 of its 1138 designs have gaps** |
 
 Throughout: circular two-body orbits about the Earth's own axis (`earth_frame = "equator_of_date"`), all longitudes, all
-time. The paper's region is 54°35' to 83°40' N.
+time; only `paper_rule/` uses the axes of the year 2000. The paper's region is 54°35' to 83°40' N.
 
-## Two kinds of search
+## Three commands
 
-**`walkersim synthesize grid`** goes through a grid, as in `data/sweeps/`. It wrote the sub-folders. Their files
-are described in `data/sweeps/README.md`.
+**`walkersim synthesize grid`** goes through a grid, as in `data/sweeps/`. It wrote `delta_*deg/`, `star_*deg/`,
+`grid/fine_inclination/` and `paper_rule/`. Their files are described in `data/sweeps/README.md`.
+
+**`walkersim synthesize numerical`** is the main search. It leaves nothing between the steps either, and stops at the smallest
+constellation and those with fewer planes. It wrote `satellites_in_view/`.
 
 **`walkersim certify every-layout`** leaves nothing between the steps. It wrote the `.csv` files. For each number of
 planes, satellites per plane and phasing it proves for *every* inclination that there is a gap, or finds the inclination
@@ -116,6 +121,32 @@ The paper's region at 20 degrees, 2 to 25 planes, 2 to 25 satellites per plane, 
 Half a step away from the best inclination, the margin has fallen by up to 0.95° per degree, typically by 0.5°. So a step
 of 0.0909° can miss a design whose largest margin is below about 0.04°, and one of 0.01° a design below 0.005°.
 
+## `satellites_in_view/`: more than one satellite at once
+
+The paper's region at 20 degrees, from 1000 km: the smallest constellation that keeps at least two, three or four satellites in view of
+every place at all times. Any number of planes and any inclination; Stars are half-stagger. The counts for one satellite are those of
+`elevation_limits/`.
+
+| In view | Any Delta | Its planes x satellites | Half-stagger Star | Smallest with the fewest planes |
+|---|---|---|---|---|
+| 1 | 56 | 4 x 14 | 64 | |
+| 2 (`at_least_2/`) | 98 | 49 x 2 | 120 | 108 in 4 |
+| 3 (`at_least_3/`) | 143 | 143 x 1 | 176 | 156 in 4 |
+| 4 (`at_least_4/`) | 185 | 185 x 1 (margin only 0.0007°) | 231 | 208 in 4 |
+
+`designs.csv` has the choice of satellites against planes for each kind, `answer.json` the smallest, `heights/` the same in full, and
+`config.toml` the question. The argument for more than one satellite is in `docs/certificate.md`, "At least k satellites at once". The
+simulations that the command also writes for each design are left out here.
+
+## `paper_rule/`: the paper's sampled search
+
+`configs/delta_sweep_coverage_threshold.toml` at all 71 heights: three stages with the paper's thresholds of coverage, users on up to 22
+parallels, one start time, orbits in the axes of the year 2000. It gives the published number of satellites at 70 heights, and 120 instead of
+110 at 640 km. `summary.json` has the stage counts that `docs/findings.md` (finding 10) compares with the paper's Table 3. The tables of every
+candidate (`altitudes/*.h5`, 15 MB) are left out. The exact
+check, in the same axes, finds a gap in 310 of the 1138 designs that the samples accepted, and in 24 of the 71 that are shown (a run that is not
+stored). So these designs are not results.
+
 ## Narrow margins
 
 **These are minima of the ideal model.** 0.001° of margin is 110 m on the ground. In the axes used here the Earth's axis
@@ -131,6 +162,7 @@ Counts that hang on less than 0.01° (the column `best_margin_deg` has the margi
 |---|---|
 | `global/`, composite at 500 km | the 176 of the high-latitude shell (0.0014), in the 476 and the 464; the 288 (0.0043), in the 464 |
 | `global/every_delta.csv` | 216 at 700 km (0.0008) |
+| `satellites_in_view/at_least_4/` | 185 at 1000 km (0.0007); 186 satellites in 31 planes have 0.0935 |
 | `smallest_star_*` | 10°: 560 and 590 km (0.0001). 20°: 570 (0.0007), 720 (0.0004), 780, 960 km. 30°: 580, 740 (0.0010), 880 (0.0000), 1110, 1200 km |
 | `every_delta_*` | 10°: 570, 590, 800, 950 km. 20°: 750 (0.0019), 880 km. 30°: 500 (0.0013), 530, 550, 630, 650, 670, 870 km |
 | `delta_in_ranges_*` | 10°: 740 km. 20°: 890, 920, 1040 km (0.0006). 30°: 540, 770 (0.0002), 900, 910, 1010 km |
@@ -173,6 +205,12 @@ constellations. From the root of the repository:
 
     walkersim synthesize grid $E/grid/fine_inclination/config.toml --threads 3 --output runs/fine_inclination
     every regional_delta --within-ranges --output runs/every_inclination.csv
+
+    walkersim synthesize grid configs/delta_sweep_coverage_threshold.toml --threads 2 --output runs/paper_rule      # 11 minutes
+
+    for number in 2 3 4; do            # two minutes on one processor
+        walkersim synthesize numerical $E/satellites_in_view/at_least_$number/config.toml --threads 1 --output runs/at_least_$number
+    done
 
 A search that was stopped continues when the same command is given again. It refuses a file that was made with other
 settings, or that it did not make: `X.settings.json` beside `X.csv` says how a file was made. The figures and tables:

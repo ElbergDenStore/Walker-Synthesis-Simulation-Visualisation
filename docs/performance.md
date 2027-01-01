@@ -85,9 +85,11 @@ machine, Linux 6.18, GCC 13.3, `-O3`. The JSON file has the rest.
 | `coverage` | 21 460 users, 2146 times, counting all visible satellites | 2788 ms | 3145 ms | 2807 ms | 2903 ms |
 | `link` | coverage and downlink of the preset default_walker_star | 3.29 ms | 3.82 ms | 5.46 ms | 9.48 ms |
 
+The stages 1 and 2 of that commit looked at 18 and 274 times. Today it is 17 and 273 (decision D52).
+
 ## What a search costs
 
-The grid search with `verification = "exact"`, as on the website. Three requests that a visitor would make, on one
+The grid search with `verification = "exact"`. (The website asks the main search, in the next section.) Three requests, on one
 process of a busy machine, without the 0.3 s in which the program starts:
 
 | Request | Orbit heights | Candidates decided | Smallest | Before | Now |
@@ -156,7 +158,7 @@ The same by what became of the candidate:
 
 `walkersim synthesize numerical` goes through every layout at every inclination (`src/walkersim/synthesis/smallest/`). Twelve
 requests, one process, on a machine whose four processors had seven to eight programs to run, so all times are up to twice too
-long. "Grid" is the grid search with the settings of the website: up to 25 planes of up to 60, whole degrees. "Every layout, before" is
+long. "Grid" is the grid search with up to 25 planes of up to 60 satellites and inclinations in whole degrees. The website asks the main search. "Every layout, before" is
 `certify every-layout` as it was when only that experiment searched without a grid. Satellites are given as "45 in 9 planes";
 of several designs of the smallest size, the new search takes the one with the fewest planes.
 

@@ -1,0 +1,57 @@
+task = "synthesize"
+kind = "delta"
+verification = "sampled"
+latitude_range_deg = [
+    54.583333333333336,
+    83.66666666666667,
+]
+min_elevation_deg = 20.0
+min_satellites_in_view = 1
+num_planes_range = [
+    2,
+    25,
+]
+sats_per_plane_range = [
+    2,
+    25,
+]
+target_num_candidates = 1
+min_num_sats = 0
+longitude_range_deg = [
+    -180.0,
+    180.0,
+]
+start_time_utc = 2025-06-01 00:00:00+00:00
+propagator = "kepler"
+earth_frame = "iau_2006"
+user_layout = "equal_area"
+num_start_times = 1
+start_time_window_s = 172800.0
+seed = 0
+sample_time_s = 660.0
+
+[orbit_heights_km]
+first = 500.0
+last = 1200.0
+count = 71
+
+[inclination_deg]
+first = 70.0
+last = 80.0
+count = 111
+
+[ultrafast]
+num_ues = 200
+duration_s = 10800.0
+min_coverage_pct = 99.0
+
+[fast]
+num_ues = 800
+duration_s = 180000.0
+min_coverage_pct = 99.9
+
+[detailed]
+certainty = 0.99
+uncovered_area_fraction = 0.001
+uncovered_time_fraction = 0.001
+min_coverage_pct = 99.999

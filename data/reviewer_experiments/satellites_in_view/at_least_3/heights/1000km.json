@@ -1,0 +1,134 @@
+{
+  "orbit_height_km": 1000.0,
+  "kinds": [
+    {
+      "kind": "delta",
+      "designs": [
+        {
+          "orbit_height_km": 1000.0,
+          "kind": "delta",
+          "num_sats": 143,
+          "num_planes": 143,
+          "sats_per_plane": 1,
+          "phasing": 66,
+          "inclination_deg": 74.48,
+          "plane_spacing_deg": null,
+          "margin_deg": 0.07290689530810304
+        },
+        {
+          "orbit_height_km": 1000.0,
+          "kind": "delta",
+          "num_sats": 146,
+          "num_planes": 73,
+          "sats_per_plane": 2,
+          "phasing": 61,
+          "inclination_deg": 73.52,
+          "plane_spacing_deg": null,
+          "margin_deg": 0.13400601683174604
+        },
+        {
+          "orbit_height_km": 1000.0,
+          "kind": "delta",
+          "num_sats": 147,
+          "num_planes": 49,
+          "sats_per_plane": 3,
+          "phasing": 9,
+          "inclination_deg": 74.18,
+          "plane_spacing_deg": null,
+          "margin_deg": 0.30356910228059714
+        },
+        {
+          "orbit_height_km": 1000.0,
+          "kind": "delta",
+          "num_sats": 150,
+          "num_planes": 10,
+          "sats_per_plane": 15,
+          "phasing": 6,
+          "inclination_deg": 75.06,
+          "plane_spacing_deg": null,
+          "margin_deg": 0.37892725369627045
+        },
+        {
+          "orbit_height_km": 1000.0,
+          "kind": "delta",
+          "num_sats": 152,
+          "num_planes": 8,
+          "sats_per_plane": 19,
+          "phasing": 3,
+          "inclination_deg": 73.94,
+          "plane_spacing_deg": null,
+          "margin_deg": 0.23413650641160186
+        },
+        {
+          "orbit_height_km": 1000.0,
+          "kind": "delta",
+          "num_sats": 156,
+          "num_planes": 4,
+          "sats_per_plane": 39,
+          "phasing": 0,
+          "inclination_deg": 76.48,
+          "plane_spacing_deg": null,
+          "margin_deg": 0.015326358880028307
+        }
+      ],
+      "lower_bound": 110,
+      "searched_to": 286,
+      "planes_that_never_cover": [
+        1,
+        2
+      ],
+      "num_undecided": 0,
+      "undecided_planes": [],
+      "num_layouts": 7463,
+      "search_time_s": 23.906590012978995,
+      "is_finished": true,
+      "undecided_layouts": [],
+      "is_complete_at_any_size": false
+    },
+    {
+      "kind": "star",
+      "designs": [
+        {
+          "orbit_height_km": 1000.0,
+          "kind": "star",
+          "num_sats": 176,
+          "num_planes": 4,
+          "sats_per_plane": 44,
+          "phasing": 2.0,
+          "inclination_deg": 90.0,
+          "plane_spacing_deg": 45.0,
+          "margin_deg": 0.0901005392215685
+        }
+      ],
+      "lower_bound": 133,
+      "searched_to": 176,
+      "planes_that_never_cover": [
+        1,
+        2,
+        3
+      ],
+      "num_undecided": 0,
+      "undecided_planes": [],
+      "num_layouts": 265,
+      "search_time_s": 1.532851343989023,
+      "is_finished": true,
+      "undecided_layouts": [],
+      "is_complete_at_any_size": true
+    }
+  ],
+  "has_best_margins": true,
+  "made_with": {
+    "git": {
+      "commit": "48a01b88e9aab984cf5d6fcc9c694d7049e15c1d",
+      "dirty": false
+    },
+    "versions": {
+      "python": "3.13.18",
+      "walkersim": "0.1.0",
+      "numpy": "2.6.0",
+      "scipy": "1.18.1",
+      "matplotlib": "3.11.2"
+    },
+    "num_threads": 1
+  }
+}

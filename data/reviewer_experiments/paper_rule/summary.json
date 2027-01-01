@@ -1,0 +1,54 @@
+{
+  "kind": "delta",
+  "verification": "sampled",
+  "seed": 0,
+  "num_altitudes_in_config": 71,
+  "filter_performance": {
+    "num_altitudes": 71,
+    "full_grid_size": 61282656,
+    "reduced_grid_size": 50244150,
+    "stages": [
+      {
+        "name": "ultrafast",
+        "num_entered": 715284,
+        "num_passed": 5349,
+        "num_samples": 2431965600,
+        "evaluation_time_s": 763.0788271700585
+      },
+      {
+        "name": "fast",
+        "num_entered": 5349,
+        "num_passed": 1903,
+        "num_samples": 1168221600,
+        "evaluation_time_s": 101.56630827873596
+      },
+      {
+        "name": "detailed",
+        "num_entered": 1903,
+        "num_passed": 1138,
+        "num_samples": 8768000186,
+        "evaluation_time_s": 357.0246371098765
+      }
+    ],
+    "wall_time_s": 646.6430783438554,
+    "num_valid_designs": 1138,
+    "num_undecided": 0
+  },
+  "made_with": [
+    {
+      "git": {
+        "commit": "48a01b88e9aab984cf5d6fcc9c694d7049e15c1d",
+        "dirty": false
+      },
+      "versions": {
+        "python": "3.13.18",
+        "walkersim": "0.1.0",
+        "numpy": "2.6.0",
+        "scipy": "1.18.1",
+        "matplotlib": "3.11.2"
+      },
+      "num_threads": 2
+    }
+  ],
+  "evidence": "This is evidence, not proof: users were tested at sampled places and times, and a gap between them goes unnoticed."
+}

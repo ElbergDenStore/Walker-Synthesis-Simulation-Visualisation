@@ -8,8 +8,8 @@ may be wider than any street-of-coverage formula allows. The published baseline 
 
 **The comparison no longer needs the words "upper limit".** The Star now gets every freedom that the Delta has: any
 number of planes, any equal distance between them up to a closed seam, any shift from one to the next, and any near-polar
-inclination. That makes
-it smaller at only five of the 71 heights, by 1 to 6 satellites, and lowers the mean saving from 2.8 to 2.5 %.
+inclination. That makes it smaller than the half-stagger Star (below) at only five of the 71 heights, by 1 to 6 satellites, and lowers the
+mean saving of the paper's Delta from 2.8 to 2.5 %.
 
 What the Delta saves depends on two families, so each number needs both names:
 
@@ -29,14 +29,22 @@ What the Delta saves depends on two families, so each number needs both names:
 | polar Star, every shift | -8.3 to 12.5 % | 2.8 % | 32 | 0.0 to 16.1 % | 6.4 % | 7 |
 | **Walker Star, every shift and near-polar inclination** (recommended) | **-10.2 to 12.5 %** | **2.5 %** | **33** | **0.0 to 16.1 %** | **6.1 %** | **8** |
 
-The last row is the fair one for the Star: it comes from a proven search over everything a Star may choose. The Delta
-beside it is only as free as its column says. The Delta of the paper's grid is held to 70 to 80° in steps of 0.09° and
-to 25 planes; with the inclination free of steps and still up to 25 planes (`delta_in_ranges_20deg.csv`) it saves
--8.3 to 12.5 %, 2.7 % on average, nothing at 33 heights, and is larger at 15. Two things follow for the paper:
+The last row is the fair one for the Star: it comes from a proven search over everything that a Star may choose here. The Delta
+beside it is only as free as its column says. What each of its freedoms is worth against that near-polar Star:
 
-- Between the Delta of its grid (up to 25 planes) and the best Star there is little. The Delta is larger at 18 heights,
+| Delta | saves | mean | nothing at | is larger at | File in `data/` |
+|---|---|---|---|---|---|
+| the paper's grid: up to 25 planes, 70 to 80° in steps of 0.09° | -10.2 to 12.5 % | 2.5 % | 33 | 18 | `certificate/exact_delta_earth_axis.csv` |
+| the same without steps | -10.2 to 12.5 % | 2.6 % | 33 | 17 | `reviewer_experiments/grid/every_inclination.csv` |
+| up to 25 planes, any inclination | -8.3 to 12.5 % | 2.7 % | 33 | 15 | `reviewer_experiments/elevation_limits/delta_in_ranges_20deg.csv` |
+| any number of planes, any inclination | 0.0 to 16.1 % | 6.1 % | 8 | 0 | `reviewer_experiments/elevation_limits/every_delta_20deg.csv` |
+
+So the steps cost 2 satellites at 890 and 1040 km, the range of 70 to 80° costs 1 to 5 at 660, 840 and 850 km, and the limit of planes
+decides the rest: up to 11 satellites. Two things follow for the paper:
+
+- Between the Delta of its grid (up to 25 planes) and the near-polar Star there is little. The Delta is larger at 18 heights,
   equal at 15 and smaller at 38. It saves 7.1 % on average from 900 km up; below, it needs 1.1 % more.
-- With any number of planes the Delta is never larger than the Star, and saves 6.1 % on average.
+- With any number of planes and any inclination the Delta is never larger than the Star, and saves 6.1 % on average.
 
 ## What a Walker Star may choose
 
@@ -59,11 +67,12 @@ Nothing has to close across the seam of a Star, so its distance and its shift ne
 90° is the mirror image of what lies below. The limits do not matter: the best Stars have inclinations from 88.6 to 90°.
 An orbit need not pass over the pole for this region, but leaving it hardly pays. Tilting all planes moves the northbound
 tracks east and the southbound ones west, so the seam gets as much wider on one side of the Earth as it gets narrower
-on the other. At the four heights of the paper's table every inclination was searched: no Star with fewer satellites
-covers below 80° either.
+on the other. At the four heights of the paper's table inclinations below 80° were searched as well: no Star with fewer satellites
+covers there either. That search is not stored and has no command. The fifth referee's own program, which decided all smaller layouts at all 71
+heights, found none below 80° either.
 
 **What each freedom is worth.** The shift alone makes the Star smaller at 1060 km, the inclination on top of it at 630,
-660, 810 and 1050 km. At the other 66 heights the half-stagger Star is already the smallest of all, the four heights of
+660, 810 and 1050 km. At the other 66 heights the half-stagger Star is already as small as the near-polar one, the four heights of
 the paper's table included.
 
 | Height (km) | Half-stagger | Polar, any shift | Near-polar | Its planes x satellites | Distance | Shift | Inclination | Margin | Grid Delta | Any Delta |
@@ -96,7 +105,8 @@ A design covers if no place in the region is without a satellite at any time. Th
 
 The gaps of `spherical` are tiny, 0.0002 to 0.020 degrees in radius (at most 2.2 km), but they are gaps. `ellipsoidal`
 is sufficient at every height and never above another rule that is. At 1200 km its 4 x 12 = 48 has a margin of 0.017
-degrees.
+degrees, with the planes 48.57° apart. The same 4 x 12 with its planes 45.5° apart, the smallest half-stagger and near-polar Star, has 0.589
+degrees: the formula closes the seam further than it needs and leaves the co-rotating planes no reserve.
 
 **How far apart two planes may be that move the same way** (`_co_rotating_spacing` in
 `src/walkersim/geometry/plane_spacing.py`, used by every rule but `linearised`). Seen from above, north up, both planes
@@ -190,28 +200,34 @@ exact check decides (`data/certificate/exact_star_earth_axis.csv`). To find *Min
 > It needs fewer satellites at 14 of the 71 altitudes, among them 48 instead of 52 at 1200 km. We also verified that
 > counts below the street-of-coverage result can be valid rather than false acceptances: the method requires the seam
 > to close for the worst relative position of the satellites of two counter-rotating planes, which occurs at a few
-> latitudes only. We therefore now compare with the smallest Walker Star of all: any number of equally spaced
-> co-rotating planes, any distance between them up to a closed seam, any shift from one plane to the next and any inclination from 80° to
-> 100°. A branch-and-bound search over these three angles proves that every smaller Star leaves a gap. The Walker Delta
+> latitudes only. We therefore now compare with the smallest Walker Star that has any number of equally spaced
+> co-rotating planes, any distance between them up to a closed seam, any one shift from each plane to the next and any one inclination from
+> 80° to 100°. A branch-and-bound search over these three angles proves that every smaller Star of this family leaves a gap. The Walker Delta
 > of the paper's grid (up to 25 planes, 70° to 80° in steps of 0.09°) then needs between 10 % more and 13 % fewer satellites,
-> 2.5 % fewer on average; with the inclination free of steps, between 8 % more and 13 % fewer, 2.7 % fewer on average.
+> 2.5 % fewer on average. Without the steps in inclination the mean is 2.6 %, and with up to 25 planes at any inclination 2.7 % (between 8 %
+> more and 13 % fewer). A Delta with any number of planes and any inclination, often one satellite per plane, never needs more satellites than
+> the Star: up to 16 % fewer, 6.1 % fewer on average.
 
 The sentence in section III-E that "any constellation with fewer satellites will have coverage gaps" is wrong and
-should go. Whoever quotes 48 at 1200 km should know that it leaves 2 km to spare.
+should go. Whoever quotes 48 at 1200 km should name the distance between the planes: at the formula's 48.57° the design has 0.017° to
+spare, 2 km on the ground; at 45.5° it has 0.589°, 65 km.
 
 ## What this rests on
 
 - **Polar means over the Earth's pole**, as everywhere in this program (`equator_of_date`). MATLAB's toolbox takes orbits
   in the axes of the year 2000 (`iau_2006`), from which the Earth's axis has moved 0.142 degrees by June 2025. There the
   `ellipsoidal` designs at 690, 740, 820, 1030, 1130 and 1200 km leave gaps of 0.003 to 0.019 degrees. Designing for a
-  latitude 0.142 degrees lower closes all of them, for 1 to 6 satellites more.
+  latitude 0.142 degrees lower closes all of them, for 1 to 6 satellites more. The Stars with free spacing were searched about the Earth's
+  own axis only. In the axes of 2000 the best stored design has a gap at 11 of the 71 heights (half-stagger) and at 15 (near-polar); whether
+  another design of its size covers there was not searched. At 1200 km the 48 satellites with their planes 45.5 degrees apart cover there too, for
+  the whole year from 1 June 2025, with 0.521 degrees to spare. (Runs of `check_exactly` with `earth_frame = "iau_2006"`, not stored.)
 - **The search over all angles** (the argument is in `src/walkersim/synthesis/smallest/lasting_gaps.py`). For every number of
   planes and satellites it proves that each choice of distance, shift and inclination leaves a gap, or finds one that
   covers. No values are sampled: a gap found at one choice of angles lasts while they change by a proven amount, and
   boxes of that size fill the whole range. With the shift and the inclination held fixed, the same search gives the
   half-stagger Stars at all 71 heights again. All best near-polar Stars were checked with separate code, which found
   no gap in them.
-- All Stars here have equally spaced co-rotating planes and one shift. Unequal distances, or shifts that differ from
+- All Stars here have equally spaced co-rotating planes, one shift and one inclination. Unequal distances, or shifts that differ from
   plane to plane, make other constellations than Walker's. They were not searched, for the Delta neither.
 - *Min* assumes equal spacing of the co-rotating planes, polar orbits and a stagger of half a satellite spacing. Within
   that, no plane spacing from 0.01 degrees up is left out (`src/walkersim/certification/every_layout.py`). At 570 km

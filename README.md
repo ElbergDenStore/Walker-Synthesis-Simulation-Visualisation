@@ -24,8 +24,11 @@ Then:
 ```bash
 git clone https://github.com/ElbergDenStore/Walker-Synthesis-Simulation-Visualisation.git
 cd Walker-Synthesis-Simulation-Visualisation
+git switch claude/inspiring-bell-p4sltp
 make
 ```
+
+The third line is needed until pull request 1 is merged: the default branch `dev` still holds only the MATLAB toolkit, where `make` fails.
 
 `make` lets uv create a Python environment in `.venv` with the exact versions in `uv.lock`, and compiles the C++ core. It
 takes a minute or two the first time. Run it again after a change to the C++ code; Python code needs no build.
@@ -173,7 +176,7 @@ print(result.summary["worst_coverage_pct"])
 | [docs/findings.md](docs/findings.md) | what was found that matters for the paper |
 | [data/sweeps/README.md](data/sweeps/README.md) | the smallest constellations from 500 to 1200 km |
 | [STATUS.md](STATUS.md) | where the work stands |
-| [docs/conventions.md](docs/conventions.md) | how the code is written; `make check` runs all tests (three minutes) |
+| [docs/conventions.md](docs/conventions.md) | how the code is written; `make check` runs all tests (about a quarter of an hour) |
 
 ## Good to know
 

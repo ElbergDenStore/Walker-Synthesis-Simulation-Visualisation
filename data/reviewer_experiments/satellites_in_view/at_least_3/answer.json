@@ -1,0 +1,12 @@
+{
+  "answer_is": "the smallest",
+  "orbit_height_km": 1000.0,
+  "kind": "delta",
+  "num_sats": 143,
+  "num_planes": 143,
+  "sats_per_plane": 1,
+  "phasing": 66,
+  "inclination_deg": 74.48,
+  "plane_spacing_deg": null,
+  "margin_deg": 0.07290689530810304
+}

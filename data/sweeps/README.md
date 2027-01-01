@@ -30,7 +30,8 @@ Not proven: other motion than two-body (real orbits rise and fall by some kilome
 many of these designs), and designs between the steps of the grid. `docs/certificate.md` explains the proof and its limits.
 
 These sweeps used to be made by sampling users and times. Of the 71 Deltas shown then, 29 had a gap that no sample met, and
-at 22 heights the number of satellites was too small. They are in the git history, last in commit a1999882. Even 460 million samples of one design miss gaps that the proof finds.
+at 22 heights the number of satellites was too small. They are in the git history, last in commit a1999882, with the verdicts on
+them in `data/certificate/`. Even 460 million samples of one design miss gaps that the proof finds.
 
 ## Files
 

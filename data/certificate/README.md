@@ -59,6 +59,16 @@ No file holds the four shallow gaps on other dates (`docs/certificate.md`, "Verd
         zone = ZoneRequirement((54 + 35 / 60, 83 + 40 / 60), 20.0, "iau_2006", date)
         print(date.date(), check_exactly(design, zone, tolerance_deg=1e-5).lowest_margin_deg)
 
+Nor does any file hold the bands of latitude in which the gaps of the paper's 38 designs lie (`docs/certificate.md`, "Why the sampled
+test accepted designs with gaps"). They were found by asking the exact check about single parallels, 0.01° apart or closer, between the first and
+the last latitude of `false_acceptance.csv`. The two bands of the 640 km design, 1.3 and 1.1° high:
+
+    import numpy as np
+    from walkersim.exact_coverage.exact_check import Design, ZoneRequirement, find_gap
+    design = Design("delta", 640e3, 78.363636, num_planes=22, sats_per_plane=5, phasing=16)
+    latitudes = np.arange(54.6, 61.5, 0.01)
+    print([x for x in latitudes.round(2) if find_gap(design, ZoneRequirement((x, x), 20.0, "iau_2006")).has_gap])
+
 ## Columns
 
 - `lowest_margin_deg`: the smallest margin over the whole region and all time, in degrees of central angle. Negative: about
@@ -75,7 +85,10 @@ No file holds the four shallow gaps on other dates (`docs/certificate.md`, "Verd
   `num_covering_for_a_year` is 0 at 500, 600, 610 and 720 km in the year 2000 axes: these counts hold for the start date
   only. Decided in all: 696 303 Deltas about the Earth's axis (695 160 gaps, 1 143 covering), 701 298 in the other axes. `*_designs.csv` lists every covering design of the smallest size.
 - `false_acceptance.csv`: the paper's designs that have a gap, through stage 3 from 100 start times. `num_user_rows_in_gap`
-  counts the latitudes of the stage's user grid that lie between the southern and northern end of the gaps.
+  counts the latitudes of the stage's user grid that lie between the southern and northern end of the gaps. `gap_south_deg` and
+  `gap_north_deg` are these ends: the first and the last uncovered latitude found. They are not the height of one gap. Thirteen of the designs
+  have several bands of gaps with covered latitudes between them, and the ends then lie up to 29° apart (1150 km).
 - `strict.csv`: `num_uncovered_samples` of `num_ues` x `num_steps`; `paper_step` is 660 s, `short_step` 10 s.
 - `rejected.csv`: `num_of_those_accepted` counts the resampled candidates that pass all stages from at least one of
-  `num_starts` other start times.
+  `num_starts` other start times. `num_smaller` counts the candidates below `size_found`, the size at which the sampled search
+  stopped. At 700 km that is 96, not the proven 100.

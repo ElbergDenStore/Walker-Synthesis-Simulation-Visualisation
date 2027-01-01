@@ -1,0 +1,8 @@
+orbit_height_km,kind,num_sats,num_planes,sats_per_plane,phasing,inclination_deg,plane_spacing_deg,margin_deg,fewest_of_its_kind
+1000.0,delta,143,143,1,66,74.48,,0.07290689530810304,proven
+1000.0,delta,146,73,2,61,73.52,,0.13400601683174604,proven
+1000.0,delta,147,49,3,9,74.18,,0.30356910228059714,proven
+1000.0,delta,150,10,15,6,75.06,,0.37892725369627045,proven
+1000.0,delta,152,8,19,3,73.94,,0.23413650641160186,proven
+1000.0,delta,156,4,39,0,76.48,,0.015326358880028307,proven
+1000.0,star,176,4,44,2.0,90.0,45.0,0.0901005392215685,proven

@@ -37,8 +37,8 @@ covers. At the other 19 no design of the published size does, and up to 10 satel
 | 1200 | 42 | 42 | 52 | 48 | 19.2 % | 12.5 % |
 
 **2. "4.6 million samples give 99 % confidence" is not true for these gaps.** The 2146 users of the last stage stand on 22
-parallels, 1.4° apart. The gaps of a Walker constellation return at fixed latitudes, in bands 0.1° to 1° high, so a gap
-between two parallels is never seen. For 17 of the 38 designs the formula predicts that at least 99 % of the runs reject
+parallels, 1.4° apart. The gaps of a Walker constellation return at fixed latitudes, here in bands of at most 1.3° from
+south to north, so a gap between two parallels is never seen. For 17 of the 38 designs the formula predicts that at least 99 % of the runs reject
 them; on average 11 % did, and for 11 designs none.
 
 - *Evidence:* `data/certificate/false_acceptance.csv`; [certificate.md](certificate.md), "Why the sampled test accepted designs with
@@ -48,12 +48,12 @@ them; on average 11 % did, and for 11 designs none.
   true of the corrected counts only, and of circular orbits only (finding 9).
 
 **3. The advantage of the Delta is smaller than published.** The published saving of up to 19 % holds against the published
-Star. Against the smallest Walker Star (any number of planes at any equal distance, any shift between neighbours, any
-inclination from 80 to 100°; proven) the mean saving is 2.5 %. The Delta is larger at 18 of the 71 heights, equal at 15 and
+Star. Against the *near-polar Star* (the smallest Star with any number of planes at any equal distance, any one shift between
+neighbours and any inclination from 80 to 100°; proven) the mean saving is 2.5 %. The Delta is larger at 18 of the 71 heights, equal at 15 and
 smaller at 38. What remains is an advantage at height: from 900 km up the mean saving is 7.1 %, below 900 km the Delta
-needs 1.1 % more. All Deltas here are those of the paper's grid, with up to 25 planes. With any number of planes the mean
-is 6.1 % ("Is it the global minimum?" in part B). Fixing the Star's shift at half a satellite spacing and its orbits at
-90° (the *half-stagger Star*) changes little: it is larger at five heights only.
+needs 1.1 % more. All Deltas here are those of the paper's grid: up to 25 planes, 70 to 80° in steps of 0.09°. With any
+number of planes and any inclination the mean is 6.1 % ("Is it the global minimum?" in part B). Fixing the Star's shift at half a satellite spacing and its orbits at
+90° (the *half-stagger Star*) changes little: it is larger than the near-polar Star at five heights only.
 
 - *Evidence:* [baseline.md](baseline.md); `data/baseline/walker_star.csv` with `data/certificate/exact_delta_earth_axis.csv`.
 - *Your decision:* which Star the paper compares with. In all rows but the first, the Deltas are the corrected ones.
@@ -64,13 +64,14 @@ is 6.1 % ("Is it the global minimum?" in part B). Fixing the Star's shift at hal
 | the published formula | -5.0 to 19.2 % | 6.1 % | 20 | Fig. 7 stays, but reviewer 1 has already shown that the formula asks for too much at 1200 km |
 | the exact formula | -5.9 to 19.2 % | 5.1 % | 23 | New Star numbers at 14 heights; does what reviewer 1 asks. A formula is still compared with a search |
 | the smallest half-stagger Star | -8.3 to 12.5 % | 2.8 % | 32 | Two proven searches, but the Star has a fixed shift and polar orbits, while the Delta chooses both |
-| the smallest Walker Star | -10.2 to 12.5 % | 2.5 % | 33 | Two proven searches with the same freedoms. The headline of 19 % is gone, and the conclusion has to say "from about 900 km" |
+| the near-polar Star | -10.2 to 12.5 % | 2.5 % | 33 | Two proven searches. The Star chooses its spacing, shift and inclination without steps or a limit of planes; the Delta is held to the limits and steps of the paper's grid. The headline of 19 % is gone, and the conclusion has to say "from about 900 km" |
 
 [baseline.md](baseline.md) recommends the last. The sentences to change are at lines 580 and 705.
 
 **4. The street-of-coverage count is not a minimum.** At 14 of 71 heights the published formula asks for 1 to 6 satellites
 more than the exact formula, and at 46 heights for more than the smallest half-stagger Star. So the numerical Stars below the
-formula are not all false acceptances: 48 satellites at 1200 km cover, with 0.017° to spare.
+formula are not all false acceptances: 48 satellites in 4 planes cover at 1200 km. With the planes 48.57° apart, as the exact
+formula has them, they have 0.017° to spare; 45.5° apart, 0.589°.
 
 - *Evidence:* [baseline.md](baseline.md), "The formulas" and "Per height".
 - *Do:* delete "any constellation with fewer satellites will have coverage gaps" and rewrite section III-E (line 615), the end
@@ -151,7 +152,10 @@ MATLAB's toolbox. The two are 0.14° apart in June 2025.
   Earth-fixed positions to 9.8 mm with the second sentence below (`tests/reference/test_propagation.py`).
 - *Your decision:* which axes. The Earth's own axis is what a designer means by "inclination", and the result does not depend on
   the calendar year. The axes of the year 2000 repeat the published set-up, but a "polar" orbit
-  misses the pole, 19 heights of the Delta table change instead of 17, and the 48 satellites at 1200 km leave a gap.
+  misses the pole, 19 heights of the Delta table change instead of 17, and the exact formula needs 52 satellites at 1200 km,
+  because its 48 leave a gap there. (The same 48 with their planes 45.5° apart cover in these axes too, with 0.521° to spare.) The
+  smallest Stars with free plane spacing were searched about the Earth's own axis only; in the axes of 2000 the best near-polar
+  design has a gap at 15 of the 71 heights, so that comparison would have to be made again.
   - *Earth's own axis:* "Satellites move on circular two-body orbits. Inclination and ascending nodes refer to the Earth's true equator
     at the start time, and the Earth rotates uniformly about its axis at the rate of the Earth rotation angle (IERS Conventions 2010)."
   - *Year 2000, as published:* "Satellite positions are propagated as two-body Keplerian orbits in the Geocentric Celestial
@@ -178,21 +182,21 @@ best design of the proven size has a margin below 0.10° at 27 of 71 heights.
 - *Do:* say so among the limitations, and list the margin beside each design.
 
 **10. Table 3 is plausible, but describes a search that you will probably not publish again.** The grid sizes in it are right. The
-stage counts and times cannot be checked, because the files that hold them are not in the repository. The package's own run by the
+paper's stage counts and times cannot be checked, because the files that hold them are not in the repository. The package's own run by the
 paper's rule comes close:
 
 | | Paper | Package, paper's rule |
 |---|---|---|
-| Simulated in stages 1, 2, 3 | 807 391, 6 587, 1 974 | 715 284, 5 090, 1 901 |
+| Simulated in stages 1, 2, 3 | 807 391, 6 587, 1 974 | 715 284, 5 349, 1 903 |
 | Designs accepted | 1 135 | 1 138 |
 | Heights with the published size | | 70 of 71 (640 km: 120 instead of 110) |
-| Time | 0.99 h, 16 workers, i9-13900K | 0.30 h, 2 threads, shared Xeon at 2.1 GHz |
+| Time | 0.99 h, 16 workers, i9-13900K | 0.18 h, 2 threads, shared Xeon at 2.1 GHz |
 
-So the published counts are what the published method gives. The method is what fails (findings 1 and 2). The two runs differ in
-the start times, in the axes of stage 1, and in that the package does no work ahead of time.
+So the published counts are what the published method gives. The method is what fails (findings 1 and 2): of the 1 138 designs, 310 have gaps.
+The two runs differ in the start times, in the axes of stage 1, in one time step of stages 1 and 2, and in that the package does no work ahead of time.
 
-- *Evidence:* `walkersim synthesize grid configs/delta_sweep_coverage_threshold.toml --output runs/threshold`, then
-  `walkersim figure table-filter-performance --sweep runs/threshold`; [figures.md](figures.md), note 3, for the grid sizes.
+- *Evidence:* `data/reviewer_experiments/paper_rule/`, made by `walkersim synthesize grid configs/delta_sweep_coverage_threshold.toml`;
+  `walkersim figure table-filter-performance --sweep data/reviewer_experiments/paper_rule` prints the table; [figures.md](figures.md), note 3, for the grid sizes.
 - *Do:* make the table from the final search (`walkersim figure table-filter-performance`). The search now decides every
   design exactly, and the sweep of all 71 heights takes 1.5 minutes on three processors (`data/sweeps/README.md`).
 
@@ -211,7 +215,7 @@ numbers of an older sweep: "2 % more" and "98.4 %" where the paper has 3 % and 9
 | **1**: novelty claim; earlier open tools; Flower constellations by integer programming | Writing | Position the paper against the works the reviewer names, and drop "first openly released" (192, 696, 711) |
 | **1**: counts below the formula may be right; recompute the baseline exactly; verify with f_A = f_T = 1e-4 or the largest uncovered cap | Ready. The reviewer is right. All three were done, the cap for all time instead of per time step | Findings 3 and 4; reply text in [baseline.md](baseline.md). The strict sampled run still missed 6 of 38 gaps ([certificate.md](certificate.md), "Finer sampling") |
 | **1**: describe the sampling grid; are neighbouring samples correlated? | Ready. Users: an equal-area grid of 7, 14 and 22 parallels in the three stages, all round the Earth and not only in the box of the text; time steps of 660 s. Correlation is the lesser problem: parallels are the wrong sample for gaps that follow parallels | Finding 2. With the exact check the question falls away |
-| **1**: inclination ranges of Star and Delta are choices, not properties | Writing. The program takes any inclination for both. At 1000 km, 65 satellites work as a Star down to 86° (finding 14) | Reword line 208 and the caption of Table 1 |
+| **1**: inclination ranges of Star and Delta are choices, not properties | Writing. The program takes any inclination for both. At 1000 km, 65 satellites work as a half-stagger Star down to 85.6° (finding 14) | Reword line 208 and the caption of Table 1 |
 | **1**: shells with matched drift do exist | Writing | Rewrite line 629 |
 | **1**: the remark on STK is misleading | Writing | Delete it (line 186) |
 | **1**: link modules are announced, but no result uses them | The modules are now right by default (part D), but they rank nothing yet | Your decision: rank designs of equal size by a link result, or trim the abstract and section IV-B. A ranking is new work |
@@ -249,7 +253,7 @@ smallest half-stagger Star (finding 3):
 - **Up to 25 planes is the paper's search space, and at 30° it is too small for low orbits.** At 500 km it gives 432
   satellites, against 349 with any number of planes and 330 for the Star. So compare the first column.
 - The Stars here are half-stagger Stars: proven minima over all plane spacings, with a fixed shift and polar orbits. At
-  20° the smallest Star of all is known too. It is smaller at five of the 71 heights and lowers the mean saving from 6.5 to
+  20° the near-polar Star is known too. It is smaller at five of the 71 heights and lowers the mean saving from 6.5 to
   6.1 % (finding 3). At 10 and 30° it was not searched, so there the savings are upper limits.
   Against the exact formula the Delta saves more (`star_10deg/` and `star_30deg/`).
 - *Evidence:* `data/reviewer_experiments/elevation_limits/`; `walkersim figure elevation-limits` and
@@ -278,13 +282,14 @@ A paragraph for the reply or the paper, for the region and 20°:
 | Phasing | No, all whole numbers are tried |
 | Constellations that are not Walker Deltas | Not searched. No claim is made about them |
 
-- **Finding 3 gets milder.** Its table counts Deltas of up to 25 planes. With any number of planes the Delta never needs
-  more satellites than the smallest Walker Star. It saves 0 to 16.1 %, 6.1 % on average, 10.1 % from 900 km up and
+- **Finding 3 gets milder.** Its table counts Deltas of the paper's grid. With any number of planes and any inclination the
+  Delta never needs more satellites than the near-polar Star. It saves 0 to 16.1 %, 6.1 % on average, 10.1 % from 900 km up and
   3.0 % below, and nothing at 8 heights instead of 33.
 - *Evidence:* `data/reviewer_experiments/grid/` for the first row, `elevation_limits/every_delta_20deg.csv` and
   `delta_in_ranges_20deg.csv` for the others. The proof is in `src/walkersim/synthesis/smallest/lasting_gaps.py`.
-  The new designs and samples of the rejected ones were checked with separate code; nobody else has repeated the
-  argument.
+  Two referees attacked it with code of their own. The third derived the argument again and decided 580 random layouts over all
+  their angles, without a disagreement; the seventh got the stored count at each of the 60 heights that it searched again
+  ([certificate.md](certificate.md), "Independent check").
 
 ## C. What changes in the report
 
@@ -310,13 +315,25 @@ same run gives 8.82 Mbit/s now. The 10th percentile falls from 11.02 to 1.95 Mbi
   `cdf_population` was made in the same way ([figures.md](figures.md), note 8). The ratios "10x" and "20x" between the two (`ntn_aspects.tex` 222) have not been checked;
   that needs the WorldPop raster.
 
-**14. "Inclinations as low as 85°" for the Star at 1000 km should be 86°.** With the best possible seam, 65 satellites in 5 planes
-cover at 86° (margin 0.06°) and have a gap at 85.5°. The published design formula asks for 70 satellites from 86.5° down, as the report's own
-figure shows.
+**14. "Inclinations as low as 85°" for the Star at 1000 km needs another shift between the planes.** With neighbouring planes shifted by half
+a satellite spacing, as in the report, 65 satellites cover at 85.6° for some distance between the planes, and have a gap at 85.5° for every
+distance. With the best shift (0.41 of the spacing) 5 planes of 13 cover at 85° with 0.068° to spare, and down to 84.5°. The published design
+formula asks for 70 satellites from 86.5° down, as the report's own figure shows.
 
-- *Evidence:* `walkersim synthesize analytical --orbit-height-km 1000 --inclination-deg 86 --plane-spacing linearised` for the formula. The best seam was found by trying seams in steps of 1° with the exact
-  check, run for this document and not repeated.
-- *Do:* correct `paper_extension.tex` 117.
+- *Evidence:* `walkersim synthesize analytical --orbit-height-km 1000 --inclination-deg 86 --plane-spacing linearised` for the formula. The others are proven for every
+  distance and shift, in steps of 0.1° of inclination. The results are not stored; this makes one of them again:
+
+  ```python
+  from walkersim.exact_coverage.exact_check import ZoneRequirement
+  from walkersim.synthesis.smallest.best_angles import best_design
+  from walkersim.synthesis.smallest.layouts import StarLayout
+
+  half = 180 / 13  # degrees along the orbit; (0, 360 / 13) allows every shift
+  layout = StarLayout(5, 13, spacing_range_deg=(0.01, 45), shift_range_deg=(half, half), inclination_range_deg=(85.5, 85.5))
+  print(best_design(ZoneRequirement((54 + 35 / 60, 83 + 40 / 60), 20.0), 1000e3, layout))  # best=None: always a gap
+  ```
+
+- *Do:* in `paper_extension.tex` 117, write 86° for the design of the report, or name the shift that 85° takes.
 
 **15. The interference snapshots stay right in what they show.** The worst place is still the corner between three beams. With all co-channel
 beams of the serving satellite, the lowest SIR at Aalborg is -5.2 dB at reuse 1 and 4.6 dB at reuse 3, against -4.1 and 6.3 dB with

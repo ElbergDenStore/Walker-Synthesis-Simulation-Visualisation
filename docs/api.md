@@ -3,7 +3,7 @@
 What a user of `walkersim` calls, by task. Everything else is a detail. Lengths are in metres, times in seconds,
 angles in degrees, unless a name says otherwise. `[ue, time]` is the order of an array's axes. A user is a "ue".
 Names follow `docs/conventions.md`. `tests/test_api_document.py` checks that this page has the names and arguments
-of the code.
+of the code, every command and every configuration.
 
 ```python
 from walkersim.config import load_preset
@@ -14,8 +14,9 @@ result.summary["worst_coverage_pct"]
 result.link.budget.SINR_dB  # [ue, time]
 ```
 
-The same from the command line (`uv run walkersim ...` in a clone): `walkersim simulate | synthesize analytical | synthesize numerical | synthesize grid |
-synthesize table | synthesize designs | synthesize explain | synthesize nearest-miss | atmosphere | certify | figure | view | serve`, each with `--help`. The three commands that take orbit heights
+The same from the command line (`uv run walkersim ...` in a clone): `walkersim simulate | synthesize analytical | synthesize numerical | synthesize best-elevation |
+synthesize grid | synthesize table | synthesize designs | synthesize explain | synthesize nearest-miss | atmosphere | certify | figure | view | serve`, each with `--help`.
+The commands that take orbit heights (`synthesize analytical | numerical | best-elevation | grid | explain`)
 spell them `--orbit-height-km 1000`, `500 800 1200` or `500:10:1200`.
 
 ## Configuration
@@ -31,6 +32,7 @@ same names.
 | `ExcludedBox` | a latitude and a longitude range |
 | `LinkConfig` | the downlink: frequency and bandwidth of the system (Hz), PFD target (dBW/m²/MHz), receiver gain and noise, `rx_antenna` (`flat_array` facing the zenith, or a `dish` that turns), losses, `interference` (`all_satellites`, `serving_satellite`, `none`), `BeamConfig` |
 | `SmallestSearchConfig` | the main search: `kind` (`delta`, `star`, `both`), orbit heights (km), region, minimum elevation, `min_satellites_in_view` (1 by default); optional limits `max_num_planes` and `inclination_range_deg` |
+| `BestElevationConfig` | the search for the best elevation: `num_sats`, the most satellites it may use, and the fields of `SmallestSearchConfig` but for the minimum elevation, which is the answer |
 | `SynthesisConfig` | a grid search: `verification` (`exact`, `sampled`), orbit heights (km; an `EvenlySpaced` or a list), region, `min_satellites_in_view` (1 by default: how many satellites every place must have at or above `min_elevation_deg` at once; more than 1 only with `exact`), ranges of planes, satellites and inclination, `min_num_sats`; for a sampled search also `user_layout` (`spiral` by default), stages, number of start times, seed |
 | `BackhaulConfig` | how a satellite must reach the ground network to serve, for a simulation or a search: `ground_stations` and, optionally, `inter_satellite_links`. Without one, every satellite serves |
 | `GroundStationConfig` | name, place and minimum elevation (default 10 degrees) of a ground station |
