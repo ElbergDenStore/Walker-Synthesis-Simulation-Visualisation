@@ -42,7 +42,7 @@ def answer(folder: Path) -> Sgp4Answer:
 def test_the_answer_says_what_was_tested(folder: Path, answer: Sgp4Answer) -> None:
     search = read_search(folder)
     assert answer.proven_num_sats == search.smallest.num_sats and answer.is_proven_smallest
-    assert (answer.num_places, answer.num_moments, answer.num_start_times) == (2146, 20 * 2147, 20)
+    assert (answer.num_places, answer.num_moments, answer.num_start_times) == (2146, 3 * 2147, 3)
     assert round(answer.num_days, 1) == 16.4
     (grid,) = answer.grids
     stored = read_sweep(folder / "sgp4/delta")
@@ -72,7 +72,8 @@ def test_the_command_never_says_that_sgp4_proves(
 ) -> None:
     assert command.main([str(folder / "config.toml"), "--output", str(folder), "--threads", "1"]) == 0
     said = capsys.readouterr().out.partition("With SGP4 at 1200 km")[2]
-    assert "no gap was found at 2,146 places and 42,940 moments" in said and "evidence, not proof" in said
+    assert "no gap was found at 2,146 places and 6,441 random moments" in said
+    assert "evidence, not proof" in said
     for sentence in re.split(r"(?<=\.)\s", said):
         if "proven" in sentence:
             assert "circles" in sentence, sentence

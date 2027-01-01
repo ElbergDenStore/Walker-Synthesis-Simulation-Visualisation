@@ -24,9 +24,12 @@ The design that is reported has passed two tests of this:
 - *The closer look* (`synthesis/closer_look.py`) goes through one repeat in small steps, and then around the
   lowest points of each latitude in ever smaller ones. It is the sharper test by far.
 - *The long stage* looks from 2146 places, each on a latitude of its own, at 2147 moments over 16 days, from
-  each of 20 start times within two days. Its 92 million looks rest on no repeat. But each start time begins
-  with the same pattern over another side of the Earth, so they see no more than 2147 moments of it. Designs
-  with gaps pass this stage too: of 107 on circles, 21 did, of which the closer look missed 1.
+  each of `CONFIRMING_START_TIMES` start times within two days. The moments are random, one in every 660
+  seconds, so they meet the pattern at all its stages. This test rests on no repeat, and it lasts for days.
+
+Why not from more start times? Of 121 designs with a shallow gap on circles, the closer look missed 1, and 20
+start times did not find that one either. Without the closer look, 14 pass from 20 start times. Those 20 took
+4 to 6 seconds, the closer look 0.1 to 0.2.
 
 **What SGP4 has and what not.** It is the usual model of real satellites and not a complete one. Of the
 Earth's field it has J2, J3 and J4, with the WGS 72 constants. It has nothing finer, no pressure of

@@ -13,6 +13,9 @@ from walkersim.synthesis.sweep_files import SAMPLED_EVIDENCE, AltitudeResult, Fi
 
 NOTHING_PASSED = "Every candidate was rejected: no design in the configured ranges covers the region."
 
+MOMENTS = {"random": "random moments", "even": "even steps of time"}
+"""What `SynthesisConfig.moment_layout` is called in the output."""
+
 DESIGN_HEADS = (
     f"{'Orbit':>7}  {'Fewest':>10}  {'Design':>9}  {'':>7}  {'Inclination':>17}  {'Designs of':>10}  "
     f"{'Candidates':>10}",
@@ -41,7 +44,7 @@ def table_head(config: SynthesisConfig) -> str:
     order = ", highest first" if num_heights > 1 else ""
     how = {
         "exact": "Every candidate is decided exactly, for every place and all time.",
-        "sampled": "Every candidate is tested with sampled users and times.",
+        "sampled": f"Every candidate is tested with sampled users and {MOMENTS[config.moment_layout]}.",
     }[config.verification]
     outcome_heads = EXACT_HEADS if config.verification == "exact" else SAMPLED_HEADS
     heads = [
@@ -98,6 +101,8 @@ def _meaning(config: SynthesisConfig, performance: FilterPerformance) -> str:
     last = ""
     if config.num_confirming_start_times:
         last = " Only the design shown at each height went through the closer look and the last stage."
+    elif config.closer_look:
+        last = " Nor was there one in a closer look at one repeat of the pattern of each."
     return f"No gap was found among the sampled users in {designs}.{last}\n{SAMPLED_EVIDENCE}"
 
 

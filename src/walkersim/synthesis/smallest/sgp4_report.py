@@ -43,7 +43,7 @@ def about_sgp4(search: SmallestSearchResult, answer: Sgp4Answer | None) -> str:
 def _what_was_found(answer: Sgp4Answer) -> list[str]:
     return [
         f"{_in_numbers(answer.design)}: no gap was found at {answer.num_places:,} places and "
-        f"{answer.num_moments:,} moments, over {answer.num_days:.0f} days from each of "
+        f"{answer.num_moments:,} random moments, over {answer.num_days:.0f} days from each of "
         f"{answer.num_start_times} start times.",
         "A closer look at one repeat of its pattern found the highest satellite nowhere lower than "
         f"{margin_text(answer.lowest_elevation_deg)} degrees.",

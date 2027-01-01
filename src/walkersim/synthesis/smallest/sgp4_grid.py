@@ -57,9 +57,9 @@ NARROWEST_SEAM, WIDEST_SEAM, WIDEST_SEAM_STEP = 0.5, 1.125, 0.125
 """As shares of the other distances. Of 134 proven Stars, all had a seam from 0.5 to 1.05."""
 SEAM_STEP_deg = 0.5
 
-CONFIRMING_START_TIMES = 20
-"""For the last stage of the design that is shown. `sgp4_test.py` says what that covers, and the sentences of
-the command and the website take the number from there."""
+CONFIRMING_START_TIMES = 3
+"""For the last stage of the design that is shown, as many as in every sampled search. More found nothing that
+the closer look had missed (`sgp4_test.py`)."""
 
 MOST_DESIGNS = 100_000
 SIZES_THAT_COUNT = 1.10

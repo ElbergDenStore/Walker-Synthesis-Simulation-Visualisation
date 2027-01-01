@@ -138,8 +138,8 @@ def test_a_sweep_that_stops_at_any_file_resumes(tmp_path: Path, monkeypatch, int
 def test_a_sweep_finds_what_a_search_of_the_whole_grid_finds_without_what_failed_above(
     tmp_path: Path,
 ) -> None:
-    # Users in rows, because they miss a gap here.
-    config = replace(SMALL_SWEEP, user_layout="equal_area")
+    # Users in rows and even time steps, because they miss a gap here.
+    config = replace(SMALL_SWEEP, user_layout="equal_area", moment_layout="even", closer_look=False)
     result = sweep(config, tmp_path)
     assert [altitude.orbit_height_km for altitude in result.altitudes] == [1200, 1175, 1150, 1125, 1100]
     grid = candidate_grid(config)
@@ -164,7 +164,7 @@ def test_a_gap_at_one_height_is_a_gap_at_every_lower_one() -> None:
     """The argument in `candidates_left`, with the satellites and users frozen at the moment of the gap."""
     result = gridsearch(replace(SMALL_SWEEP, target_num_candidates=1000), 1100e3)
     stage = stages_of(SMALL_SWEEP)[1]  # it has more users than the first
-    users, times_s = stage_samples(SMALL_SWEEP, stage)
+    users, times_s = stage_samples(SMALL_SWEEP, stage, 0, SMALL_SWEEP.start_time_utc)
     num_compared = 0
     for candidate in result.candidates[result.rejections["stage"] == 0]:
         start = SMALL_SWEEP.start_time_utc

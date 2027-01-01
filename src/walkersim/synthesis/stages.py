@@ -7,8 +7,8 @@ users.
 """
 
 from dataclasses import dataclass
-from datetime import datetime, timedelta
-from functools import lru_cache
+from datetime import UTC, datetime, timedelta
+from functools import lru_cache, partial
 
 import numpy as np
 
@@ -32,11 +32,18 @@ class Stage:
     """Share of the time that the worst-covered user must have a satellite, in percent. 100 means no gap."""
     earth_frame: EarthFrameName
     """The axes in which the inclinations are given, a name in `propagation.EARTH_FRAMES`."""
+    closer_look: bool = False
+    """Whether it begins with a closer look at the pattern of the candidate (`closer_look.py`)."""
 
     @property
     def allows_no_gap(self) -> bool:
         """Whether a single uncovered sample rejects a candidate."""
         return self.min_coverage_pct == 100
+
+    @property
+    def begins_with_closer_look(self) -> bool:
+        """Whether the closer look comes first. It looks for gaps, so a stage that allows some has none."""
+        return self.closer_look and self.allows_no_gap
 
 
 @dataclass(frozen=True)
@@ -50,6 +57,9 @@ class StageCheck:
     """Coverage of the worst-covered user; NaN if the check ended at the first gap."""
     gap: CoverageGap | None
     """The first gap, if the candidate failed."""
+    users: Users
+    times_s: np.ndarray
+    """Who was looked at, and when, in seconds since the start time."""
 
 
 def stages_of(config: SynthesisConfig) -> tuple[Stage, Stage, Stage]:
@@ -70,6 +80,7 @@ def stages_of(config: SynthesisConfig) -> tuple[Stage, Stage, Stage]:
             duration_s=stage.duration_s,
             min_coverage_pct=stage.min_coverage_pct,
             earth_frame=config.earth_frame,
+            closer_look=config.closer_look and name == "detailed",
         )
         for name, stage in zip(("ultrafast", "fast", "detailed"), config.stages(), strict=True)
     )
@@ -101,29 +112,36 @@ def check_stage(
     backhaul = None
     if config.backhaul is not None:
         backhaul = create_backhaul(config.backhaul, config.kind, orbits, int(candidate["num_planes"]))
-    users, times_s = stage_samples(config, stage)
+    users, times_s = stage_samples(config, stage, int(candidate["index"]), start_time_utc)
     problem = (propagator, users.latitude_deg, users.longitude_deg, times_s, config.min_elevation_deg)
     all_samples = len(users) * len(times_s)
+    found = partial(StageCheck, users=users, times_s=times_s)
 
     if stage.allows_no_gap:
         gap = find_first_gap(*problem, num_threads, backhaul)
         if gap is None:
-            return StageCheck(True, all_samples, 100.0, None)
-        return StageCheck(False, (gap.time_step + 1) * len(users), np.nan, gap)
+            return found(True, all_samples, 100.0, None)
+        return found(False, (gap.time_step + 1) * len(users), np.nan, gap)
 
     coverage_pct = simulate_coverage(*problem, num_threads, backhaul).worst_coverage_pct
     if coverage_pct >= stage.min_coverage_pct:
-        return StageCheck(True, all_samples, coverage_pct, None)
-    return StageCheck(False, all_samples, coverage_pct, find_first_gap(*problem, num_threads, backhaul))
+        return found(True, all_samples, coverage_pct, None)
+    return found(False, all_samples, coverage_pct, find_first_gap(*problem, num_threads, backhaul))
 
 
-def stage_samples(config: SynthesisConfig, stage: Stage) -> tuple[Users, np.ndarray]:
-    """Return the users of a stage and its time steps in seconds since the start time.
+def stage_samples(
+    config: SynthesisConfig, stage: Stage, candidate_index: int, start_time_utc: datetime
+) -> tuple[Users, np.ndarray]:
+    """Return the users of a stage, and the moments at which it looks in seconds since the start time.
 
     Every user lies in the region of the configuration, its edges included. A gap that any stage finds is
     therefore a gap in the region, also if the users of a later stage all miss it.
+
+    Random moments follow from the seed, the candidate's index and the start time, so they can be drawn again
+    to show a gap. There is one in each step of `config.sample_time_s`. So they fall all over the pattern of
+    the satellites, however long it takes to repeat, and all over the days that the stage lasts.
     """
-    return _samples(
+    users, steps_s = _samples(
         config.latitude_range_deg,
         config.longitude_range_deg,
         stage.num_ues,
@@ -131,6 +149,11 @@ def stage_samples(config: SynthesisConfig, stage: Stage) -> tuple[Users, np.ndar
         config.sample_time_s,
         config.user_layout,
     )
+    if config.moment_layout == "even":
+        return users, steps_s
+    start_us = (start_time_utc - datetime.min.replace(tzinfo=UTC)) // timedelta(microseconds=1)
+    random = np.random.default_rng([config.seed, candidate_index, start_us])
+    return users, steps_s + config.sample_time_s * random.random(len(steps_s))
 
 
 @lru_cache(maxsize=16)
@@ -142,6 +165,6 @@ def _samples(
     sample_time_s: float,
     user_layout: str,
 ) -> tuple[Users, np.ndarray]:
-    """Return users and time steps. They are kept, because all candidates of a search share them."""
+    """Return users and even time steps. They are kept, because all candidates of a search share them."""
     users = DISTRIBUTIONS[user_layout].place(latitude_range_deg, longitude_range_deg, num_ues=num_ues)
     return users, time_grid(duration_s, sample_time_s)

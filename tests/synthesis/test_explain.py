@@ -34,11 +34,13 @@ def explain(folder: Path, *design: float, options: tuple[str, ...] = ("--orbit-h
     return walkersim_main(["synthesize", "explain", str(folder), *arguments, *options])
 
 
-def test_it_gives_the_reason_the_search_found(folder: Path, capsys) -> None:
-    result = gridsearch(replace(SMALL_SWEEP, target_num_candidates=1000), 1200e3)
+def test_it_gives_the_reason_the_search_found(tmp_path: Path, capsys) -> None:
+    config = replace(SMALL_SWEEP, closer_look=False)  # so that a stage finds the gap
+    save_config(config, tmp_path / "config.toml")
+    result = gridsearch(replace(config, target_num_candidates=1000), 1200e3)
     closest = result.sizes[0].closest
     design = (closest.num_planes, closest.sats_per_plane, closest.inclination_deg, closest.phasing)
-    assert explain(folder, *design) == 0
+    assert explain(tmp_path, *design) == 0
     text = capsys.readouterr().out
     assert f"Walker Delta 4 x 12 = 48 satellites, phasing {closest.phasing:g}" in text
     assert "Fails." in text
@@ -79,11 +81,12 @@ SMALL_STAR_SEARCH = replace(
     ("config", "orbit_height_m"),
     [
         (SMALL_SWEEP, 1200e3),
-        (replace(SMALL_SWEEP, user_layout="equal_area"), 1200e3),
+        (replace(SMALL_SWEEP, user_layout="equal_area", moment_layout="even"), 1200e3),
+        (replace(SMALL_SWEEP, closer_look=False), 1200e3),
         (SMALL_SEARCH, 1200e3),
         (SMALL_STAR_SEARCH, 1000e3),
     ],
-    ids=["spiral", "equal_area", "exact", "exact_star"],
+    ids=["spiral", "equal_area", "stages_only", "exact", "exact_star"],
 )
 def test_the_gap_shows_in_the_simulation_of_the_design(
     config: SynthesisConfig, orbit_height_m: float

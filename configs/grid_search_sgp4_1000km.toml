@@ -17,4 +17,4 @@ min_num_sats = 50
 max_num_sats = 70
 target_num_candidates = 1
 stop_at_fewest_planes = true     # of the smallest size, take the fewest planes
-num_confirming_start_times = 20  # the last, long stage is for the design that is shown only
+num_confirming_start_times = 3   # the last, long stage is for the design that is shown only

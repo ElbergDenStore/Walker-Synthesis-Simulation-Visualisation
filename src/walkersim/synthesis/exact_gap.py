@@ -5,6 +5,8 @@ So the simulation has a single user, at that place, and two time steps: the star
 a picture, other users around it show what is covered.
 """
 
+import math
+
 import numpy as np
 
 from walkersim.config.simulation import ConstellationConfig, SimulationConfig, UserConfig
@@ -16,6 +18,8 @@ from walkersim.synthesis.smallest.layouts import FreeStar
 from walkersim.users import Users, spiral_users
 
 AROUND_THE_EARTH = (-180.0, 180.0)
+LONGEST_STEP_s = 86_400.0
+"""The longest that `SimulationConfig.sample_time_s` takes."""
 
 
 def constellation_of_design(design: Design, zone: ZoneRequirement) -> ConstellationConfig:
@@ -37,13 +41,11 @@ def constellation_of_design(design: Design, zone: ZoneRequirement) -> Constellat
 
 def simulation_of_gap(design: Design, zone: ZoneRequirement, gap: Rejection) -> SimulationConfig:
     """Return a simulation of a design in which its gap shows."""
-    # A configuration takes no step below 1 ms. A gap before that is then met to within half of it, in which a
-    # satellite moves by 4 m.
-    duration_s = max(gap.seconds_since_start, 1e-3)
+    duration_s, sample_time_s = steps_to(gap)
     return SimulationConfig(
         start_time_utc=zone.start_time_utc,
         duration_s=duration_s,
-        sample_time_s=duration_s,
+        sample_time_s=sample_time_s,
         min_elevation_deg=zone.min_elevation_deg,
         latitude_range_deg=(gap.latitude_deg, gap.latitude_deg),
         constellation=constellation_of_design(design, zone),
@@ -52,6 +54,15 @@ def simulation_of_gap(design: Design, zone: ZoneRequirement, gap: Rejection) -> 
         propagator="kepler",
         earth_frame=zone.earth_frame,
     )
+
+
+def steps_to(gap: Rejection) -> tuple[float, float]:
+    """Return the duration of a simulation that ends at the moment of a gap, and its time step: one step from
+    the start to there, or as many as it takes if a configuration allows no step so long."""
+    # It allows none below 1 ms either. A gap before that is then met to within half of it, in which a
+    # satellite moves by 4 m.
+    duration_s = max(gap.seconds_since_start, 1e-3)
+    return duration_s, duration_s / math.ceil(duration_s / LONGEST_STEP_s)
 
 
 def users_around_gap(zone: ZoneRequirement, gap: Rejection, num_users: int) -> Users:

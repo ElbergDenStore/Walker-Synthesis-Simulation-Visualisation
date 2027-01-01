@@ -32,7 +32,7 @@ from walkersim.config.toml_files import load_config
 from walkersim.exact_coverage.exact_check import Design, ZoneRequirement
 from walkersim.synthesis.candidates import candidate_grid, design_of, zone_of
 from walkersim.synthesis.evaluation import SEEN_CLOSER, Rejection
-from walkersim.synthesis.exact_gap import constellation_of_design, simulation_of_gap
+from walkersim.synthesis.exact_gap import constellation_of_design, simulation_of_gap, steps_to
 from walkersim.synthesis.explanation import count_start_times_passed, explain_design, explain_exactly
 from walkersim.synthesis.gap_picture import check_picture_path, draw_gap
 from walkersim.synthesis.height_option import add_orbit_height_option
@@ -92,8 +92,9 @@ def simulation_of(
     """Return a simulation of a rejected design in which the gap on record shows.
 
     After an exact search it is that of `exact_gap.py`, with one user at the place of the gap, and so it is
-    for a gap that the closer look found. After a sampled one it is the stage that found the gap: the same
-    users, from the same start time.
+    for a gap that the closer look found. After a sampled one it has the users of the stage that found the
+    gap, from the same start time. If that stage looked at even steps, the simulation is the stage itself. If
+    it looked at random moments, which a simulation cannot, it ends at the moment of the gap.
     """
     if config.verification == "exact":
         return simulation_of_gap(design_of(config, orbit_height_m, candidate), zone_of(config), rejection)
@@ -102,10 +103,13 @@ def simulation_of(
         return replace(seen, propagator=config.propagator)
     stage = stages_of(config)[rejection.stage]
     start_times_utc = draw_start_times(config, int(candidate["index"]), rejection.start_time + 1)
+    duration_s, sample_time_s = stage.duration_s, config.sample_time_s
+    if config.moment_layout == "random":
+        duration_s, sample_time_s = steps_to(rejection)
     return SimulationConfig(
         start_time_utc=start_times_utc[rejection.start_time],
-        duration_s=stage.duration_s,
-        sample_time_s=config.sample_time_s,
+        duration_s=duration_s,
+        sample_time_s=sample_time_s,
         min_elevation_deg=config.min_elevation_deg,
         latitude_range_deg=config.latitude_range_deg,
         constellation=constellation_of(config, orbit_height_m, candidate),

@@ -3,7 +3,6 @@
 from dataclasses import replace
 
 import numpy as np
-import pytest
 
 from walkersim.config.presets import load_preset
 from walkersim.config.synthesis import DetailedStageConfig, EvenlySpaced, StageConfig
@@ -53,7 +52,7 @@ def test_the_closer_look_rejects_first_and_its_gap_can_be_seen_again() -> None:
         if gap.start_time == SEEN_CLOSER:  # and not seen by the stages from the first start times
             assert "a closer look at one repeat of the pattern" in text
         stored = look_closer(config, HEIGHT_m, result.candidates[row])
-        gap = gap_at(stored, config, stage=2)
+        gap = gap_at(stored, config, stage=2, num_samples=stored.num_samples)
         assert gap.best_elevation_deg == result.rejections["best_elevation_deg"][row]
         seen_again = simulate(simulation_of(config, HEIGHT_m, result.candidates[row], gap), num_threads=1)
         assert seen_again.coverage.num_uncovered_steps.max() >= 1
@@ -65,10 +64,10 @@ def test_designs_that_did_not_enter_a_stage_do_not_count_as_passed_there() -> No
     assert np.all(result.num_entered >= result.num_passed)
 
 
-def test_a_gap_found_late_rejects_the_design_and_can_be_seen_again(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr("walkersim.synthesis.confirmation._has_gap_seen_closer", lambda *_: False)
+def test_a_gap_found_late_rejects_the_design_and_can_be_seen_again() -> None:
     blind = StageConfig(num_ues=2, duration_s=660.0)  # which hardly rejects anything
-    config = replace(SEARCH, ultrafast=blind, fast=blind, max_num_sats=52, num_planes_range=(4, 4))
+    config = replace(SEARCH, ultrafast=blind, fast=blind, closer_look=False)
+    config = replace(config, max_num_sats=52, num_planes_range=(4, 4))
     result = gridsearch(config, HEIGHT_m, num_threads=1)
     assert len(result.passing) == 0  # 52 in 4 planes cover nowhere in this grid
     late = np.flatnonzero(result.rejections["start_time"] >= config.num_start_times)

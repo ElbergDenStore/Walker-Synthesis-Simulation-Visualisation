@@ -62,7 +62,13 @@ def _settings(options: argparse.Namespace) -> dict[str, Any]:
 
 def _delta_search() -> SynthesisConfig:
     """Return the sampled search whose claims are examined, with the published paper's rows of users."""
-    return replace(load_preset("regional_delta"), verification="sampled", user_layout="equal_area")
+    return replace(
+        load_preset("regional_delta"),
+        verification="sampled",
+        user_layout="equal_area",
+        moment_layout="even",
+        closer_look=False,
+    )
 
 
 def _search(options: argparse.Namespace) -> None:

@@ -48,7 +48,9 @@ class Case:
 
 
 EXACT_SWEEP = load_preset("regional_delta")
-SWEEP = replace(EXACT_SWEEP, verification="sampled", user_layout="equal_area")
+SWEEP = replace(
+    EXACT_SWEEP, verification="sampled", user_layout="equal_area", moment_layout="even", closer_look=False
+)
 """With the users in rows of the published paper, so that times can be compared with those before the exact
 search."""
 ORBIT_HEIGHT_m = 1040e3

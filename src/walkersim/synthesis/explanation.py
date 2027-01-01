@@ -1,6 +1,7 @@
 """Why one design does or does not cover the region, in words."""
 
 from collections.abc import Sequence
+from dataclasses import replace
 from datetime import timedelta
 
 import numpy as np
@@ -11,7 +12,6 @@ from walkersim.config.synthesis import SynthesisConfig
 from walkersim.constants import EARTH_RADIUS_EQUATOR_m
 from walkersim.exact_coverage.exact_check import Design, ExactVerdict, ZoneRequirement, check_exactly
 from walkersim.synthesis.candidates import design_of, zone_of
-from walkersim.synthesis.closer_look import gap_at, look_closer
 from walkersim.synthesis.evaluation import SEEN_CLOSER, UNDECIDED, Rejection, margin_text
 from walkersim.synthesis.exact_evaluation import (
     MARGIN_TOLERANCE_deg,
@@ -93,20 +93,15 @@ def _explain_by_sampling(
     if rejection is not None:
         return describe_rejection(config, stages, rejection), rejection
 
-    if config.num_confirming_start_times and not config.allows_gaps:
-        lowest = look_closer(config, orbit_height_m, candidate)
-        if lowest.elevation_deg < config.min_elevation_deg:
-            gap = gap_at(
-                lowest, config, stage=len(stages) - 1, num_samples_before=sum(evaluation.num_samples)
-            )
-            return describe_rejection(config, stages, gap), gap
-
     found, meaning = "No gap found among the sampled users", SAMPLED_EVIDENCE
     if config.allows_gaps:
         found = "The worst-covered user met the coverage threshold of every stage"
         meaning = "Such a threshold allows gaps."
     text = f"{found}: {sum(evaluation.num_samples):,} samples (users times time steps) "
-    text += f"over {count_text(config.num_start_times, 'start time')}. {meaning}"
+    text += f"over {count_text(config.num_start_times, 'start time')}"
+    if stages[-1].begins_with_closer_look:
+        text += " and in a closer look at one repeat of the pattern"
+    text += f". {meaning}"
     if config.backhaul is not None:
         text += f"\nThe requirement was {service_requirement(config.backhaul)}: "
         text += f"{describe_backhaul(config.backhaul)}."
@@ -117,9 +112,9 @@ def count_start_times_passed(
     config: SynthesisConfig, orbit_height_m: float, candidate: np.void, num_start_times: int
 ) -> int:
     """Return from how many start times the design passes every sampled stage; the search used the first
-    ones."""
+    ones. The closer look is left out, because it is the same for all of them."""
     start_times_utc = draw_start_times(config, int(candidate["index"]), num_start_times)
-    stages = stages_of(config)
+    stages = [replace(stage, closer_look=False) for stage in stages_of(config)]
     evaluations = [
         evaluate_from(config, orbit_height_m, stages, candidate, [start_time_utc], num_threads=None)
         for start_time_utc in start_times_utc

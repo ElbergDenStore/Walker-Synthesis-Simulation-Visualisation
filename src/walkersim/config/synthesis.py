@@ -41,6 +41,9 @@ from walkersim.config.simulation import ConstellationKind, EarthFrameName, Propa
 from walkersim.numerics import linspace
 from walkersim.users import DISTRIBUTIONS
 
+MomentLayout = Literal["random", "even"]
+"""How the moments of a sampled stage are spread: a field of `SynthesisConfig`."""
+
 Verification = Literal["exact", "sampled"]
 """How a search decides that a constellation covers the region."""
 
@@ -161,14 +164,24 @@ class SynthesisConfig:
     """How the users of the stages are spread: a name in `walkersim.users.DISTRIBUTIONS` that needs only their
     number. `spiral` gives each a latitude of its own. `equal_area` puts them in rows, as the published paper
     did, and gaps between two rows go unseen."""
+    moment_layout: MomentLayout = "random"
+    """When a stage looks. `random`: once in every `sample_time_s`, at a moment in it drawn from the seed, and
+    at others from each start time. `even`: every `sample_time_s`, as the published paper did. After a few
+    minutes a constellation has the same pattern of satellites again. Even steps can keep time with that, and
+    then they see few moments of the pattern, the same ones from every start time."""
+    closer_look: bool = True
+    """Whether the last stage begins with a closer look at one repeat of the candidate's pattern, in steps of
+    0.2 degrees and then closer and closer to where the satellites stand lowest (`synthesis/closer_look.py`).
+    It finds most shallow gaps that the users of the stages miss, and takes a few tenths of a second. It looks
+    for places without any satellite, whatever `backhaul` requires besides. A last stage with a coverage
+    threshold goes without."""
     num_start_times: int = 3
     """A candidate must pass every stage from each of this many random start times. A design at the edge of
     what covers the region has rare, short gaps, which one start time can miss."""
     num_confirming_start_times: int = 0
     """With more than 0, the last stage, which takes nearly all the time, is for the design that is shown
-    only, from so many more random start times. Before it comes a closer look at one repeat of its pattern
-    (`synthesis/closer_look.py`). The other designs pass after the stages before. If a gap turns up, the
-    design is rejected and the next one is tested. 0: every candidate must pass every stage."""
+    only, from so many more random start times. The other designs pass after the stages before. If a gap turns
+    up, the design is rejected and the next one is tested. 0: every candidate must pass every stage."""
     start_time_window_s: Annotated[float, Between("0 s", "3 660 days")] = 172_800.0
     """Length of the window of start times, 48 h; 0 starts every candidate at `start_time_utc`."""
     seed: int = 0

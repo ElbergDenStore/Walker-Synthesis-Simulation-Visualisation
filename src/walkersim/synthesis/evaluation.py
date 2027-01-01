@@ -16,7 +16,7 @@ margin."""
 
 SEEN_CLOSER = -1
 """In `Rejection.start_time`: the gap is not from one of the random start times of a stage but from the closer
-look at a design before it is shown (`closer_look.py`), which starts at `SynthesisConfig.start_time_utc`."""
+look with which the last one begins (`closer_look.py`). It starts at `SynthesisConfig.start_time_utc`."""
 
 
 @dataclass(frozen=True)

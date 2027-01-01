@@ -38,11 +38,12 @@ def what_was_found(answer: Sgp4Answer) -> str:
     lowest = full_angle(math.floor(answer.lowest_elevation_deg * 100) / 100)
     return (
         f"No {TERMS.coverage_gap} was found {where}, at {answer.num_places:,} places and "
-        f"{answer.num_moments:,} moments, over {answer.num_days:.0f} days from each of "
-        f"{answer.num_start_times} starting times. The test also went closer and closer to the places and "
-        "moments at which the satellites stand lowest, and nowhere found the highest one below "
-        f"{lowest}°. That there is no {TERMS.coverage_gap} is not {TERMS.proven}. It is evidence: a small "
-        "one can lie between what was looked at."
+        f"{answer.num_moments:,} random moments, over {answer.num_days:.0f} days from each of "
+        f"{answer.num_start_times} starting times. After a few minutes, the satellites form the same "
+        "pattern again. The test also went through one whole repeat of it in small steps, then closer and "
+        "closer to the places and moments at which the satellites stand lowest, and nowhere found the "
+        f"highest one below {lowest}°. That there is no {TERMS.coverage_gap} is not {TERMS.proven}. It is "
+        "evidence: a small one can lie between what was looked at."
     )
 
 

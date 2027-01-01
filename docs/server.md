@@ -225,14 +225,27 @@ Both kinds of constellation are searched, the second only for fewer satellites t
 the smallest size and its fewest planes, one design then has to pass two more tests. If a gap turns up in either, the next design is tested.
 
 1. **The closer look** (`src/walkersim/synthesis/closer_look.py`). After a few minutes the satellites form the same pattern again, only turned about the Earth's axis. So it looks at one
-   repeat of the pattern, at all latitudes and longitudes in steps of 0.2°, and then goes closer and closer to the lowest point of every half degree of latitude. The page names the lowest
+   repeat of the pattern, at all latitudes and longitudes in steps of 0.2°, and then goes closer and closer to the lowest points of every half degree of latitude. The page names the lowest
    elevation that it found. It takes about 0.2 s.
-2. **The long stage** from 20 start times: 2146 places at 42 940 moments, over 16 days from each.
+2. **The long stage** from 3 start times: 2146 places at 6441 moments, over 16 days from each. The moments are random, one in every 11 minutes.
 
-The long stage alone is not enough. Its steps of 660 s can keep time with the pattern, and another start time begins with the same pattern over another side of the Earth. Of 107 Deltas with
-a shallow gap on circles that had passed the two short stages, 21 passed the long one from all 20 start times, and 1 the closer look. With SGP4, the long stage accepted 110 satellites in 10
-planes for 40° to 60° south from 800 km and 25°, where the highest satellite stands at 24.44° at the worst moment; with the closer look the answer is 115. None of 15 answers that were
-checked with a third program had a gap.
+Every sampled search does the same (decision D66), with `walkersim synthesize grid` too and with links to ground stations as a requirement. Only, without `num_confirming_start_times` every design that passes the
+short stages goes through both tests, and not only the one that is shown. Why there are two:
+
+- **Random moments** find what even steps can never see. Even steps of 660 s can keep time with the pattern, and another start time begins with the same pattern over another side of the Earth. With SGP4, 110 satellites
+  in 10 planes from 800 km repeat theirs every 550 s. At even steps, three such designs for 40° to 60° south passed the long stage from all of 20 start times, though the highest satellite stands 0.4° to 0.7° too low
+  at the worst moment. At random moments each failed from every one of them.
+- **The closer look** finds shallow gaps, which are so small that the long stage misses them however its moments are spread. `tools/known_gaps.py` counts designs with a shallow gap that the exact check knows, on
+  perfect circles:
+
+| How many pass | Designs | The short stages | and the long stage from 3 start times | or from 20 | Time for each |
+|---|---|---|---|---|---|
+| Chosen because they pass the short stages: even steps only | 121 | 121 | 41 | 14 | 0.51 s |
+| The same designs: random moments and the closer look | 121 | 97 | 1 | 1 | 0.19 s |
+| As they come: even steps only | 458 | 87 | 28 | 11 | 0.11 s |
+| As they come: random moments and the closer look | 458 | 87 | 1 | 1 | 0.06 s |
+
+A design that covers takes 0.1 to 0.2 s longer than before, 0.9 to 1.1 s in all. The long stage had 20 start times here until the closer look was there. They took 4 to 6 s and found nothing that the closer look had missed.
 
 The result begins with the answer for SGP4 and what was tested, compares it with the proven one, and says what the exact check makes of the same design on
 circles. Nothing about SGP4 is called proven. SGP4 is the usual model of real satellites and not a complete one, and the pages
@@ -248,7 +261,7 @@ Zealand takes 55 satellites with SGP4; the same band in the north 60.
 | The whole Earth, 550 km | 252 in 12 | 252 in 12 | has a gap, 19.998° near the equator | 183 s | 27 s | 1 560 |
 | Greenland, 550 km | 118 in 118 | 126 in 6 | covers, 0.136° | 18 s | 32 s | 71 089 |
 
-Measured on one processor of a shared machine on 1 January 2027, with the command, before the closer look was added; it made no difference that could be told from the noise. On the website with its public limits, from the click to both answers: 11, 12, 75 and 56 s. The
+Measured on one processor of a shared machine on 1 January 2027, with the command, when the long stage had 20 start times and there was no closer look. With the closer look and 3 start times, the test of Greenland took 5.8 and 6.2 s, and with it and 20 start times 10.0 and 10.2 s; of the paper's region 4.9 and 5.4 s against 8.9 and 9.6 s. The designs found are the same. On the website with its public limits, from the click to both answers: 11, 12, 75 and 56 s. The
 whole Earth gets the limit of 25 planes there, which makes its proof quicker. Each of these designs was tested again with 10 007 other places every 43.7 seconds for 5
 days from two other dates: no gap.
 

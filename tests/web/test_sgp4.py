@@ -47,8 +47,8 @@ def answer_of(num_sats: int | None, on_circles: OnCircles = COVERS) -> Sgp4Answe
         grids=(GridTested("delta", (40, num_sats or 57), 25, (70.375, 83.75), 12_317),),
         kinds_not_tested=("star",),
         num_places=2146,
-        num_start_times=20,
-        num_moments=42_940,
+        num_start_times=3,
+        num_moments=6_441,
         num_days=16.4,
         lowest_elevation_deg=design and 20.2004,
         design=design or None,
@@ -67,7 +67,7 @@ def test_as_many_satellites() -> None:
     said = all_said(answer_of(45))
     assert said.startswith("45 satellites, proven on perfect circles and tested with SGP4")
     assert (
-        "No coverage gap was found from 59.8° north to 83.6° north, at 2,146 places and 42,940 moments"
+        "No coverage gap was found from 59.8° north to 83.6° north, at 2,146 places and 6,441 random moments"
         in said
     )
     assert "That is as many as the smallest number that is enough on perfect circles, 45 satellites." in said
@@ -102,7 +102,7 @@ def test_fewer_than_an_unsettled_number_are_proven_on_circles() -> None:
 
 def test_what_was_found_says_all_that_was_looked_at_with_the_numbers_of_the_answer() -> None:
     said = sgp4_words.what_was_found(replace(answer_of(45), num_start_times=7, num_moments=15_029))
-    assert "15,029 moments, over 16 days from each of 7 starting times" in said
+    assert "15,029 random moments, over 16 days from each of 7 starting times" in said
     assert "nowhere found the highest one below 20.2°" in said
 
 

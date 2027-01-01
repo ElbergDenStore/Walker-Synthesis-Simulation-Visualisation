@@ -33,7 +33,7 @@ same names.
 | `LinkConfig` | the downlink: frequency and bandwidth of the system (Hz), PFD target (dBW/m²/MHz), receiver gain and noise, `rx_antenna` (`flat_array` facing the zenith, or a `dish` that turns), losses, `interference` (`all_satellites`, `serving_satellite`, `none`), `BeamConfig` |
 | `SmallestSearchConfig` | the main search: `kind` (`delta`, `star`, `both`), orbit heights (km), region, minimum elevation, `min_satellites_in_view` (1 by default); optional limits `max_num_planes` and `inclination_range_deg`; `test_with_sgp4` (false by default) for a test with SGP4 after the proof |
 | `BestElevationConfig` | the search for the best elevation: `num_sats`, the most satellites it may use, and the fields of `SmallestSearchConfig` but for the minimum elevation, which is the answer |
-| `SynthesisConfig` | a grid search: `verification` (`exact`, `sampled`), orbit heights (km; an `EvenlySpaced` or a list), region, `min_satellites_in_view` (1 by default: how many satellites every place must have at or above `min_elevation_deg` at once; more than 1 only with `exact`), ranges of planes, satellites and inclination, `min_num_sats`, `max_num_sats`, `seam_ratio` (of a star: several distances between its planes, as an `EvenlySpaced`), `stop_at_fewest_planes` (of the smallest size, only the fewest planes); for a sampled search also `propagator` (`kepler`, `sgp4`), `user_layout` (`spiral` by default), stages, number of start times, seed, `num_confirming_start_times` (the last stage only for the design that is shown, from so many start times, after a closer look at it) |
+| `SynthesisConfig` | a grid search: `verification` (`exact`, `sampled`), orbit heights (km; an `EvenlySpaced` or a list), region, `min_satellites_in_view` (1 by default: how many satellites every place must have at or above `min_elevation_deg` at once; more than 1 only with `exact`), ranges of planes, satellites and inclination, `min_num_sats`, `max_num_sats`, `seam_ratio` (of a star: several distances between its planes, as an `EvenlySpaced`), `stop_at_fewest_planes` (of the smallest size, only the fewest planes); for a sampled search also `propagator` (`kepler`, `sgp4`), `user_layout` (`spiral` by default), `moment_layout` (`random` by default: once in every `sample_time_s`, at a moment drawn from the seed; `even`: every `sample_time_s`, as the published paper did), `closer_look` (on by default: the last stage begins with a closer look at one repeat of the pattern), stages, number of start times, seed, `num_confirming_start_times` (the last stage only for the design that is shown, from so many start times) |
 | `BackhaulConfig` | how a satellite must reach the ground network to serve, for a simulation or a search: `ground_stations` and, optionally, `inter_satellite_links`. Without one, every satellite serves |
 | `GroundStationConfig` | name, place and minimum elevation (default 10 degrees) of a ground station |
 | `InterSatelliteLinkConfig` | `topology` (`grid`, `grid_and_seam`, `all_in_view`), minimum altitude of the line of sight (default 80 km), optional longest link (m) and number of hops |
@@ -361,7 +361,7 @@ From `walkersim.synthesis.explain`. On the command line: `walkersim synthesize e
 |---|---|
 | `find_candidate(config, num_planes, sats_per_plane, inclination_deg, phasing, plane_spacing_deg)` | one design of a search |
 | `constellation_of(config, orbit_height_m, candidate)` | its `ConstellationConfig`, for a simulation of your own |
-| `simulation_of(config, orbit_height_m, candidate, rejection)` | for a design with a gap (`explain_design` returns it as a `Rejection`): the `SimulationConfig` in which the gap shows. After a sampled search, the stage that found it; after an exact one, one user at the place of the gap, at the start and at the time of the gap |
+| `simulation_of(config, orbit_height_m, candidate, rejection)` | for a design with a gap (`explain_design` returns it as a `Rejection`): the `SimulationConfig` in which the gap shows. After a sampled search, the users of the stage that found it, until the moment of the gap, or with even steps the whole stage; after an exact one or a closer look, one user at the place of the gap, at the start and at the time of the gap |
 
 From `walkersim.synthesis.explanation`.
 
@@ -369,7 +369,7 @@ From `walkersim.synthesis.explanation`.
 |---|---|
 | `explain_exactly(design, zone)` | where and when a `Design` leaves a user of a `ZoneRequirement` without a satellite, in words, and as a `Rejection`; or its proven margin |
 | `explain_design(config, orbit_height_m, candidate)` | the same for a design of a grid search; or, sampled, that no gap was found |
-| `count_start_times_passed(config, orbit_height_m, candidate, num_start_times)` | sampled: from how many start times no gap is found |
+| `count_start_times_passed(config, orbit_height_m, candidate, num_start_times)` | sampled: from how many start times the stages find no gap, without the closer look |
 
 From `walkersim.synthesis.sweep`. On the command line: `walkersim synthesize grid`.
 

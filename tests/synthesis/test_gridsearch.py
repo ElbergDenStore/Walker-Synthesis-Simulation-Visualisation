@@ -17,6 +17,7 @@ from walkersim.config.synthesis import DetailedStageConfig, EvenlySpaced, StageC
 from walkersim.coverage import simulate_coverage
 from walkersim.propagation import create_propagator
 from walkersim.synthesis.candidates import candidate_grid, design_of, zone_of
+from walkersim.synthesis.closer_look import look_closer
 from walkersim.synthesis.gridsearch import gridsearch
 from walkersim.synthesis.gridsearch_result import GridsearchResult
 from walkersim.synthesis.rejections import NOT_REJECTED, describe_size
@@ -31,7 +32,8 @@ from walkersim.synthesis.stages import (
 # At this height, candidates of 48, 52, 56, 60 and 70 satellites pass.
 ORBIT_HEIGHT_m = 1200e3
 
-# 54 candidates of 48 to 70 satellites. The stages have fewer users and time steps than the real ones.
+# 54 candidates of 48 to 70 satellites. The stages have fewer users and time steps than the real ones, and the
+# closer look would hide from these tests what they miss.
 SMALL_SEARCH = replace(
     load_preset("regional_delta"),
     verification="sampled",
@@ -42,7 +44,9 @@ SMALL_SEARCH = replace(
     fast=StageConfig(num_ues=100, duration_s=20 * 3600),
     detailed=DetailedStageConfig(certainty=0.9, uncovered_area_fraction=0.01, uncovered_time_fraction=0.01),
     seed=1,
+    closer_look=False,
 )
+WITH_CLOSER_LOOK = replace(SMALL_SEARCH, closer_look=True)
 # The same with the rule of the paper: coverage thresholds and one start time.
 WITH_THRESHOLDS = replace(
     SMALL_SEARCH,
@@ -56,7 +60,7 @@ WITH_THRESHOLDS = replace(
 def coverage_pct(config: SynthesisConfig, candidate: np.void, stage: Stage, start: datetime) -> float:
     """Return the coverage of the worst-covered user, counted over the whole stage."""
     orbits = design_of(config, ORBIT_HEIGHT_m, candidate).orbits(zone_of(config))
-    users, times_s = stage_samples(config, stage)
+    users, times_s = stage_samples(config, stage, int(candidate["index"]), start)
     return simulate_coverage(
         create_propagator("kepler", orbits, start, stage.earth_frame),
         users.latitude_deg,
@@ -80,6 +84,7 @@ def brute_force(config: SynthesisConfig, target_num_candidates: int) -> list[tup
     passing = []
     for index, design in enumerate(designs):
         candidate = np.zeros((), candidate_grid(config).dtype)
+        candidate["index"] = index
         candidate["num_planes"], candidate["sats_per_plane"] = design[:2]
         candidate["inclination_deg"], candidate["phasing"] = design[2:]
         coverages_pct = np.array(
@@ -88,7 +93,11 @@ def brute_force(config: SynthesisConfig, target_num_candidates: int) -> list[tup
                 for start in draw_start_times(config, index, config.num_start_times)
             ]
         )
-        if (coverages_pct >= [stage.min_coverage_pct for stage in stages_of(config)]).all():
+        passes = (coverages_pct >= [stage.min_coverage_pct for stage in stages_of(config)]).all()
+        if passes and config.closer_look and not config.allows_gaps:
+            lowest = look_closer(config, ORBIT_HEIGHT_m, candidate)
+            passes = lowest.elevation_deg >= config.min_elevation_deg
+        if passes:
             passing.append(design)
 
     if len(passing) < target_num_candidates:
@@ -101,7 +110,11 @@ def designs_of(result: GridsearchResult) -> list[tuple]:
     return result.passing[["num_planes", "sats_per_plane", "inclination_deg", "phasing"]].tolist()
 
 
-@pytest.mark.parametrize("search", [SMALL_SEARCH, WITH_THRESHOLDS], ids=["no gap", "thresholds"])
+@pytest.mark.parametrize(
+    "search",
+    [SMALL_SEARCH, WITH_CLOSER_LOOK, WITH_THRESHOLDS],
+    ids=["no gap", "with a closer look", "thresholds"],
+)
 @pytest.mark.parametrize("target_num_candidates", [1, 5, 1000])
 def test_search_equals_brute_force_for_any_number_of_threads(
     search: SynthesisConfig, target_num_candidates: int
@@ -145,7 +158,10 @@ def test_an_accepted_candidate_has_seen_every_sample_from_every_start_time() -> 
     result = gridsearch(SMALL_SEARCH, ORBIT_HEIGHT_m)
     all_samples = [
         SMALL_SEARCH.num_start_times * len(users) * len(times_s)
-        for users, times_s in (stage_samples(SMALL_SEARCH, stage) for stage in stages_of(SMALL_SEARCH))
+        for users, times_s in (
+            stage_samples(SMALL_SEARCH, stage, 0, SMALL_SEARCH.start_time_utc)
+            for stage in stages_of(SMALL_SEARCH)
+        )
     ]
     assert (result.num_samples[result.is_passing] == all_samples).all()
     assert (result.num_samples[~result.is_passing].sum(axis=1) < sum(all_samples)).all()
@@ -200,7 +216,7 @@ def test_every_user_of_every_stage_is_in_the_region() -> None:
         south_deg, north_deg = config.latitude_range_deg
         west_deg, east_deg = config.longitude_range_deg
         for stage in stages_of(config):
-            users, _ = stage_samples(config, stage)
+            users, _ = stage_samples(config, stage, 0, SMALL_SEARCH.start_time_utc)
             assert (users.latitude_deg.min(), users.latitude_deg.max()) == (south_deg, north_deg)
             assert west_deg <= users.longitude_deg.min() <= users.longitude_deg.max() <= east_deg
 
@@ -243,6 +259,25 @@ def test_a_search_without_success_returns_no_candidates() -> None:
     nothing_left = gridsearch(replace(SMALL_SEARCH, min_num_sats=1000), ORBIT_HEIGHT_m)
     assert len(nothing_left.passing) == 0
     assert nothing_left.num_entered.tolist() == [0, 0, 0]
+
+
+def test_random_moments_lie_one_in_each_step_and_differ_between_start_times() -> None:
+    stage = stages_of(SMALL_SEARCH)[2]
+    first, second = draw_start_times(SMALL_SEARCH, 7, 2)
+
+    def moments_s(config: SynthesisConfig, index: int, start: datetime) -> np.ndarray:
+        return stage_samples(config, stage, index, start)[1]
+
+    steps_s = moments_s(replace(SMALL_SEARCH, moment_layout="even"), 7, first)
+    np.testing.assert_array_equal(steps_s, np.arange(len(steps_s)) * 660)
+    random_s = moments_s(SMALL_SEARCH, 7, first)
+    share_of_step = random_s / 660 - np.arange(len(steps_s))
+    assert ((share_of_step >= 0) & (share_of_step < 1)).all() and len(random_s) == len(steps_s) > 20
+    assert share_of_step.min() < 0.1 and share_of_step.max() > 0.9
+    np.testing.assert_array_equal(random_s, moments_s(SMALL_SEARCH, 7, first))
+    others = (SMALL_SEARCH, 7, second), (SMALL_SEARCH, 8, first), (replace(SMALL_SEARCH, seed=2), 7, first)
+    for other in others:
+        assert not np.isin(moments_s(*other), random_s).any()
 
 
 def test_start_times_follow_from_seed_and_index_and_fill_the_window() -> None:
