@@ -1,5 +1,7 @@
 """Finding held tracks, on satellites that never flew. The low ones are flown with the `sgp4` package."""
 
+from dataclasses import replace
+
 import numpy as np
 import pytest
 from walkersim._core import CircularOrbit
@@ -22,7 +24,13 @@ from walkersim.orbit_history.held_tracks import (
 from walkersim.orbit_history.payloads import Payload
 from walkersim.orbit_history.repeating_tracks import RepeatingTrack
 from walkersim.orbit_history.same_track import OnTrack, days_behind, on_one_track
-from walkersim.orbit_history.track_hold import cycles_per_turn, sidereal_angle_deg, track_history
+from walkersim.orbit_history.track_hold import (
+    cycles_per_turn,
+    largest_rise_m,
+    largest_step_m,
+    sidereal_angle_deg,
+    track_history,
+)
 
 NOBODY = Payload("MADE UP 1", "NOBODY", "+", "2024-01-01")
 DAYS = 200
@@ -54,6 +62,20 @@ def test_the_longitude_of_the_track_is_where_the_satellite_crosses_the_equator()
         one, day + np.array([0, 1e-3]), 14 * one, 0 * one, 50 * one, node_deg * one, 0 * one, 0 * one
     )
     assert track_history(sets).longitude_deg(14, 1)[0] == pytest.approx(20, abs=1e-6)
+
+
+def test_a_fall_is_no_rise():
+    """A satellite lowered by 400 m at once, as a storm does, and one raised by as much."""
+    orbits = [low_orbit(500e3, 53.0), low_orbit(500e3, 53.0)]
+    sets = fly(orbits, 40)
+    is_late = sets.day > np.median(sets.day)
+    per_metre = 1.5 / (EARTH_RADIUS_EQUATOR_m + 500e3)
+    change = np.where(sets.satellite == 0, 400, -400) * per_metre * is_late
+    sets = replace(sets, mean_motion_turns_per_day=sets.mean_motion_turns_per_day * (1 + change))
+    lowered, raised = (sets.select(sets.satellite == number) for number in (0, 1))
+    assert largest_step_m(lowered) == pytest.approx(400, abs=20)
+    assert largest_rise_m(lowered) < 20
+    assert largest_rise_m(raised) == pytest.approx(400, abs=20)
 
 
 def test_every_fraction_is_counted_once():

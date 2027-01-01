@@ -141,13 +141,24 @@ def best_held_cycle(history: TrackHistory) -> HeldCycle:
 def largest_step_m(sets: ElementSets) -> float:
     """Return the largest change of the semi-major axis between the five sets before a moment and the five
     after it, beyond the usual change over that time: what an engine does, and the Moon does more slowly."""
+    step_m = _steps_m(sets)
+    return float(np.abs(step_m - np.median(step_m)).max()) if len(step_m) else float("nan")
+
+
+def largest_rise_m(sets: ElementSets) -> float:
+    """Return the largest growth of the semi-major axis in the same sense. Air drag can only lower an orbit,
+    by sudden large steps in a storm, so in low orbits a rise shows an engine where a step does not."""
+    step_m = _steps_m(sets)
+    return float(step_m.max()) if len(step_m) else float("nan")
+
+
+def _steps_m(sets: ElementSets) -> np.ndarray:
     axis_m = sets.semi_major_axis_m()
     if len(axis_m) < 3 * SETS_BEFORE_AND_AFTER:
-        return float("nan")
+        return np.array([])
     windows = np.lib.stride_tricks.sliding_window_view(axis_m, SETS_BEFORE_AND_AFTER)
     middle_m = np.median(windows, axis=1)
-    step_m = middle_m[SETS_BEFORE_AND_AFTER:] - middle_m[:-SETS_BEFORE_AND_AFTER]
-    return float(np.abs(step_m - np.median(step_m)).max())
+    return middle_m[SETS_BEFORE_AND_AFTER:] - middle_m[:-SETS_BEFORE_AND_AFTER]
 
 
 def longitude_of_apogee_deg(sets: ElementSets) -> np.ndarray:

@@ -10,7 +10,8 @@
 **Left alone or not.** A dead satellite can keep its track too, if nothing much disturbs its orbit. So each
 one is called *flown* if the catalogue says that it works, or if its orbit made a step in the year that only
 an engine makes; otherwise it is *left alone*. The limits for a step (`LEAST_STEP_BY_ENGINE_m`) are above what
-95 % of the satellites that the catalogue calls dead make on each kind of orbit. Small pushes stay below them,
+95 % of the satellites that the catalogue calls dead make on each kind of orbit (but for the few inclined ones
+of 24 hours, where a third of those dead today were still flown in the year). Small pushes stay below them,
 but show in another way: a satellite that stands still over the equator anywhere but at the two longitudes
 where the Earth's shape lets it (`RESTING_LONGITUDES_deg`) is being held there.
 
@@ -27,6 +28,7 @@ from walkersim.orbit_history.track_hold import (
     HeldCycle,
     TrackHistory,
     best_held_cycle,
+    largest_rise_m,
     largest_step_m,
     longitude_of_apogee_deg,
     track_history,
@@ -52,6 +54,8 @@ LEAST_STEP_BY_ENGINE_m = {
     SUN_SYNCHRONOUS: 100.0,
     LOW: 100.0,
 }
+LOWERED_BY_DRAG = (LONG_ELLIPSE, SUN_SYNCHRONOUS, LOW)
+"""Here only a step upwards counts. Ellipses are among them because many dip into the air at every perigee."""
 RESTING_LONGITUDES_deg = (75.1, 254.7)
 """The Earth's equator is not quite round. It pulls satellites of 24 hours slowly towards these longitudes."""
 NEAR_REST_deg = 3.0
@@ -79,6 +83,7 @@ class TrackedSatellite:
     eccentricity: float
     inclination_deg: float
     largest_step_m: float
+    largest_rise_m: float
     longitude_of_apogee_deg: float
     """Where the highest point of the orbit is, the middle of the year. Means something for ellipses only."""
     cycle: HeldCycle
@@ -93,7 +98,8 @@ class TrackedSatellite:
     @property
     def is_flown(self) -> bool:
         """Return whether somebody flew it during the year, by the rule above."""
-        made_a_step = self.largest_step_m > LEAST_STEP_BY_ENGINE_m[self.kind]
+        step_m = self.largest_rise_m if self.kind in LOWERED_BY_DRAG else self.largest_step_m
+        made_a_step = step_m > LEAST_STEP_BY_ENGINE_m[self.kind]
         return self.payload.is_working or made_a_step or self._stands_where_nothing_holds_it
 
     @property
@@ -150,6 +156,7 @@ def _track(sets: ElementSets, payload: Payload) -> TrackedSatellite:
         eccentricity=eccentricity,
         inclination_deg=inclination_deg,
         largest_step_m=largest_step_m(sets),
+        largest_rise_m=largest_rise_m(sets),
         longitude_of_apogee_deg=middle_longitude_deg(longitude_of_apogee_deg(sets)),
         cycle=best_held_cycle(history),
         history=history,

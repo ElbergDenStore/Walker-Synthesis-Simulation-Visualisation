@@ -15,24 +15,24 @@ Two sets of data: **the year**, 28 April 2024 to 31 March 2025, with an orbit ne
 1. **Two satellites do in the Arctic what takes 36 from 1000 km.** Norway's two ASBM satellites, on ellipses of 16 hours, always keep
    one at 20 degrees or higher from 65° N to the pole. The smallest Walker constellation from 1000 km for that has 36. The price is
    distance: 43 000 km, so 143 ms one way and 33 dB more loss than over 1000 km.
-2. **Of 9370 low satellites that were flown, 88 held their ground track, and none of them belongs to a large constellation.** Nearly all
+2. **Of 8401 low satellites that were flown, 88 held their ground track, and none of them belongs to a large constellation.** Nearly all
    watch the Earth. They hold it tightly: half of them within 8 km at the equator, for months. So a repeating track in a low
    orbit is a daily routine, but for taking the same picture again, not for serving a region.
-3. **Three navigation systems keep their tracks without being pushed.** GLONASS, Galileo and BeiDou's medium satellites stayed within
+3. **Three navigation systems keep their tracks without a push that can be seen.** GLONASS, Galileo and BeiDou's medium satellites stayed within
    0.4, 0.2 and 2.5 degrees for eleven months (the middle satellite of each), and made no step that only an engine makes. GPS, which
    goes around exactly twice a day, was pushed: 24 of 37 satellites moved by more than a kilometre in height at once. All 21 working GLONASS
    satellites of that year fly **the same track**; 92 dead ones still repeat theirs, but spread over all longitudes.
 
-**For the picture that real constellations are zonal Walker shells:** every low constellation that gives continuous service does look
-like that, and no two groups of low satellites of different inclination turn their planes alike today. **Against it:** every system made for
-one *region* leaves the low orbits. What is regional in longitude goes around once in 24 hours, without exception. What serves the
-far north uses ellipses at about 63 degrees, and serves a cap around the pole, which is again a band.
+**For the picture that real constellations are zonal Walker shells:** the big low constellations do look
+like that (`docs/real_constellations.md`), and no two groups of low satellites of different inclination turn their planes alike today. **Against it:** every system that
+keeps a satellite over one *region* has left the low orbits. What serves some longitudes and leaves out others goes around once in 24 hours. What serves the
+far north uses ellipses at about 63 degrees: a cap with all longitudes near the pole, and a service that depends on the longitude further south.
 
 ## All systems
 
 *Regional* says whether the longitudes differ: at the latitudes that a system serves, the mean number of satellites in view at the longitude
-that sees fewest, divided by that at the one that sees most. 0 is a region, 1 is a band. **Below 0.5 it is called
-regional** here. *Served* is where the satellite that counts never stands below 20 degrees during a whole repeat, on a grid of 5 degrees; it is
+that sees fewest, divided by that at the one that sees most. 1 is a band; **below 0.5 it is called regional** here, and at 0 some longitudes
+never see a satellite. By that number four systems in the table are regional only in part: three on 12-hour ellipses (0.3 to 0.4), and BeiDou as a whole (0.49). *Served* is where the satellite that counts never stands below 20 degrees during a whole repeat, on a grid of 5 degrees; it is
 the highest one, or for navigation the fourth highest. The regions are inferred from the orbits. (`service.csv`, `held_systems.csv`)
 
 | System | Satellites today | Orbit | Track repeats | Held in the year, within | Fewest / most | Served at 20° or higher | In step with |
@@ -56,11 +56,11 @@ the highest one, or for navigation the fourth highest. The regions are inferred 
 | BeiDou, medium (China) | 28 | 21 500 km, 54 to 57° | 13 in 7 | 1.9 to 3.5°, not pushed | 0.98 | everywhere, four at once | Earth; the 24-hour part |
 | Zhihui Tianwang-1 (China) | 2 | 20 200 km, 53° | 2 in 1 | 0.4 and 1.0° | | not calculated | each other |
 | O3b (SES) | 30 | 8070 km, equator | passes each place 4 times a day | | 1.00 | band 40° S to 40° N | each other: one rate |
-| XMM-Newton (ESA) | 1 | 48 h ellipse, 63 to 68° | 1 in 2 | 4.7° | | astronomy | Earth |
+| XMM-Newton (ESA) | 1 | 48 h ellipse, 63 to 68° | 1 in 2 | 4.7° | | astronomy *(not sourced)* | Earth |
 | TeLEOS-2 (Singapore) | 1 | 584 km, 10° | 44 in 3 | 0.07° | | passes over 10° S to 10° N | Earth |
 | 87 other low satellites of the year | | 460 to 1505 km | 1 to 29 days | mostly 0.003 to 0.4° | | bands (section 5) | Earth, and mostly the Sun |
 
-Real regional systems beside the fewest satellites of a Walker constellation from 1000 km (`beside_walker.csv`; the counts are
+Real systems beside the fewest satellites of a Walker constellation from 1000 km (`beside_walker.csv`; the counts are
 proven by this program's search):
 
 | Served all the time | Real | Walker, 1000 km |
@@ -73,7 +73,11 @@ proven by this program's search):
 This compares numbers of satellites and nothing else. Real systems were not designed to be the smallest, and a satellite that reaches from 40 000 km
 is another machine than one at 1000 km. The distance costs 31 to 33 dB and about 125 to 143 ms one way, for O3b 19 dB and 29 ms; over 1000 km it is 3 ms.
 
-## 1. What counts, decided before looking
+## 1. What counts
+
+The kinds of "in step" and the way to measure each were set first. **Their limits were not**: 10 degrees, a quarter of a pass, 0.003 degrees a day,
+2 minutes, the steps of an engine and the 0.5 for "regional" were chosen after a first look at the data, where they separate groups that lie far apart. What was left alone is the
+control.
 
 - **Turns per day** count while the Earth turns once under the orbital plane. "N turns in D days" means that the track closes.
 - **Held track.** One angle says where the track lies: `turned D / N - earth turned` (`track_hold.py`). It stands still if the cycle is kept. A
@@ -82,7 +86,7 @@ is another machine than one at 1000 km. The distance costs 31 to 33 dB and about
   cannot be told from chance.
 - **Flown or left alone.** Rocket bodies and debris go out by the kind that the catalogue gives (28 800 of 71 849 objects are payloads). Of
   the payloads, one is *flown* if the catalogue says it works, or if it made a step in height within ten days that is larger than what 95 % of
-  the dead make on that kind of orbit (5 km at 24 hours, 1 km between, 100 m in low orbits), or if it stands still over the equator where nothing but
+  the dead make on that kind of orbit (5 km at 24 hours, 1 km between, 100 m in low orbits; in low orbits and on ellipses only upwards, because air drag makes steps down), or if it stands still over the equator where nothing but
   an engine holds it. The others are *left alone*, and are used as the control.
 - **Planes that turn alike**: to 0.003 degrees a day, about a degree a year.
 - **With the Sun**: the plane turns as the Sun seems to, within 0.02 degrees a day. Its local time is *kept* if it moved by less than 2 minutes
@@ -104,7 +108,7 @@ What was left after that (`held_counts.csv`):
 there is hardly any air, and near a cycle by chance. Among the flown, Cosmos 2390 at 1485 km is probably such a case. Below 840 km
 no satellite passed that is left alone.
 
-## 2. Regional in longitude: 24 hours, without exception
+## 2. Regional in longitude: 24 hours
 
 ![Tracks of Michibiki, NavIC and the 24-hour part of BeiDou, and the lowest elevation that they keep](../data/real_regional/figures/real_24_hours.png)
 
@@ -146,7 +150,7 @@ not turn within its plane. Their perigee moves by 6 degrees a year at most. Elli
   tracks in the year, and today the other four drift. Cosmos 2541 has its highest point 9 degrees from where it was.
 - **Shiyan-10 and TJS.** In the year two satellites, with highest points at 177 and 186° E. Today there are four, in pairs: 176 and 176, 183 and 185. So new
   satellites were put on the tracks of the old ones. Their purpose is [not published](https://wikipedia.com/wiki/Shiyan_(satellite)).
-- **Regional or not?** Both: near the pole all longitudes are served alike. At 40° N the best longitude has 1.5 to 1.6 times as many satellites of a 12-hour system
+- **Regional or not?** Both: near the pole (70° N) all longitudes are served alike to 3 %. At 40° N the best longitude has 1.5 to 1.6 times as many satellites of a 12-hour system
   in view as the worst, and 1.1 times as many of ASBM (`service_map.csv`). Further south the difference grows, which gives the numbers in the table.
 
 ## 4. Medium orbits: navigation in step with the Earth
@@ -171,6 +175,8 @@ not turn within its plane. Their perigee moves by 6 degrees a year at most. Elli
 
 ## 5. Low orbits: the same picture again
 
+In the first figure, CSK is COSMO-SkyMed, S is Sentinel, TH is Tianhui and C is Cosmos.
+
 ![Low satellites that follow each other on one track, by the days between them](../data/real_regional/figures/real_followers.png)
 
 ![The tracks of TeLEOS-2 around the equator and of CSG-1 over Italy](../data/real_regional/figures/real_low_tracks.png)
@@ -182,14 +188,14 @@ not turn within its plane. Their perigee moves by 6 degrees a year at most. Elli
 - **Same plane, other track.** Sentinel-5P flies [a few minutes behind Suomi NPP](https://sentinel.esa.int/web/sentinel/missions/sentinel-5p/orbit) in the same cycle, but its track lies a quarter of a pass beside, because the Earth turns in those minutes.
 - **Not with the Sun.** 12 held a track on other orbits. Sentinel-6, Haiyang-2C and 2D and SWOT measure the height of the sea *(not sourced here)*. Cosmos 2554, 2565 and 2570 fly one track of 83 turns in 6 days at
   904 km; they are [thought to be for signals intelligence](https://thespacereview.com/article/4154/1).
-- **The only low satellite chosen for a region is TeLEOS-2** of [Singapore, near the equator](https://www.stengg.com/en/newsroom/news-releases/st-engineering-launches-its-first-sar-satellite/). Its tilt of 10 degrees keeps it over a narrow band, where it passes at every turn, and its track repeats every 3 days. Even so it serves
+- **The only one of the 88 that stays near the equator is TeLEOS-2** of [Singapore, near the equator](https://www.stengg.com/en/newsroom/news-releases/st-engineering-launches-its-first-sar-satellite/). Its tilt of 10 degrees keeps it over a narrow band, where it passes at every turn, and its track repeats every 3 days. Even so it serves
   every longitude of that band alike.
 
 ## 6. In step with the Sun, and with each other
 
 ![Height and inclination of Sun-synchronous satellites, with the curve from J2, and their local times](../data/real_regional/figures/real_sun.png)
 
-- **With the Sun** is by far the most common way to match height and inclination: 1249 of the 9370 flown low satellites. The curve is J2 alone. Those that also hold their track keep their local time best: half of them moved by less
+- **With the Sun** is by far the most common way to match height and inclination: 1249 of the 8401 flown low satellites. The curve is J2 alone. Those that also hold their track keep their local time best: half of them moved by less
   than 0.2 minutes in the year, against 6.6 for the others (`sun_synchronous.csv`). The favourite times are around 6 and 18 h, 10 h and 22 h.
 - **With each other.** Of all groups of 8 satellites or more with one name today (Starlink: 1 % of it), no pair of different inclination turns alike (`planes_in_step.csv`). The nearest are two groups of the American SDA at 941 and 950 km, 0.18 degrees apart: their planes drift by
   0.016 degrees a day, 6 a year. **The matched pair of Starlink shells of 2024 is gone**, and nothing has replaced it: the three inclined shells of today turn against each other by 1 to 3 degrees a day.

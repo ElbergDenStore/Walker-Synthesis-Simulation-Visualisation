@@ -46,7 +46,7 @@ def service(system: str, min_elevation_deg: float) -> dict[str, str]:
 def test_hardly_any_low_satellite_holds_a_track_and_none_of_a_large_constellation():
     counts = {row["kind"]: row for row in rows("held_counts")}
     low = [counts[kind] for kind in ("low, Sun-synchronous", "low, other")]
-    assert sum(int(row["num_flown"]) for row in low) == 9370
+    assert sum(int(row["num_flown"]) for row in low) == 8401
     assert sum(int(row["num_flown_and_held"]) for row in low) == 88
     names = " ".join(row["name"] for row in rows("held_satellites") if row["kind"].startswith("low"))
     for constellation in ("STARLINK", "ONEWEB", "IRIDIUM", "GLOBALSTAR M07", "FLOCK", "LEMUR"):
