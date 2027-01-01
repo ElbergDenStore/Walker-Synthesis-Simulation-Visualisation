@@ -157,7 +157,7 @@ request. Until it is merged the default branch `dev` holds the MATLAB toolkit, s
 
 Commands: `walkersim simulate`, `walkersim synthesize analytical | numerical | best-elevation | grid | table |
 explain | designs | nearest-miss`, `walkersim figure`, `walkersim view`, `walkersim atmosphere`,
-`walkersim certify`, `walkersim serve`. `make check` runs lint, the build and about 3040 tests in about twenty minutes on this machine while other work runs (51 skip:
+`walkersim certify`, `walkersim serve`. `make check` runs lint, the build and about 3150 tests in twenty to thirty minutes on this machine while other work runs (51 skip:
 47 need the GPU build, 4 lack inputs; 6 are expected failures that document decisions D27 and D28). CI runs the
 same on every push, and the GPU build as a second job.
 
@@ -210,7 +210,7 @@ reproduce it.
 
 - #72 The search for regional designs (task 71, D67): built and merged; what its referee and cold read found is being corrected
 - #73 Regional designs for the outline of a country, and on orbits above 90 degrees of inclination (task 72); starts when #72 is closed
-- #74 The real constellations that are regional or held in step across heights and inclinations, measured (task 73)
+- #74 The real constellations that are regional or held in step across heights and inclinations, measured (task 73): built and merged (`docs/real_regional_constellations.md`, `data/real_regional/`, `walkersim real-constellations DIR --only regional`); a referee and a cold read are checking it, so do not quote its numbers before they are in
 - #75 What is possible for a region on ellipses and geosynchronous orbits, and what it costs (task 74)
 - #76 Several low shells held to the Earth, and irregular designs with a certified gap (task 75); starts when #72 is closed
 - then one page that shows it all, checked by a referee (task 76)
