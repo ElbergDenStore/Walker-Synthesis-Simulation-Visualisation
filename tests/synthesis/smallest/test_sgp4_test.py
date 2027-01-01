@@ -8,11 +8,12 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from walkersim.config import SmallestSearchConfig, load_config
+from walkersim.config import SmallestSearchConfig, load_config, save_config
 from walkersim.propagation import sgp4_propagator, walker_delta_orbits
 from walkersim.synthesis.smallest import command
 from walkersim.synthesis.smallest.result_files import read_search
 from walkersim.synthesis.smallest.sgp4_answer import ANSWER, DESIGN, Sgp4Answer, read_sgp4_answer
+from walkersim.synthesis.smallest.sgp4_report import about_sgp4
 from walkersim.synthesis.sweep_files import read_sweep
 
 DENMARK = SmallestSearchConfig(
@@ -75,6 +76,53 @@ def test_the_command_never_says_that_sgp4_proves(
     for sentence in re.split(r"(?<=\.)\s", said):
         if "proven" in sentence:
             assert "circles" in sentence, sentence
+
+
+def test_the_report_says_what_was_looked_at_and_what_was_not(folder: Path, answer: Sgp4Answer) -> None:
+    def said(**other: object) -> str:
+        return about_sgp4(read_search(folder), replace(answer, **other))
+
+    text = said()
+    assert "A closer look at one repeat of its pattern found the highest satellite nowhere lower" in text
+    assert "in steps of 0.125" in text and "was not among them" not in text and "may pass" not in text
+    assert "in 30 planes, was not among them" in said(proven_num_planes=30)
+    assert "Walker Stars were not tested" in said(kinds_not_tested=("star",))
+    (grid,) = answer.grids
+    only_one_size = replace(grid, sizes=(answer.design.num_sats,) * 2)
+    assert f"Fewer than {answer.design.num_sats} satellites were not tested" in said(grids=(only_one_size,))
+    nothing = said(design=None, on_circles=None, lowest_elevation_deg=None)
+    assert "Every design that was tested has a gap" in nothing and "no gap was found" not in nothing
+    gap = replace(answer.on_circles, outcome="has a gap", latitude_deg=-55.0, best_elevation_deg=9.99996)
+    assert "55.00 degrees from the equator the highest satellite stands at 9.99996 degrees" in said(
+        on_circles=gap
+    )
+
+
+def test_the_lowest_point_found_is_above_the_limit_and_that_of_the_design(answer: Sgp4Answer) -> None:
+    assert answer.lowest_elevation_deg >= DENMARK.min_elevation_deg
+    # On circles the same design is proven; its lowest point there is within what SGP4 can move it.
+    assert abs(answer.lowest_elevation_deg - answer.on_circles.best_elevation_deg) < 0.5
+
+
+def test_a_finished_search_can_be_tested_afterwards(
+    tmp_path: Path, answer: Sgp4Answer, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    without = replace(DENMARK, test_with_sgp4=False)
+    command.find_smallest(without, tmp_path / "s", num_threads=1)
+    assert read_sgp4_answer(tmp_path / "s") is None
+    monkeypatch.setattr(command, "KindAtHeight", None)  # which would fail if a size were searched again
+    command.find_smallest(DENMARK, tmp_path / "s", num_threads=1)
+    assert read_sgp4_answer(tmp_path / "s") == answer
+    assert load_config(tmp_path / "s/config.toml").test_with_sgp4
+
+
+def test_starting_again_deletes_the_grids_too(tmp_path: Path) -> None:
+    old = tmp_path / "s/sgp4/star/altitudes/1200km.json"
+    old.parent.mkdir(parents=True)
+    save_config(DENMARK, tmp_path / "s/config.toml")
+    old.touch()
+    command.find_smallest(DENMARK, tmp_path / "s", num_threads=1, resume=False, max_minutes=1e-9)
+    assert not old.exists()
 
 
 def test_a_search_that_was_stopped_is_not_tested(tmp_path: Path) -> None:

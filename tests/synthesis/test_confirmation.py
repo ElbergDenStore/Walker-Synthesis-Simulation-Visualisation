@@ -3,10 +3,16 @@
 from dataclasses import replace
 
 import numpy as np
+import pytest
 
 from walkersim.config.presets import load_preset
-from walkersim.config.synthesis import EvenlySpaced, StageConfig
+from walkersim.config.synthesis import DetailedStageConfig, EvenlySpaced, StageConfig
+from walkersim.simulate import simulate
 from walkersim.synthesis.candidates import candidate_grid, design_of, zone_of
+from walkersim.synthesis.closer_look import gap_at, look_closer
+from walkersim.synthesis.evaluation import SEEN_CLOSER
+from walkersim.synthesis.explain import simulation_of
+from walkersim.synthesis.explanation import explain_design
 from walkersim.synthesis.gridsearch import gridsearch
 from walkersim.synthesis.stages import check_stage, draw_start_times, stages_of
 
@@ -33,7 +39,34 @@ def test_only_the_design_shown_goes_through_the_last_stage() -> None:
     assert result.candidates["num_planes"][-1] == 4
 
 
-def test_a_gap_found_late_rejects_the_design_and_can_be_seen_again() -> None:
+def test_the_closer_look_rejects_first_and_its_gap_can_be_seen_again() -> None:
+    blind = StageConfig(num_ues=2, duration_s=660.0)  # which hardly rejects anything
+    hardly = DetailedStageConfig(certainty=0.5, uncovered_area_fraction=0.5, uncovered_time_fraction=0.5)
+    config = replace(SEARCH, ultrafast=blind, fast=blind, detailed=hardly)
+    config = replace(config, max_num_sats=52, num_planes_range=(4, 4))
+    result = gridsearch(config, HEIGHT_m, num_threads=1)
+    assert len(result.passing) == 0  # 52 in 4 planes cover nowhere in this grid
+    seen = np.flatnonzero(result.rejections["start_time"] == SEEN_CLOSER)
+    assert len(seen) > 3
+    for row in seen[:5]:
+        text, gap = explain_design(config, HEIGHT_m, result.candidates[row])
+        if gap.start_time == SEEN_CLOSER:  # and not seen by the stages from the first start times
+            assert "a closer look at one repeat of the pattern" in text
+        stored = look_closer(config, HEIGHT_m, result.candidates[row])
+        gap = gap_at(stored, config, stage=2)
+        assert gap.best_elevation_deg == result.rejections["best_elevation_deg"][row]
+        seen_again = simulate(simulation_of(config, HEIGHT_m, result.candidates[row], gap), num_threads=1)
+        assert seen_again.coverage.num_uncovered_steps.max() >= 1
+
+
+def test_designs_that_did_not_enter_a_stage_do_not_count_as_passed_there() -> None:
+    result = gridsearch(SEARCH, HEIGHT_m, num_threads=1)
+    assert len(result.passing) > 1 == result.num_passed[-1]
+    assert np.all(result.num_entered >= result.num_passed)
+
+
+def test_a_gap_found_late_rejects_the_design_and_can_be_seen_again(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr("walkersim.synthesis.confirmation._has_gap_seen_closer", lambda *_: False)
     blind = StageConfig(num_ues=2, duration_s=660.0)  # which hardly rejects anything
     config = replace(SEARCH, ultrafast=blind, fast=blind, max_num_sats=52, num_planes_range=(4, 4))
     result = gridsearch(config, HEIGHT_m, num_threads=1)

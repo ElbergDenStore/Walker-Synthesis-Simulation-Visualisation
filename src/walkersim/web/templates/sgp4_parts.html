@@ -1,6 +1,6 @@
 {# The answer of the test with SGP4, which stands above the proven one. `said` is sgp4_words.py. #}
 
-{% macro answer(job, config, sgp4, said, smallest) %}
+{% macro answer(job, config, sgp4, said) %}
 <section class="tested">
   {% set design = sgp4.design %}
   <h2>With {{ t.sgp4 }}, tested{{ ": %s" | format(plain.satellites_in_words(design.num_sats)) if design }}</h2>
@@ -13,8 +13,10 @@
   <p>{{ said.nothing_found(sgp4) }}</p>
   {% endif %}
   <p>{{ said.what_it_includes(sgp4.orbit_height_km) }}</p>
-  {% set left_out = said.proven_one_left_out(sgp4, smallest.num_planes, smallest.kind) %}
+  {% set left_out = said.proven_one_left_out(sgp4) %}
   {% if left_out %}<p>{{ left_out }}</p>{% endif %}
+  {% set others = said.about_other_heights(sgp4, config) %}
+  {% if others %}<p>{{ others }}</p>{% endif %}
   {% set south = said.about_the_south(sgp4, latitude_bands.side_of(job.request.places)) %}
   {% if south %}<p>{{ south }}</p>{% endif %}
   <details>
@@ -36,6 +38,7 @@
   {{ design.inclination_deg | angle }}°{% if design.plane_spacing_deg and design.num_planes > 1 %}, planes {{ design.plane_spacing_deg | angle }}° apart{% endif %}.
   On circles, the exact check says: {{ sgp4.on_circles.outcome }}, {{ "margin" if sgp4.on_circles.outcome == "covers" else "lowest margin" }}
   {{ (sgp4.on_circles.margin_deg | margin) if sgp4.on_circles.outcome == "covers" else "%.4f" | format(sgp4.on_circles.margin_deg) }}°.
+  With SGP4, the lowest elevation of the highest satellite that the closer look found is {{ sgp4.lowest_elevation_deg | margin }}°.
 </p>
 {% endif %}
 <p>

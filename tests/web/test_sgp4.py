@@ -41,12 +41,16 @@ def answer_of(num_sats: int | None, on_circles: OnCircles = COVERS) -> Sgp4Answe
         orbit_height_km=1000.0,
         latitude_range_deg=(59.8, 83.6),
         proven_num_sats=45,
+        proven_kind="delta",
+        proven_num_planes=9,
         is_proven_smallest=True,
         grids=(GridTested("delta", (40, num_sats or 57), 25, (70.375, 83.75), 12_317),),
+        kinds_not_tested=("star",),
         num_places=2146,
         num_start_times=20,
         num_moments=42_940,
         num_days=16.4,
+        lowest_elevation_deg=design and 20.2004,
         design=design or None,
         on_circles=on_circles if design else None,
     )
@@ -61,7 +65,7 @@ def all_said(answer: Sgp4Answer) -> str:
 
 def test_as_many_satellites() -> None:
     said = all_said(answer_of(45))
-    assert said.startswith("45 satellites, on perfect circles and with SGP4")
+    assert said.startswith("45 satellites, proven on perfect circles and tested with SGP4")
     assert (
         "No coverage gap was found from 59.8° north to 83.6° north, at 2,146 places and 42,940 moments"
         in said
@@ -72,21 +76,61 @@ def test_as_many_satellites() -> None:
 
 def test_more_satellites() -> None:
     said = all_said(answer_of(50))
-    assert said.startswith("50 satellites with SGP4, 45 on perfect circles")
+    assert said.startswith("50 satellites tested with SGP4, 45 proven on perfect circles")
     assert "That is 5 more than the smallest number that is enough on perfect circles" in said
     assert "each footprint is smaller" in said
+    over_the_south = all_said(replace(answer_of(50), latitude_range_deg=(-83.6, -59.8)))
+    assert (
+        "This is not because of the orbits" in over_the_south and "footprint is smaller" not in over_the_south
+    )
 
 
 def test_fewer_satellites_contradict_nothing_and_are_not_to_be_relied_on() -> None:
     said = all_said(answer_of(40, HAS_A_GAP))
     assert "That is 5 fewer than" in said and "does not contradict the answer for circles" in said
     assert "a small coverage gap that the test has not met" in said and "Do not rely on so few" in said
+    assert "fly lower than the circles" in said and "can be enough there" not in said
+    over_the_south = all_said(replace(answer_of(40), latitude_range_deg=(-83.6, -59.8)))
+    assert "so fewer can be enough there" in over_the_south and "Do not rely on so few" in over_the_south
     assert "they would leave a coverage gap: 60° from the equator" in said and "only 19.81°" in said
+
+
+def test_fewer_than_an_unsettled_number_are_proven_on_circles() -> None:
+    said = all_said(replace(answer_of(40), is_proven_smallest=False))
+    assert "45 satellites. For circles it was not settled" in said and "now proven that they are" in said
+
+
+def test_what_was_found_says_all_that_was_looked_at_with_the_numbers_of_the_answer() -> None:
+    said = sgp4_words.what_was_found(replace(answer_of(45), num_start_times=7, num_moments=15_029))
+    assert "15,029 moments, over 16 days from each of 7 starting times" in said
+    assert "nowhere found the highest one below 20.2°" in said
+
+
+def test_what_was_not_tested_is_said() -> None:
+    first, *others = sgp4_words.what_was_tested(answer_of(45))
+    assert "40 to 45 satellites" in first and "in steps of 0.125°" in first
+    others = " ".join(others)
+    assert "No Walker Star, because on perfect circles they take over a tenth more" in others
+    assert "Anything else was not tested, also what lies between two steps." in others
+    assert "may pass" not in others
+    assert "Fewer than 40 satellites were not tested, and may pass." in sgp4_words.what_was_tested(
+        answer_of(40)
+    )
+    both = replace(answer_of(45), kinds_not_tested=())
+    both = replace(both, grids=(*both.grids, GridTested("star", (41, 44), 25, (90, 90), 900)))
+    assert "Walker Stars came second, and only with fewer satellites." in sgp4_words.what_was_tested(both)
+
+
+def test_other_orbit_heights_are_named_as_not_tested() -> None:
+    config = by_hand.QUESTION
+    assert sgp4_words.about_other_heights(answer_of(45), replace(config, orbit_heights_km=(1000,))) == ""
+    several = replace(config, orbit_heights_km=(800, 1000))
+    assert "Only 1000 km was tested" in sgp4_words.about_other_heights(answer_of(45), several)
 
 
 def test_nothing_passed() -> None:
     answer = answer_of(None)
-    assert sgp4_words.headline(answer) == "45 satellites on perfect circles, no answer with SGP4"
+    assert sgp4_words.headline(answer) == "45 satellites proven on perfect circles, no answer with SGP4"
     assert "Every constellation that was tested has a coverage gap" in sgp4_words.nothing_found(answer)
     assert "40 to 57 satellites" in " ".join(sgp4_words.what_was_tested(answer))
 
@@ -121,14 +165,17 @@ def test_what_sgp4_has_and_has_not_is_said() -> None:
 
 
 def test_a_smallest_one_in_too_many_planes_is_named_as_not_tested() -> None:
-    assert sgp4_words.proven_one_left_out(answer_of(45), 9, "delta") == ""
-    said = sgp4_words.proven_one_left_out(answer_of(50), 45, "delta")
+    assert sgp4_words.proven_one_left_out(answer_of(45)) == ""
+    a_star = replace(answer_of(45), proven_kind="star")  # whose grid was left out for its size
+    assert sgp4_words.proven_one_left_out(a_star) == ""
+    said = sgp4_words.proven_one_left_out(replace(answer_of(50), proven_num_planes=45))
     assert "in 45 orbital planes, was not tested" in said
 
 
 def test_the_north_speaks_for_the_south_only_where_both_are_asked_for() -> None:
     answer = answer_of(45)
-    assert "easier" in sgp4_words.about_the_south(answer, "both")
+    said = sgp4_words.about_the_south(answer, "both")
+    assert "tested north of the equator only" in said and "should be the easier" in said
     assert sgp4_words.about_the_south(answer, "north") == ""
     tested_there = replace(answer, latitude_range_deg=(-83.6, -59.8))
     assert sgp4_words.about_the_south(tested_there, "south") == ""

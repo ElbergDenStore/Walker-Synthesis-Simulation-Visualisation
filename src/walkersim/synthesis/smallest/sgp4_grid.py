@@ -4,7 +4,7 @@ The proof of this package is for circles of one height (`config/exact_search.py`
 of real satellites, coverage can only be looked for at many places and moments, by a sampled grid search
 (`walkersim synthesize grid`), and such a search costs what its grid costs. So the grid is small and lies
 where the answer must be. It is still a search and not a confirmation: it goes past the proven answer on every
-side by more than SGP4 can move it.
+side by more than SGP4 was seen to move it. What lies outside is not tested, and the answer says so.
 
 **What SGP4 changes.** Read as in `propagation.sgp4_propagator`, without air drag, it makes a satellite fly up
 to 7.5 km lower than designed over the northernmost part of its orbit, and up to 7.5 km higher over the
@@ -22,15 +22,18 @@ circles, and one in the south may do with fewer. The two sides are not alike, as
   satellites upwards and stops at the first number that passes, so what lies above costs nothing.
 - *Planes*: every number up to 25, as in the published paper, or up to that of the smallest proven design if
   it has more. Of the smallest size that passes, the search takes the fewest planes, as the proven one does.
+  (Of its kind: the grid of the other kind, if it comes second, is searched for fewer satellites only.)
 - *Inclination* of a Walker Delta: 5 degrees to either side of the proven designs of these sizes, in steps of
-  an eighth of a degree. A layout with a margin of m degrees on circles covers for at least m degrees of
-  inclination to either side, because no satellite moves further than its plane is turned. So whatever has
-  more than 0.0625 degrees of margin is in the grid at an inclination that covers, and with less it has
-  nothing to spare for the 7.5 km. The 5 degrees are measured: in seven grids that were far wider, every
-  layout that passed did so at an inclination within 4.7 degrees of the proven ones (docs/server.md).
+  an eighth of a degree. A layout that covers with a margin of m degrees still covers up to m degrees of
+  inclination away, because no satellite moves further than its plane is turned. So whatever covers with SGP4
+  and has more than 0.0625 degrees to spare then is in the grid at an inclination that covers. One with less
+  can fall between two steps, and then a larger design is the answer. The 5 degrees are measured: in seven
+  grids that were far wider, every layout that passed did so at an inclination within 4.7 degrees of the
+  proven ones (docs/server.md).
 - *Distance between the planes* of a Walker Star, which is polar as in the search for circles: a seam from
-  half as wide as the other distances to as wide, in steps of half a degree at most. The footprints on its two
-  sides share what it changes, so these steps leave out no design with more than 0.125 degrees of margin.
+  half as wide as the other distances to an eighth wider than them, in steps of half a degree at most. The
+  footprints on its two sides share what it changes, so these steps leave out no design with more than 0.125
+  degrees to spare.
 
 **When that is too much.** The layouts of the Deltas grow with the number of planes. If the grid up to 10
 percent above the smallest proven size has more than `MOST_DESIGNS`, it goes up to 25 planes only.
@@ -50,11 +53,13 @@ PLANES_IN_ANY_CASE = 25
 INCLINATION_REACH_deg = 5.0
 STEPS_PER_DEGREE = 8
 """A power of two, so that the inclinations are exact and short numbers, such as 75.375."""
-NARROWEST_SEAM, WIDEST_SEAM = 0.5, 1.0
+NARROWEST_SEAM, WIDEST_SEAM, WIDEST_SEAM_STEP = 0.5, 1.125, 0.125
+"""As shares of the other distances. Of 134 proven Stars, all had a seam from 0.5 to 1.05."""
 SEAM_STEP_deg = 0.5
 
 CONFIRMING_START_TIMES = 20
-"""For the last stage of the design that is shown. `sgp4_test.py` says what that covers."""
+"""For the last stage of the design that is shown. `sgp4_test.py` says what that covers, and the sentences of
+the command and the website take the number from there."""
 
 MOST_DESIGNS = 100_000
 SIZES_THAT_COUNT = 1.10
@@ -164,7 +169,7 @@ def seam_ratios(smallest: FoundDesign) -> EvenlySpaced:
     With planes D degrees apart, the seam is the ratio times D. The step is a power of two, so that the ratios
     are short numbers."""
     distance_deg = smallest.plane_spacing_deg if smallest.num_planes > 1 else 90.0
-    step = min(2.0 ** math.floor(math.log2(SEAM_STEP_deg / distance_deg)), WIDEST_SEAM - NARROWEST_SEAM)
+    step = min(2.0 ** math.floor(math.log2(SEAM_STEP_deg / distance_deg)), WIDEST_SEAM_STEP)
     return EvenlySpaced(
         first=NARROWEST_SEAM, last=WIDEST_SEAM, count=round((WIDEST_SEAM - NARROWEST_SEAM) / step) + 1
     )

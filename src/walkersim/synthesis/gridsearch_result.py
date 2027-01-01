@@ -48,7 +48,8 @@ class GridsearchResult:
 
     @property
     def is_passing(self) -> np.ndarray:
-        """Whether each candidate passed every stage, `[candidate]`."""
+        """Whether each candidate passed, `[candidate]`: every stage, or with
+        `SynthesisConfig.num_confirming_start_times` those before the last, if it was not the one to show."""
         return self.rejections["stage"] == NOT_REJECTED
 
     @property
@@ -58,13 +59,14 @@ class GridsearchResult:
 
     @property
     def passed(self) -> np.ndarray:
-        """Whether each candidate passed each stage, `[candidate, stage]`."""
+        """Whether each candidate was tested in each stage and passed it, `[candidate, stage]`."""
         stage_numbers = np.arange(len(self.stage_names))
-        return self.is_passing[:, None] | (stage_numbers < self.rejections["stage"][:, None])
+        is_rejected_later = stage_numbers < self.rejections["stage"][:, None]
+        return ~np.isnan(self.evaluation_time_s) & (self.is_passing[:, None] | is_rejected_later)
 
     @property
     def passing(self) -> np.ndarray:
-        """The candidates that passed every stage, the smallest first; empty if there are none."""
+        """The candidates that passed (`is_passing`), the smallest first; empty if there are none."""
         return self.candidates[self.is_passing]
 
     @property

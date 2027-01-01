@@ -19,7 +19,7 @@ import argparse
 import shlex
 import sys
 from collections.abc import Callable, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 
 import numpy as np
@@ -31,7 +31,7 @@ from walkersim.config.synthesis import SynthesisConfig
 from walkersim.config.toml_files import load_config
 from walkersim.exact_coverage.exact_check import Design, ZoneRequirement
 from walkersim.synthesis.candidates import candidate_grid, design_of, zone_of
-from walkersim.synthesis.evaluation import Rejection
+from walkersim.synthesis.evaluation import SEEN_CLOSER, Rejection
 from walkersim.synthesis.exact_gap import constellation_of_design, simulation_of_gap
 from walkersim.synthesis.explanation import count_start_times_passed, explain_design, explain_exactly
 from walkersim.synthesis.gap_picture import check_picture_path, draw_gap
@@ -91,11 +91,15 @@ def simulation_of(
 ) -> SimulationConfig:
     """Return a simulation of a rejected design in which the gap on record shows.
 
-    After an exact search it is that of `exact_gap.py`. After a sampled one it is the stage that found the
-    gap: the same users, from the same start time.
+    After an exact search it is that of `exact_gap.py`, with one user at the place of the gap, and so it is
+    for a gap that the closer look found. After a sampled one it is the stage that found the gap: the same
+    users, from the same start time.
     """
     if config.verification == "exact":
         return simulation_of_gap(design_of(config, orbit_height_m, candidate), zone_of(config), rejection)
+    if rejection.start_time == SEEN_CLOSER:
+        seen = simulation_of_gap(design_of(config, orbit_height_m, candidate), zone_of(config), rejection)
+        return replace(seen, propagator=config.propagator)
     stage = stages_of(config)[rejection.stage]
     start_times_utc = draw_start_times(config, int(candidate["index"]), rejection.start_time + 1)
     return SimulationConfig(
@@ -171,7 +175,7 @@ class _Explanation:
     gap: Rejection | None
     simulation: SimulationConfig | None
     zone: ZoneRequirement | None
-    """None after a sampled search."""
+    """None if the simulation has the users of a stage."""
 
 
 def _explainer(
@@ -207,9 +211,8 @@ def _explainer(
             num_passed = count_start_times_passed(config, orbit_height_m, candidate, options.start_times)
             text += f"\nNo gap is found from {num_passed} of {options.start_times} start times."
         simulation = gap and simulation_of(config, orbit_height_m, candidate, gap)
-        return _Explanation(
-            text, gap, simulation, zone_of(config) if config.verification == "exact" else None
-        )
+        has_one_user = config.verification == "exact" or (gap and gap.start_time == SEEN_CLOSER)
+        return _Explanation(text, gap, simulation, zone_of(config) if has_one_user else None)
 
     return explain_candidate
 

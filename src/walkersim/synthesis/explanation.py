@@ -11,7 +11,8 @@ from walkersim.config.synthesis import SynthesisConfig
 from walkersim.constants import EARTH_RADIUS_EQUATOR_m
 from walkersim.exact_coverage.exact_check import Design, ExactVerdict, ZoneRequirement, check_exactly
 from walkersim.synthesis.candidates import design_of, zone_of
-from walkersim.synthesis.evaluation import UNDECIDED, Rejection, margin_text
+from walkersim.synthesis.closer_look import gap_at, look_closer
+from walkersim.synthesis.evaluation import SEEN_CLOSER, UNDECIDED, Rejection, margin_text
 from walkersim.synthesis.exact_evaluation import (
     MARGIN_TOLERANCE_deg,
     margin_range_text,
@@ -92,6 +93,14 @@ def _explain_by_sampling(
     if rejection is not None:
         return describe_rejection(config, stages, rejection), rejection
 
+    if config.num_confirming_start_times and not config.allows_gaps:
+        lowest = look_closer(config, orbit_height_m, candidate)
+        if lowest.elevation_deg < config.min_elevation_deg:
+            gap = gap_at(
+                lowest, config, stage=len(stages) - 1, num_samples_before=sum(evaluation.num_samples)
+            )
+            return describe_rejection(config, stages, gap), gap
+
     found, meaning = "No gap found among the sampled users", SAMPLED_EVIDENCE
     if config.allows_gaps:
         found = "The worst-covered user met the coverage threshold of every stage"
@@ -136,13 +145,18 @@ def describe_rejection(config: SynthesisConfig, stages: Sequence[Stage], rejecti
     """Return the reason for which a sampled stage rejected a candidate, in plain words."""
     stage = stages[rejection.stage]
     reason = "" if stage.allows_no_gap else f" The coverage was below {stage.min_coverage_pct:g} %."
+    found_in = (
+        f"stage {rejection.stage + 1} of {len(stages)} ({stage.name}: {stage.num_ues} users over "
+        f"{stage.duration_s / 3600:.0f} h), from start time {rejection.start_time + 1} of "
+        f"{config.num_start_times}"
+    )
+    if rejection.start_time == SEEN_CLOSER:
+        found_in = "a closer look at one repeat of the pattern (closer_look.py)"
     return (
         f"Fails.{reason} On {rejection.time_utc:%Y-%m-%d at %H:%M:%S} UTC a user at latitude "
         f"{rejection.latitude_deg:.2f}, longitude {rejection.longitude_deg:.2f} had "
         f"{_describe_view(config, rejection)}.\n"
-        f"Found in stage {rejection.stage + 1} of {len(stages)} ({stage.name}: {stage.num_ues} users over "
-        f"{stage.duration_s / 3600:.0f} h), from start time {rejection.start_time + 1} of "
-        f"{config.num_start_times}, after {rejection.num_samples:,} samples (users times time steps)."
+        f"Found in {found_in}, after {rejection.num_samples:,} samples (users times time steps)."
     )
 
 

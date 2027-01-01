@@ -37,8 +37,8 @@ def draw_gap(
 
     `explanation` goes into the JSON file beside the picture.
 
-    After a sampled search `zone` is None, and the users are those of the stage that found the gap. After an
-    exact one, one user stands at the place found, and others around it show what is covered.
+    If a stage of a sampled search found the gap, `zone` is None, and the users are those of the stage.
+    Otherwise one user stands at the place found, and others around it show what is covered.
     """
     # The viewer needs PyVista, which takes a second to import.
     from walkersim.plotting.viewer import render_constellation

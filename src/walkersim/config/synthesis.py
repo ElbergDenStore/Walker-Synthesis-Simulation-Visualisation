@@ -166,8 +166,9 @@ class SynthesisConfig:
     what covers the region has rare, short gaps, which one start time can miss."""
     num_confirming_start_times: int = 0
     """With more than 0, the last stage, which takes nearly all the time, is for the design that is shown
-    only, from so many more random start times. The others pass after the stages before it. If a gap turns up,
-    the design is rejected and the next one is tested. 0: every candidate must pass every stage."""
+    only, from so many more random start times. Before it comes a closer look at one repeat of its pattern
+    (`synthesis/closer_look.py`). The other designs pass after the stages before. If a gap turns up, the
+    design is rejected and the next one is tested. 0: every candidate must pass every stage."""
     start_time_window_s: Annotated[float, Between("0 s", "3 660 days")] = 172_800.0
     """Length of the window of start times, 48 h; 0 starts every candidate at `start_time_utc`."""
     seed: int = 0
