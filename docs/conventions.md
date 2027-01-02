@@ -57,7 +57,8 @@ bottom and follow it. The reasons are in `PLAN.md` ("Readable code", D12, D13, D
 - A physical setting has its plausible range beside it: `Annotated[float, Between("30 MHz", "300 GHz")]`
   (`config/plausible.py`). The range is there to catch a wrong unit, so make it wide.
 - An angle of a design, or an edge of its region, is never rounded by the code that writes it (D55). Text states the stored
-  value (`walkersim.angle_text`). A table gets the design from `as_printed` (`plotting/stated_design.py`), which rounds only
+  value (`walkersim.angle_text`). Only the title of a picture may have two decimals (`angle_in_title`), if the JSON file beside it holds
+  the design in full. A table gets the design from `as_printed` (`plotting/stated_design.py`), which rounds only
   as far as the design is still proven to cover.
 - Every random draw takes a seed, and the seed is saved with the result (D11).
 

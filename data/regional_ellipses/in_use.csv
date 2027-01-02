@@ -1,5 +1,5 @@
 # How much of its time a satellite of the smallest Walker constellation at 1000 km stands highest over some place of a region, for 20 degrees of minimum elevation.
-# Commit: a7a7f85b92fbfa70a976d61c1e4534b0b9385fae, with uncommitted changes
+# Commit: 5e458112daf031b3ebdd7f42099004c3557cad93
 region,south_deg,north_deg,west_deg,east_deg,min_elevation_deg,orbit_height_km,num_sats,serving_pct,serving_at_once
 Greenland,59.8,83.6,-72.9,-11.3,20.0,1000.0,45,8.2,3.7
 Nordic countries to the Pole,54.6,90.0,-72.9,33.7,20.0,1000.0,56,13.3,7.5
