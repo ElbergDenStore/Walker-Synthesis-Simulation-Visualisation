@@ -10,6 +10,7 @@ It makes the tables in `data/regional_ellipses/`, which docs/regional_ellipses.m
   satellites;
 - `irregular.csv`: whether fewer satellites in irregular places would do;
 - `known.csv`: three real systems, and what the search says of their regions;
+- `left_alone.csv`: the designs of `fewest.csv` and `gentlest.csv` after a year without corrections;
 - `in_use.csv`: how much of its time a satellite of a Walker constellation serves each region.
 
 `gentlest` and `irregular` begin from `fewest.csv`, and `known` takes the real orbits from
@@ -29,6 +30,7 @@ from typing import Any, NamedTuple
 from walkersim.orbit_history.csv_table import Row, read_rows, write_rows
 from walkersim.synthesis.regional_ellipses.follow_up import gentlest_rows, irregular_rows
 from walkersim.synthesis.regional_ellipses.known_systems import SYSTEMS, known_rows
+from walkersim.synthesis.regional_ellipses.left_alone import groups, left_alone_rows
 from walkersim.synthesis.regional_ellipses.questions import Question, questions
 from walkersim.synthesis.regional_ellipses.tables import design_columns, region_columns
 from walkersim.synthesis.regional_ellipses.walker_band import band_questions, band_rows, in_use_row
@@ -47,10 +49,14 @@ MOST_SATS_IRREGULAR = 5
 """Of the constellations that are asked whether one satellite fewer would do. One of 2 needs no trial: a
 single satellite has no arrangement, so the proof for regular constellations is for all. More have too many
 open numbers."""
-KNOWN, IN_USE = "known", "in_use"
+KNOWN, IN_USE, LEFT_ALONE = "known", "in_use", "left_alone"
 ABOUT_IN_USE = (
     "How much of its time a satellite of the smallest Walker constellation at 1000 km stands highest over "
     "some place of a region, for 20 degrees of minimum elevation."
+)
+ABOUT_LEFT_ALONE = (
+    "A design of fewest.csv or gentlest.csv that nobody corrects for a year: by integration with the uneven "
+    "gravity of the Earth, the Sun and the Moon, and by SGP4."
 )
 ABOUT_KNOWN = (
     "A real system over a region: how high it always keeps a satellite, and the smallest that the search "
@@ -61,14 +67,41 @@ ABOUT_KNOWN = (
 def main(arguments: Sequence[str] | None = None) -> int:
     """Run `walkersim synthesize ellipses` with the arguments after those words."""
     options = _parser().parse_args(arguments)
-    for table in options.table or [*ABOUT, KNOWN, IN_USE]:
+    for table in options.table or [*ABOUT, KNOWN, IN_USE, LEFT_ALONE]:
         if table == KNOWN:
             _make_known(options.output, options.real_systems)
         elif table == IN_USE:
             _make_in_use(options.output)
+        elif table == LEFT_ALONE:
+            _make_left_alone(options.output, options.processes)
         else:
             _make(table, options.output, options.region, options.processes)
     return 0
+
+
+def _make_left_alone(folder: Path, num_processes: int) -> None:
+    """Make `left_alone.csv` from the designs that are stored now. It is made as a whole."""
+    stored = [
+        {"table": table} | row
+        for table in ("fewest", "gentlest")
+        for row in read_rows(folder / f"{table}.csv")
+    ]
+    order = {id(row): number for number, row in enumerate(stored)}
+    asked = list(groups(stored))
+    rows: dict[int, Row] = {}
+    started = time.monotonic()
+    with _in_any_order(num_processes) as in_any_order:
+        for numbers, new_rows in in_any_order(
+            _fly_group, [([order[id(row)] for row in one], one) for one in asked]
+        ):
+            rows |= zip(numbers, new_rows, strict=True)
+            print(f"left alone: {len(rows)} designs ({time.monotonic() - started:.0f} s)", flush=True)
+    write_rows(folder / f"{LEFT_ALONE}.csv", [rows[number] for number in sorted(rows)], ABOUT_LEFT_ALONE)
+
+
+def _fly_group(group: tuple[list[int], list[Any]]) -> tuple[list[int], list[Row]]:
+    numbers, rows = group
+    return numbers, left_alone_rows(rows)
 
 
 def _make_in_use(folder: Path) -> None:
@@ -114,7 +147,7 @@ def _make(table: str, folder: Path, region: str | None, num_processes: int) -> N
 
 
 @contextmanager
-def _in_any_order(num_processes: int) -> Iterator[Callable[..., Iterable[list[Row]]]]:
+def _in_any_order(num_processes: int) -> Iterator[Callable[..., Iterable[Any]]]:
     """Give a function `(function, questions)` whose results come one by one, as soon as each is ready."""
     if num_processes == 1:
         yield map
@@ -196,7 +229,7 @@ def _parser() -> argparse.ArgumentParser:
         help="folder of the tables",
     )
     parser.add_argument(
-        "--table", choices=[*ABOUT, KNOWN, IN_USE], action="append", help="make only this table"
+        "--table", choices=[*ABOUT, KNOWN, IN_USE, LEFT_ALONE], action="append", help="make only this table"
     )
     parser.add_argument(
         "--real-systems",
