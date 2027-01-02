@@ -242,7 +242,7 @@ The figure shows the tracks that are passed on three days or more of a cycle. CS
 
 ![The track that the five Yaogan-50 share, how long each place has them in view, and when each of them passes](../data/real_regional/figures/real_one_track.png)
 
-**This is the kind of constellation that `docs/regional_designs.md` searches for: every satellite in a plane of its own, and all on one track that repeats every day.** Its search also found that inclinations above 90 degrees can do better for wide regions, and this one is at 142, against the turning of the Earth.
+**This is the kind of constellation that `docs/regional_designs.md` searches for: every satellite in a plane of its own, and all on one track that repeats every day.** That page also says that the same track lies higher up, and so needs fewer satellites, at inclinations above 90 degrees, which it hardly searched for wide regions. This one is at 142, against the turning of the Earth.
 
 What is measured, from one orbit each on 1 January 2027 (`common_tracks.csv`, `common_tracks_seen.csv`):
 
@@ -338,4 +338,4 @@ for name in 24-hours ellipses bands track-places followers low-tracks one-track 
 done
 ```
 
-The tables change with the day on which the catalogue is read. Web pages were read on 1 January 2027, through a search engine's summaries; they were not checked line by line.
+The tables change with the day on which the catalogue is read. Web pages were read on 1 and 2 January 2027, through a search engine's summaries; they were not checked line by line.
