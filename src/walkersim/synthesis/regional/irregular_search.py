@@ -53,7 +53,7 @@ WORTH_A_KICK_deg = -0.8
 """Designs with a deeper gap get no kicks."""
 MOST_REPAIRS = 12
 """How often the exact check is asked for one design."""
-MARGINS_TO_TRY_deg = (0.03, 0.06, 0.1, 0.15, 0.2, 0.3, 0.4, 0.5, 0.7, 1.0)
+MARGINS_TO_TRY_deg = (0.01, 0.03, 0.06, 0.1, 0.15, 0.2, 0.3, 0.45, 0.7)
 """What a design that covers is asked for beyond that, one after the other."""
 COARSE_deg, SPACING_deg = 3.0, 1.5
 
@@ -73,6 +73,8 @@ class Effort(NamedTuple):
 
 
 USUAL_EFFORT = Effort()
+FOR_A_PLACE = Effort(num_choices=500, num_pushed=40, num_more_moves=1500, num_kicked=8)
+"""A single place makes a small problem, so more can be tried."""
 
 
 class WayTogether(NamedTuple):
@@ -214,9 +216,7 @@ def _answer(way: WayTogether, found: Closed) -> SizeAnswer:
     """Return a design that covers, with as much margin as is easily had."""
     for to_spare_deg in MARGINS_TO_TRY_deg:
         better = closed(push_apart(found.pushed.problem, found.pushed.copies, to_spare_deg=to_spare_deg))
-        if better.margin <= found.margin:
-            break
-        found = better
+        found = max(found, better, key=lambda one: one.margin)
     problem, orbits = found.pushed.problem, found.pushed.problem.orbits(found.pushed.copies)
     design = CopiesDesign(
         way._replace(inclination_deg=problem.shells[0].inclination_deg),

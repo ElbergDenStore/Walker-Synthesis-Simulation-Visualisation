@@ -109,7 +109,7 @@ the stored one has not, and `tests/plotting/figures/test_stated_designs.py` read
 
 The figures `real-storm`, `real-places`, `real-planes`, `real-zonal` and `repeating-tracks` belong to `docs/real_constellations.md`. They are drawn from the tables in
 `data/real_constellations/` and kept there, in `figures/`. `regional-designs` belongs to `docs/regional_designs.md` in the same way, with
-`data/regional_designs/`. `real-24-hours`, `real-ellipses`, `real-bands`, `real-low-tracks`, `real-track-places`, `real-followers` and `real-sun` belong to
+`data/regional_designs/`, and `regional-more` to `docs/regional_beyond_walker.md`, with `data/regional_more/`. `real-24-hours`, `real-ellipses`, `real-bands`, `real-low-tracks`, `real-track-places`, `real-followers` and `real-sun` belong to
 `docs/real_regional_constellations.md`, with `data/real_regional/`.
 
 ## The figures of a simulation run

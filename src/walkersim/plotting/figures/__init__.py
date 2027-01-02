@@ -353,6 +353,11 @@ FIGURES = {
         "satellites that one place or a narrow region saves against its whole band",
         "regional_designs.make",
     ),
+    "regional-more": FigureEntry(
+        "docs/regional_beyond_walker.md",
+        "irregular constellations for a region: ground tracks, and satellites in view over a day",
+        "regional_more.make",
+    ),
     "search": FigureEntry(
         "Any search", "smallest constellations against orbit height, from its folder", "search_figures.make"
     ),

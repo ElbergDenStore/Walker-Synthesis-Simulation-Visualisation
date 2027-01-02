@@ -11,6 +11,8 @@ from walkersim.exact_coverage.region_check import Region
 from walkersim.geometry.repeating_track import RepeatingTrack
 from walkersim.synthesis.regional.band_minimum import BandMinimum, BandSearch
 from walkersim.synthesis.regional.irregular_search import (
+    FOR_A_PLACE,
+    USUAL_EFFORT,
     CopiesDesign,
     IrregularSearch,
     search_on_track,
@@ -47,7 +49,8 @@ def smallest_for_region(
     """Search a region on a track, with inclinations up to 90 degrees or with those above."""
     inclinations_deg = np.arange(91.0, 180.0) if flies_west else np.arange(1.0, 91.0)
     bound = ShareBound(track, region)
-    search = search_on_track(track, region, inclinations_deg.tolist())
+    effort = FOR_A_PLACE if region.latitude_range_deg[0] == region.latitude_range_deg[1] else USUAL_EFFORT
+    search = search_on_track(track, region, inclinations_deg.tolist(), effort)
     side = (90, 180) if flies_west else (0, 90)
     design, gaps_deg = _downwards(search, fewer_than, math.ceil(bound.between(*side)), report)
     best_deg = design.way.inclination_deg if design else bound.best_inclination_deg(*side)
