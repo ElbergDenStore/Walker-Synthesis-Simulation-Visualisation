@@ -17,9 +17,14 @@ from walkersim.synthesis.regional.tables import design_of, region_of
 
 REGIONS_OF_EDGES = ("Greenland", "The paper's region")
 TRACKS_OF_EDGES = ("15/1", "13/1")
-FURTHER_NORTH_deg = range(0, 11)
-FURTHER_SOUTH_deg = range(1, 4)
+FURTHER_NORTH_deg = (0, 1, 2, 4, 6, 8, 10)
+FURTHER_SOUTH_deg = (2, 4)
 TOLERANCE_deg = 1e-3
+
+
+def has_edges(row: dict[str, str]) -> bool:
+    """Return whether `edges.csv` has rows for a row of `outlines.csv`."""
+    return row["region"] in REGIONS_OF_EDGES and row["track"] in TRACKS_OF_EDGES
 
 
 def edge_rows(row: dict[str, str]) -> Iterator[Row]:

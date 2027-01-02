@@ -1,5 +1,5 @@
 # One regional design that saves satellites: planes, how much higher the band needs as few, and how much the worst elevation with SGP4 is above the limit.
-# Commit: 05f3c575cb7cb431801a0f3a2da2d00f204cdacc, with uncommitted changes
+# Commit: 1c70fb5ef60a349756cad12cd73522941e92ed7a, with uncommitted changes
 table,region,width_deg,min_elevation_deg,track,regional_sats,regional_planes,orbit_height_km,band_sats,band_planes,band_as_few_at_km,km_higher,band_sats_above_90_deg,height_above_90_deg_km,sgp4_spare_deg_day_0,sgp4_spare_deg_day_30
 cases,New Zealand,12.7,20.0,15/1,155,155,496.2,158,79,503.0,7,114,617.6,0.74,0.8
 cases,One place at 55° north,0.0,20.0,15/1,56,56,599.5,58,29,622.0,22,59,598.7,-0.08,-0.09
@@ -32,3 +32,17 @@ places,60° north,0.0,20.0,14/1,35,35,848.1,38,38,906.9,59,35,908.1,0.28,0.24
 places,20° north,0.0,20.0,12/1,20,10,1613.7,21,21,1642.5,29,18,1741.2,0.22,0.08
 places,50° north,0.0,20.0,12/1,21,21,1639.7,23,23,1731.6,92,22,1694.7,0.47,0.44
 places,70° north,0.0,20.0,12/1,14,14,1661.1,15,3,1674.2,13,15,1663.4,0.06,0.07
+outlines,Greenland,61.5,20.0,15/1,105,35,573.7,111,37,589.9,16,106,574.9,-0.11,-0.12
+outlines,New Zealand,12.7,20.0,15/1,155,155,495.1,159,53,503.3,8,114,617.6,0.26,0.28
+outlines,New Zealand,12.7,25.0,15/1,198,198,497.3,237,237,543.6,46,166,617.6,0.28,0.32
+outlines,New Zealand,12.7,20.0,14/1,72,72,827.0,73,73,837.6,11,62,934.7,0.35,0.35
+outlines,New Zealand,12.7,25.0,14/1,85,85,826.6,99,99,941.6,115,88,937.4,0.49,0.46
+outlines,New Zealand,12.7,25.0,13/1,54,54,1202.4,59,59,1261.1,59,53,1296.3,0.56,0.56
+outlines,New Zealand,12.7,20.0,12/1,28,14,1708.8,30,30,1742.0,33,30,1704.1,0.65,0.66
+outlines,New Zealand,12.7,20.0,41/3,52,26,1054.1,53,53,1054.7,1,53,1050.2,0.14,0.15
+outlines,Denmark,7.1,25.0,15/1,81,81,600.3,84,84,614.7,14,84,598.7,0.39,0.35
+outlines,Denmark,7.1,20.0,14/1,43,43,841.3,44,44,842.0,1,40,914.2,0.35,0.35
+outlines,Denmark,7.1,25.0,13/1,32,32,1281.4,35,5,1350.2,69,35,1278.0,-0.09,-0.1
+outlines,Denmark,7.1,25.0,12/1,26,26,1696.6,27,9,1698.5,2,27,1689.8,-0.05,-0.01
+outlines,Indonesia,45.8,20.0,15/1,44,22,657.3,46,46,664.8,8,46,655.2,-0.1,-0.26
+outlines,Indonesia,45.8,25.0,14/1,44,22,806.9,47,47,830.0,23,25,974.9,0.11,-0.08

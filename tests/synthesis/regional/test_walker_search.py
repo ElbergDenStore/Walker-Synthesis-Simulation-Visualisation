@@ -2,7 +2,6 @@
 proven minimum, it never gives more than that, and never less than the lower bound."""
 
 import math
-from itertools import pairwise
 
 import numpy as np
 import pytest

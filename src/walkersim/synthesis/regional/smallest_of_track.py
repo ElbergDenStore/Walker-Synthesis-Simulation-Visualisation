@@ -6,10 +6,11 @@ greater inclination means a greater height, and there fewer satellites do. So th
 degrees.
 
 **Designs for the whole band** (`smallest_for_band`). A band sees no difference between the inclinations i and
-180 - i, but on the track the second one lies higher. All inclinations are cut into cells. In each, the
-smallest Delta is looked for at the height of its greatest inclination (`smallest/search.py`). No design of
-the cell, flown at its own lower height, can be smaller. The cell with the smallest number comes first. If its
-design also covers at its own height, nothing on the track is smaller. If not, the cell is cut in two.
+180 - i, but on the track the second one lies higher. All inclinations are cut into cells. For each there is a
+number of satellites below which nothing covers: at first the bound of `share_bound.py`, and then the size of
+the smallest Delta at the height of its greatest inclination (`smallest/search.py`). No design of the cell,
+flown at its own lower height, can be smaller. The cell with the smallest number is always next. If its design
+also covers at its own height, nothing on the track is smaller. If not, the cell is cut in two.
 
 **Designs for the region only** (`smallest_of_track`). As in `walker_search.py`, only layouts on few tracks
 can cover the region and not the band. There, in each cell, all sizes below the band's minimum at the lowest
@@ -24,7 +25,7 @@ from dataclasses import dataclass
 from typing import NamedTuple
 
 from walkersim.exact_coverage.exact_check import ZoneRequirement, check_exactly
-from walkersim.exact_coverage.region_check import Area
+from walkersim.exact_coverage.region_check import Area, Region
 from walkersim.geometry.repeating_track import RepeatingTrack
 from walkersim.orbit_history.csv_table import Row
 from walkersim.synthesis.regional.band_minimum import BandSearch
@@ -41,9 +42,11 @@ from walkersim.synthesis.smallest.size_bound import fewest_satellites
 
 NARROWEST_CELL_deg = 1e-4
 """A cell so narrow whose design does not cover at its own height is undecided."""
-SIZES_AT_ONCE = 1.2
-"""Up to this times the smallest possible size, a cell is searched in one go. If nothing covers, other cells
-come first. Affects only the speed."""
+FIRST_CELL_deg = 5
+"""Width of the first cells. Affects only the speed."""
+SIZES_AT_ONCE = 1.1
+"""Up to this times the smallest possible size, a cell is searched in one go. If nothing covers, it waits
+until no other cell may have a smaller design. Affects only the speed."""
 
 
 @dataclass(frozen=True)
@@ -57,17 +60,15 @@ class TrackMinimum:
 
 
 class _Cell(NamedTuple):
-    """Inclinations from first to last, all on one side of 90 degrees. The cell with the fewest satellites
-    comes first, of several the narrowest."""
+    """Inclinations from first to last, all on one side of 90 degrees. The cell that may have the fewest
+    satellites comes first, of several the narrowest."""
 
     fewest_sats: int
-    """No Delta of the cell covers the band with fewer at the height of the last inclination."""
+    """No Delta of the cell covers the band with fewer, not even at the height of the last inclination."""
     width_deg: float
     first_deg: float
-    design_deg: float
-    """The inclination of a design of that size, or the first one if none is known."""
-    is_met: bool
-    """Whether there is such a design."""
+    is_met: bool = False
+    """Whether a Delta with so many covers at that height."""
 
     @property
     def last_deg(self) -> float:
@@ -86,68 +87,63 @@ class _BandOnTrack:
     def __init__(self, track: RepeatingTrack, region: Area) -> None:
         self._track = track
         self._zone = ZoneRequirement(region.latitude_range_deg, region.min_elevation_deg)
+        everywhere = Region(region.latitude_range_deg, (-180.0, 180.0), region.min_elevation_deg)
+        self._share_bound = ShareBound(track, everywhere)
         self._smallest: RegionalWalker | None = None
         """Of those met that cover at their own height."""
         self._fewest_undecided = math.inf
         """Size of the smallest layout that was too close to call."""
+        self._open_cells: list[_Cell] = []
+        """A heap."""
 
     def smallest(self) -> TrackMinimum:
         """Return the design that no cell can be better than."""
-        cells = [self._looked_at(_Cell(1, 90.0, first_deg, first_deg, False)) for first_deg in (0.0, 90.0)]
-        open_cells = [cell for cell in cells if cell is not None]
-        heapq.heapify(open_cells)
-        while open_cells:
-            cell = heapq.heappop(open_cells)
+        for first_deg in range(0, 180, FIRST_CELL_deg):
+            self._add(_Cell(1, FIRST_CELL_deg, first_deg))
+        while self._open_cells:
+            cell = heapq.heappop(self._open_cells)
             if self._smallest is not None and cell.fewest_sats >= self._smallest.num_sats:
                 break
-            if cell.is_met and cell.width_deg < NARROWEST_CELL_deg:
+            if not cell.is_met:
+                heapq.heappush(self._open_cells, self._searched(cell))
+            elif cell.width_deg < NARROWEST_CELL_deg:
                 self._fewest_undecided = min(self._fewest_undecided, cell.fewest_sats)
-                continue
-            for part in self._parts(cell):
-                if (looked_at := self._looked_at(part)) is not None:
-                    heapq.heappush(open_cells, looked_at)
+            else:
+                half_deg = cell.width_deg / 2
+                for first_deg in (cell.first_deg, cell.first_deg + half_deg):
+                    self._add(_Cell(cell.fewest_sats, half_deg, first_deg))
         if self._smallest is None:
             raise ArithmeticError(f"no Walker Delta on the track {self._track} was found for {self._zone}")
         return TrackMinimum(self._smallest, int(min(self._smallest.num_sats, self._fewest_undecided)))
 
-    def _parts(self, cell: _Cell) -> list[_Cell]:
-        """Return what to look at next: the halves of a cell, the one with its design first, which most likely
-        has one at a lower height too. Or the cell itself, if larger sizes are still to be tried."""
-        if not cell.is_met:
-            return [cell]
-        half_deg = cell.width_deg / 2
-        halves = [
-            cell._replace(width_deg=half_deg, first_deg=first_deg)
-            for first_deg in (cell.first_deg, cell.first_deg + half_deg)
-        ]
-        return halves if cell.design_deg <= cell.first_deg + half_deg else halves[::-1]
+    def _add(self, cell: _Cell) -> None:
+        """Add a cell, unless no satellite can serve the band from it. What one satellite can do there may
+        raise its `fewest_sats`."""
+        bound = max(
+            fewest_satellites(self._zone, self._track.orbit_height_m(cell.last_deg), _as_below_90(cell)),
+            self._share_bound.between(math.floor(cell.first_deg), math.ceil(cell.last_deg)),
+        )
+        if not math.isinf(bound):
+            fewest_sats = max(cell.fewest_sats, math.ceil(bound))
+            heapq.heappush(self._open_cells, cell._replace(fewest_sats=fewest_sats))
 
-    def _looked_at(self, cell: _Cell) -> _Cell | None:
-        """Look for the smallest design of a cell, from `fewest_sats` upwards. None if it cannot be smaller
-        than the smallest one known."""
-        is_mirrored = cell.last_deg > 90
-        searched_deg = (cell.first_deg, cell.last_deg)
-        if is_mirrored:
-            searched_deg = (180 - cell.last_deg, 180 - cell.first_deg)
-        orbit_height_m = self._track.orbit_height_m(cell.last_deg)
-        bound = fewest_satellites(self._zone, orbit_height_m, searched_deg)
-        if math.isinf(bound):
-            return None
-        first_size = max(cell.fewest_sats, math.ceil(bound))
-        last_size = math.ceil(first_size * SIZES_AT_ONCE)
+    def _searched(self, cell: _Cell) -> _Cell:
+        """Return the cell after a search for its smallest design, from `fewest_sats` upwards."""
+        last_size = math.ceil(cell.fewest_sats * SIZES_AT_ONCE)
         if self._smallest is not None:
             last_size = min(last_size, self._smallest.num_sats - 1)
-        search = FamilySearch(self._zone, DeltaFamily(searched_deg))
-        found = search.first_design_between(orbit_height_m, first_size, last_size)
+        search = FamilySearch(self._zone, DeltaFamily(_as_below_90(cell)))
+        orbit_height_m = self._track.orbit_height_m(cell.last_deg)
+        found = search.first_design_between(orbit_height_m, cell.fewest_sats, last_size)
         for layout in search.undecided:
             size = layout.num_planes * layout.sats_per_plane
             self._fewest_undecided = min(self._fewest_undecided, size)
         if found is None:
-            return cell._replace(fewest_sats=max(last_size, first_size - 1) + 1, is_met=False)
-        design = self._as_flown(found, is_mirrored)
+            return cell._replace(fewest_sats=last_size + 1)
+        design = self._as_flown(found, is_mirrored=cell.last_deg > 90)
         if check_exactly(design.as_band_design(), self._zone).is_covered:
             self._smallest = design
-        return cell._replace(fewest_sats=found.num_sats, design_deg=design.inclination_deg, is_met=True)
+        return cell._replace(fewest_sats=found.num_sats, is_met=True)
 
     def _as_flown(self, found: FoundDesign, is_mirrored: bool) -> RegionalWalker:
         """Return a design at the height at which its own track repeats, or its mirror image: the inclination
@@ -157,6 +153,13 @@ class _BandOnTrack:
             inclination_deg, phasing = round(180 - inclination_deg, 9), -phasing % found.num_planes
         numbers = (found.num_planes, found.sats_per_plane, phasing)
         return RegionalWalker(self._track, *numbers, inclination_deg, first_node_deg=0.0)
+
+
+def _as_below_90(cell: _Cell) -> tuple[float, float]:
+    """Return the inclinations of a cell, or those of the mirror images, which cover a band just as well."""
+    if cell.last_deg > 90:
+        return 180 - cell.last_deg, 180 - cell.first_deg
+    return cell.first_deg, cell.last_deg
 
 
 def smallest_of_track(
