@@ -22,7 +22,7 @@ from walkersim.orbit_history.held_tracks import (
     track_satellites,
 )
 from walkersim.orbit_history.payloads import Payload
-from walkersim.orbit_history.repeating_tracks import RepeatingTrack
+from walkersim.orbit_history.repeating_tracks import RepeatingOrbit
 from walkersim.orbit_history.same_track import OnTrack, days_behind, on_one_track
 from walkersim.orbit_history.track_hold import (
     cycles_per_turn,
@@ -41,8 +41,8 @@ def low_orbit(height_m: float, inclination_deg: float) -> CircularOrbit:
 
 
 def test_a_track_that_repeats_is_found_and_one_3_km_higher_is_not():
-    # SGP4 has terms after J2, which the height of `RepeatingTrack` leaves out; they ask for some metres
-    wanted = RepeatingTrack(43, 3, 66.0)
+    # SGP4 has terms after J2, which the height of `RepeatingOrbit` leaves out; they ask for some metres
+    wanted = RepeatingOrbit(43, 3, 66.0)
     heights_m = wanted.orbit_height_m + np.array([0.0, 3000.0])
     sets = fly([low_orbit(height, 66.0) for height in heights_m], DAYS)
     repeating, other = track_satellites(sets, {0: NOBODY, 1: NOBODY})
