@@ -53,6 +53,11 @@ Last updated: 2027-01-01. Branch: `claude/inspiring-bell-p4sltp`, pull request 1
 
 ## Now
 
+**Budget (user, 2 January, about 12:15 UTC): "Please stop working when reaching 95% weekly usage".** The session cannot read the percentage; the user
+said it stood at 80 to 89 %. Rule used: the session's own spending estimate was 1905 when that was said; assuming 89 % and that all of the week's usage was
+this session, 95 % is reached at about 2030. Stop there: stop the running workers by id, push what is sound, and write what is left here and in the issues.
+The week resets on Monday 4 January, 07:00 UTC. No new worker, referee or reader is started unless the spending leaves room for it.
+
 **The port** is done: engine, both propagators, link budget, searches and every figure and table of the paper and
 the report, checked against MATLAB (table below). **MATLAB is out of the repository** since 1 January (task 24): no `.m` or
 `.mat` file is left, `tests/reference/data/` keeps MATLAB's results for the tests, and the toolkit is in the history
