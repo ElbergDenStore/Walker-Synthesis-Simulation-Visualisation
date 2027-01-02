@@ -401,7 +401,8 @@ placed. Choosing the fewest is a covering problem. It was searched twice:
   degree of each footprint. So it did not even come back to designs as good as the known Walker ones: 84 satellites
   for Denmark with 20° at 509 km, where the band needs 78.
 - **A better search** (`docs/regional_beyond_walker.md`), whose grid only has to find a design, which is then moved
-  freely and proven. **Where the two differ, its results count.**
+  freely and proven. **It replaces** the trial search for the regions and
+  tracks in the table below that it is named for. The other stored irregular designs stand only from the trial search.
 
 Every design of both is proven to cover. None is proven to be the smallest. The best known irregular designs with
 fewer satellites than the best regular one (the trial search has some more at other latitudes, one satellite below the
@@ -420,13 +421,16 @@ band: `places.csv`):
 | One place at 55° north | 25° | 1639 km | 26 | 26 | **24** | 21 | trial search |
 
 - **The gap to the lower bound is certified, and wide.** The bound holds for every constellation with one inclination on
-  the track at that height or below. Solving the covering problem with fractions of satellites gives the same bound and
-  no better one.
-- **How much of a saving is due to the place?** For whole bands the same search found no irregular design that beats the
-  smallest Walker constellation: not for the latitudes of 35° and 55° at any size from 18 to 29 satellites, nor for
-  Denmark's band. So the savings above are due to the place, as far as a search can tell.
-- **Nothing can be taken away from the designs of the tables.** For each that flies on its track, every satellite was
-  left out in turn, and the region always had a gap.
+  the track at that height or below. Solving the covering problem with fractions of satellites gives the same bound.
+- **How much of a saving is due to the place?** At 1230 km and above, with 18 to 29 satellites, the same search found no
+  irregular design for a whole band that beats the smallest Walker constellation (the latitudes of 35° and 55°, and
+  Denmark's band with 25°). So there the savings seem due to the place. For the larger designs lower down it was not
+  tested.
+- **They cost planes, and some do not fly.** Each has one satellite per plane. Flown with SGP4, no gap was found for the
+  21, 72 and 95 at 35°; Denmark's 72 has one from the first day.
+- **Of the regular designs, none can spare a satellite.** This was asked for the boxes and single places of `cases.csv`,
+  `places.csv` and `widths.csv` whose design flies on its track: every satellite was left out in turn, and there was always
+  a gap. It was not asked for the outlines.
 
 ## How it was decided
 

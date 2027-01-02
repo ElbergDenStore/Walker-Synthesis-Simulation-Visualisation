@@ -339,9 +339,10 @@ Beyond one Walker shell (`docs/regional_beyond_walker.md`). On the command line:
 | Name | What it does |
 |---|---|
 | `exact_coverage.locked_shells.locked_partner_deg(shell, track)` | the inclination at which a shell on another track stays in step with a `TrackShell` |
-| `exact_coverage.locked_shells.worst_point_of_shells(shells, region)` | the same proof for shells that are in step |
+| `exact_coverage.locked_shells.worst_point_of_shells(shells, region)` | the same proof for shells that are locked to each other |
+| `exact_coverage.planes_in_step.margin_at_every_offset(shells, latitude_range_deg, min_elevation_deg)` | whether shells whose planes turn alike cover a band at every offset between their satellites |
 | `irregular_search.search_on_track(track, region, inclinations_deg)`, `search_for_band(region, orbit_height_m, inclinations_deg)` | a search for irregular designs; its `with_sats(num_sats, seed)` gives a design that is proven to cover, or how deep the gap of the best try is |
-| `split_band.cheapest_pair(parts, first_height_m, second_height_m)` | two Walker shells that are not in step share out a band: the cheapest pair, and a proven limit |
+| `split_band.cheapest_pair(parts, first_height_m, second_height_m)` | two Walker shells that slip in planes and in satellites share out a band: the cheapest pair, and a proven limit |
 | `mixture_bound.mixture_bound(region, orbit_height_m)` | how few satellites could serve a band, with one inclination and with any mixture |
 
 One region from orbits that linger over it: ellipses, geosynchronous and medium orbits whose ground track repeats

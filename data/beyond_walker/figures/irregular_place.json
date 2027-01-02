@@ -1,7 +1,7 @@
 {
   "command": "walkersim figure irregular-place",
   "config": {
-    "table": "data/regional_more/irregular_satellites.csv",
+    "table": "data/beyond_walker/irregular_satellites.csv",
     "row": [
       "One place at 35\u00b0 north",
       20.0,
@@ -10,9 +10,9 @@
     ]
   },
   "seed": null,
-  "notes": "From stored results: walkersim synthesize regional-more. docs/regional_beyond_walker.md explains them.",
+  "notes": "From stored results: walkersim synthesize beyond-walker. docs/regional_beyond_walker.md explains them.",
   "git": {
-    "commit": "66f70270c5adc66e14182ffca2913754d8ff9b9a",
+    "commit": "07f722c7d3f833009f926355cfce2b5fc404d0b2",
     "dirty": true
   },
   "versions": {
@@ -22,5 +22,5 @@
     "scipy": "1.18.1",
     "matplotlib": "3.11.2"
   },
-  "created_utc": "2027-01-02T09:28:37+00:00"
+  "created_utc": "2027-01-02T12:32:34+00:00"
 }

@@ -147,7 +147,7 @@ def _draw_in_view(axes: Axes, orbits: list[CircularOrbit], track: RepeatingTrack
     axes.set_xticks(range(HOURS_SHOWN + 1))
     axes.set_yticks(range(num_in_view.max() + 2))
     axes.set_title(
-        f"At {math.degrees(latitude):.1f}°, {math.degrees(longitude):.1f}°:\n"
+        f"Worst Place ({math.degrees(latitude):.1f}° N, {math.degrees(longitude):.1f}° E):\n"
         f"One {shares[0]:.0%}, Two {shares[1]:.0%} of the Day",
         fontsize=10,
     )
