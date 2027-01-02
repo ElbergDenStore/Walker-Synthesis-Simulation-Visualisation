@@ -44,7 +44,8 @@ IRREGULAR = ((13, 25.0), (12, 20.0), (15, 25.0), (13, 20.0), (15, 20.0))
 REGIONS_OF_IRREGULAR = {12: (P55, P35, DENMARK, NEW_ZEALAND), 13: (P55, P35, DENMARK, NEW_ZEALAND),
                         15: (P55, P35, DENMARK)}  # fmt: skip
 """By turns per day. New Zealand takes some 200 satellites on 15 turns, and each size some ten minutes."""
-FLOWN_WESTWARD = ((P55, 25.0, 13), (DENMARK, 25.0, 13))
+ALSO_WESTWARD = ((DENMARK, 25.0, 13),)
+"""Looked at above 90 degrees as well, below the band's minimum there."""
 FROM_LOWER = ((P55, 20.0), (P35, 20.0), (DENMARK, 25.0))
 HEIGHTS_FROM_LOWER_m = (1200e3, 2000e3)
 CHILE = "Chile"
@@ -140,22 +141,36 @@ def _split(name: str, min_elevation_deg: float, heights_m: tuple[float, float]) 
 
 
 def irregular() -> Iterator[Question]:
-    """Irregular designs for regions on repeating tracks."""
-    for name, min_elevation_deg, turns in FLOWN_WESTWARD:
-        yield _irregular(name, min_elevation_deg, RepeatingTrack(turns), flies_west=True)
+    """Irregular designs for regions on repeating tracks, flown the way round of the best regular design."""
     for turns, min_elevation_deg in IRREGULAR:
         for name in REGIONS_OF_IRREGULAR[turns]:
-            yield _irregular(name, min_elevation_deg, RepeatingTrack(turns), flies_west=False)
+            track = RepeatingTrack(turns)
+            regular_sats, flies_west = _smallest_regular(name, min_elevation_deg, track)
+            yield _irregular(name, min_elevation_deg, track, flies_west, regular_sats)
+    for name, min_elevation_deg, turns in ALSO_WESTWARD:
+        track = RepeatingTrack(turns)
+        of_band = band_the_other_way_round(track, region_named(name, min_elevation_deg))[1].num_sats
+        yield _irregular(name, min_elevation_deg, track, True, of_band)
 
 
-def _irregular(name: str, min_elevation_deg: float, track: RepeatingTrack, flies_west: bool) -> Question:
+def _smallest_regular(name: str, min_elevation_deg: float, track: RepeatingTrack) -> tuple[int, bool]:
+    """Return the satellites of the design in `data/regional_designs/`, and whether it flies westward."""
+    for row in read_rows(REGULAR_DESIGNS):
+        if (row["region"], float(row["min_elevation_deg"]), row["track"]) == (
+            name,
+            min_elevation_deg,
+            str(track),
+        ):
+            return int(row["regional_sats"]), float(row["inclination_deg"]) > 90
+    raise ValueError(f"{REGULAR_DESIGNS} has no row for {name}, {min_elevation_deg} degrees, {track}")
+
+
+def _irregular(
+    name: str, min_elevation_deg: float, track: RepeatingTrack, flies_west: bool, regular_sats: int
+) -> Question:
     region = region_named(name, min_elevation_deg)
 
     def answer(report: Report) -> Answer:
-        if flies_west:
-            regular_sats = band_the_other_way_round(track, region)[1].num_sats
-        else:
-            regular_sats = _smallest_regular(name, min_elevation_deg, track)
         found = smallest_for_region(track, region, regular_sats, flies_west, report)
         row = rows.irregular_row(name, region, track, flies_west, regular_sats, found)
         return Answer(row, found.design.orbits if found.design else ())
@@ -163,18 +178,6 @@ def _irregular(name: str, min_elevation_deg: float, track: RepeatingTrack, flies
     flies = "west" if flies_west else "east"
     key = {"region": name, "min_elevation_deg": min_elevation_deg, "track": str(track), "flies": flies}
     return Question("irregular", rows.ABOUT_IRREGULAR, key, answer)
-
-
-def _smallest_regular(name: str, min_elevation_deg: float, track: RepeatingTrack) -> int:
-    """Return the satellites of the regular design in `data/regional_designs/`."""
-    for row in read_rows(REGULAR_DESIGNS):
-        if (row["region"], float(row["min_elevation_deg"]), row["track"]) == (
-            name,
-            min_elevation_deg,
-            str(track),
-        ):
-            return int(row["regional_sats"])
-    raise ValueError(f"{REGULAR_DESIGNS} has no row for {name}, {min_elevation_deg} degrees, {track}")
 
 
 def locked_room() -> Iterator[Question]:
