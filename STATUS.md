@@ -146,7 +146,7 @@ The documents were audited against the stored files on 1 January and corrected (
   mostly save nothing (32 of 36 cases; New Zealand 226 for 237 at best, at most 8 % possible), a single place up to
   13 % (81 for 93). 24 of the 31 saving designs hold when flown with SGP4. The saving can also be had with 6 to 147
   km more height, and a design on one daily track has every satellite in a plane of its own. **By outline** (next entry), and several shells and
-  irregular designs (issue 76, being corrected).
+  irregular designs (entry below).
 
 - **A region by the outline of its land, and the smallest design of each track** (D67, D71, task 72; in
   `docs/regional_designs.md`, `data/regional_designs/`), checked by a referee with code of its own and two cold reads;
@@ -159,6 +159,18 @@ The documents were audited against the stored files on 1 January and corrected (
   "sixth" for the whole country (198 for 237) needs the small islands far in its south (a band for the main islands
   alone takes 192). Seven of the thirteen New Zealand designs would have a gap if the country lay in the north. Seven
   tables were made with uncommitted changes and take hours to make again; the README says which.
+
+- **Beyond one Walker shell: irregular designs and two shells** (D68, D72, task 75; `docs/regional_beyond_walker.md`,
+  `data/beyond_walker/`, `walkersim synthesize beyond-walker`), checked by a referee with code of its own and one cold
+  read; the corrections were not read again. One place can save satellites with freely placed ones, also when flown
+  with SGP4: at 35 north with 20 degrees, 21 do from 1625 km where the band needs 24, and 72 from 485 km where it needs
+  78 (77 five km higher). Denmark's 72 for 77 and Chile's 104 for 110 hold on perfect circles only: both have gaps
+  when flown. Every irregular design has one satellite per plane. Two Walker shells that slip in planes and in
+  satellites cost 6 to 89 % more than one (proven, 15 cases). With planes that turn alike, two shells can cover a band
+  that neither covers alone, at about a third more than one shell; the best such pair was not searched. **Weak
+  points:** the irregular table was made while the search was still changing and no seed is stored per row (about ten
+  hours to make again); "the savings are due to the place" was tested only at 18 to 29 satellites above 1230 km; the
+  old trial search (`irregular.py`, `train_cover.py`, the `irregular_...` columns of `cases.csv`) is still there.
 
 - **The real constellations that are regional or held in step** (D68, task 73; `docs/real_regional_constellations.md`,
   `data/real_regional/`, `walkersim real-constellations DIR --only regional`), measured from a year of orbits of 12 732
@@ -195,7 +207,7 @@ request. Until it is merged the default branch `dev` holds the MATLAB toolkit, s
 
 Commands: `walkersim simulate`, `walkersim synthesize analytical | numerical | best-elevation | grid | table |
 explain | designs | nearest-miss`, `walkersim figure`, `walkersim view`, `walkersim atmosphere`,
-`walkersim certify`, `walkersim serve`. `make check` runs lint, the build and about 3500 tests in thirty-five to fifty minutes on this machine while other work runs (51 skip:
+`walkersim certify`, `walkersim serve`. `make check` runs lint, the build and about 3600 tests in forty to fifty minutes on this machine while other work runs (51 skip:
 47 need the GPU build, 4 lack inputs; 6 are expected failures that document decisions D27 and D28). CI runs the
 same on every push, and the GPU build as a second job.
 
@@ -246,12 +258,7 @@ reproduce it.
 
 ## Next tasks
 
-- #76 Several low shells held to the Earth, and irregular designs with a certified gap (task 75): a first version is in the worker's folder, refereed and
-  read, and being corrected; not merged yet. **Do not quote it.** The stored irregular designs cover by the referee's own code (Denmark 72 for 77 at 510
-  km; a place at 35 north 21 for 24 and 72 for 78), and they survive the band 5 km higher, but Denmark's has gaps with SGP4 and every one has a plane per
-  satellite. The statement "two shells out of step cost more: proven" was false as written (see "Needs the user", the reason for one shell).
-- #77 One page that shows what is possible for a region, with pictures, checked by a referee (task 76): written as an issue; starts when #73, #75 and #76
-  are in
+- #77 One page that shows what is possible for a region, with pictures, checked by a referee (task 76): under way
 
 New work starts as a GitHub issue; `python3 tools/tasks.py` lists the open ones.
 
@@ -399,8 +406,8 @@ Nothing here blocks the work. The first three change what the paper can say.
     earlier version said here that each must then cover by itself. That holds only if the planes slip too. A
     referee built a pair whose planes turn alike and whose satellites slip, which covers Denmark's band together
     at any offset although neither shell covers alone (34 satellites at 900 km with 26 at 1200 km). It still has
-    more satellites than one shell needs, and no pair with fewer was found; that is a search, not a proof
-    (issue 76, being corrected).
+    more satellites than one shell needs (cost 1.34, D72), and no pair with fewer was found; that is a few short
+    tries, not a search or a proof (`docs/regional_beyond_walker.md`).
   - A sentence the numbers carry is in the document. One they do not carry: "shells of different height or
     inclination always drift apart".
   - **The reason that does hold** (section 7, calculated): two circular shells of different inclination can be given
