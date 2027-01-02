@@ -30,8 +30,13 @@ REGIONS = {
         "One place at 55° north",
         "One place at 35° north",
     )
-} | {"One place on the equator": Region((0.0, 0.0), (10.0, 10.0), MIN_ELEVATIONS_deg[0])}
-"""Boxes of latitude and longitude, those of docs/regional_designs.md and one place more."""
+} | {
+    "New Zealand": Region((-52.6, -34.4), (165.9, 178.6), MIN_ELEVATIONS_deg[0]),
+    "One place on the equator": Region((0.0, 0.0), (10.0, 10.0), MIN_ELEVATIONS_deg[0]),
+}
+"""Boxes of latitude and longitude, those of docs/regional_designs.md and one place more. New Zealand's begins
+0.1 degrees further east than there, where the stored tables were made, and so cuts 0.011 degrees off the
+Auckland Islands."""
 
 GEOSTATIONARY = "geostationary"
 MOST_SATS_ON_ELLIPSES, MOST_SATS_ON_CIRCLES, MOST_SATS_ON_LOWER_CIRCLES = 6, 16, 12

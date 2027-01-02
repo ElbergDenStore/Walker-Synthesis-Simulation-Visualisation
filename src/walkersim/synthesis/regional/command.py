@@ -151,6 +151,7 @@ def questions() -> Iterator[Question]:
 def main(arguments: Sequence[str] | None = None) -> int:
     """Run `walkersim synthesize regional` with the arguments after those words."""
     options = _parser().parse_args(arguments)
+    num_asked = 0
     for question in questions():
         if options.table and question.table != options.table:
             continue
@@ -158,28 +159,38 @@ def main(arguments: Sequence[str] | None = None) -> int:
             continue
         if options.track and str(question.track) != options.track:
             continue
+        num_asked += 1
         _answer(question, options.output)
     for table in FROM_STORED:
         if options.table in (None, table):
-            _write_from_stored(table, options)
+            num_asked += _write_from_stored(table, options)
+    if num_asked == 0:
+        print("No table has rows for these options.", file=sys.stderr)
+        return 1
     return 0
 
 
-def _write_from_stored(table: str, options: argparse.Namespace) -> None:
-    """Write the rows of a table for each stored row that is asked for. What is in it already stays."""
+def _write_from_stored(table: str, options: argparse.Namespace) -> int:
+    """Write the rows of a table for each stored row that is asked for, and return how many stored rows were.
+    What is in the table already stays."""
     made, path = FROM_STORED[table], options.output / f"{table}.csv"
     rows = read_rows(path) if path.exists() else []
     answered = {tuple(row[name] for name in made.names) for row in rows}
+    num_asked = 0
     for source in made.sources:
         for row in read_rows(options.output / f"{source}.csv"):
             key = tuple(({"table": source} | row)[name] for name in made.names)
             is_chosen = options.region in (None, row["region"]) and options.track in (None, row["track"])
-            if not (is_chosen and made.is_asked(row)) or key in answered:
+            if not (is_chosen and made.is_asked(row)):
+                continue
+            num_asked += 1
+            if key in answered:
                 continue
             started = time.monotonic()
             rows += made.to_rows(source, row)
             write_rows(path, rows, made.about)
             print(table, *rows[-1].values(), f"({time.monotonic() - started:.0f} s)", flush=True)
+    return num_asked
 
 
 def _answer(question: Question, folder: Path) -> None:
