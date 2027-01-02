@@ -274,9 +274,10 @@ needs more (`band_from_lower.csv`).
 1230 to 1890 km), and 23 to 29 for Denmark's band (25°, from 1530 km).
 
 **The search would have seen them.** As a control it was asked for the same numbers 5 km *above* the Walker heights, without
-being told the Walker design: it found one in 20 of 21 cases for the two latitudes, mostly the Walker constellation itself, put
-together from two to nine parts. (The one miss, 19 satellites at 55°, is a number for which the smallest Walker has 18.) So within
-about 10 km it finds what there is for a single latitude, and below the Walker height there was nothing.
+being told the Walker design. It found one in 26 of 28 cases, in some the Walker constellation itself and in others one put
+together from two to nine parts. (The two misses, 19 satellites at 55° and 24 for Denmark, are numbers for which the smallest
+Walker constellation has one satellite fewer.) So within about 10 km it finds what there is, and below the Walker height there was
+nothing. The control was made once and is not in the tables.
 
 This answers the question as far as a search can: **for a band, being irregular gave no satellite; for a place on a held track it
 gave up to three.** The same 21 satellites that serve the place at 35° from 1625 km are enough for its whole latitude only
