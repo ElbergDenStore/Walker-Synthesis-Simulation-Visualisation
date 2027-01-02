@@ -19,7 +19,8 @@ costs at each height. If it is below 1, there are prices at which the pair is th
 
 **The proof for every border.** What a part of the band needs never falls as the part grows. So for all
 borders between a and b the pair needs at least the minimum up to a and the minimum from b. The borders are
-bisected until that alone is as large as the cost of the best pair, or the interval is `FINEST_deg` wide.
+bisected until that alone shows that no pair is worth it and none is much cheaper than the best one met, or
+the interval is `FINEST_deg` wide.
 """
 
 import heapq
@@ -30,6 +31,8 @@ from walkersim.exact_coverage.region_check import Region
 from walkersim.synthesis.regional.band_minimum import BandMinimum, BandSearch
 
 FINEST_deg = 0.2
+CLOSE_ENOUGH = 0.05
+"""Once no pair is worth it, the cheapest one need not be known better than this."""
 
 
 class Pair(NamedTuple):
@@ -85,7 +88,8 @@ def cheapest_pair(parts: BandParts, first_height_m: float, second_height_m: floa
     open_intervals = [(cost(south_deg, north_deg), south_deg, north_deg)]
     while True:
         at_least, low_deg, high_deg = heapq.heappop(open_intervals)
-        if at_least >= best_cost or high_deg - low_deg <= FINEST_deg:
+        is_decided = at_least >= max(1.0, best_cost - CLOSE_ENOUGH)
+        if is_decided or at_least >= best_cost or high_deg - low_deg <= FINEST_deg:
             break
         middle_deg = round((low_deg + high_deg) / 2, 3)
         best_cost, best_deg = min((best_cost, best_deg), (cost(middle_deg, middle_deg), middle_deg))

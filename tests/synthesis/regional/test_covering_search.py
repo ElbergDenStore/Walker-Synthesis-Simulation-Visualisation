@@ -9,14 +9,9 @@ from walkersim.exact_coverage.exact_check import ZoneRequirement, check_exactly
 from walkersim.exact_coverage.region_check import Region, worst_point_of_region
 from walkersim.exact_coverage.several_shells import TrackShell, locked_partner_deg
 from walkersim.geometry.repeating_track import RepeatingTrack
+from walkersim.synthesis.regional.bands_and_tracks import band_problem, shortest_shifts, track_problem
 from walkersim.synthesis.regional.choose_copies import CopyChooser
-from walkersim.synthesis.regional.covering_problem import (
-    Copies,
-    CoveringProblem,
-    band_problem,
-    shortest_shifts,
-    track_problem,
-)
+from walkersim.synthesis.regional.covering_problem import Copies, CoveringProblem
 from walkersim.synthesis.regional.descent import minimize
 from walkersim.synthesis.regional.designs import RegionalWalker
 from walkersim.synthesis.regional.flown_check import uncovered_samples_of
@@ -50,9 +45,7 @@ def test_a_shifted_copy_serves_a_place_when_the_sets_say_so(name):
     for _ in range(40):
         kind, place, row, step = (int(random.integers(count)) for count in problem.is_covered.shape)
         later_row, later_step = int(random.integers(num_rows)), int(random.integers(num_steps))
-        nodes, phases = problem.shift(
-            np.array([later_row / num_rows]), np.array([later_step / num_steps])
-        )
+        nodes, phases = problem.shift(np.array([later_row / num_rows]), np.array([later_step / num_steps]))
         latitude, longitude = problem.places[place]
         pattern = problem.pattern(problem.orbits(problem.copies_at([(kind, row, step)])))
         margin = problem.margins(pattern, np.array([[latitude, longitude - nodes[0], phases[0]]]))[0]

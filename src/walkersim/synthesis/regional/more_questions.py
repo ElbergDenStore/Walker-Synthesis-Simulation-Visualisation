@@ -37,15 +37,15 @@ SPLITS = (
     (20.0, (GREENLAND, NEW_ZEALAND, NORDIC), ((500e3, 500e3),)),
 )
 """Minimum elevation, bands, and heights of the shell nearer to the equator and of the other one."""
-IRREGULAR = ((13, 25.0), (13, 20.0), (12, 20.0), (14, 20.0), (15, 25.0), (15, 20.0))
+IRREGULAR = ((13, 25.0), (12, 20.0), (15, 25.0), (13, 20.0), (15, 20.0))
 """Turns per day and minimum elevation, for each of four regions."""
 FLOWN_WESTWARD = ((P55, 25.0, 13), (DENMARK, 25.0, 13))
-FROM_LOWER = ((P55, 20.0), (P35, 20.0), (DENMARK, 25.0), (NEW_ZEALAND, 20.0), (GREENLAND, 20.0))
+FROM_LOWER = ((P55, 20.0), (P35, 20.0), (DENMARK, 25.0))
 HEIGHTS_FROM_LOWER_m = (1200e3, 2000e3)
-LOCKED = ((NEW_ZEALAND, 13, 12), (NEW_ZEALAND, 14, 13), (NEW_ZEALAND, 15, 14), (GREENLAND, 13, 12))
+LOCKED = ((NEW_ZEALAND, 15, 14), (NEW_ZEALAND, 13, 12))
 """Region, and turns per day of the lower and of the higher shell. All for 20 degrees."""
-INCLINATIONS_OF_LOCKED_deg = {NEW_ZEALAND: (50.0, 60.0), GREENLAND: (72.0, 82.0)}
-"""Of the lower shell, in whole degrees: around the best ones of a mixture."""
+INCLINATIONS_OF_LOCKED_deg = (50.0, 60.0)
+"""Of the lower shell, in whole degrees: around the best ones of a mixture for New Zealand."""
 NUM_TRIES_LOCKED = 1000
 REGULAR_DESIGNS = Path("data/regional_designs/cases.csv")
 
@@ -178,7 +178,7 @@ def _locked(
     }[which]
 
     def answer(report: Report) -> Answer:
-        first_deg, last_deg = INCLINATIONS_OF_LOCKED_deg[name]
+        first_deg, last_deg = INCLINATIONS_OF_LOCKED_deg
         pairs = locked_pairs(*tracks, region, np.arange(first_deg, last_deg + 1).tolist())
         found = LockedSearch(region, pairs, report).search(is_allowed, NUM_TRIES_LOCKED)
         row = rows.locked_row(name, region, tracks, which, NUM_TRIES_LOCKED, found)

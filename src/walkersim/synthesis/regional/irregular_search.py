@@ -32,8 +32,9 @@ from walkersim.constants import EARTH_RADIUS_EQUATOR_m
 from walkersim.exact_coverage.region_check import Region
 from walkersim.exact_coverage.several_shells import TrackShell
 from walkersim.geometry.repeating_track import RepeatingTrack
+from walkersim.synthesis.regional.bands_and_tracks import band_problem, track_problem
 from walkersim.synthesis.regional.choose_copies import CopyChooser
-from walkersim.synthesis.regional.covering_problem import CoveringProblem, band_problem, track_problem
+from walkersim.synthesis.regional.covering_problem import CoveringProblem
 from walkersim.synthesis.regional.push_apart import (
     NO_POINTS,
     Pushed,
@@ -69,6 +70,9 @@ class Effort(NamedTuple):
     num_kicked: int = 4
     """The best of those, which get kicks."""
     num_kicks: int = 12
+
+
+USUAL_EFFORT = Effort()
 
 
 class WayTogether(NamedTuple):
@@ -114,7 +118,7 @@ class IrregularSearch:
         problem: Callable[[tuple[int, ...], float, float], CoveringProblem],
         groups: Callable[[int], Sequence[tuple[int, ...]]],
         inclinations_deg: Sequence[float],
-        effort: Effort = Effort(),
+        effort: Effort = USUAL_EFFORT,
     ) -> None:
         """`problem` is asked with a group, an inclination and a spacing of the grid, `groups` with a number
         of satellites."""
@@ -131,23 +135,22 @@ class IrregularSearch:
     def with_sats(self, num_sats: int, seed: int = 0) -> SizeAnswer:
         """Look for a design with a number of satellites. The same seed gives the same answer."""
         random = np.random.default_rng([seed, num_sats])
-        pushed: list[tuple[WayTogether, Pushed]] = []
+        tries: list[tuple[WayTogether, Closed]] = []
         for way, choice in self._best_choices(num_sats, random):
             problem = self._problem(way.group, way.inclination_deg, SPACING_deg)
-            pushed.append((way, push_apart(problem, problem.copies_at(choice))))
-            if design := self._proven(*pushed[-1]):
-                return SizeAnswer(design, design.margin_deg)
-        pushed.sort(key=lambda found: -found[1].margin_deg)
-        for number, (way, best) in enumerate(pushed[: self._effort.num_kicked]):
-            may_close = way.num_copies > 1 and best.margin_deg > WORTH_A_KICK_deg
+            tries.append((way, closed(push_apart(problem, problem.copies_at(choice)))))
+            if tries[-1][1].covers:
+                return _answer(*tries[-1])
+        tries.sort(key=lambda found: -found[1].margin)
+        for number, (way, best) in enumerate(tries[: self._effort.num_kicked]):
+            may_close = way.num_copies > 1 and best.margin > math.radians(WORTH_A_KICK_deg)
             for _ in range(self._effort.num_kicks if may_close else 0):
-                other = push_apart(best.problem, with_a_copy_moved(best, random))
-                if other.margin_deg > best.margin_deg:
-                    best = other
-                    if design := self._proven(way, best):
-                        return SizeAnswer(design, design.margin_deg)
-            pushed[number] = way, best
-        return SizeAnswer(None, max((min(best.margin_deg, 0.0) for _, best in pushed), default=-math.inf))
+                other = closed(push_apart(best.pushed.problem, with_a_copy_moved(best.pushed, random)))
+                best = max(best, other, key=lambda found: found.margin)
+                if best.covers:
+                    return _answer(way, best)
+            tries[number] = way, best
+        return SizeAnswer(None, math.degrees(max((best.margin for _, best in tries), default=-math.inf)))
 
     def _best_choices(
         self, num_sats: int, random: np.random.Generator
@@ -177,45 +180,55 @@ class IrregularSearch:
             improved.append((choice.share_open, number, way, choice.copies))
         return [(way, chosen) for _, _, way, chosen in sorted(improved)]
 
-    @staticmethod
-    def _proven(way: WayTogether, pushed: Pushed) -> CopiesDesign | None:
-        """Return the design, with as much margin as is easily had, if the exact check proves that it
-        covers."""
-        covering = closed(pushed)
-        if covering is None:
-            return None
-        for to_spare_deg in MARGINS_TO_TRY_deg:
-            better = closed(push_apart(covering[0].problem, covering[0].copies, to_spare_deg=to_spare_deg))
-            if better is None or better[1] <= covering[1]:
-                break
-            covering = better
-        problem, orbits = covering[0].problem, covering[0].problem.orbits(covering[0].copies)
-        return CopiesDesign(
-            way._replace(inclination_deg=problem.shells[0].inclination_deg),
-            orbits[0].radius_m - EARTH_RADIUS_EQUATOR_m,
-            tuple(orbits),
-            math.degrees(covering[1]),
-        )
+
+class Closed(NamedTuple):
+    """A design after the exact check has looked at it."""
+
+    pushed: Pushed
+    margin: float
+    """In radians. If the design covers, the proven lowest one; if not, the lowest that was met."""
+
+    @property
+    def covers(self) -> bool:
+        """Whether that is proven."""
+        return self.margin >= 0
 
 
-def closed(pushed: Pushed) -> tuple[Pushed, float] | None:
-    """Return a design that the exact check proves to cover, with its proven margin in radians. Where the
-    check still meets a small gap, that point joins the samples, and the copies are pushed once more. None if
-    that does not end well."""
-    more_points = NO_POINTS
+def closed(pushed: Pushed) -> Closed:
+    """Ask the exact check about a design. Where it still meets a small gap, that point joins the samples, and
+    the copies are pushed once more, until the design is proven to cover or is given up."""
+    more_points, lowest = NO_POINTS, math.radians(pushed.margin_deg)
     for _ in range(MOST_REPAIRS):
         if pushed.margin_deg < ALMOST_deg or not pushed.is_finished:
-            return None
+            break
         worst = pushed.problem.proof(pushed.problem.orbits(pushed.copies))
         if worst.lower_bound >= 0:
-            return pushed, worst.lower_bound
+            return Closed(pushed, worst.lower_bound)
+        lowest = worst.margin
         more_points = np.concatenate([more_points, pushed.problem.point_at(worst)])
         pushed = push_apart(pushed.problem, pushed.copies, more_points)
-    return None
+    return Closed(pushed, min(lowest, math.radians(pushed.margin_deg), -1e-9))
+
+
+def _answer(way: WayTogether, found: Closed) -> SizeAnswer:
+    """Return a design that covers, with as much margin as is easily had."""
+    for to_spare_deg in MARGINS_TO_TRY_deg:
+        better = closed(push_apart(found.pushed.problem, found.pushed.copies, to_spare_deg=to_spare_deg))
+        if better.margin <= found.margin:
+            break
+        found = better
+    problem, orbits = found.pushed.problem, found.pushed.problem.orbits(found.pushed.copies)
+    design = CopiesDesign(
+        way._replace(inclination_deg=problem.shells[0].inclination_deg),
+        orbits[0].radius_m - EARTH_RADIUS_EQUATOR_m,
+        tuple(orbits),
+        math.degrees(found.margin),
+    )
+    return SizeAnswer(design, design.margin_deg)
 
 
 def search_on_track(
-    track: RepeatingTrack, region: Region, inclinations_deg: Sequence[float], effort: Effort = Effort()
+    track: RepeatingTrack, region: Region, inclinations_deg: Sequence[float], effort: Effort = USUAL_EFFORT
 ) -> IrregularSearch:
     """Return the search for a region from a repeating track."""
 
@@ -226,7 +239,7 @@ def search_on_track(
 
 
 def search_for_band(
-    region: Region, orbit_height_m: float, inclinations_deg: Sequence[float], effort: Effort = Effort()
+    region: Region, orbit_height_m: float, inclinations_deg: Sequence[float], effort: Effort = USUAL_EFFORT
 ) -> IrregularSearch:
     """Return the search for all longitudes of a region's latitudes."""
 

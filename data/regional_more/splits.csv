@@ -1,0 +1,18 @@
+# Two shells that are not in step share out a band at a border: the cheapest pair, and the cost that none goes below. Below 1 a pair would be worth it.
+# Commit: 844afbe9639c2f63b4aa97d363ad6be8dd25650e, with uncommitted changes
+region,south_deg,north_deg,min_elevation_deg,first_height_km,second_height_km,first_alone_sats,second_alone_sats,border_deg,first_sats,second_sats,cost,cost_at_least,is_proven
+Greenland,59.8,83.6,25.0,1200.0,1200.0,48,48,80.254,44,15,1.229,1.229,True
+Greenland,59.8,83.6,25.0,900.0,1200.0,76,48,78.766,65,17,1.209,1.209,True
+Greenland,59.8,83.6,25.0,1200.0,900.0,48,76,82.484,45,18,1.174,1.174,True
+Nordic countries to the Pole,54.6,90.0,25.0,1200.0,1200.0,62,62,83.087,57,13,1.129,1.129,True
+Nordic countries to the Pole,54.6,90.0,25.0,900.0,1200.0,96,62,80.182,84,15,1.117,1.116,True
+Nordic countries to the Pole,54.6,90.0,25.0,1200.0,900.0,62,96,83.087,57,17,1.096,1.096,True
+New Zealand,34.4,52.6,25.0,1200.0,1200.0,59,59,45.206,46,42,1.492,1.491,True
+New Zealand,34.4,52.6,25.0,900.0,1200.0,88,59,43.358,63,45,1.479,1.478,True
+New Zealand,34.4,52.6,25.0,1200.0,900.0,59,88,45.206,46,60,1.461,1.461,True
+Denmark,54.6,57.8,25.0,1200.0,1200.0,38,38,56.2,37,35,1.895,1.894,True
+Denmark,54.6,57.8,25.0,900.0,1200.0,52,38,56.2,50,35,1.883,1.882,True
+Denmark,54.6,57.8,25.0,1200.0,900.0,38,52,54.8,36,50,1.909,1.882,True
+Greenland,59.8,83.6,20.0,500.0,500.0,137,137,80.625,125,34,1.161,1.153,True
+New Zealand,34.4,52.6,20.0,500.0,500.0,158,158,43.5,106,106,1.342,1.297,True
+Nordic countries to the Pole,54.6,90.0,20.0,500.0,500.0,168,168,90.0,168,19,1.113,1.065,True

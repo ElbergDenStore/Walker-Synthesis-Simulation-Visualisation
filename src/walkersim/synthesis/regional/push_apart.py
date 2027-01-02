@@ -32,7 +32,7 @@ MOST_ROUNDS = 4
 CLOSER_LOOK_BELOW = 0.7
 """A closer look is taken around samples with less margin than this times their distance. Between samples the
 margin can fall by about 0.87 times it, in the middle of a cube of them, but hardly ever does."""
-MOST_LOOKED_AT = 2000
+MOST_LOOKED_AT = 6000
 """Of these samples, the lowest. What is missed here, the exact check finds."""
 
 
@@ -132,7 +132,7 @@ def _round(
 
 
 class _Shortfall:
-    """The sum that is made small, and its gradient, as a function of `[nodes, places along, inclinations]`."""
+    """The sum that is made small, and its gradient, as a function of `[nodes, along, inclinations]`."""
 
     def __init__(
         self, problem: CoveringProblem, shells: np.ndarray, samples: np.ndarray, wanted_margin: float

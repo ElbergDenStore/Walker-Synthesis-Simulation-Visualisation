@@ -26,10 +26,11 @@ from walkersim.exact_coverage.region_check import Region
 from walkersim.exact_coverage.several_shells import TrackShell, locked_partner_deg
 from walkersim.geometry.repeating_track import RepeatingTrack
 from walkersim.synthesis.regional.band_minimum import BandSearch
+from walkersim.synthesis.regional.bands_and_tracks import track_problem
 from walkersim.synthesis.regional.choose_copies import CopyChooser
-from walkersim.synthesis.regional.covering_problem import CoveringProblem, track_problem
-from walkersim.synthesis.regional.irregular_search import SPACING_deg, closed
-from walkersim.synthesis.regional.push_apart import Pushed, push_apart, with_a_copy_moved
+from walkersim.synthesis.regional.covering_problem import CoveringProblem
+from walkersim.synthesis.regional.irregular_search import Closed, SPACING_deg, closed
+from walkersim.synthesis.regional.push_apart import push_apart, with_a_copy_moved
 
 MOST_TRAINS = 12
 CHEAPEST = 0.8
@@ -120,33 +121,35 @@ class LockedSearch:
         """Look for the cheapest design of the allowed shares. The same seed gives the same answer."""
         random = np.random.default_rng(seed)
         best: LockedDesign | None = None
-        closest: list[tuple[float, int, int, Shares, Pushed]] = []
+        tries: list[tuple[int, Shares, Closed]] = []
         met: list[float] = []
-        for number_of_try in range(num_tries):
-            below = best.cost if best else 1.0
-            number, shares = self._drawn(is_allowed, below, random)
+        for _ in range(num_tries):
+            number, shares = self._drawn(is_allowed, best.cost if best else 1.0, random)
             problem = self._problem(number, shares.sats_per_train)
             shells = [0] * shares.num_trains[0] + [1] * shares.num_trains[1]
             choice = CopyChooser(problem).choose(shells, NUM_MOVES, random)
             met.append(choice.share_open)
-            if choice.share_open > np.quantile(met, SHARE_PUSHED):
-                continue
-            pushed = push_apart(problem, problem.copies_at(choice.copies))
-            closest.append((-pushed.margin_deg, number_of_try, number, shares, pushed))
-            best = self._better(best, number, shares, pushed)
-        for gap_deg, number_of_try, number, shares, pushed in sorted(closest)[:NUM_KICKED]:
+            if choice.share_open <= np.quantile(met, SHARE_PUSHED):
+                found = closed(push_apart(problem, problem.copies_at(choice.copies)))
+                tries.append((number, shares, found))
+                best = self._better(best, *tries[-1])
+        tries.sort(key=lambda one: -one[2].margin)
+        for place, (number, shares, found) in enumerate(tries[:NUM_KICKED]):
             for _ in range(NUM_KICKS):
                 if best and best.cost <= shares.cost(self._pairs[number].alone):
                     break
-                other = push_apart(pushed.problem, with_a_copy_moved(pushed, random))
-                if other.margin_deg > pushed.margin_deg:
-                    pushed = other
-                    best = self._better(best, number, shares, pushed)
-            closest.append((-pushed.margin_deg, number_of_try, number, shares, pushed))
-        if best or not closest:
+                moved = with_a_copy_moved(found.pushed, random)
+                found = max(
+                    found, closed(push_apart(found.pushed.problem, moved)), key=lambda one: one.margin
+                )
+                best = self._better(best, number, shares, found)
+            tries[place] = number, shares, found
+        if best or not tries:
             return LockedAnswer(best, None)
-        gap_deg, _, number, shares, _ = min(closest)
-        return LockedAnswer(None, (-gap_deg, shares, shares.cost(self._pairs[number].alone)))
+        number, shares, found = max(tries, key=lambda one: one[2].margin)
+        return LockedAnswer(
+            None, (math.degrees(found.margin), shares, shares.cost(self._pairs[number].alone))
+        )
 
     def _drawn(
         self, is_allowed: Callable[[Shares], bool], below: float, random: np.random.Generator
@@ -166,16 +169,13 @@ class LockedSearch:
                 return number, shares
 
     def _better(
-        self, best: LockedDesign | None, number: int, shares: Shares, pushed: Pushed
+        self, best: LockedDesign | None, number: int, shares: Shares, found: Closed
     ) -> LockedDesign | None:
         """Return the new design if it is proven to cover and cheaper than the best, or the best."""
         pair = self._pairs[number]
-        if best and best.cost <= shares.cost(pair.alone):
+        if not found.covers or (best and best.cost <= shares.cost(pair.alone)):
             return best
-        covering = closed(pushed)
-        if covering is None:
-            return best
-        orbits = covering[0].problem.orbits(covering[0].copies)
-        design = LockedDesign(pair, shares, tuple(orbits), math.degrees(covering[1]))
+        orbits = found.pushed.problem.orbits(found.pushed.copies)
+        design = LockedDesign(pair, shares, tuple(orbits), math.degrees(found.margin))
         self._report(f"cost {design.cost:.4f}: {shares}, {pair}")
         return design

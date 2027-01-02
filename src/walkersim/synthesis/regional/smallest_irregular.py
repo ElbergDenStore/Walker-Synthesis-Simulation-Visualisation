@@ -17,9 +17,9 @@ from walkersim.synthesis.regional.irregular_search import (
 )
 from walkersim.synthesis.regional.share_bound import ShareBound
 
-CLOSE_deg = -0.3
-"""A number of satellites whose best try has no deeper gap than this is tried again with other seeds."""
-MORE_SEEDS = 2
+MORE_SEEDS = ((-0.1, 6), (-0.3, 2))
+"""A number of satellites whose best try has no deeper gap than the first number, in degrees, is tried again
+with so many other seeds."""
 HOPELESS_deg = -0.6
 MOST_HOPELESS = 3
 """The search ends after so many numbers of satellites in a row whose best tries all had gaps deeper than
@@ -62,8 +62,9 @@ def _downwards(
     smallest, gaps_deg, num_hopeless = None, {}, 0
     for num_sats in range(fewer_than - 1, lowest - 1, -1):
         design, gap_deg = search.with_sats(num_sats)
-        for seed in range(1, MORE_SEEDS + 1):
-            if design is not None or gap_deg < CLOSE_deg:
+        for seed in range(1, max(more for _, more in MORE_SEEDS) + 1):
+            more_seeds = max((more for close_deg, more in MORE_SEEDS if gap_deg > close_deg), default=0)
+            if design is not None or seed > more_seeds:
                 break
             design, other_gap_deg = search.with_sats(num_sats, seed)
             gap_deg = max(gap_deg, other_gap_deg)

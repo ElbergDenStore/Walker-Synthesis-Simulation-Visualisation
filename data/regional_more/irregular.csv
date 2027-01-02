@@ -1,0 +1,4 @@
+# One region on one track: the smallest irregular design found, beside the smallest regular one and the band's minimum.
+# Commit: 844afbe9639c2f63b4aa97d363ad6be8dd25650e, with uncommitted changes
+region,south_deg,north_deg,min_elevation_deg,width_deg,track,flies,fewer_than,irregular_sats,band_sats,lower_bound,orbit_height_km,inclination_deg,num_copies,group,margin_deg,sgp4_spare_deg_day_0,sgp4_covers_to_day,closest_other_sats,closest_other_gap_deg
+One place at 55° north,55.0,55.0,25.0,0.0,13/1,west,34,32,34,27,1283.7,118.232,2,16,0.1408,0.14,30,30,0.703
