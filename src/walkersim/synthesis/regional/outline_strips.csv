@@ -1,5 +1,5 @@
 # One strip of latitude of a region: from its westernmost to its easternmost land, rounded outwards to 0.1 degrees (Natural Earth, 1:50 million). Strips without land are left out. Made by: python -m walkersim.synthesis.regional.outlines, in the folder of the repository.
-# Commit: 90e181e4a8205c4f31fb096052a56c651d865267, with uncommitted changes
+# Commit: f6db681a01d4f336a49450d2422f16b673334b62
 region,south_deg,north_deg,west_deg,east_deg
 Greenland,59.8,60.3,-45.4,-43.1
 Greenland,60.3,60.8,-48.3,-42.7

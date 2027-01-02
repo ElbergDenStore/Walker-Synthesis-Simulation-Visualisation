@@ -18,8 +18,8 @@ from walkersim.synthesis.regional.tables import design_of, region_of
 def test_fewer_latitudes_never_need_more_satellites(monkeypatch):
     monkeypatch.setattr(latitudes, "REGIONS_OF_EDGES", ("Denmark",))
     monkeypatch.setattr(latitudes, "TRACKS_OF_EDGES", ("12/1",))
-    monkeypatch.setattr(latitudes, "FURTHER_NORTH_deg", (0, 1, 2))
-    monkeypatch.setattr(latitudes, "FURTHER_SOUTH_deg", (1,))
+    monkeypatch.setattr(latitudes, "SOUTHERN_EDGE_MOVED_NORTH_deg", (0, 1, 2))
+    monkeypatch.setattr(latitudes, "NORTHERN_EDGE_MOVED_SOUTH_deg", (1,))
     assert latitudes.has_edges(DENMARK)
     all_of_it, *fewer = latitudes.edge_rows("outlines", DENMARK)
     assert all_of_it["band_sats"] == int(DENMARK["band_sats"])

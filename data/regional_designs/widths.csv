@@ -1,5 +1,5 @@
 # One region on one repeating track: a Walker Delta that serves it, the band's minimum at its height, a lower bound, and the smallest irregular design found with the band's minimum at its own.
-# Commit: 05f3c575cb7cb431801a0f3a2da2d00f204cdacc, with uncommitted changes
+# Commit: f6db681a01d4f336a49450d2422f16b673334b62
 region,south_deg,north_deg,width_deg,min_elevation_deg,track,orbit_height_km,band_sats,regional_sats,kind,walker,inclination_deg,first_node_deg,margin_deg,on_track,num_tracks,saved_sats,saved_pct,lower_bound,lower_bound_of_track,walkers_save_at_most,band_is_proven,num_heights_undecided,num_undecided_layouts,can_spare_a_satellite,irregular_sats,irregular_orbit_height_km,irregular_inclination_deg,irregular_sats_per_train,irregular_margin_deg,irregular_band_sats,irregular_saved_sats
 30° north,30.0,30.0,0.0,20.0,15/1,482.8,76,68,delta,68/68/53,36.154,21.999,0.3143,yes,1,8,10.5,62,47,9,True,0,0,no,,,,,,,
 30° north,30.0,30.0,0.25,20.0,15/1,482.9,76,68,delta,68/68/53,36.214,22.125,0.3012,yes,1,8,10.5,62,47,9,True,0,0,no,,,,,,,

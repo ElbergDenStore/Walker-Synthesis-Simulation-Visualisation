@@ -1,5 +1,5 @@
 # One country at one latitude: degrees of longitude from its westernmost to its easternmost land, and how many of them are land (Natural Earth, 1:50 million).
-# Commit: 05f3c575cb7cb431801a0f3a2da2d00f204cdacc, with uncommitted changes
+# Commit: f6db681a01d4f336a49450d2422f16b673334b62
 country,latitude_deg,west_to_east_deg,land_deg
 Greenland,59.9,0.7,0.5
 Greenland,60.0,1.2,1.1

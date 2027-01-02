@@ -1,40 +1,130 @@
-"""The sentences of docs/regional_designs.md that hold many numbers, made from the stored tables.
+"""The sentences of docs/regional_designs.md that hold numbers, made from the stored tables.
 
 `test_document.py` looks for them in the document. When a stored table changes, what these functions return is
 the new text."""
 
-from tests.synthesis.regional.document_tables import at_km, best_saving, in_degrees, share, without_far_end
-from tests.synthesis.regional.stored_rows import (
-    ROWS,
-    SAVINGS,
-    SMALLEST,
-    holds_with_sgp4,
-    saved,
-    sgp4_spare_deg,
+from tests.synthesis.regional.document_tables import (
+    at_km,
+    best_saving,
+    in_degrees,
+    in_words,
+    rows_by_track,
+    share,
+    without_far_end,
 )
-from walkersim.synthesis.regional.outlines import MAIN_ISLANDS
+from tests.synthesis.regional.stored_rows import EDGES, KINDS, ROWS, SAVINGS, SMALLEST, holds_with_sgp4, saved
+from walkersim.orbit_history.csv_table import read_rows
+from walkersim.plotting.figures.regional_designs import TABLES
+from walkersim.synthesis.regional.outlines import MAIN_ISLANDS, OUTLINES
 from walkersim.synthesis.regional.tables import is_saving
 
 Row = dict[str, str]
 NUMBERS = "none one two three four five six seven eight nine ten eleven twelve".split()
+NEW_ZEALAND = ("New Zealand", MAIN_ISLANDS)
 
 
-def savings_of(table: str, region: str) -> list[Row]:
-    """The designs of a region that save satellites."""
-    return [row for key, row in SAVINGS.items() if key[:2] == (table, region)]
+def savings_of(*regions: str, table: str = "outlines") -> list[Row]:
+    """The designs of some regions that save satellites."""
+    return [row for key, row in SAVINGS.items() if key[0] == table and key[1] in regions]
+
+
+def is_left(row: Row) -> bool:
+    """Whether a design leaves no gap with SGP4, and saves satellites against the band 5 km higher too."""
+    return holds_with_sgp4(row) and saved(row, 5) > 0
+
+
+def what_is_left() -> str:
+    """The first lines of the answer."""
+    num_cases = sum(table == "outlines" for table, _ in ROWS)
+    rows = savings_of(*OUTLINES)
+    left = list(filter(is_left, rows))
+    of_new_zealand = [row for row in left if row["region"] in NEW_ZEALAND]
+    (denmark,) = [row for row in left if row["region"] not in NEW_ZEALAND]
+    assert denmark["region"] == "Denmark"
+    return (
+        f"{NUMBERS[len(OUTLINES)].capitalize()} regions were searched by the outline of their land, in "
+        f"{num_cases} cases. {len(rows)} of these save satellites at equal height. {len(left)} are left if "
+        "the design must also show no gap when flown with SGP4, and must still save against the band 5 km "
+        f"higher: {NUMBERS[len(of_new_zealand)]} for New Zealand, and "
+        f"{NUMBERS[len(left) - len(of_new_zealand)]} for Denmark ({denmark['regional_sats']} satellites for "
+        f"{denmark['band_sats']})."
+    )
 
 
 def to_quote() -> str:
     """The sentence that the numbers carry."""
-    greenland, islands = (best_saving("outlines", name) for name in ("Greenland", MAIN_ISLANDS))
+    num_cases = sum(table == "outlines" for table, _ in ROWS)
+    left = list(filter(is_left, savings_of(*OUTLINES)))
+    whole, islands = (best_saving("outlines", name) for name in NEW_ZEALAND)
+    (denmark,) = [row for row in left if row["region"] == "Denmark"]
+    assert is_left(whole) and is_left(islands)
     return (
         "For a region that spans the distance between neighbouring ground tracks (24 to 30 degrees of "
         "longitude) at all of its latitudes, no constellation of one circular shell needs fewer satellites "
         "than for the whole band, also if the ground track repeats. In a search of Walker Deltas on six "
-        "repeating tracks, none was found that serves the land of the Nordic countries, with the sea "
-        "between, with fewer. Against the band 5 km higher, the best design for Greenland saved "
-        f"{share(greenland, 5)} and the best one for New Zealand's main islands, at most 5 degrees wide at "
-        f"each latitude, {share(islands, 5)}."
+        f"repeating tracks for {NUMBERS[len(OUTLINES)]} regions by the outline of their land, {len(left)} of "
+        f"{num_cases} cases gave a design that needs fewer than the band 5 km higher and showed no gap when "
+        f"flown with SGP4. For New Zealand it saved up to {share(whole, 5)}, and up to {share(islands, 5)} "
+        f"without its islands in the far south; for Denmark {share(denmark, 5)}; and nothing for Greenland, "
+        "the Nordic countries, Uganda and Indonesia."
+    )
+
+
+def kinds() -> str:
+    """How many designs have their gaps where."""
+    of_outlines = [row for key, row in KINDS.items() if key[0] == "outlines"]
+    at_an_end, in_the_middle, at_most = (
+        [row for row in of_outlines if row["gaps"] == kind]
+        for kind in ("at an end", "in the middle", "at most latitudes")
+    )
+    as_the_band = sum(row["band_sats_of_covered"] == row["regional_sats"] for row in at_an_end)
+    return (
+        f"Of the {len(of_outlines)} designs for an outline, {NUMBERS[len(at_an_end)]} have gaps only at an "
+        f"end of the region's latitudes, {NUMBERS[len(in_the_middle)]} also in the middle, and "
+        f"{NUMBERS[len(at_most)]} at most latitudes. {NUMBERS[as_the_band].capitalize()} of the first kind "
+        "have exactly as many satellites as a band for the other latitudes needs."
+    )
+
+
+def main_islands() -> str:
+    """The best design for the main islands, and what it is."""
+    row = best_saving("outlines", MAIN_ISLANDS)
+    kind = KINDS["outlines", MAIN_ISLANDS, row["min_elevation_deg"], row["track"]]
+    return (
+        f"the best is {row['regional_sats']} satellites for {row['band_sats']} ({in_degrees(row)}, "
+        f"{at_km(row)} km). It is a constellation for the band from {in_words(kind['covered_from_deg'])} to "
+        f"{in_words(kind['covered_to_deg'])}, which needs {kind['band_sats_of_covered']} too, placed so that "
+        "it takes the south with it"
+    )
+
+
+def new_zealand() -> str:
+    """The best design for the whole country, and the band for the main islands."""
+    row = best_saving("outlines", "New Zealand")
+    (without,) = [band for of_row, band in without_far_end("New Zealand") if of_row is row]
+    return (
+        f"{row['regional_sats']} satellites for {row['band_sats']} ({in_degrees(row)}, {at_km(row)} km). But "
+        f"an ordinary band for the main islands alone needs {without} there"
+    )
+
+
+def greenland() -> str:
+    """Greenland's only saving."""
+    (row,) = savings_of("Greenland")
+    return (
+        f"Greenland's only design with a saving has {row['regional_sats']} satellites for "
+        f"{row['band_sats']}, at {at_km(row)} km. 1 km higher the band needs {row['band_sats_1_km_higher']}"
+    )
+
+
+def one_place() -> str:
+    """The best design for a single place, and how many of them are left."""
+    row = best_saving("cases", "One place at 55° north")
+    places = [row for key, row in SAVINGS.items() if "north" in key[1]]
+    return (
+        f"At 55° north {row['regional_sats']} satellites do for {row['band_sats']} ({in_degrees(row)}, "
+        f"{at_km(row)} km), {share(row, 0).split('(')[1].rstrip(')')}. {sum(map(is_left, places))} of the "
+        f"{len(places)} designs for a single place with a saving are left by the same two tests"
     )
 
 
@@ -45,112 +135,120 @@ def nordic_cases() -> str:
     return f"{NUMBERS[sum(map(is_saving, rows))]} of {len(rows)} cases"
 
 
-def count_saving(table: str, region: str) -> str:
-    """In how many of its twelve cases a region saves satellites, as a word."""
-    return NUMBERS[len(savings_of(table, region))]
-
-
-def km_range() -> str:
-    """How much higher the band needs no more than the designs for outlines."""
-    higher_km = [int(row["km_higher"]) for key, row in SAVINGS.items() if key[0] == "outlines"]
-    return f"{min(higher_km)} to {max(higher_km)}"
-
-
-def new_zealand() -> str:
-    """Its two named designs, at their height and 5 km higher."""
-    first, second = (SAVINGS["outlines", "New Zealand", "25.0", track] for track in ("15/1", "14/1"))
+def hemispheres() -> str:
+    """How many of New Zealand's designs hold only in the south."""
+    rows = savings_of(*NEW_ZEALAND)
+    lost = [row for row in rows if float(row["sgp4_spare_deg_mirrored"]) < 0]
+    of_main = sum(row["region"] == MAIN_ISLANDS for row in lost)
+    assert all(map(holds_with_sgp4, rows))
     return (
-        f"{first['regional_sats']} satellites where the band needs {first['band_sats']} at {at_km(first)} "
-        f"km, and {second['regional_sats']} where it needs {second['band_sats']} at {at_km(second)} km. 5 km "
-        f"higher the band needs {first['band_sats_5_km_higher']} and {second['band_sats_5_km_higher']}."
+        f"All {len(rows)} designs for New Zealand hold. For a mirror image of the country in the north, "
+        f"{NUMBERS[len(lost)]} of them have a gap: {NUMBERS[len(lost) - of_main]} of the "
+        f"{NUMBERS[len(savings_of('New Zealand'))]} for the whole country and {NUMBERS[of_main]} of the "
+        f"{NUMBERS[len(savings_of(MAIN_ISLANDS))]} for the main islands"
     )
-
-
-def far_islands() -> str:
-    """In how many cases a band for New Zealand's main islands is smaller than the design for the outline."""
-    pairs = [(int(without), int(row["regional_sats"])) for row, without in without_far_end("New Zealand")]
-    fewer = sum(without < design for without, design in pairs)
-    return (
-        f"At the heights of these {NUMBERS[len(pairs)]} designs, an ordinary band for the main islands alone "
-        f"needs fewer satellites than the design for the whole outline in {NUMBERS[fewer]} cases"
-    )
-
-
-def south_of_indonesia() -> str:
-    """The same for Indonesia."""
-    parts = [
-        f"{without} where the design has {row['regional_sats']}"
-        for row, without in without_far_end("Indonesia")
-    ]
-    return f"a band from 10.4° south, without them, needs {', and '.join(parts)}."
 
 
 def gone() -> str:
-    """Which savings a kilometre of height undoes."""
-    rows = [row for row in SAVINGS.values() if saved(row, 1) == 0]
+    """Which savings 5 km of height undo."""
+    rows = [row for row in SAVINGS.values() if saved(row, 5) == 0]
     parts = [
         f"{row['regional_sats']} for {row['band_sats']} ({row['region']}, {row['track']})" for row in rows
     ]
     return (
-        f"Of the {len(SAVINGS)} designs that save satellites, {len(rows)} save none against the band 1 km "
-        f"higher: {', '.join(parts)}."
+        f"{NUMBERS[len(rows)].capitalize()} of all {len(SAVINGS)} savings are gone 5 km higher: "
+        f"{', '.join(parts)}"
     )
+
+
+def km_range(*regions: str) -> str:
+    """How much higher the band needs no more than the designs for some outlines."""
+    higher_km = [int(row["km_higher"]) for row in savings_of(*regions)]
+    return f"{min(higher_km)} to {max(higher_km)} km"
 
 
 def planes() -> str:
     """How many designs have one satellite in each plane."""
-    texts = []
-    for name in ("boxes and places", "outlines"):
-        rows = flown(name)
-        alone = sum(row["regional_planes"] == row["regional_sats"] for row in rows)
-        texts.append(f"{alone} of the {len(rows)} designs for {name}")
-    return f"So it is for {' and for '.join(texts)}. Greenland's 105 fly on three tracks, in 35 planes."
+    alone = sum(row["regional_planes"] == row["regional_sats"] for row in SAVINGS.values())
+    return f"{alone} of the {len(SAVINGS)} designs with a saving have as many planes as satellites"
 
 
-def proven_smallest() -> str:
-    """How many rows have a proven smallest design."""
-    return f"{sum(row['status'] == 'proven smallest' for row in SMALLEST)} of the {len(SMALLEST)} rows"
-
-
-def above_90_deg() -> str:
-    """How many of them lie above 90 degrees."""
-    return f"{sum(float(row['inclination_deg']) > 90 for row in SMALLEST)} of the {len(SMALLEST)}"
-
-
-def band_needs_fewer() -> str:
-    """In how many rows the band needs fewer at the height of the smallest design."""
-    return f"In {sum(int(row['band_sats']) < int(row['smallest_sats']) for row in SMALLEST)} rows"
-
-
-def flown(which: str) -> list[Row]:
-    """The designs for outlines, or those for boxes and places."""
-    return [row for key, row in SAVINGS.items() if (key[0] == "outlines") == (which == "outlines")]
-
-
-def hold(which: str) -> str:
-    """How many of them have no gap with SGP4."""
-    return f"{sum(map(holds_with_sgp4, flown(which)))} of the {len(flown(which))} designs for {which}"
-
-
-def fail(which: str) -> str:
-    """Those that have a gap, and by how much."""
-    parts = [
-        f"{row['region']}, {row['track']}, {in_degrees(row)} ({row['regional_sats']} satellites, "
-        f"{-sgp4_spare_deg(row):.2f}°)"
-        for row in flown(which)
-        if not holds_with_sgp4(row)
+def far_ends() -> str:
+    """In how many cases the band without a far end is as small as the design."""
+    pairs = [
+        int(without) <= int(row["regional_sats"])
+        for region in ("New Zealand", "Indonesia")
+        for row, without in without_far_end(region)
     ]
-    return f"The others, with the elevation that they lack: {'; '.join(parts)}."
+    return f"In {NUMBERS[sum(pairs)]} of these {NUMBERS[len(pairs)]} cases"
 
 
-def mirrored() -> str:
-    """New Zealand's designs in the south and in the north."""
-    parts = [
-        f"{row['regional_sats']} satellites {float(row['sgp4_spare_deg_day_0']):+.2f}° and "
-        f"{float(row['sgp4_spare_deg_mirrored']):+.2f}°"
-        for row in savings_of("outlines", "New Zealand")
+def smallest_of_track() -> str:
+    """What is known of the smallest design of each track."""
+    proven = sum(row["status"] == "proven smallest" for row in SMALLEST)
+    above = sum(float(row["inclination_deg"]) > 90 for row in SMALLEST)
+    (islands,) = [
+        row
+        for row in SMALLEST
+        if (row["table"], row["region"], row["min_elevation_deg"], row["track"])
+        == ("outlines", MAIN_ISLANDS, "25.0", "13/1")
     ]
     return (
-        "How far the lowest elevation of the designs for its outline is above the limit, and that of the "
-        f"same designs for a mirror image of the country in the north: {'; '.join(parts)}."
+        f"For {proven} of the {len(SMALLEST)} rows it is proven to be the smallest Walker Delta. {above} lie "
+        "above 90 degrees. There a saving can shrink: on 13/1 with 25° the main islands of New "
+        f"Zealand need {islands['smallest_sats']} satellites at {at_km(islands)} km, and their band "
+        f"{islands['band_sats']} at that height"
+    )
+
+
+def flown(which: str) -> str:
+    """How many designs leave no gap with SGP4."""
+    rows = [row for key, row in SAVINGS.items() if (key[0] == "outlines") == (which == "outlines")]
+    return f"{sum(map(holds_with_sgp4, rows))} of the {len(rows)} designs for {which}"
+
+
+def lost_in_the_north() -> str:
+    """How many of New Zealand's designs have a gap in the other hemisphere, as a word."""
+    return NUMBERS[sum(float(row["sgp4_spare_deg_mirrored"]) < 0 for row in savings_of(*NEW_ZEALAND))]
+
+
+def south_of_greenland() -> str:
+    """What the band needs from Greenland's tip, and from where the strips are wide."""
+    of_row = [
+        edge
+        for edge in EDGES
+        if (edge["region"], edge["min_elevation_deg"], edge["track"]) == ("Greenland", "20.0", "15/1")
+    ]
+    wide_from = rows_by_track("outlines", "Greenland", "20.0")["15/1"]["wide_from_deg"]
+    (wide,) = [edge for edge in of_row if edge["south_deg"] == wide_from]
+    return (
+        f"{of_row[0]['band_sats']} satellites from {in_words(of_row[0]['south_deg'])} and "
+        f"{wide['band_sats']} from {in_words(wide_from)}, on 15/1 with 20°"
+    )
+
+
+def few_planes() -> str:
+    """The band of the place at 55 degrees from few planes."""
+    place = best_saving("cases", "One place at 55° north")
+    (few,) = [
+        row
+        for row in read_rows(TABLES / "fewer_planes.csv")
+        if (row["region"], row["num_planes"]) == (place["region"], "4")
+    ]
+    return (
+        f"the place at 55° from {few['num_sats']} satellites in {few['num_planes']} planes against "
+        f"{place['regional_sats']} in {place['regional_planes']}"
+    )
+
+
+def places() -> str:
+    """What the single places at every tenth degree save."""
+    rows = [row for table, row in ROWS if table == "places"]
+    saving = list(filter(is_saving, rows))
+    best = max(saving, key=lambda row: float(row["saved_pct"]))
+    assert not {"0° north", "80° north"} & {row["region"] for row in saving}
+    return (
+        f"Of the {len(rows)} cases in `places.csv`, a place at every tenth degree of latitude with 20° on "
+        f"four tracks, {len(saving)} save satellites: none at 0° and 80°, and at most "
+        f"{float(best['saved_pct']):.0f} %, at {best['region'].split('°')[0]}°."
     )

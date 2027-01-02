@@ -20,7 +20,7 @@ from walkersim.plotting.figures.stored_sweeps import REPOSITORY
 from walkersim.plotting.save import save_figure
 from walkersim.plotting.style import BLUE, GREEN, apply_style, axis_label, figure_title
 
-SHOWN = (("Greenland", "20.0", "15/1"), ("New Zealand", "25.0", "14/1"))
+SHOWN = (("Greenland", "20.0", "15/1"), ("New Zealand's main islands", "25.0", "13/1"))
 SMALL_PT = 9
 
 
@@ -45,8 +45,8 @@ def _draw_steps(axes: Axes, rows: list[dict[str, str]]) -> None:
     heights_km = [float(row["orbit_height_km"]) for row in rows]
     band_sats = [int(row["band_sats"]) for row in rows]
     (design,) = [row for row in rows if float(row["km_higher"]) == 0]
-    # Between two heights of the table the minimum falls somewhere: the line has the larger number up to the
-    # next one.
+    # Between two heights of the table, 1 km or less apart, the minimum falls somewhere. The line has the
+    # larger number up to the next height.
     axes.step(heights_km, band_sats, where="post", color=GREEN, label="Whole band")
     axes.plot(
         float(design["orbit_height_km"]),
@@ -57,9 +57,9 @@ def _draw_steps(axes: Axes, rows: list[dict[str, str]]) -> None:
     )
     axes.set(xlabel=axis_label("orbit height", "km"), ylabel=axis_label("satellites", "number"))
     turns = design["track"].split("/")[0]
-    axes.set_title(
-        f"{design['region']}, {float(design['min_elevation_deg']):.0f}°, {turns} Turns per Day", fontsize=10
-    )
+    elevation_deg = float(design["min_elevation_deg"])
+    axes.set_title(f"{design['region']}\n{elevation_deg:.0f}°, {turns} Turns per Day", fontsize=10)
+    axes.set_ylim(int(design["regional_sats"]) * 0.9, max(band_sats) * 1.1)
     axes.legend(fontsize=SMALL_PT, loc="upper right")
 
 

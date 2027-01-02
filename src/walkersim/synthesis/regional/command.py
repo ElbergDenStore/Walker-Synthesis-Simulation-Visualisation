@@ -11,8 +11,8 @@ It makes the tables in `data/regional_designs/`, which docs/regional_designs.md 
   stored rows;
 - `smallest_of_track.csv` with the smallest design of the track for every stored row, over all inclinations
   (`smallest_of_track.py`);
-- `edges.csv`, `gap_latitudes.csv` and `steps.csv` with the latitudes and heights that decide
-  (`latitudes.py`);
+- `edges.csv`, `gap_latitudes.csv`, `kinds.csv` and `steps.csv` with the latitudes and heights that decide
+  (`latitudes.py`, `saving_kinds.py`);
 - `cases_irregular.csv` and `places_irregular.csv` with the satellites of the irregular designs.
 
 A table is written after each answer. Answers that are in it already are not searched again.
@@ -44,12 +44,14 @@ from walkersim.synthesis.regional.latitudes import (
     step_rows,
 )
 from walkersim.synthesis.regional.outlines import OUTLINES, outline
+from walkersim.synthesis.regional.saving_kinds import has_kind, kind_rows
 from walkersim.synthesis.regional.savings import saving_row
 from walkersim.synthesis.regional.smallest_of_track import smallest_row
 from walkersim.synthesis.regional.tables import (
     ABOUT_CASES,
     ABOUT_EDGES,
     ABOUT_GAP_LATITUDES,
+    ABOUT_KINDS,
     ABOUT_OUTLINES,
     ABOUT_SATELLITES,
     ABOUT_SAVINGS,
@@ -122,6 +124,7 @@ FROM_STORED = {
     ),
     "edges": FromStored(("outlines",), has_edges, edge_rows, ABOUT_EDGES),
     "gap_latitudes": FromStored(("outlines",), is_saving, gap_latitude_rows, ABOUT_GAP_LATITUDES),
+    "kinds": FromStored(("cases", "outlines"), has_kind, kind_rows, ABOUT_KINDS, NAMES_OF_A_ROW),
     "steps": FromStored(("outlines",), has_steps, step_rows, ABOUT_STEPS),
 }
 
@@ -233,7 +236,7 @@ def _parser() -> argparse.ArgumentParser:
         description="Compare constellations for one region, on a ground track that repeats, with the "
         "smallest ones for the whole band of its latitudes. Makes the tables of docs/regional_designs.md, "
         "and goes on where it was stopped: a row that is in the folder is not made again. Everything "
-        "together takes about ten hours on one processor.",
+        "together takes about twelve hours on one processor.",
     )
     parser.add_argument(
         "--output",

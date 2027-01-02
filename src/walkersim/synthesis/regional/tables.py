@@ -34,6 +34,10 @@ ABOUT_GAP_LATITUDES = (
     "One strip of latitude of a design of outlines.csv that saves satellites: its proven lowest margin in "
     "the longitudes of the region, and in all longitudes."
 )
+ABOUT_KINDS = (
+    "One design of cases.csv or outlines.csv that saves satellites: the latitudes at which it has a gap at "
+    "some longitude, the longest range without, and the band's minimum for just that range at its height."
+)
 ABOUT_STEPS = (
     "The band's minimum at heights about that of a design of outlines.csv that saves satellites, the "
     "greatest height first."

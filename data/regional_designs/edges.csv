@@ -1,5 +1,5 @@
 # The band's minimum at the height of a row of outlines.csv, for its latitudes and for fewer of them.
-# Commit: 1f9337bbf2e2e13574190769c4bea3c310570231, with uncommitted changes
+# Commit: f6db681a01d4f336a49450d2422f16b673334b62
 region,min_elevation_deg,track,orbit_height_km,south_deg,north_deg,band_sats,is_proven
 Greenland,20.0,15/1,573.7,59.8,83.6,111,True
 Greenland,20.0,15/1,573.7,60.8,83.6,105,True

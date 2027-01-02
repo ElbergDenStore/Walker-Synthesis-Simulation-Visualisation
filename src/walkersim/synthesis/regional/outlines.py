@@ -31,7 +31,8 @@ TO_THE_POLE = "Nordic countries to the Pole"
 MAIN_ISLANDS = "New Zealand's main islands"
 BOXES = REGIONS | {MAIN_ISLANDS: ((-47.3, -34.4), (166.4, 178.6))}
 """Latitudes and longitudes within which an outline is taken. The main islands are New Zealand without the
-Auckland and Campbell Islands, which lie 3 to 5 degrees further south."""
+Auckland and Campbell Islands, which lie 3 to 5 degrees further south. Strips are counted from the southern
+edge of the box, so the strips of the two are not the same ones."""
 OUTLINES = {
     "Greenland": ("Greenland",),
     TO_THE_POLE: NORDIC,

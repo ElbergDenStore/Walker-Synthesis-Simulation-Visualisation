@@ -3,9 +3,9 @@
 `test_document.py` looks for them in the document. When a stored table changes, what these functions return
 is the new text."""
 
-from tests.synthesis.regional.stored_rows import EDGES, ROWS, SAVINGS, SMALLEST, holds_with_sgp4, saved
+from tests.synthesis.regional.stored_rows import EDGES, KINDS, ROWS, SAVINGS, holds_with_sgp4, saved
 from walkersim.synthesis.regional.cases import OnTrack
-from walkersim.synthesis.regional.outlines import MAIN_ISLANDS, OUTLINES
+from walkersim.synthesis.regional.outlines import MAIN_ISLANDS
 from walkersim.synthesis.regional.tables import is_saving
 
 Row = dict[str, str]
@@ -23,8 +23,8 @@ OPENING = (
     ("outlines", "Indonesia", "Indonesia, outline"),
     ("cases", "One place at 55° north", "One place at 55° north"),
 )
+BOXES_SHOWN = ("New Zealand", "Denmark", "One place at 55° north", "One place at 35° north")
 LEFT_OUT = {
-    "Greenland": "the tip, south of 60.3°",
     "New Zealand": "the Auckland and Campbell Islands",
     "Indonesia": "Rote and Savu",
 }
@@ -60,14 +60,14 @@ def grid(table: str, regions: tuple[str, ...], min_elevation: str) -> str:
 
 
 def sizes(table: str, row: Row) -> str:
-    """The band's minimum, and the design's size if it is smaller. Bold if it still is 1 km higher."""
+    """The band's minimum, and the design's size if it is smaller. Bold if it still is 5 km higher."""
     if not is_saving(row):
         return row["band_sats"]
     text = f"{row['band_sats']} → {row['regional_sats']}"
     saving = SAVINGS[table, row["region"], row["min_elevation_deg"], row["track"]]
-    if saved(saving, 1) == 0:
+    if saved(saving, 5) == 0:
         return f"{text} †"
-    return f"**{text}**{' ‡' if 2 * saved(saving, 1) <= saved(saving) else ''}"
+    return f"**{text}**{' ‡' if 2 * saved(saving, 5) <= saved(saving) else ''}"
 
 
 def cell_of_box(row: Row) -> str:
@@ -120,24 +120,6 @@ def share(row: Row, km_higher: int) -> str:
     return f"{saved(row, km_higher)} ({100 * saved(row, km_higher) / band:.0f} %)"
 
 
-def edges_table() -> str:
-    """The band's minimum for fewer and fewer of Greenland's latitudes."""
-    names = ("All", "1° less in the south", "2°", "4°", "6°", "8°", "10°", "2° less in the north", "4°")
-    lines = [f"| Track | Elevation | {' | '.join(names)} |", "|---|" + "---|" * 10]
-    region = "Greenland"
-    for track in ("15/1", "13/1"):
-        for min_elevation in ELEVATIONS:
-            of_row = [
-                edge
-                for edge in EDGES
-                if (edge["region"], edge["min_elevation_deg"], edge["track"])
-                == (region, min_elevation, track)
-            ]
-            cells = " | ".join(edge["band_sats"] for edge in of_row[: len(names)])
-            lines.append(f"| {track} | {in_degrees(of_row[0])} | {cells} |")
-    return "\n".join(lines)
-
-
 def without_far_end(region: str) -> list[tuple[Row, str]]:
     """The designs for an outline that save satellites, each with the band's minimum without the far end."""
     found = []
@@ -165,25 +147,32 @@ def far_ends_table() -> str:
     return "\n".join(lines)
 
 
-def smallest_table() -> str:
-    """The rows in which the smallest design of a track is one for the region and not for its band."""
-    boxes = {
-        (row["region"], row["min_elevation_deg"], row["track"]): row
-        for row in SMALLEST
-        if row["table"] == "cases"
-    }
-    lines = ["| Region | Elevation | Track | For the region | Its box |", "|---|---|---|---|---|"]
-    for row in SMALLEST:
-        if row["serves_whole_band"] == "True" or row["table"] not in ("cases", "outlines"):
-            continue
-        title = row["region"]
-        if title in OUTLINES:
-            title += ", outline" if row["table"] == "outlines" else ", box"
-        box = boxes.get((row["region"], row["min_elevation_deg"], row["track"]))
-        has_box = row["table"] == "outlines" and box is not None
-        beside = f"{box['smallest_sats']} ({at_km(box)})" if has_box else "–"
-        lines.append(
-            f"| {title} | {in_degrees(row)} | {row['track']} | {row['smallest_sats']} ({at_km(row)}) "
-            f"| {beside} |"
-        )
+def kinds_table() -> str:
+    """Where the gaps of each design for an outline are, and the band for the latitudes without any."""
+    names = (
+        "Region",
+        "Case",
+        "Satellites",
+        "Gaps at some longitude",
+        "Longest range without",
+        "Its band needs",
+    )
+    lines = [f"| {' | '.join(names)} |", "|---|" + "---|" * 5]
+    for kind in ("at an end", "in the middle", "at most latitudes"):
+        for key, row in KINDS.items():
+            if key[0] != "outlines" or row["gaps"] != kind:
+                continue
+            case = f"{row['track']}, {in_degrees(row)}"
+            covered = "–"
+            if row["covered_from_deg"]:
+                covered = f"{in_words(row['covered_from_deg'])} to {in_words(row['covered_to_deg'])}"
+            satellites = f"{row['regional_sats']} for {row['band_sats']}"
+            band = row["band_sats_of_covered"] or "–"
+            lines.append(f"| {row['region']} | {case} | {satellites} | {kind} | {covered} | {band} |")
     return "\n".join(lines)
+
+
+def in_words(latitude_deg: str) -> str:
+    """A latitude with its hemisphere, for example "44.7° S"."""
+    latitude = float(latitude_deg)
+    return f"{abs(latitude):g}° {'S' if latitude < 0 else 'N'}"
