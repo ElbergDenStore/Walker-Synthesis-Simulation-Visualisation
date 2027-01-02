@@ -1,5 +1,5 @@
 # Low payloads that count as held if limits of the rule are changed, and the name that is most common among those that were flown.
-# Commit: ac8f1c28defefb4336bd19b6f343a3cd48e478f7
+# Commit: 40e73a96f5aecaa8328e27db6b102ff55232a3ac
 limits,num_flown_and_held,num_left_alone_and_held,most_common_name,num_of_that_name,median_band_of_that_name_deg
 as stated,57,7,SENTINEL,5,0.013
 widest_band_deg x 0.5,57,5,SENTINEL,5,0.013

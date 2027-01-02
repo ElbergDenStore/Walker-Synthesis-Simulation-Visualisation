@@ -1,5 +1,5 @@
 # Places below a low satellite over a repeat of its track; of CSG-1 only those around Italy.
-# Commit: ac8f1c28defefb4336bd19b6f343a3cd48e478f7
+# Commit: 40e73a96f5aecaa8328e27db6b102ff55232a3ac
 name,minute,latitude_deg,longitude_deg
 TELEOS-2,0.0,5.7,45.68
 TELEOS-2,1.0,6.23,49.16

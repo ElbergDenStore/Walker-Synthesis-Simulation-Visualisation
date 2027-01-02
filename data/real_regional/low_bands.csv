@@ -1,5 +1,5 @@
 # A low shell of today below 50 degrees of inclination: mean satellites at 10 degrees or higher over num_days, at the longitude that sees fewest and the one that sees most.
-# Commit: ae27886b85421d048d3e0dffc911b4c40fdde66a, with uncommitted changes
+# Commit: 40e73a96f5aecaa8328e27db6b102ff55232a3ac
 name,shell,num_sats,num_days,turns_per_day,served_to_latitude_deg,fewest_over_most_at_equator,edge_latitude_deg,fewest_over_most_at_edge
 FORMOSAT,"580.3 km, 24°",5,70,14.6902,34.5,0.995,23.0,0.994
 GEESAT,"615.5 km, 49.99°",26,70,14.6285,61.0,0.996,49.0,0.994

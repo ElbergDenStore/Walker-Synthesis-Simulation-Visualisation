@@ -1,5 +1,5 @@
 # Payloads of one owner, name and cycle that kept their tracks; no geostationary and low ones.
-# Commit: ac8f1c28defefb4336bd19b6f343a3cd48e478f7
+# Commit: 40e73a96f5aecaa8328e27db6b102ff55232a3ac
 kind,turns,days,owner,name,state,num_sats,semi_major_axis_km,eccentricity,inclination_deg,band_deg_median,band_deg_largest,largest_step_m,track_longitudes_deg,apogee_longitudes_deg,tracks_within_share
 "inclined, 24 hours",1,1,IND,IRNSS,"flown in the year, not working today",1,42165,0.002,27.3,0.48,0.48,5510,111.8,,0.0
 "inclined, 24 hours",1,1,IND,IRNSS,working,2,42165,0.002,29.0 to 34.3,0.28,0.3,2954 to 3288,55.0 55.1,,0.0

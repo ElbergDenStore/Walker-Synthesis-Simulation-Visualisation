@@ -1,5 +1,5 @@
 # Minutes per day for which one place has satellites of such a group in view, added over them. Longitudes cover one distance between passes; then it begins again.
-# Commit: ae27886b85421d048d3e0dffc911b4c40fdde66a, with uncommitted changes
+# Commit: 40e73a96f5aecaa8328e27db6b102ff55232a3ac
 group,turns,min_elevation_deg,latitude_deg,longitude_deg,minutes_per_day
 KORSAT,59,10.0,-50.0,0.0,89.8
 KORSAT,59,10.0,-50.0,0.25,89.8

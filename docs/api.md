@@ -524,6 +524,12 @@ From `walkersim.orbit_history.held_tracks`.
 |---|---|
 | `track_satellites(sets, payloads)` | a `TrackedSatellite` for each payload, with `is_held`, `is_flown` and `state` |
 
+From `walkersim.orbit_history.common_tracks`.
+
+| Name | What it does |
+|---|---|
+| `common_tracks(today, payloads)` | a `CommonTrack` for each low group whose satellites share one short repeating track, from one element set each |
+
 From `walkersim.orbit_history.service`. Ellipses and high orbits included.
 
 | Name | What it does |

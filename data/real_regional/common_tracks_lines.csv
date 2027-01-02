@@ -1,5 +1,5 @@
 # Places below the first satellite of such a group, during one cycle.
-# Commit: ae27886b85421d048d3e0dffc911b4c40fdde66a, with uncommitted changes
+# Commit: 40e73a96f5aecaa8328e27db6b102ff55232a3ac
 group,name,minute,longitude_deg,latitude_deg
 KORSAT,KORSAT-1,0,67.44,0.0
 KORSAT,KORSAT-1,1,69.82,2.69

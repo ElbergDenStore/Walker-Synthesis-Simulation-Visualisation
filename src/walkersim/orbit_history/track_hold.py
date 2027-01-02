@@ -100,8 +100,9 @@ class HeldCycle:
     band_deg: float
     """Width of the band of longitudes that it stayed in for 96 % of the sets."""
     chance: float
-    """How likely some cycle is held this well by chance. With `LIMITS` it cannot exceed about 0.029, as only
-    bands that are narrow enough are counted: a value near that means "as bad as can be", not "3 %"."""
+    """How likely some cycle is held this well by chance. As only bands that are narrow
+    enough are counted, it cannot exceed about 0.029 for a satellite seen for 337 days with `LIMITS`, and more
+    for a shorter time: a value near that means "as bad as can be"."""
 
     @property
     def distance_between_tracks_deg(self) -> float:

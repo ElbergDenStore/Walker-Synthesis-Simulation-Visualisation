@@ -1,5 +1,5 @@
 # Distance between where an element set puts a satellite and where a later one puts it, at the moment of the later one; over all pairs of the eleven months that are about so many days apart.
-# Commit: ac8f1c28defefb4336bd19b6f343a3cd48e478f7
+# Commit: 40e73a96f5aecaa8328e27db6b102ff55232a3ac
 name,after_days,num_pairs,distance_km_p10,distance_km_median,distance_km_p90
 QZS-2 (MICHIBIKI-2),1.0,131,0.2,0.4,1.0
 QZS-2 (MICHIBIKI-2),7.0,111,1.0,2.2,4.4

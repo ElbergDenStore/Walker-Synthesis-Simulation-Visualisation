@@ -17,8 +17,10 @@ Sources: CelesTrak's catalogue and its element sets of all active satellites, re
 | `same_track.csv`, `same_track_today.csv` | a low satellite that shares its track with others, in the year and today |
 | `sun_synchronous.csv` | a payload whose plane turns with the Sun |
 | `planes_in_step.csv` | two low shells of today with one name, and how fast their planes turn against each other |
-| `planes_by_height.csv` | the planes of OneWeb at one height, with the inclination that J2 asks for |
+| `planes_by_height.csv` | the planes of OneWeb at one height, with the inclination that J2 asks for, and how it lies to the plane beside it in space |
 | `low_bands.csv` | a low shell of today below 50 degrees of inclination, and how alike it serves the longitudes |
+| `common_tracks.csv` | a satellite of a low group that shares one repeating track today |
+| `common_tracks_seen.csv`, `common_tracks_lines.csv` | a place, and how long it sees such a group each day; a place below its first satellite |
 | `large_shells.csv` | a low shell of 100 satellites or more today, and the cycle nearest to its turns per day |
 | `ellipses_today.csv` | a working payload on a long ellipse |
 | `position_checks.csv` | a satellite: how far a position from one element set is from that of a later one |
@@ -28,17 +30,21 @@ Sources: CelesTrak's catalogue and its element sets of all active satellites, re
 | `service_tracks.csv`, `low_tracks.csv` | a place below a satellite; of large systems the first satellite only |
 | `members_today.csv` | a satellite of a system, or one named beside them, and its orbit today |
 | `beside_walker.csv` | a system and the fewest satellites of a Walker constellation for the same latitudes, with the distances of both |
-| `figures/` | the eight figures, each with a JSON file that says how it was made |
+| `figures/` | the nine figures, each with a JSON file that says how it was made |
 
 - `turns`, `days`: the track closes after so many turns of the satellite, and of the Earth under its plane.
 - `track_longitude_deg`: 0 to 360 / `turns`; for an ellipse it differs from the crossing of the equator by a constant.
 - `band_deg`: the width within which the track stayed for 96 % of the sets. `chance`: how likely a satellite with any other
-  turns per day holds some cycle as well.
+  turns per day holds some cycle as well. Only bands that are narrow enough
+  are counted, so it cannot exceed about 0.029 for a satellite seen for 337 days, and 0.05 for one seen for 190. A value near
+  that means "as bad as can be".
 - `state`: working today by the catalogue, flown in the year but not working today, or left alone.
 - `on_station`: the semi-major axis stayed within 50 km all year.
 - `largest_step_m`: the largest change of the semi-major axis within about ten sets, beyond the usual.
 - `tracks_within_share`: the narrowest arc that holds the tracks of all satellites, as a part of the distance between passes.
 - `days_behind_first`: turns of the Earth until the satellite passes the same places as the first; negative if it is sooner ahead.
+- `crossing_deg`: where the satellite crosses the equator northward, from 0 to 360 / `turns`. `moved_deg`: how far that ranges in 15 days.
+- `num_days`: how long a shell was flown. What a short time makes unlike between longitudes goes away with more days.
 - `num_needed`: satellites needed at once. "The satellite that counts" is the highest, or the one that makes up this number.
 - `south_deg`, `north_deg`, `west_deg`, `east_deg` in `service.csv` are the outermost places served and not a box;
   `all_around_...` is where every longitude is served.

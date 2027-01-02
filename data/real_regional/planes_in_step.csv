@@ -1,5 +1,5 @@
 # Two low shells of one name today: how fast the planes of the second turn against those of the first, and how far its satellites run ahead along the orbit, from J2.
-# Commit: ac8f1c28defefb4336bd19b6f343a3cd48e478f7
+# Commit: 40e73a96f5aecaa8328e27db6b102ff55232a3ac
 name,first,num_first,second,num_second,height_apart_km,inclination_apart_deg,planes_drift_deg_per_day,satellites_run_ahead_deg_per_day,planes_alike
 CENTISPACE,"961.6 km, 54.98°",19,"961.5 km, 55.14°",6,0.1,0.159,0.0137,0.0,False
 GEESAT,"615.5 km, 49.99°",26,"618.1 km, 49.99°",19,2.7,0.0,0.0062,-3.1,False

@@ -1,5 +1,5 @@
 # One satellite of a system whose service is calculated, or one named beside them, on that day.
-# Commit: ac8f1c28defefb4336bd19b6f343a3cd48e478f7
+# Commit: 40e73a96f5aecaa8328e27db6b102ff55232a3ac
 system,name,turns_per_day,perigee_km,apogee_km,inclination_deg
 Michibiki,QZS-2 (MICHIBIKI-2),1.00013,32605,38961,39.1
 Michibiki,QZS-3 (MICHIBIKI-3),1.00005,35782,35791,0.1

@@ -1,5 +1,5 @@
 # Calculated with SGP4 from the orbits of the day: where the satellite that counts (the highest, or the one that makes up the number needed at once) never stands lower than min_elevation_deg, over a repeat. South, north, west and east are the outermost places served, not a box.
-# Commit: ac8f1c28defefb4336bd19b6f343a3cd48e478f7
+# Commit: 40e73a96f5aecaa8328e27db6b102ff55232a3ac
 system,date,num_sats,num_needed,repeat_days,best_lowest_elevation_deg,best_latitude_deg,best_longitude_deg,min_elevation_deg,served_pct_of_earth,south_deg,north_deg,west_deg,east_deg,all_around_south_deg,all_around_north_deg,range_km,delay_ms
 Michibiki,2027-01-01,6,1,1,89.4,0.0,90.0,10.0,59.5,-75.0,85.0,20.0,-105.0,,,37600.0,125.5
 Michibiki,2027-01-01,6,1,1,89.4,0.0,90.0,20.0,50.4,-65.0,75.0,30.0,-115.0,,,37100.0,123.9
