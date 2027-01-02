@@ -49,7 +49,7 @@ OTHER_NUMBERS = (
     "20",  # an example of a minimum elevation
     "20 500 20 1000 20 5 1 500",  # the notes to the table: what it is for, lowest perigee, days between looks
     "374 546",  # compared in the next test
-    "1 2027 2025 2016 50 14",  # the day of the orbits, the end of the year, Sirius, Yaogan-50 and its turns a day
+    "1 2027 2025 2016 50 14",  # the two dates, Sirius, Yaogan-50 and its turns a day
     "35 12 12 24 40 24 12 16 24 12 16 24 24 50",  # what the pictures show
 )
 
