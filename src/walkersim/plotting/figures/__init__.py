@@ -366,12 +366,12 @@ FIGURES = {
     "irregular-place": FigureEntry(
         "docs/regional_beyond_walker.md",
         "an irregular constellation for one place: ground tracks, and satellites in view over a day",
-        "regional_more.make_place",
+        "irregular_designs.make_place",
     ),
     "irregular-denmark": FigureEntry(
         "docs/regional_beyond_walker.md",
         "the same for Denmark",
-        "regional_more.make_denmark",
+        "irregular_designs.make_denmark",
     ),
     "regional-outlines": FigureEntry(
         "docs/regional_designs.md",

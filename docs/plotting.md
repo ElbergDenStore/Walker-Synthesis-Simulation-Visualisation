@@ -109,7 +109,7 @@ the stored one has not, and `tests/plotting/figures/test_stated_designs.py` read
 
 The figures `real-storm`, `real-places`, `real-planes`, `real-zonal` and `repeating-tracks` belong to `docs/real_constellations.md`. They are drawn from the tables in
 `data/real_constellations/` and kept there, in `figures/`. `regional-designs` and `regional-outlines` belong to `docs/regional_designs.md` in the same way, with
-`data/regional_designs/`, and `irregular-place` and `irregular-denmark` to `docs/regional_beyond_walker.md`, with `data/regional_more/`. `real-24-hours`, `real-ellipses`, `real-bands`, `real-low-tracks`, `real-one-track`, `real-track-places`, `real-followers`, `real-oneweb` and `real-sun` belong to
+`data/regional_designs/`, and `irregular-place` and `irregular-denmark` to `docs/regional_beyond_walker.md`, with `data/beyond_walker/`. `real-24-hours`, `real-ellipses`, `real-bands`, `real-low-tracks`, `real-one-track`, `real-track-places`, `real-followers`, `real-oneweb` and `real-sun` belong to
 `docs/real_regional_constellations.md`, with `data/real_regional/`. `ellipses-against-walker`, `ellipses-by-width`, `ellipse-24h`, `ellipse-16h`, `ellipse-12h`, `held-ellipse-24h`, `circle-24h` and
 `circle-12h` belong to `docs/regional_ellipses.md`, with `data/regional_ellipses/`. The last six take `--region` and `--min-elevation-deg`, for the map of
 any constellation in the table.

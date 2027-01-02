@@ -39,9 +39,9 @@ COMMANDS = {
         "compare constellations for one region, on a repeating ground track, with those for its whole band",
         "walkersim.synthesis.regional.command:main",
     ),
-    "synthesize regional-more": Command(
+    "synthesize beyond-walker": Command(
         "look for several shells and irregular constellations that serve a region with fewer satellites",
-        "walkersim.synthesis.regional.more_command:main",
+        "walkersim.synthesis.beyond_walker.command:main",
     ),
     "synthesize ellipses": Command(
         "find how few satellites serve a region from ellipses and geosynchronous orbits, and what that costs",

@@ -233,7 +233,7 @@ inclinations or other tracks.
 | Denmark | 20° | 15/1 | 77 | 77 | **72** (6 x 12, 510 km) | 60 | 70, 0.67° |
 | Denmark | 25° | 13/1, westward | 35 | - | none smaller | 28 | 32, 0.04° |
 
-Each row is for the height of its design (`data/regional_more/irregular.csv`); "best regular" is the design of
+Each row is for the height of its design (`data/beyond_walker/irregular.csv`); "best regular" is the design of
 `regional_designs.md`, and the band's minimum is that at the height of the irregular design, or of the track where there
 is none. In brackets: how many trains of how many satellites. The last column is the size below the best design whose best try
 came nearest, and by what angle every footprint would have to grow for it. It is the result of a search and not a limit.
@@ -254,9 +254,9 @@ came nearest, and by what angle every footprint would have to grow for it. It is
 
 ᵇ Above 90 degrees of inclination, at about 1280 km, for which there is no regular design in the tables.
 
-![Ground tracks and satellites in view of the 21 satellites for one place at 35° north](../data/regional_more/figures/irregular_place.png)
+![Ground tracks and satellites in view of the 21 satellites for one place at 35° north](../data/beyond_walker/figures/irregular_place.png)
 
-![Ground tracks and satellites in view of the 72 satellites for Denmark](../data/regional_more/figures/irregular_denmark.png)
+![Ground tracks and satellites in view of the 72 satellites for Denmark](../data/beyond_walker/figures/irregular_denmark.png)
 
 Left, the tracks of one day, with a dot for each satellite at the first moment; right, how many satellites stand high enough over
 the worst place in the first four hours, with the shares for the whole day above it. For the single place nearly all tracks run in one bundle that crosses it both ways, and there is one satellite in
@@ -308,11 +308,11 @@ inclination of the second shell, as for the pair of Starlink shells that flew li
 
 - **Regions and bands** by the refereed branch and bound (`exact_coverage/region_check.py`, `worst_point.py`). A band of an
   irregular design is checked at all longitudes and phases up to the shifts of its group.
-- **Two locked shells** by the same search (`exact_coverage/several_shells.py`). Each shell has a margin with a proven rate
+- **Two locked shells** by the same search (`exact_coverage/locked_shells.py`). Each shell has a margin with a proven rate
   at which it can change. A point is covered if any shell covers it, so its margin is the largest of theirs, and the
   largest of several functions changes no faster than the fastest of them. Two equal shells that share the satellites of
   one Walker constellation give the margin of that constellation, and no random sample of random pairs was below the bound
-  (`tests/exact_coverage/test_several_shells.py`).
+  (`tests/exact_coverage/test_locked_shells.py`).
 - **A simulation** with the package's propagator, an Earth that turns at the rate of each shell's track, and the elevation
   counted from the vertical of each place: 200 places and 10 000 random moments for each design, no gap.
 - **The gaps** in the tables are those of the best try, after the exact check has looked at it. They are not proven to be the
@@ -331,12 +331,12 @@ inclination of the second shell, as for the pair of Starlink shells that flew li
 
 ## The tables
 
-`data/regional_more/README.md` describes them. To make them again, some hours on one processor; a search that was stopped
+`data/beyond_walker/README.md` describes them. To make them again, some hours on one processor; a search that was stopped
 goes on where it was:
 
 ```bash
-uv run walkersim synthesize regional-more
-uv run walkersim synthesize regional-more --table splits
-uv run walkersim figure irregular-place --output data/regional_more/figures
-uv run walkersim figure irregular-denmark --output data/regional_more/figures
+uv run walkersim synthesize beyond-walker
+uv run walkersim synthesize beyond-walker --table splits
+uv run walkersim figure irregular-place --output data/beyond_walker/figures
+uv run walkersim figure irregular-denmark --output data/beyond_walker/figures
 ```
