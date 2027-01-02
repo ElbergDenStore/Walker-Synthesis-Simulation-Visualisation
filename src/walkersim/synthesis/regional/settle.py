@@ -9,7 +9,8 @@ so offsets from 0 to that are all there are.
 highest satellite is missing by the angle g. Turning the constellation by y puts the same gap at L + y. So all
 offsets for which that is a longitude of the region are settled as well, which are as many as the region is
 wide. And a place a little further along the parallel has the gap too, as long as it is nearer than g divided
-by the rate of the margin (`margin.py`).
+by the rate of the margin (`margin.py`). In a stack of strips, the longitudes are those of the region at the
+latitude of the gap: a gap in a wide strip settles more.
 
 **And it settles many inclinations.** Tilting an orbit by an angle moves each satellite by that angle or less.
 So for all inclinations within h of the one looked at, the gap is at least g less h times the rate. The height
@@ -31,7 +32,7 @@ from typing import NamedTuple
 import numpy as np
 
 from walkersim.constants import EARTH_RADIUS_EQUATOR_m
-from walkersim.exact_coverage.region_check import PatternOverEarth, Region, geometry_over_earth
+from walkersim.exact_coverage.region_check import Area, PatternOverEarth, geometry_over_earth
 from walkersim.geometry.repeating_track import RepeatingTrack
 from walkersim.synthesis.regional.designs import RegionalWalker, delta_over_earth
 from walkersim.synthesis.regional.open_offsets import OpenOffsets
@@ -87,7 +88,7 @@ class Settled:
 
 def settle(
     track: RepeatingTrack,
-    region: Region,
+    region: Area,
     numbers: Numbers,
     inclinations: Inclinations,
 ) -> Settled:
@@ -122,7 +123,7 @@ def settle(
 
 def _without_rings_over_the_equator(
     track: RepeatingTrack,
-    region: Region,
+    region: Area,
     numbers: Numbers,
     inclinations: Inclinations,
     random: np.random.Generator,
@@ -152,7 +153,7 @@ class _Look:
     def __init__(
         self,
         track: RepeatingTrack,
-        region: Region,
+        region: Area,
         numbers: Numbers,
         cell: Inclinations,
         random: np.random.Generator,
@@ -165,13 +166,12 @@ class _Look:
             greatest_height_m = track.orbit_height_m(min(cell.middle_deg + cell.half_width_deg, 180.0))
         self._pattern = PatternOverEarth(delta_over_earth(self._walker, greatest_height_m), track)
         self._geometry = geometry_over_earth(EARTH_RADIUS_EQUATOR_m + greatest_height_m, region, track)
+        phases_deg = (0.0, 360 * track.turns * self._walker.num_tracks / self._walker.num_sats)
         ranges_deg = [
-            region.latitude_range_deg,
-            region.longitude_range_deg,
-            (0.0, 360 * track.turns * self._walker.num_tracks / self._walker.num_sats),
+            (strip.latitude_range_deg, strip.longitude_range_deg, phases_deg) for strip in region.strips
         ]
-        self._ranges = np.radians(ranges_deg).T
-        """First and last latitude, longitude and phase, `[2, 3]`."""
+        self._first, self._last = np.moveaxis(np.radians(ranges_deg), 2, 0)
+        """First and last latitude, longitude and phase of each strip, `[strip, 3]`."""
         # Only the satellites move when the orbits tilt. This rate also has the turning of the Earth in it, so
         # it is up to 9 percent larger than needed: that rules out no more than is true, and takes a little
         # longer.
@@ -180,13 +180,10 @@ class _Look:
 
     def at_random_places(self, offsets: OpenOffsets) -> OpenOffsets:
         """Return the offsets that are still open after a look at random places and phases."""
-        first, last = self._ranges
         for _ in range(LOOKS):
             offset = offsets.random_ones(PLACES_PER_LOOK, self._random)
-            places = first + self._random.random((len(offset), 3)) * (last - first)
-            places[0::3, 0], places[1::3, 0] = first[0], last[0]  # where most gaps are
-            latitude, longitude, phase = places.T
-            offsets = self._without_gaps_at(offsets, offset, latitude, longitude, phase)
+            places, _ = self._random_places((len(offset),))
+            offsets = self._without_gaps_at(offsets, offset, places)
             if not offsets.pieces:
                 break
         return offsets
@@ -197,7 +194,7 @@ class _Look:
         offset = offsets.random_ones(OFFSETS_PER_LOOK, self._random)
         places, margin = self._deep_gaps(offset)
         are_deep = float(np.median(margin)) < -2 * self._lost_by_tilt
-        return self._without_gaps_at(offsets, offset, *places.T), are_deep
+        return self._without_gaps_at(offsets, offset, places), are_deep
 
     def at_one_offset(self, offsets: OpenOffsets) -> tuple[RegionalWalker | None, OpenOffsets]:
         """Decide one of the open offsets by the exact check. Returns a covering design near it, if there is
@@ -207,8 +204,8 @@ class _Look:
         worst = design.worst_point(self._region, tolerance_deg=1.0, stop_at_gap=True)
         if worst.lower_bound >= 0:
             return _rounded_as_far_as_it_covers(design, self._region), offsets
-        met = np.array([[worst.latitude], [worst.longitude], [worst.phase]])
-        return None, self._without_gaps_at(offsets, np.array([offset]), *met)
+        met = np.array([[worst.latitude, worst.longitude, worst.phase]])
+        return None, self._without_gaps_at(offsets, np.array([offset]), met)
 
     def lasts_deg(self) -> float:
         """Return by how many degrees the orbits may tilt before a gap of the constellation with the offset 0
@@ -222,29 +219,43 @@ class _Look:
 
         Of some random places the one with the lowest margin is taken, and moved by random steps to where the
         satellites stand lower. This may miss the deepest gap, which only costs time."""
-        first, last = self._ranges
-        places = first + self._random.random((len(offset), PLACES_PER_OFFSET, 3)) * (last - first)
-        places[:, 0::3, 0], places[:, 1::3, 0] = first[0], last[0]  # where most gaps are
-        place, margin = self._lowest(offset, places)
+        places, strips = self._random_places((len(offset), PLACES_PER_OFFSET))
+        place, margin, lowest = self._lowest(offset, places)
+        strip = strips[np.arange(len(offset)), lowest]
+        first, last = self._first[strip, None, :2], self._last[strip, None, :2]
         step = FIRST_STEP
         for _ in range(STEPS_DOWNWARDS):
             moves = step * self._random.normal(size=(len(offset), TRIES_PER_STEP, 3))
             tries = place[:, None] + moves
-            tries[..., :2] = np.clip(tries[..., :2], first[:2], last[:2])
-            tried, its_margin = self._lowest(offset, tries)
+            tries[..., :2] = np.clip(tries[..., :2], first, last)
+            tried, its_margin, _ = self._lowest(offset, tries)
             is_lower = its_margin < margin
             place = np.where(is_lower[:, None], tried, place)
             margin = np.minimum(margin, its_margin)
             step /= 2
         return place, margin
 
-    def _lowest(self, offset: np.ndarray, places: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
-        """Return the place of lowest margin for each offset, `[offset, 3]`, among `[offset, place, 3]`, and
-        that margin."""
+    def _random_places(self, shape: tuple[int, ...]) -> tuple[np.ndarray, np.ndarray]:
+        """Return random places and phases, `[*shape, (latitude, longitude, phase)]`, and the strip of each. A
+        third of them are on the southern edge of a strip and a third on the northern one, where most gaps
+        are."""
+        strip = (
+            self._random.integers(len(self._first), size=shape)
+            if len(self._first) > 1
+            else np.zeros(shape, int)
+        )
+        first, last = self._first[strip], self._last[strip]
+        places = first + self._random.random((*shape, 3)) * (last - first)
+        places[..., 0::3, 0], places[..., 1::3, 0] = first[..., 0::3, 0], last[..., 1::3, 0]
+        return places, strip
+
+    def _lowest(self, offset: np.ndarray, places: np.ndarray) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+        """Return the place of lowest margin for each offset, `[offset, 3]`, among `[offset, place, 3]`, that
+        margin, and which of the places it is."""
         offsets = np.repeat(offset, places.shape[1])
         margin = self._margin(offsets, places.reshape(-1, 3)).reshape(places.shape[:2])
         each, lowest = np.arange(len(offset)), margin.argmin(axis=1)
-        return places[each, lowest], margin[each, lowest]
+        return places[each, lowest], margin[each, lowest], lowest
 
     def _margin(self, offset: np.ndarray, places: np.ndarray) -> np.ndarray:
         """Return the margin at places `[place, (latitude, longitude, phase)]`, each with its offset."""
@@ -253,27 +264,22 @@ class _Look:
         points[:, 1] -= offset
         return self._geometry.margin(self._pattern.highest_satellite(points))
 
-    def _without_gaps_at(
-        self,
-        offsets: OpenOffsets,
-        offset: np.ndarray,
-        latitude: np.ndarray,
-        longitude: np.ndarray,
-        phase: np.ndarray,
-    ) -> OpenOffsets:
-        """Return the offsets that are open after a look at these places, `[place]`, each with its offset."""
-        margin = self._margin(offset, np.stack([latitude, longitude, phase], axis=1)) + self._lost_by_tilt
+    def _without_gaps_at(self, offsets: OpenOffsets, offset: np.ndarray, places: np.ndarray) -> OpenOffsets:
+        """Return the offsets that are open after a look at places `[place, 3]`, each with its offset."""
+        margin = self._margin(offset, places) + self._lost_by_tilt
         is_gap = margin < 0
         if not is_gap.any():
             return offsets
-        offset, longitude = offset[is_gap], longitude[is_gap]
-        along_parallel = self._geometry.rate_per_ground_angle * np.cos(latitude[is_gap])
+        offset, (latitude, longitude, _) = offset[is_gap], places[is_gap].T
+        along_parallel = self._geometry.rate_per_ground_angle * np.cos(latitude)
         further = np.minimum(-margin[is_gap] / np.maximum(along_parallel, 1e-12), np.pi) * (1 - 1e-9)
-        west, east = np.radians(self._region.longitude_range_deg)
+        # On an edge either of its two strips is right. The small angle is for the rounding of the latitude.
+        strip = np.searchsorted(self._last[:-1, 0] + 1e-12, latitude)
+        west, east = self._first[strip, 1], self._last[strip, 1]
         return offsets.without(offset - (longitude - west) - further, offset + (east - longitude) + further)
 
 
-def _rounded_as_far_as_it_covers(design: RegionalWalker, region: Region) -> RegionalWalker:
+def _rounded_as_far_as_it_covers(design: RegionalWalker, region: Area) -> RegionalWalker:
     """Return a design that covers with as few decimals as it is still proven to cover with."""
     for decimals in DECIMALS:
         rounded = replace(

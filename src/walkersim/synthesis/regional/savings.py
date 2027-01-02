@@ -8,8 +8,6 @@ Each design of `cases.csv` and `places.csv` with fewer satellites than the band'
   where the band needs no more than the regional design. The band's designs there need no track that repeats.
 - **SGP4.** The proof is for circles. Flown with SGP4, satellites swing by some kilometres about them, and a
   design with a small margin then has gaps.
-
-`other_way_row` shows for one wide region that the same track can have a smaller design above 90 degrees.
 """
 
 import math
@@ -24,7 +22,6 @@ from walkersim.geometry.repeating_track import RepeatingTrack
 from walkersim.orbit_history.csv_table import Row
 from walkersim.propagation import earth_frame_at, sgp4_propagator
 from walkersim.synthesis.regional.band_minimum import BandMinimum, BandSearch
-from walkersim.synthesis.regional.cases import flown_on_track
 from walkersim.synthesis.regional.designs import RegionalWalker
 from walkersim.synthesis.regional.share_bound import ShareBound
 from walkersim.synthesis.regional.tables import design_of, region_of
@@ -86,30 +83,6 @@ def band_the_other_way_round(track: RepeatingTrack, region: Region) -> tuple[flo
     best_deg = ShareBound(track, region).best_inclination_deg(90, 180)
     height_m = track.orbit_height_m(round(best_deg / SEARCH_CELL_deg) * SEARCH_CELL_deg)
     return height_m, BandSearch(region).at(height_m)
-
-
-def other_way_row(name: str, region: Region, track: RepeatingTrack, up_to_90: dict[str, str]) -> Row:
-    """Return the row of `other_way_round.csv`: a design above 90 degrees on the track of a row of
-    `cases.csv`. It is proven to cover. That it is the smallest there was not searched."""
-    _, minimum = band_the_other_way_round(track, region)
-    design, on_track = flown_on_track(track, region, minimum, other_way_round=True)
-    if design is None:
-        raise ArithmeticError(
-            f"the mirror image of {minimum.design} does not fly on the track {track}: {on_track}"
-        )
-    return {
-        "region": name,
-        "width_deg": round(region.width_deg, 6),
-        "min_elevation_deg": region.min_elevation_deg,
-        "track": str(track),
-        "sats_up_to_90_deg": up_to_90["regional_sats"],
-        "height_up_to_90_deg_km": up_to_90["orbit_height_km"],
-        "regional_sats": design.num_sats,
-        "walker": design.walker_notation,
-        "inclination_deg": design.inclination_deg,
-        "first_node_deg": design.first_node_deg,
-        "orbit_height_km": round(design.orbit_height_m / 1e3, 1),
-    }
 
 
 def lowest_elevation_deg(design: RegionalWalker, region: Region, day: int) -> float:

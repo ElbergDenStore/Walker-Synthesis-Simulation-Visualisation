@@ -2,11 +2,13 @@
 
 import math
 
-from walkersim.exact_coverage.region_check import Region
+from walkersim.exact_coverage.region_check import Area, Region, StackOfStrips
 from walkersim.geometry.repeating_track import RepeatingTrack
 from walkersim.orbit_history.csv_table import Row
+from walkersim.synthesis.regional.band_minimum import BandSearch
 from walkersim.synthesis.regional.cases import REGIONS, CaseAnswer, IrregularAnswer, PLACE_WEST_deg
 from walkersim.synthesis.regional.designs import RegionalWalker
+from walkersim.synthesis.regional.outlines import outline
 
 ABOUT_CASES = (
     "One region on one repeating track: a Walker Delta that serves it, the band's minimum at its height, a "
@@ -16,9 +18,14 @@ ABOUT_SAVINGS = (
     "One regional design that saves satellites: planes, how much higher the band needs as few, and how much "
     "the worst elevation with SGP4 is above the limit."
 )
-ABOUT_OTHER_WAY = (
-    "One wide region on one track: a design above 90 degrees of inclination, higher up, with fewer "
-    "satellites."
+ABOUT_OUTLINES = (
+    "One region by its outline (a stack of strips of latitude) on one repeating track: a Walker Delta that "
+    "serves it, the band's minimum at its height, a lower bound, and the band's minimum for the latitudes "
+    "at which the strips are as wide as the distance between crossings of the track."
+)
+ABOUT_SMALLEST = (
+    "One row of another table: the smallest Walker Delta that serves the region from that track, over all "
+    "inclinations from 0 to 180 degrees, and the band's minimum at its height."
 )
 ABOUT_SATELLITES = (
     "The satellites of each irregular design, as degrees at phase 0: ascending node counted from Greenwich, "
@@ -26,7 +33,7 @@ ABOUT_SATELLITES = (
 )
 
 
-def case_row(name: str, region: Region, track: RepeatingTrack, answer: CaseAnswer) -> Row:
+def case_row(name: str, region: Area, track: RepeatingTrack, answer: CaseAnswer) -> Row:
     """Return the row of `cases.csv` for one answer."""
     band, design = answer.band, answer.smallest or answer.band.design
     south_deg, north_deg = region.latitude_range_deg
@@ -61,6 +68,42 @@ def case_row(name: str, region: Region, track: RepeatingTrack, answer: CaseAnswe
     }
 
 
+def outline_row(name: str, region: StackOfStrips, track: RepeatingTrack, answer: CaseAnswer) -> Row:
+    """Return the row of `outlines.csv` for one answer."""
+    row = {
+        column: value
+        for column, value in case_row(name, region, track, answer).items()
+        if column != "can_spare_a_satellite" and not column.startswith("irregular_")
+    }
+    row["narrowest_deg"] = round(region.narrowest_deg, 1)
+    wide = wide_latitudes(region, track)
+    south_deg, north_deg, wide_sats = "", "", ""
+    if wide is not None:
+        south_deg, north_deg = wide.latitude_range_deg
+        wide_sats = BandSearch(wide).at(answer.band.design.orbit_height_km * 1e3).num_sats
+    return {**row, "wide_from_deg": south_deg, "wide_to_deg": north_deg, "band_sats_of_wide": wide_sats}
+
+
+def wide_latitudes(region: StackOfStrips, track: RepeatingTrack) -> Region | None:
+    """Return the band of latitudes in which every strip is as wide as the distance between crossings of the
+    track, so that what serves the region from the track serves that band. Of several it is the tallest, and
+    None if no strip is so wide."""
+    bands, edge_deg = [], None
+    for strip in region.strips:
+        south_deg, north_deg = strip.latitude_range_deg
+        if strip.width_deg < track.crossing_distance_deg:
+            edge_deg = None
+        elif edge_deg == south_deg:
+            bands[-1] = (bands[-1][0], north_deg)
+            edge_deg = north_deg
+        else:
+            bands.append((south_deg, north_deg))
+            edge_deg = north_deg
+    if not bands:
+        return None
+    return Region(max(bands, key=lambda band: band[1] - band[0]), (-180.0, 180.0), region.min_elevation_deg)
+
+
 def _irregular_columns(irregular: IrregularAnswer | None) -> Row:
     """Return the columns of the irregular design, empty if none was looked for or found."""
     names = (
@@ -87,7 +130,7 @@ def _irregular_columns(irregular: IrregularAnswer | None) -> Row:
     return {f"irregular_{name}": value for name, value in zip(names, values, strict=True)}
 
 
-def satellite_rows(name: str, region: Region, answer: CaseAnswer) -> list[Row]:
+def satellite_rows(name: str, region: Area, answer: CaseAnswer) -> list[Row]:
     """Return the rows of `cases_irregular.csv` or `places_irregular.csv` for one answer, one for each
     satellite."""
     if answer.irregular is None:
@@ -112,8 +155,11 @@ def track_of(row: dict[str, str]) -> RepeatingTrack:
     return RepeatingTrack(*map(int, row["track"].split("/")))
 
 
-def region_of(row: dict[str, str]) -> Region:
-    """Return the region of a stored row. Single places and pieces of a parallel begin at `PLACE_WEST_deg`."""
+def region_of(row: dict[str, str]) -> Area:
+    """Return the region of a stored row. Only the rows of `outlines.csv` say how wide the narrowest strip is.
+    Single places and pieces of a parallel begin at `PLACE_WEST_deg`."""
+    if "narrowest_deg" in row:
+        return outline(row["region"], float(row["min_elevation_deg"]))
     west_deg = REGIONS[row["region"]][1][0] if row["region"] in REGIONS else PLACE_WEST_deg
     return Region(
         (float(row["south_deg"]), float(row["north_deg"])),

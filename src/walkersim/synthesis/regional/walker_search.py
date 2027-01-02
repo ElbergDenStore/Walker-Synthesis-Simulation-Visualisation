@@ -13,7 +13,8 @@ apart. A region that reaches over 360 / R degrees of longitude *at every one of 
 them. So it is covered exactly if the band is. This holds for every constellation of circular orbits with one
 height and one inclination, a Delta, a Star or an irregular one, in any field that is alike at all longitudes.
 A box of latitudes and longitudes that wide is such a region. A country that is wide in the middle and narrow
-at its ends is not, and here nothing is said of it.
+at its ends is not. It is searched as a stack of strips of latitude (`outlines.py`), and in what follows its
+width is that of its narrowest strip.
 
 **Most layouts need no search.** A Walker Delta that flies on m distinct tracks, 360 / (R m) degrees apart
 (`geometry/repeating_track.py`), is the same constellation again after a turn by that angle, at another
@@ -36,8 +37,9 @@ number used is too large, and so is the limit, never too small.
 import math
 from collections.abc import Callable
 from dataclasses import dataclass
+from typing import NamedTuple
 
-from walkersim.exact_coverage.region_check import Region
+from walkersim.exact_coverage.region_check import Area
 from walkersim.geometry.repeating_track import RepeatingTrack
 from walkersim.synthesis.regional.band_minimum import BandMinimum, BandSearch
 from walkersim.synthesis.regional.designs import RegionalWalker
@@ -69,6 +71,18 @@ class RegionalGain:
         return self.num_sats_saved, -self.design.num_sats
 
 
+class OpenLayout(NamedTuple):
+    """A layout for which neither a design nor a gap at every choice of inclination and place was found."""
+
+    numbers: Numbers
+    cell: Inclinations
+
+    @property
+    def num_sats(self) -> int:
+        """Satellites in the constellation."""
+        return self.numbers.num_planes * self.numbers.sats_per_plane
+
+
 @dataclass(frozen=True)
 class WalkerAnswer:
     """What is known of all Walker Deltas on one track for one region."""
@@ -76,11 +90,13 @@ class WalkerAnswer:
     gains: tuple[RegionalGain, ...]
     """From each cell of inclinations the first design found of the smallest size that covers, if that is a
     gain."""
+    designs: dict[int, RegionalWalker]
+    """`{first inclination of a cell: design}`: the same, also where it is no gain."""
     saves_at_most: int
     """Proven, but for the undecided layouts: no regional Walker Delta on this track has more satellites fewer
     than the band's minimum at its own height."""
-    undecided: tuple[str, ...]
-    """Layouts for which neither a design nor a gap at every choice was found, each with its inclinations."""
+    undecided: tuple["OpenLayout", ...]
+    """Layouts that were too close to call."""
 
     @property
     def best(self) -> RegionalGain | None:
@@ -92,7 +108,7 @@ class BandOnTrack:
     """The band's minimum at the heights that a track has at whole multiples of `SEARCH_CELL_deg` of
     inclination."""
 
-    def __init__(self, track: RepeatingTrack, region: Region, bound: ShareBound) -> None:
+    def __init__(self, track: RepeatingTrack, region: Area, bound: ShareBound) -> None:
         """Search every height at which a satellite can be in view of all places of the region. If the region
         is so wide that no regional Walker Delta can be better, only the heights that its table needs: from 90
         degrees down to a little below the inclination where the lower bound is smallest, and the
@@ -105,7 +121,7 @@ class BandOnTrack:
         """First inclination of each cell of `SEARCH_CELL_deg` in which a satellite can be in view of all
         places."""
         borders = {*self.cells, *(first_deg + SEARCH_CELL_deg for first_deg in self.cells)}
-        if region.width_deg >= track.crossing_distance_deg:
+        if region.narrowest_deg >= track.crossing_distance_deg:
             below_90, above_90 = (
                 round(bound.best_inclination_deg(*side) / SEARCH_CELL_deg) * SEARCH_CELL_deg
                 for side in ((0, 90), (90, 180))
@@ -134,7 +150,7 @@ class BandOnTrack:
 
 def search_walkers(
     track: RepeatingTrack,
-    region: Region,
+    region: Area,
     bound: ShareBound,
     band: BandOnTrack,
     only_few_tracks: bool = True,
@@ -144,13 +160,11 @@ def search_walkers(
     Without `only_few_tracks`, also the layouts are searched that see the whole band, which finds nothing more
     and serves as a test of the argument above.
     """
-    if only_few_tracks and region.width_deg >= track.crossing_distance_deg:
-        return WalkerAnswer((), 0, ())
+    if only_few_tracks and region.narrowest_deg >= track.crossing_distance_deg:
+        return WalkerAnswer((), {}, 0, ())
 
-    def may_be_smaller(num_tracks: int) -> bool:
-        return not only_few_tracks or num_tracks * region.width_deg < track.crossing_distance_deg
-
-    gains, undecided, saves_at_most = [], [], 0
+    may_be_smaller = may_beat_its_band(track, region) if only_few_tracks else lambda num_tracks: True
+    gains, designs, undecided, saves_at_most = [], {}, [], 0
     for first_deg in band.cells:
         limit = band.minima[first_deg].num_sats
         fewest = bound.between(first_deg, first_deg + SEARCH_CELL_deg)
@@ -158,24 +172,30 @@ def search_walkers(
             continue
         cell = Inclinations(first_deg + SEARCH_CELL_deg / 2, SEARCH_CELL_deg / 2)
         sizes = range(math.ceil(fewest), limit)
-        design, left_open = _smallest_in_cell(track, region, cell, sizes, may_be_smaller)
+        design, left_open = smallest_in_cell(track, region, cell, sizes, may_be_smaller)
         undecided += left_open
         if design is None:
             continue
+        designs[first_deg] = design
         saves_at_most = max(saves_at_most, limit - design.num_sats)
         gain = RegionalGain(design, BandSearch(region).at(design.orbit_height_m))
         if gain.num_sats_saved > 0:
             gains.append(gain)
-    return WalkerAnswer(tuple(gains), saves_at_most, tuple(undecided))
+    return WalkerAnswer(tuple(gains), designs, saves_at_most, tuple(undecided))
 
 
-def _smallest_in_cell(
+def may_beat_its_band(track: RepeatingTrack, region: Area) -> Callable[[int], bool]:
+    """Return whether a Delta on so many distinct tracks can cover the region and not its band."""
+    return lambda num_tracks: num_tracks * region.narrowest_deg < track.crossing_distance_deg
+
+
+def smallest_in_cell(
     track: RepeatingTrack,
-    region: Region,
+    region: Area,
     cell: Inclinations,
     sizes: range,
     may_be_smaller: Callable[[int], bool],
-) -> tuple[RegionalWalker | None, list[str]]:
+) -> tuple[RegionalWalker | None, list[OpenLayout]]:
     """Return the first design that covers, from the smallest size upwards, and the layouts left undecided."""
     undecided = []
     for num_sats in sizes:
@@ -191,5 +211,5 @@ def _smallest_in_cell(
                 if settled.design is not None:
                     return settled.design, undecided
                 if settled.is_undecided:
-                    undecided.append(f"{num_sats}/{num_planes}/{phasing} at {cell}")
+                    undecided.append(OpenLayout(numbers, cell))
     return None, undecided

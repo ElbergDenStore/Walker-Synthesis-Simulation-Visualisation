@@ -6,8 +6,10 @@ It makes the tables in `data/regional_designs/`, which docs/regional_designs.md 
 - `cases.csv` for the regions of `cases.py`;
 - `places.csv` for single places from the equator to 80 degrees of latitude;
 - `widths.csv` for a piece of the parallel of 30 degrees that gets wider;
-- `savings.csv` with what each saving in the first two is worth, and `other_way_round.csv` (both from
-  `savings.py`), made last, from the stored rows;
+- `outlines.csv` for the outlines of the regions, as strips of latitude (`outlines.py`);
+- `savings.csv` with what each saving in `cases.csv` and `places.csv` is worth, made from the stored rows;
+- `smallest_of_track.csv` with the smallest design of the track for every stored row, over all inclinations
+  (`smallest_of_track.py`);
 - `cases_irregular.csv` and `places_irregular.csv` with the satellites of the irregular designs.
 
 A table is written after each answer. Answers that are in it already are not searched again.
@@ -20,7 +22,7 @@ from collections.abc import Iterator, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
-from walkersim.exact_coverage.region_check import Region
+from walkersim.exact_coverage.region_check import Area
 from walkersim.geometry.repeating_track import RepeatingTrack
 from walkersim.orbit_history.csv_table import read_rows, write_rows
 from walkersim.synthesis.regional.cases import (
@@ -31,20 +33,22 @@ from walkersim.synthesis.regional.cases import (
     place_at,
     region_named,
 )
-from walkersim.synthesis.regional.savings import other_way_row, saving_row
+from walkersim.synthesis.regional.outlines import OUTLINES, outline
+from walkersim.synthesis.regional.savings import saving_row
+from walkersim.synthesis.regional.smallest_of_track import smallest_row
 from walkersim.synthesis.regional.tables import (
     ABOUT_CASES,
-    ABOUT_OTHER_WAY,
+    ABOUT_OUTLINES,
     ABOUT_SATELLITES,
     ABOUT_SAVINGS,
+    ABOUT_SMALLEST,
     case_row,
+    outline_row,
     satellite_rows,
 )
 
-TABLES = ("cases", "places", "widths")
-TABLES_FROM_THEM = ("savings", "other_way_round")
-WAYS_ROUND = (("Greenland", 20.0, "14/1"), ("The paper's region", 25.0, "13/1"))
-"""The questions of `other_way_round.csv`."""
+TABLES = ("cases", "places", "widths", "outlines")
+TABLES_FROM_THEM = ("savings", "smallest_of_track")
 LATITUDES_deg = range(0, 81, 10)
 TRACKS_OF_PLACES = tuple(RepeatingTrack(turns) for turns in (15, 14, 13, 12))
 TRACKS_OF_IRREGULAR_PLACES = (RepeatingTrack(15), RepeatingTrack(13))
@@ -60,7 +64,7 @@ class Question:
 
     table: str
     name: str
-    region: Region
+    region: Area
     track: RepeatingTrack
     with_irregular: bool
 
@@ -86,6 +90,10 @@ def questions() -> Iterator[Question]:
     for width_deg in WIDTHS_deg:
         piece = place_at(LATITUDE_OF_WIDTHS_deg, width_deg, MIN_ELEVATION_deg)
         yield Question("widths", f"{LATITUDE_OF_WIDTHS_deg:g}° north", piece, RepeatingTrack(15), False)
+    for name in OUTLINES:
+        for track in TRACKS:
+            for min_elevation_deg in MIN_ELEVATIONS_deg:
+                yield Question("outlines", name, outline(name, min_elevation_deg), track, False)
 
 
 def main(arguments: Sequence[str] | None = None) -> int:
@@ -102,8 +110,8 @@ def main(arguments: Sequence[str] | None = None) -> int:
     is_about_all = not (options.region or options.track)
     if is_about_all and options.table in (None, "savings"):
         _write_savings(options.output)
-    if is_about_all and options.table in (None, "other_way_round"):
-        _write_other_way_round(options.output)
+    if options.table in (None, "smallest_of_track"):
+        _write_smallest(options)
     return 0
 
 
@@ -114,15 +122,21 @@ def _write_savings(folder: Path) -> None:
     write_rows(folder / "savings.csv", rows, ABOUT_SAVINGS)
 
 
-def _write_other_way_round(folder: Path) -> None:
-    """Write `other_way_round.csv`, next to the rows of `cases.csv`."""
-    stored = {_key_of_row(row): row for row in read_rows(folder / "cases.csv")}
-    rows = [
-        other_way_row(question.name, question.region, question.track, stored[question.key])
-        for question in questions()
-        if (question.name, question.region.min_elevation_deg, str(question.track)) in WAYS_ROUND
-    ]
-    write_rows(folder / "other_way_round.csv", rows, ABOUT_OTHER_WAY)
+def _write_smallest(options: argparse.Namespace) -> None:
+    """Write `smallest_of_track.csv`, a row for each row of `TABLES`. What is in it already stays."""
+    path = options.output / "smallest_of_track.csv"
+    rows = read_rows(path) if path.exists() else []
+    answered = {(row["table"], *_key_of_row(row)) for row in rows}
+    for table in TABLES:
+        for row in read_rows(options.output / f"{table}.csv"):
+            is_asked = options.region in (None, row["region"]) and options.track in (None, row["track"])
+            if not is_asked or (table, *_key_of_row(row)) in answered:
+                continue
+            started = time.monotonic()
+            rows.append(smallest_row(table, row))
+            write_rows(path, rows, ABOUT_SMALLEST)
+            found = {name: rows[-1][name] for name in ("smallest_sats", "status", "orbit_height_km")}
+            print(*_key_of_row(row), *found.values(), f"({time.monotonic() - started:.0f} s)", flush=True)
 
 
 def _answer(question: Question, folder: Path) -> None:
@@ -133,7 +147,8 @@ def _answer(question: Question, folder: Path) -> None:
         return
     started = time.monotonic()
     answer = answer_case(question.track, question.region, question.with_irregular)
-    row = case_row(question.name, question.region, question.track, answer)
+    to_row = outline_row if question.table == "outlines" else case_row
+    row = to_row(question.name, question.region, question.track, answer)
     if answer.irregular is not None:
         satellites_path = folder / f"{question.table}_irregular.csv"
         stored = read_rows(satellites_path) if satellites_path.exists() else []
@@ -141,7 +156,8 @@ def _answer(question: Question, folder: Path) -> None:
         satellites = [satellite for satellite in stored if _key_of_row(satellite) != question.key]
         satellites += satellite_rows(question.name, question.region, answer)
         write_rows(satellites_path, satellites, ABOUT_SATELLITES)
-    write_rows(path, [*rows, row], ABOUT_CASES)  # last, because a question with a row counts as answered
+    about = ABOUT_OUTLINES if question.table == "outlines" else ABOUT_CASES
+    write_rows(path, [*rows, row], about)  # last, because a question with a row counts as answered
     irregular = (
         f", irregular {row['irregular_sats']} of {row['irregular_band_sats']}" if answer.irregular else ""
     )
