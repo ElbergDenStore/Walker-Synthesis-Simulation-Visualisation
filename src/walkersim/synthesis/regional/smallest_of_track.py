@@ -33,6 +33,7 @@ from walkersim.synthesis.regional.cases import OnTrack
 from walkersim.synthesis.regional.designs import RegionalWalker
 from walkersim.synthesis.regional.settle import Inclinations
 from walkersim.synthesis.regional.share_bound import ShareBound
+from walkersim.synthesis.regional.simulated_check import uncovered_samples
 from walkersim.synthesis.regional.tables import design_of, region_of, track_of
 from walkersim.synthesis.regional.walker_search import SEARCH_CELL_deg, may_beat_its_band, smallest_in_cell
 from walkersim.synthesis.smallest.found_design import FoundDesign
@@ -41,7 +42,8 @@ from walkersim.synthesis.smallest.search import FamilySearch
 from walkersim.synthesis.smallest.size_bound import fewest_satellites
 
 NARROWEST_CELL_deg = 1e-4
-"""A cell so narrow whose design does not cover at its own height is undecided."""
+"""A cell with a smaller width, from first to last, whose design does not cover at its own height is
+undecided."""
 FIRST_CELL_deg = 5
 """Width of the first cells. Affects only the speed."""
 SIZES_AT_ONCE = 1.1
@@ -199,16 +201,21 @@ def smallest_of_track(
 
 def smallest_row(table: str, row: dict[str, str]) -> Row:
     """Return the row of `smallest_of_track.csv` for a stored row of another table."""
-    track, region = track_of(row), region_of(row)
+    track, region = track_of(row), region_of(table, row)
     band = BandSearch(region)
     saves_at_most = int(row["walkers_save_at_most"])
 
     def settled_below(first_deg: int) -> int:
+        """In the search of the stored row, each cell was settled from below up to its first design that
+        covers, which is at most `saves_at_most` under the band's minimum at the lowest height of the
+        cell."""
         return band.at(track.orbit_height_m(first_deg)).num_sats - saves_at_most
 
     known = [design_of(row)] if row["on_track"] == OnTrack.YES else []
     smallest = smallest_of_track(track, region, ShareBound(track, region), known, settled_below)
     design = smallest.design
+    if uncovered_samples(design.orbits, track, region):
+        raise ArithmeticError(f"the simulation sees a gap in {design}")
     is_proven = smallest.at_least == design.num_sats and row["num_undecided_layouts"] == "0"
     at_its_height = BandSearch(region).at(design.orbit_height_m)
     zone = ZoneRequirement(region.latitude_range_deg, region.min_elevation_deg)

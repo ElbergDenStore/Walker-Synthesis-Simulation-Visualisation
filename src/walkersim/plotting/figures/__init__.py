@@ -363,6 +363,11 @@ FIGURES = {
         "satellites that one place or a narrow region saves against its whole band",
         "regional_designs.make",
     ),
+    "regional-outlines": FigureEntry(
+        "docs/regional_designs.md",
+        "a design for the outline of a country beside the band's minimum at the heights about it",
+        "regional_outlines.make",
+    ),
     "ellipses-against-walker": FigureEntry(
         "docs/regional_ellipses.md",
         "satellites that serve a region from orbits that linger, beside Walker constellations",

@@ -45,8 +45,8 @@ STEPS_DOWNWARDS, TRIES_PER_STEP, FIRST_STEP = 9, 8, math.radians(1.5)
 MOST_DEEP_LOOKS = 300
 """Such looks go on in a cell while at least half of the gaps are more than twice as deep as what the tilt may
 take away. All numbers up to here affect only the speed."""
-NARROWEST_CELL_deg = 1e-4
-"""A cell so narrow that is still open is undecided."""
+NARROWEST_HALF_CELL_deg = 1e-4
+"""A cell with a smaller half width that is still open is undecided."""
 LARGEST_CHECK_deg = 0.3
 """Above this half width of a cell, the exact check is not worth its time: the gaps it finds are mostly too
 shallow to settle the cell."""
@@ -114,7 +114,7 @@ def settle(
                 return Settled(design)
         if not offsets.pieces:
             continue
-        if cell.half_width_deg < NARROWEST_CELL_deg:
+        if cell.half_width_deg < NARROWEST_HALF_CELL_deg:
             is_undecided = True
             continue
         open_cells += [(half, offsets) for half in cell.halves]
@@ -141,9 +141,9 @@ def _without_rings_over_the_equator(
     ring = Inclinations(0.0 if first_deg <= 0 else 180.0, 0.0)
     settled_deg = _Look(track, region, numbers, ring, random, track.orbit_height_m(last_deg)).lasts_deg()
     if first_deg <= 0:
-        first_deg = min(settled_deg, last_deg - NARROWEST_CELL_deg)
+        first_deg = min(settled_deg, last_deg - NARROWEST_HALF_CELL_deg)
     else:
-        last_deg = max(180 - settled_deg, first_deg + NARROWEST_CELL_deg)
+        last_deg = max(180 - settled_deg, first_deg + NARROWEST_HALF_CELL_deg)
     return Inclinations((first_deg + last_deg) / 2, (last_deg - first_deg) / 2)
 
 

@@ -1,10 +1,10 @@
 # One row of another table: the smallest Walker Delta that serves the region from that track, over all inclinations from 0 to 180 degrees, and the band's minimum at its height.
-# Commit: 1c70fb5ef60a349756cad12cd73522941e92ed7a, with uncommitted changes
+# Commit: 1f9337bbf2e2e13574190769c4bea3c310570231, with uncommitted changes
 table,region,width_deg,min_elevation_deg,track,smallest_sats,status,at_least,walker,inclination_deg,first_node_deg,orbit_height_km,serves_whole_band,band_sats,star_sats_at_90_deg
 cases,Greenland,61.6,20.0,15/1,111,proven smallest,111,111/37/14,103.01,0.0,573.2,True,111,120
 cases,Nordic countries to the Pole,106.6,20.0,15/1,144,proven smallest,144,144/144/25,98.0,0.0,564.6,True,140,140
 cases,The paper's region,106.666667,20.0,15/1,131,proven smallest,131,131/131/23,104.3152,0.0,575.5,True,131,140
-cases,New Zealand,12.7,20.0,15/1,114,proven smallest,114,114/19/15,129.73,0.0,617.2,True,114,209
+cases,New Zealand,12.8,20.0,15/1,114,proven smallest,114,114/19/15,129.73,0.0,617.2,True,114,209
 cases,Denmark,7.2,20.0,15/1,64,proven smallest,64,64/64/14,118.12,0.0,598.9,True,64,140
 cases,Uganda,5.6,20.0,15/1,17,proven smallest,17,17/1/0,179.65,0.0,658.7,True,17,252
 cases,Indonesia,46.0,20.0,15/1,46,proven smallest,46,46/46/30,169.1,0.0,656.5,True,46,252
@@ -13,7 +13,7 @@ cases,One place at 35° north,0.0,20.0,15/1,57,proven smallest,57,57/57/4,140.12
 cases,Greenland,61.6,25.0,15/1,161,proven smallest,161,161/161/139,102.3,0.0,572.0,True,161,175
 cases,Nordic countries to the Pole,106.6,25.0,15/1,209,proven smallest,209,209/209/127,98.789,0.0,566.0,True,192,200
 cases,The paper's region,106.666667,25.0,15/1,193,proven smallest,193,193/193/151,103.01,0.0,573.2,True,192,200
-cases,New Zealand,12.7,25.0,15/1,165,proven smallest,165,165/11/3,132.034,0.0,620.6,True,159,288
+cases,New Zealand,12.8,25.0,15/1,165,proven smallest,165,165/11/3,132.034,0.0,620.6,True,159,288
 cases,Denmark,7.2,25.0,15/1,84,proven smallest,84,84/84/61,117.77,0.0,598.3,True,84,200
 cases,Uganda,5.6,25.0,15/1,21,proven smallest,21,21/1/0,179.65,0.0,658.7,True,21,360
 cases,Indonesia,46.0,25.0,15/1,59,proven smallest,59,59/59/42,170.16,0.0,656.9,True,59,360
@@ -22,7 +22,7 @@ cases,One place at 35° north,0.0,25.0,15/1,76,proven smallest,76,76/38/36,141.3
 cases,Greenland,61.6,20.0,14/1,52,proven smallest,52,52/52/44,104.02,0.0,898.9,True,52,64
 cases,Nordic countries to the Pole,106.6,20.0,14/1,66,proven smallest,66,66/33/26,102.66,0.0,896.8,True,66,75
 cases,The paper's region,106.666667,20.0,14/1,66,proven smallest,66,66/33/26,102.66,0.0,896.8,True,66,75
-cases,New Zealand,12.7,20.0,14/1,62,proven smallest,62,62/31/13,131.66,0.0,939.6,True,60,105
+cases,New Zealand,12.8,20.0,14/1,62,proven smallest,62,62/31/13,131.66,0.0,939.6,True,60,105
 cases,Denmark,7.2,20.0,14/1,40,proven smallest,40,40/40/28,113.91,0.0,914.1,True,40,70
 cases,Uganda,5.6,20.0,14/1,13,proven smallest,13,13/1/0,178.59,0.0,974.8,True,13,128
 cases,Indonesia,46.0,20.0,14/1,17,proven smallest,17,17/1/0,179.82,0.0,974.9,True,17,128
@@ -31,7 +31,7 @@ cases,One place at 35° north,0.0,20.0,14/1,38,proven smallest,38,38/38/36,137.8
 cases,Greenland,61.6,25.0,14/1,76,proven smallest,76,76/19/12,104.16,0.0,899.1,True,76,85
 cases,Nordic countries to the Pole,106.6,25.0,14/1,100,proven smallest,100,100/20/6,100.9,0.0,894.1,True,100,102
 cases,The paper's region,106.666667,25.0,14/1,92,proven smallest,92,92/23/14,104.41,0.0,899.5,True,92,102
-cases,New Zealand,12.7,25.0,14/1,86,proven smallest,86,86/86/34,131.84,0.0,939.8,True,86,144
+cases,New Zealand,12.8,25.0,14/1,86,proven smallest,86,86/86/34,131.84,0.0,939.8,True,86,144
 cases,Denmark,7.2,25.0,14/1,49,proven smallest,49,49/49/38,116.323,0.0,917.7,True,49,96
 cases,Uganda,5.6,25.0,14/1,15,proven smallest,15,15/1/0,179.3,0.0,974.8,True,15,180
 cases,Indonesia,46.0,25.0,14/1,25,proven smallest,25,25/1/0,179.91,0.0,974.9,True,25,180
@@ -40,7 +40,7 @@ cases,One place at 35° north,0.0,25.0,14/1,47,proven smallest,47,47/47/33,136.4
 cases,Greenland,61.6,20.0,13/1,32,proven smallest,32,32/2/1,105.47,0.0,1266.2,True,32,42
 cases,Nordic countries to the Pole,106.6,20.0,13/1,37,proven smallest,37,37/37/23,105.47,0.0,1266.2,True,37,48
 cases,The paper's region,106.666667,20.0,13/1,36,proven smallest,36,36/9/4,107.14,0.0,1268.5,True,36,48
-cases,New Zealand,12.7,20.0,13/1,40,proven smallest,40,40/10/6,129.38,0.0,1298.0,True,40,66
+cases,New Zealand,12.8,20.0,13/1,40,proven smallest,40,40/10/6,129.38,0.0,1298.0,True,40,66
 cases,Denmark,7.2,20.0,13/1,27,proven smallest,27,27/27/3,115.75,0.0,1280.3,True,27,44
 cases,Uganda,5.6,20.0,13/1,10,proven smallest,10,10/1/0,178.59,0.0,1332.7,True,10,77
 cases,Indonesia,46.0,20.0,13/1,12,proven smallest,12,12/1/0,179.3,0.0,1332.7,True,12,84
@@ -49,7 +49,7 @@ cases,One place at 35° north,0.0,20.0,13/1,27,proven smallest,27,27/27/14,39.57
 cases,Greenland,61.6,25.0,13/1,42,proven smallest,42,42/14/9,102.48,0.0,1262.1,True,42,52
 cases,Nordic countries to the Pole,106.6,25.0,13/1,56,proven smallest,56,56/4/2,104.06,0.0,1264.3,True,56,64
 cases,The paper's region,106.666667,25.0,13/1,53,proven smallest,53,53/53/22,106.88,0.0,1268.2,True,53,64
-cases,New Zealand,12.7,25.0,13/1,53,proven smallest,53,53/53/12,131.48,0.0,1300.5,True,53,90
+cases,New Zealand,12.8,25.0,13/1,53,proven smallest,53,53/53/12,131.48,0.0,1300.5,True,53,90
 cases,Denmark,7.2,25.0,13/1,35,proven smallest,35,35/35/22,66.144,11.6,1217.0,False,37,64
 cases,Uganda,5.6,25.0,13/1,12,proven smallest,12,12/1/0,178.59,0.0,1332.7,True,12,112
 cases,Indonesia,46.0,25.0,13/1,15,proven smallest,15,15/1/0,179.65,0.0,1332.7,True,15,112
@@ -58,7 +58,7 @@ cases,One place at 35° north,0.0,25.0,13/1,35,proven smallest,35,35/35/33,137.8
 cases,Greenland,61.6,20.0,12/1,22,proven smallest,22,22/2/0,105.47,0.0,1681.9,True,22,30
 cases,Nordic countries to the Pole,106.6,20.0,12/1,26,proven smallest,26,26/13/10,73.56,0.0,1645.8,True,26,30
 cases,The paper's region,106.666667,20.0,12/1,26,proven smallest,26,26/13/10,73.56,0.0,1645.8,True,26,30
-cases,New Zealand,12.7,20.0,12/1,30,proven smallest,30,30/30/13,50.62,0.0,1626.8,True,30,50
+cases,New Zealand,12.8,20.0,12/1,30,proven smallest,30,30/30/13,50.62,0.0,1626.8,True,30,50
 cases,Denmark,7.2,20.0,12/1,22,proven smallest,22,22/2/1,68.91,0.0,1641.4,True,22,30
 cases,Uganda,5.6,20.0,12/1,9,proven smallest,9,9/1/0,2.81,0.0,1610.6,True,9,55
 cases,Indonesia,46.0,20.0,12/1,10,proven smallest,10,10/1/0,178.59,0.0,1741.2,True,10,60
@@ -67,7 +67,7 @@ cases,One place at 35° north,0.0,20.0,12/1,22,proven smallest,22,22/22/3,132.19
 cases,Greenland,61.6,25.0,12/1,30,proven smallest,30,30/2/0,105.47,0.0,1681.9,True,30,33
 cases,Nordic countries to the Pole,106.6,25.0,12/1,36,proven smallest,36,36/9/4,106.52,0.0,1683.2,True,36,44
 cases,The paper's region,106.666667,25.0,12/1,35,proven smallest,35,35/35/19,107.93,0.0,1684.9,True,35,44
-cases,New Zealand,12.7,25.0,12/1,36,proven smallest,36,36/12/5,129.38,0.0,1710.1,True,36,60
+cases,New Zealand,12.8,25.0,12/1,36,proven smallest,36,36/12/5,129.38,0.0,1710.1,True,36,60
 cases,Denmark,7.2,25.0,12/1,27,proven smallest,27,27/27/12,68.91,0.0,1641.4,True,27,44
 cases,Uganda,5.6,25.0,12/1,10,proven smallest,10,10/1/0,0.35,0.0,1610.6,True,10,72
 cases,Indonesia,46.0,25.0,12/1,12,proven smallest,12,12/1/0,178.59,0.0,1741.2,True,12,77
@@ -76,7 +76,7 @@ cases,One place at 35° north,0.0,25.0,12/1,27,proven smallest,27,27/27/15,43.66
 cases,Greenland,61.6,20.0,27/2,39,proven smallest,39,39/39/27,105.47,0.0,1078.0,True,39,52
 cases,Nordic countries to the Pole,106.6,20.0,27/2,52,proven smallest,52,52/26/10,101.07,0.0,1071.6,True,52,60
 cases,The paper's region,106.666667,20.0,27/2,50,proven smallest,50,50/10/4,106.52,0.0,1079.5,True,50,60
-cases,New Zealand,12.7,20.0,27/2,48,proven smallest,48,48/24/15,130.78,0.0,1113.4,True,48,84
+cases,New Zealand,12.8,20.0,27/2,48,proven smallest,48,48/24/15,130.78,0.0,1113.4,True,48,84
 cases,Denmark,7.2,20.0,27/2,32,proven smallest,32,32/32/3,115.31,0.0,1092.3,True,32,60
 cases,Uganda,5.6,20.0,27/2,11,proven smallest,11,11/1/0,179.3,0.0,1148.0,True,11,104
 cases,Indonesia,46.0,20.0,27/2,14,proven smallest,14,14/1/0,179.65,0.0,1148.0,True,14,104
@@ -85,7 +85,7 @@ cases,One place at 35° north,0.0,20.0,27/2,32,proven smallest,32,32/32/30,139.2
 cases,Greenland,61.6,25.0,27/2,54,proven smallest,54,54/54/47,105.212,0.0,1077.6,True,54,68
 cases,Nordic countries to the Pole,106.6,25.0,27/2,71,proven smallest,71,71/71/45,103.36,0.0,1074.9,True,71,75
 cases,The paper's region,106.666667,25.0,27/2,71,proven smallest,71,71/71/45,104.06,0.0,1075.9,True,71,75
-cases,New Zealand,12.7,25.0,27/2,66,proven smallest,66,66/66/20,131.84,0.0,1114.7,True,65,112
+cases,New Zealand,12.8,25.0,27/2,66,proven smallest,66,66/66/20,131.84,0.0,1114.7,True,65,112
 cases,Denmark,7.2,25.0,27/2,40,proven smallest,40,40/40/28,114.26,0.0,1090.8,True,40,75
 cases,Uganda,5.6,25.0,27/2,13,proven smallest,13,13/1/0,179.3,0.0,1148.0,True,13,135
 cases,Indonesia,46.0,25.0,27/2,18,proven smallest,18,18/1/0,179.96,0.0,1148.0,True,18,135
@@ -94,7 +94,7 @@ cases,One place at 35° north,0.0,25.0,27/2,40,proven smallest,40,40/40/38,137.8
 cases,Greenland,61.6,20.0,41/3,42,proven smallest,42,42/14/9,102.66,0.0,1013.6,True,42,52
 cases,Nordic countries to the Pole,106.6,20.0,41/3,56,proven smallest,56,56/4/2,104.06,0.0,1015.7,True,56,64
 cases,The paper's region,106.666667,20.0,41/3,53,proven smallest,53,53/53/22,106.7,0.0,1019.7,True,53,64
-cases,New Zealand,12.7,20.0,41/3,53,proven smallest,53,53/53/12,130.69,0.0,1053.7,True,53,90
+cases,New Zealand,12.8,20.0,41/3,53,proven smallest,53,53/53/12,130.69,0.0,1053.7,True,53,90
 cases,Denmark,7.2,20.0,41/3,35,proven smallest,35,35/5/1,113.91,0.0,1030.3,True,35,64
 cases,Uganda,5.6,20.0,41/3,12,proven smallest,12,12/1/0,177.19,0.0,1089.0,True,12,112
 cases,Indonesia,46.0,20.0,41/3,15,proven smallest,15,15/1/0,179.65,0.0,1089.1,True,15,112
@@ -103,7 +103,7 @@ cases,One place at 35° north,0.0,20.0,41/3,34,proven smallest,34,34/17/16,136.0
 cases,Greenland,61.6,25.0,41/3,60,proven smallest,60,60/10/4,104.06,0.0,1015.7,True,60,75
 cases,Nordic countries to the Pole,106.6,25.0,41/3,81,proven smallest,81,81/27/5,100.28,0.0,1010.1,True,81,85
 cases,The paper's region,106.666667,25.0,41/3,78,proven smallest,78,78/39/11,105.47,0.0,1017.8,True,78,85
-cases,New Zealand,12.7,25.0,41/3,72,proven smallest,72,72/9/0,131.66,0.0,1055.0,True,72,120
+cases,New Zealand,12.8,25.0,41/3,72,proven smallest,72,72/9/0,131.66,0.0,1055.0,True,72,120
 cases,Denmark,7.2,25.0,41/3,44,proven smallest,44,44/44/24,118.12,0.0,1036.4,True,44,85
 cases,Uganda,5.6,25.0,41/3,14,proven smallest,14,14/1/0,178.59,0.0,1089.1,True,14,150
 cases,Indonesia,46.0,25.0,41/3,20,proven smallest,20,20/1/0,179.824,0.0,1089.1,True,20,150
@@ -194,18 +194,30 @@ outlines,The paper's region,106.4,20.0,27/2,50,proven smallest,50,50/10/4,106.52
 outlines,The paper's region,106.4,25.0,27/2,71,proven smallest,71,71/71/45,104.06,0.0,1075.9,True,71,75
 outlines,The paper's region,106.4,20.0,41/3,53,proven smallest,53,53/53/22,106.7,0.0,1019.7,True,53,64
 outlines,The paper's region,106.4,25.0,41/3,78,proven smallest,78,78/39/11,105.47,0.0,1017.8,True,78,85
-outlines,New Zealand,12.7,20.0,15/1,114,proven smallest,114,114/19/15,129.69,0.0,617.1,True,114,209
-outlines,New Zealand,12.7,25.0,15/1,159,proven smallest,159,159/159/144,125.94,9.59,611.4,False,166,288
-outlines,New Zealand,12.7,20.0,14/1,62,smallest found,,62/31/13,131.56,0.0,939.5,True,60,105
-outlines,New Zealand,12.7,25.0,14/1,80,proven smallest,80,80/40/12,130.12,9.43,937.5,False,88,144
-outlines,New Zealand,12.7,20.0,13/1,40,proven smallest,40,40/10/6,129.38,0.0,1298.0,True,40,66
-outlines,New Zealand,12.7,25.0,13/1,53,proven smallest,53,53/53/12,131.48,0.0,1300.5,True,53,90
-outlines,New Zealand,12.7,20.0,12/1,28,proven smallest,28,28/14/4,128.233,12.91,1708.8,False,30,50
-outlines,New Zealand,12.7,25.0,12/1,36,proven smallest,36,36/12/5,129.38,0.0,1710.1,True,36,60
-outlines,New Zealand,12.7,20.0,27/2,48,proven smallest,48,48/24/15,130.78,0.0,1113.4,True,48,84
-outlines,New Zealand,12.7,25.0,27/2,66,smallest found,,66/66/20,131.84,0.0,1114.7,True,65,112
-outlines,New Zealand,12.7,20.0,41/3,52,proven smallest,52,52/26/16,130.985,3.866,1054.1,False,53,90
-outlines,New Zealand,12.7,25.0,41/3,72,proven smallest,72,72/9/0,131.66,0.0,1055.0,True,72,120
+outlines,New Zealand,12.8,20.0,15/1,114,proven smallest,114,114/19/15,129.69,0.0,617.1,True,114,209
+outlines,New Zealand,12.8,25.0,15/1,159,proven smallest,159,159/159/144,125.94,9.59,611.4,False,166,288
+outlines,New Zealand,12.8,20.0,14/1,62,smallest found,,62/31/13,131.56,0.0,939.5,True,60,105
+outlines,New Zealand,12.8,25.0,14/1,80,proven smallest,80,80/40/12,130.12,9.43,937.5,False,88,144
+outlines,New Zealand,12.8,20.0,13/1,40,proven smallest,40,40/10/6,129.38,0.0,1298.0,True,40,66
+outlines,New Zealand,12.8,25.0,13/1,53,proven smallest,53,53/53/12,131.48,0.0,1300.5,True,53,90
+outlines,New Zealand,12.8,20.0,12/1,28,proven smallest,28,28/14/4,128.233,12.91,1708.8,False,30,50
+outlines,New Zealand,12.8,25.0,12/1,36,proven smallest,36,36/12/5,129.38,0.0,1710.1,True,36,60
+outlines,New Zealand,12.8,20.0,27/2,48,proven smallest,48,48/24/15,130.78,0.0,1113.4,True,48,84
+outlines,New Zealand,12.8,25.0,27/2,66,smallest found,,66/66/20,131.84,0.0,1114.7,True,65,112
+outlines,New Zealand,12.8,20.0,41/3,52,proven smallest,52,52/26/16,130.985,3.866,1054.1,False,53,90
+outlines,New Zealand,12.8,25.0,41/3,72,proven smallest,72,72/9/0,131.66,0.0,1055.0,True,72,120
+outlines,New Zealand's main islands,12.2,20.0,15/1,88,proven smallest,88,88/88/73,134.46,0.07,624.0,False,93,209
+outlines,New Zealand's main islands,12.2,25.0,15/1,120,proven smallest,120,120/120/105,136.06,2.87,626.2,False,130,288
+outlines,New Zealand's main islands,12.2,20.0,14/1,47,proven smallest,47,47/47/33,133.698,20.036,942.3,False,52,105
+outlines,New Zealand's main islands,12.2,25.0,14/1,70,proven smallest,70,70/14/7,134.136,0.757,942.8,False,72,144
+outlines,New Zealand's main islands,12.2,20.0,13/1,36,smallest found,,36/9/6,131.25,0.0,1300.3,True,36,66
+outlines,New Zealand's main islands,12.2,25.0,13/1,44,proven smallest,44,44/44/31,134.06,15.49,1303.6,False,45,90
+outlines,New Zealand's main islands,12.2,20.0,12/1,26,proven smallest,26,26/13/4,128.75,0.0,1709.4,True,26,45
+outlines,New Zealand's main islands,12.2,25.0,12/1,33,proven smallest,33,33/11/5,129.92,0.0,1710.7,True,33,60
+outlines,New Zealand's main islands,12.2,20.0,27/2,43,proven smallest,43,43/43/16,131.56,0.0,1114.3,True,43,84
+outlines,New Zealand's main islands,12.2,25.0,27/2,57,proven smallest,57,57/57/47,133.75,0.0,1117.1,True,57,112
+outlines,New Zealand's main islands,12.2,20.0,41/3,45,proven smallest,45,45/15/5,132.5,0.0,1056.0,True,45,90
+outlines,New Zealand's main islands,12.2,25.0,41/3,59,proven smallest,59,59/59/25,133.75,0.0,1057.6,True,59,120
 outlines,Denmark,7.1,20.0,15/1,64,proven smallest,64,64/64/14,118.75,0.0,599.9,True,64,140
 outlines,Denmark,7.1,25.0,15/1,81,proven smallest,81,81/81/66,119.002,9.903,600.3,False,84,200
 outlines,Denmark,7.1,20.0,14/1,40,proven smallest,40,40/40/28,113.75,0.0,913.8,True,40,70

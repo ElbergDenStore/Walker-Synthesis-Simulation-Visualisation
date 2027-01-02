@@ -1,5 +1,5 @@
-# One strip of latitude of a region: from its westernmost to its easternmost land, rounded outwards to 0.1 degrees (Natural Earth, 1:50 million).
-# Commit: f104cd550a33e118d460caff5fbb9bbb85d354f2, with uncommitted changes
+# One strip of latitude of a region: from its westernmost to its easternmost land, rounded outwards to 0.1 degrees (Natural Earth, 1:50 million). Strips without land are left out. Made by: python -m walkersim.synthesis.regional.outlines, in the folder of the repository.
+# Commit: 90e181e4a8205c4f31fb096052a56c651d865267, with uncommitted changes
 region,south_deg,north_deg,west_deg,east_deg
 Greenland,59.8,60.3,-45.4,-43.1
 Greenland,60.3,60.8,-48.3,-42.7
@@ -180,7 +180,7 @@ The paper's region,82.583333,83.083333,-47.4,-21.5
 The paper's region,83.083333,83.583333,-45.1,-24.9
 The paper's region,83.583333,83.666667,-33.3,-30.4
 New Zealand,-52.6,-52.1,169.0,169.3
-New Zealand,-51.1,-50.6,165.9,166.3
+New Zealand,-51.1,-50.6,165.8,166.3
 New Zealand,-50.6,-50.1,166.0,166.3
 New Zealand,-47.6,-47.1,167.5,168.2
 New Zealand,-47.1,-46.6,167.6,169.5
@@ -209,6 +209,32 @@ New Zealand,-36.1,-35.6,173.4,175.5
 New Zealand,-35.6,-35.1,173.1,174.6
 New Zealand,-35.1,-34.6,172.8,174.1
 New Zealand,-34.6,-34.4,172.7,173.1
+New Zealand's main islands,-47.3,-46.8,167.5,168.3
+New Zealand's main islands,-46.8,-46.3,167.7,170.0
+New Zealand's main islands,-46.3,-45.8,166.4,170.8
+New Zealand's main islands,-45.8,-45.3,166.5,171.0
+New Zealand's main islands,-45.3,-44.8,166.8,171.2
+New Zealand's main islands,-44.8,-44.3,167.4,171.4
+New Zealand's main islands,-44.3,-43.8,168.0,173.2
+New Zealand's main islands,-43.8,-43.3,169.1,173.2
+New Zealand's main islands,-43.3,-42.8,170.0,173.4
+New Zealand's main islands,-42.8,-42.3,170.8,173.9
+New Zealand's main islands,-42.3,-41.8,171.2,174.3
+New Zealand's main islands,-41.8,-41.3,171.4,175.9
+New Zealand's main islands,-41.3,-40.8,172.0,176.3
+New Zealand's main islands,-40.8,-40.3,172.2,176.7
+New Zealand's main islands,-40.3,-39.8,174.5,177.1
+New Zealand's main islands,-39.8,-39.3,173.7,177.2
+New Zealand's main islands,-39.3,-38.8,173.7,178.0
+New Zealand's main islands,-38.8,-38.3,174.5,178.4
+New Zealand's main islands,-38.3,-37.8,174.6,178.5
+New Zealand's main islands,-37.8,-37.3,174.6,178.6
+New Zealand's main islands,-37.3,-36.8,174.4,176.0
+New Zealand's main islands,-36.8,-36.3,174.0,175.8
+New Zealand's main islands,-36.3,-35.8,173.6,175.6
+New Zealand's main islands,-35.8,-35.3,173.2,174.6
+New Zealand's main islands,-35.3,-34.8,173.0,174.4
+New Zealand's main islands,-34.8,-34.4,172.7,173.2
 Denmark,54.6,55.1,8.5,15.2
 Denmark,55.1,55.6,8.1,15.2
 Denmark,55.6,56.1,8.1,12.7

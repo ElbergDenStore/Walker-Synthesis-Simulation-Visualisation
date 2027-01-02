@@ -332,7 +332,7 @@ From `walkersim.synthesis.regional`.
 | `outlines.outline(name, min_elevation_deg)` | a region of the tables by its land, as a `StackOfStrips` of half a degree |
 | `smallest_of_track.smallest_for_band(track, region)` | the smallest Walker Delta that covers the whole band from the track, over all inclinations from 0 to 180 degrees |
 | `savings.height_for_band_m(region, num_sats, from_height_m)` | how high the whole band can be served with so many satellites |
-| `savings.lowest_elevation_deg(design, region, day)` | the worst elevation over a region on a day, flown with SGP4 |
+| `sgp4_flight.lowest_elevation_deg(design, region, day, in_other_hemisphere)` | the worst elevation found over a region on a day, flown with SGP4; also for the mirror image at the opposite latitudes |
 
 One region from orbits that linger over it: ellipses, geosynchronous and medium orbits whose ground track repeats
 (`docs/regional_ellipses.md`). On the command line: `walkersim synthesize ellipses`.

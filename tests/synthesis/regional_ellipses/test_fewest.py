@@ -27,7 +27,7 @@ def test_circles_need_as_many_as_the_search_for_low_orbits_says(turns) -> None:
     kind = OrbitKind(track, "circle")
     found = fewest_satellites(kind, GREENLAND, never_enough(kind, GREENLAND), 16)
     assert found.undecided == ()
-    assert found.design.layout.num_sats == answer_case(track, GREENLAND, False).smallest.num_sats
+    assert found.design.layout.num_sats == answer_case(track, GREENLAND, False).design.num_sats
 
 
 def test_the_design_serves_as_printed_and_the_number_is_the_smallest() -> None:

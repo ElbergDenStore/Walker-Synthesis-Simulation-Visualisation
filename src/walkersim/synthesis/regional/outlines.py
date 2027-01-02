@@ -28,25 +28,32 @@ if TYPE_CHECKING:
 
 NORDIC = ("Denmark", "Norway", "Sweden", "Finland", "Aland", "Iceland", "Faroe Islands", "Greenland")
 TO_THE_POLE = "Nordic countries to the Pole"
+MAIN_ISLANDS = "New Zealand's main islands"
+BOXES = REGIONS | {MAIN_ISLANDS: ((-47.3, -34.4), (166.4, 178.6))}
+"""Latitudes and longitudes within which an outline is taken. The main islands are New Zealand without the
+Auckland and Campbell Islands, which lie 3 to 5 degrees further south."""
 OUTLINES = {
     "Greenland": ("Greenland",),
     TO_THE_POLE: NORDIC,
     "The paper's region": NORDIC,
     "New Zealand": ("New Zealand",),
+    MAIN_ISLANDS: ("New Zealand",),
     "Denmark": ("Denmark",),
     "Uganda": ("Uganda",),
     "Indonesia": ("Indonesia",),
 }
-"""Whose land makes the outline of a region of `cases.py`, by the names of Natural Earth (Norway has Svalbard
+"""Whose land makes the outline of a region, by the names of Natural Earth (Norway has Svalbard
 and Jan Mayen). Land outside the box of the region is left out."""
 STRIP_deg = 0.5
 STRIPS_TABLE = Path(__file__).with_name("outline_strips.csv")
 ABOUT_STRIPS = (
     "One strip of latitude of a region: from its westernmost to its easternmost land, rounded outwards to "
-    "0.1 degrees (Natural Earth, 1:50 million)."
+    "0.1 degrees (Natural Earth, 1:50 million). Strips without land are left out. Made by: python -m "
+    "walkersim.synthesis.regional.outlines, in the folder of the repository."
 )
 
 COUNTRIES = ("Greenland", "Indonesia")
+"""Two countries whose boxes are wide enough for the argument, and whose land is not."""
 STEP_deg = 0.1
 """From one latitude to the next."""
 WIDTHS_TABLE = Path("data/regional_designs/outline_widths.csv")
@@ -78,7 +85,7 @@ def strip_rows(name: str) -> list[Row]:
     """Return a row for each strip of an outline, from the south of its box to the north."""
     from shapely.geometry import box
 
-    (south_deg, north_deg), (west_deg, east_deg) = REGIONS[name]
+    (south_deg, north_deg), (west_deg, east_deg) = BOXES[name]
     land = land_of(*OUTLINES[name]).intersection(box(west_deg, south_deg, east_deg, north_deg))
     edges = [
         south_deg + number * STRIP_deg for number in range(math.ceil((north_deg - south_deg) / STRIP_deg))

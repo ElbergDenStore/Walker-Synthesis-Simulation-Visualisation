@@ -11,7 +11,8 @@ It makes the tables in `data/regional_designs/`, which docs/regional_designs.md 
   stored rows;
 - `smallest_of_track.csv` with the smallest design of the track for every stored row, over all inclinations
   (`smallest_of_track.py`);
-- `edges.csv` and `gap_latitudes.csv` with the latitudes that decide (`latitudes.py`);
+- `edges.csv`, `gap_latitudes.csv` and `steps.csv` with the latitudes and heights that decide
+  (`latitudes.py`);
 - `cases_irregular.csv` and `places_irregular.csv` with the satellites of the irregular designs.
 
 A table is written after each answer. Answers that are in it already are not searched again.
@@ -20,7 +21,7 @@ A table is written after each answer. Answers that are in it already are not sea
 import argparse
 import sys
 import time
-from collections.abc import Callable, Iterator, Sequence
+from collections.abc import Callable, Iterable, Iterator, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -39,6 +40,8 @@ from walkersim.synthesis.regional.latitudes import (
     edge_rows,
     gap_latitude_rows,
     has_edges,
+    has_steps,
+    step_rows,
 )
 from walkersim.synthesis.regional.outlines import OUTLINES, outline
 from walkersim.synthesis.regional.savings import saving_row
@@ -51,7 +54,9 @@ from walkersim.synthesis.regional.tables import (
     ABOUT_SATELLITES,
     ABOUT_SAVINGS,
     ABOUT_SMALLEST,
+    ABOUT_STEPS,
     case_row,
+    is_saving,
     outline_row,
     satellite_rows,
 )
@@ -82,25 +87,43 @@ class Question:
         return self.name, round(self.region.width_deg, 6), self.region.min_elevation_deg, str(self.track)
 
 
+NAMES_OF_A_ROW = ("table", "region", "width_deg", "min_elevation_deg", "track")
+NAMES_OF_AN_OUTLINE = ("region", "min_elevation_deg", "track")
+
+
 @dataclass(frozen=True)
-class StoredRows:
+class FromStored:
     """How a table is made from the rows of others."""
 
-    tables: tuple[str, ...]
+    sources: tuple[str, ...]
     is_asked: Callable[[dict[str, str]], bool]
-    """Whether a stored row gets one in the new table."""
-    to_row: Callable[[str, dict[str, str]], Row]
-    """From the name of the other table and its row."""
+    """Whether a stored row has rows in the new table."""
+    to_rows: Callable[[str, dict[str, str]], Iterable[Row]]
+    """From the name of the source and its row."""
     about: str
+    names: tuple[str, ...] = NAMES_OF_AN_OUTLINE
+    """The columns by which a new row shows from which row it was made."""
 
 
-@dataclass(frozen=True)
-class RowsOfLatitudes:
-    """How a table about latitudes is made from the rows of `outlines.csv`."""
-
-    is_asked: Callable[[dict[str, str]], bool]
-    to_rows: Callable[[dict[str, str]], Iterator[Row]]
-    about: str
+FROM_STORED = {
+    "savings": FromStored(
+        ("cases", "places", "outlines"),
+        is_saving,
+        lambda table, row: [saving_row(table, row)],
+        ABOUT_SAVINGS,
+        NAMES_OF_A_ROW,
+    ),
+    "smallest_of_track": FromStored(
+        TABLES,
+        lambda row: True,
+        lambda table, row: [smallest_row(table, row)],
+        ABOUT_SMALLEST,
+        NAMES_OF_A_ROW,
+    ),
+    "edges": FromStored(("outlines",), has_edges, edge_rows, ABOUT_EDGES),
+    "gap_latitudes": FromStored(("outlines",), is_saving, gap_latitude_rows, ABOUT_GAP_LATITUDES),
+    "steps": FromStored(("outlines",), has_steps, step_rows, ABOUT_STEPS),
+}
 
 
 def questions() -> Iterator[Question]:
@@ -128,6 +151,7 @@ def questions() -> Iterator[Question]:
 def main(arguments: Sequence[str] | None = None) -> int:
     """Run `walkersim synthesize regional` with the arguments after those words."""
     options = _parser().parse_args(arguments)
+    num_asked = 0
     for question in questions():
         if options.table and question.table != options.table:
             continue
@@ -135,62 +159,38 @@ def main(arguments: Sequence[str] | None = None) -> int:
             continue
         if options.track and str(question.track) != options.track:
             continue
+        num_asked += 1
         _answer(question, options.output)
-    for table, asked in STORED_ROWS_OF.items():
+    for table in FROM_STORED:
         if options.table in (None, table):
-            _write_from_stored(table, asked, options)
-    is_about_all = not (options.region or options.track)
-    for table, of_latitudes in LATITUDES_OF.items():
-        if is_about_all and options.table in (None, table):
-            _write_latitudes(table, of_latitudes, options.output)
+            num_asked += _write_from_stored(table, options)
+    if num_asked == 0:
+        print("No table has rows for these options.", file=sys.stderr)
+        return 1
     return 0
 
 
-def _is_saving(row: dict[str, str]) -> bool:
-    return int(row["saved_sats"]) > 0
-
-
-STORED_ROWS_OF: dict[str, StoredRows] = {
-    "savings": StoredRows(("cases", "places", "outlines"), _is_saving, saving_row, ABOUT_SAVINGS),
-    "smallest_of_track": StoredRows(TABLES, lambda row: True, smallest_row, ABOUT_SMALLEST),
-}
-
-
-LATITUDES_OF: dict[str, RowsOfLatitudes] = {
-    "edges": RowsOfLatitudes(has_edges, edge_rows, ABOUT_EDGES),
-    "gap_latitudes": RowsOfLatitudes(_is_saving, gap_latitude_rows, ABOUT_GAP_LATITUDES),
-}
-
-
-def _write_from_stored(table: str, asked: StoredRows, options: argparse.Namespace) -> None:
-    """Write a table with one row for each stored row that is asked for. What is in it already stays."""
-    path = options.output / f"{table}.csv"
+def _write_from_stored(table: str, options: argparse.Namespace) -> int:
+    """Write the rows of a table for each stored row that is asked for, and return how many stored rows were.
+    What is in the table already stays."""
+    made, path = FROM_STORED[table], options.output / f"{table}.csv"
     rows = read_rows(path) if path.exists() else []
-    answered = {(row["table"], *_key_of_row(row)) for row in rows}
-    for source in asked.tables:
+    answered = {tuple(row[name] for name in made.names) for row in rows}
+    num_asked = 0
+    for source in made.sources:
         for row in read_rows(options.output / f"{source}.csv"):
+            key = tuple(({"table": source} | row)[name] for name in made.names)
             is_chosen = options.region in (None, row["region"]) and options.track in (None, row["track"])
-            if not (is_chosen and asked.is_asked(row)) or (source, *_key_of_row(row)) in answered:
+            if not (is_chosen and made.is_asked(row)):
+                continue
+            num_asked += 1
+            if key in answered:
                 continue
             started = time.monotonic()
-            rows.append(asked.to_row(source, row))
-            write_rows(path, rows, asked.about)
-            print(*rows[-1].values(), f"({time.monotonic() - started:.0f} s)", flush=True)
-
-
-def _write_latitudes(table: str, of_latitudes: RowsOfLatitudes, folder: Path) -> None:
-    """Write a table with several rows for each row of `outlines.csv` that is asked for. What is in it already
-    stays."""
-    path = folder / f"{table}.csv"
-    rows = read_rows(path) if path.exists() else []
-    names = ("region", "min_elevation_deg", "track")
-    answered = {tuple(row[name] for name in names) for row in rows}
-    for row in read_rows(folder / "outlines.csv"):
-        if of_latitudes.is_asked(row) and tuple(row[name] for name in names) not in answered:
-            started = time.monotonic()
-            rows += of_latitudes.to_rows(row)
-            write_rows(path, rows, of_latitudes.about)
-            print(table, *(row[name] for name in names), f"({time.monotonic() - started:.0f} s)", flush=True)
+            rows += made.to_rows(source, row)
+            write_rows(path, rows, made.about)
+            print(table, *rows[-1].values(), f"({time.monotonic() - started:.0f} s)", flush=True)
+    return num_asked
 
 
 def _answer(question: Question, folder: Path) -> None:
@@ -232,18 +232,17 @@ def _parser() -> argparse.ArgumentParser:
         prog="walkersim synthesize regional",
         description="Compare constellations for one region, on a ground track that repeats, with the "
         "smallest ones for the whole band of its latitudes. Makes the tables of docs/regional_designs.md, "
-        "and goes on where it was stopped. Everything together takes some hours on one processor.",
+        "and goes on where it was stopped: a row that is in the folder is not made again. Everything "
+        "together takes about ten hours on one processor.",
     )
     parser.add_argument(
         "--output",
         type=Path,
         default=Path("data/regional_designs"),
         metavar="DIR",
-        help="folder of the tables",
+        help="folder of the tables; to make them from nothing, name an empty one",
     )
-    parser.add_argument(
-        "--table", choices=(*TABLES, *STORED_ROWS_OF, *LATITUDES_OF), help="make only this table"
-    )
+    parser.add_argument("--table", choices=(*TABLES, *FROM_STORED), help="make only this table")
     parser.add_argument("--region", metavar="NAME", help="only the rows of this name")
     parser.add_argument("--track", metavar="TURNS/DAYS", help="only this track, for example 13/1")
     return parser
