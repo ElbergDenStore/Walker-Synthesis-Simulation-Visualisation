@@ -5,10 +5,12 @@ what the systems serve.
 
 from pathlib import Path
 
+from walkersim.orbit_history.common_tracks import write_common_tracks
 from walkersim.orbit_history.element_sets import read_celestrak_csv
 from walkersim.orbit_history.ellipses import write_ellipses
 from walkersim.orbit_history.held_tables import write_held
 from walkersim.orbit_history.held_tracks import track_satellites
+from walkersim.orbit_history.low_bands import write_low_bands
 from walkersim.orbit_history.low_shells import write_low_shells
 from walkersim.orbit_history.payloads import read_payload_series, read_payloads
 from walkersim.orbit_history.same_track import write_same_track
@@ -31,6 +33,8 @@ def write_regional(folder: Path, output: Path) -> list[Path]:
         *write_same_track(satellites, today, payloads, output),
         *write_with_the_sun(satellites, output),
         *write_low_shells(satellites, today, payloads, output),
+        *write_low_bands(today, payloads, output),
+        *write_common_tracks(today, payloads, output),
         *write_ellipses(satellites, year, today, payloads, output),
         *write_service(today, payloads, output),
         *write_beside_walker(today, payloads, output),

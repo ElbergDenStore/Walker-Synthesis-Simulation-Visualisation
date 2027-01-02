@@ -22,7 +22,9 @@ air drag does. `docs/real_constellations.md` has the questions and the answers.
 | `today_tables` | the table of today's shells |
 | `synchronising_table`, `matching_tables`, `region_tables` | the calculated tables |
 | `payloads`, `track_hold`, `held_tracks` | find, among all payloads, those that keep a ground track |
-| `same_track`, `with_the_sun`, `low_shells`, `ellipses` | trains on one track, planes in step |
+| `same_track`, `common_tracks` | low satellites on one ground track |
+| `with_the_sun`, `low_shells` | planes in step |
+| `low_bands`, `ellipses` | what low shells serve; the long ellipses |
 | `service`, `systems` | what users see of satellites on any orbit, and the systems looked at |
 | `held_tables`, `service_tables`, `walker_beside`, `regional_tables` | the tables in `data/real_regional/` |
 | `csv_table` | writes and reads a table |

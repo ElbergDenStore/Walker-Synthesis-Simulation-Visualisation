@@ -91,6 +91,7 @@ AVAILABLE_FIGURES = {
     "real-ellipses": "real_ellipses",
     "real-bands": "real_bands",
     "real-low-tracks": "real_low_tracks",
+    "real-one-track": "real_one_track",
     "real-track-places": "real_track_places",
     "real-followers": "real_followers",
     "real-oneweb": "real_oneweb",

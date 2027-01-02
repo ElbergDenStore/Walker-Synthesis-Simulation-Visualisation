@@ -1,5 +1,7 @@
 """Planes of low shells in step, and with the Sun, on satellites that never flew."""
 
+from dataclasses import fields
+
 import numpy as np
 import pytest
 from walkersim._core import CircularOrbit
@@ -7,8 +9,10 @@ from walkersim._core import CircularOrbit
 from tests.orbit_history.made_up_shells import fly
 from walkersim.constants import EARTH_RADIUS_EQUATOR_m
 from walkersim.orbit_history.daily import latest_elements
+from walkersim.orbit_history.element_sets import ElementSets
 from walkersim.orbit_history.held_tracks import SUN_SYNCHRONOUS, track_satellites
-from walkersim.orbit_history.low_shells import carried_on, plane_pair_rows, plane_rows
+from walkersim.orbit_history.low_bands import carried_on
+from walkersim.orbit_history.low_shells import named_shells, plane_pair_rows, plane_rows
 from walkersim.orbit_history.payloads import Payload
 from walkersim.orbit_history.shells import Shell
 from walkersim.orbit_history.synchronising import matching_height_m
@@ -45,6 +49,45 @@ def test_the_inclination_asked_for_makes_all_planes_turn_alike():
     rates = [row["node_rate_J2_deg_per_day"] for row in plane_rows("today", heights_m, asked_deg, None)]
     assert np.ptp(rates) < 2e-5
     assert np.ptp([row["node_rate_J2_deg_per_day"] for row in first]) > 0.003
+
+
+def test_a_plane_is_compared_with_the_one_beside_it_in_space():
+    """Three planes at nodes of 10, 40 and 25 degrees: the lowest and the highest are beside each other."""
+    heights_m = np.repeat([1175e3, 1200e3, 1219e3], 20)
+    nodes_deg = np.repeat([10.0, 40.0, 25.0], 20)
+    lowest, middle, highest = plane_rows("today", heights_m, np.full(60, 87.9), None, nodes_deg)
+    assert [row["next_plane_east_deg"] for row in (lowest, highest, middle)] == [15, 15, 330]
+    assert [row["above_next_plane_east_km"] for row in (lowest, highest)] == [-44, 19]
+    # A turn takes longer by 3/2 of the share of height, on 13.2 turns a day
+    ahead_deg_per_day = lowest["satellites_run_ahead_of_next_plane_east_deg_per_day"]
+    assert ahead_deg_per_day == pytest.approx(360 * 13.2 * 1.5 * 44 / (6378 + 1197), rel=0.02)
+
+
+def test_a_shell_has_one_in_a_hundred_of_its_name():
+    def shell(height_m: float, num_sats: int) -> ElementSets:
+        orbits = [
+            CircularOrbit(EARTH_RADIUS_EQUATOR_m + height_m, np.radians(53), 0.0, 0.01 * k)
+            for k in range(num_sats)
+        ]
+        sets = fly(orbits, 0)
+        return sets.select(np.append(np.diff(sets.satellite) != 0, True))
+
+    large, small = shell(550e3, 590), shell(600e3, 10)
+    together = ElementSets(
+        np.arange(600),
+        *(
+            np.concatenate([getattr(large, field.name), getattr(small, field.name)])
+            for field in fields(ElementSets)[1:]
+        ),
+    )
+
+    def sizes(name: str, **limits) -> list[int]:
+        payloads = {k: Payload(f"{name} {k}", "NOBODY", "+", "2024-01-01") for k in range(600)}
+        return sorted(len(members) for _, _, members in named_shells(together, payloads, **limits))
+
+    assert sizes("MADE UP") == [10, 590]
+    assert sizes("MADE UP", least_share=0.02) == [590]
+    assert sizes("COSMOS") == []
 
 
 def test_an_orbit_carried_on_by_J2_stays_with_one_that_is_flown():

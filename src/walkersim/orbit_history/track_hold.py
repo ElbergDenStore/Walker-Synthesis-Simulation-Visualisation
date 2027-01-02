@@ -100,7 +100,8 @@ class HeldCycle:
     band_deg: float
     """Width of the band of longitudes that it stayed in for 96 % of the sets."""
     chance: float
-    """How likely a track of any cycle is held this well by chance."""
+    """How likely some cycle is held this well by chance. With `LIMITS` it cannot exceed about 0.029, as only
+    bands that are narrow enough are counted: a value near that means "as bad as can be", not "3 %"."""
 
     @property
     def distance_between_tracks_deg(self) -> float:
@@ -178,10 +179,10 @@ def chance_of_any_cycle(
 ) -> float:
     """Return how likely it is that, of all cycles, some one is held as well as the best one was.
 
-    `smallest_chance` is that of the best cycle as if no other had been tried. With any other cycle of up to D
-    days the same is reached by a satellite whose turns per day are within smallest_chance / (2 x number of
-    such cycles) of N / D, and whose band is not too wide. The answer is the share of all turns per day, from
-    half a turn below to half a turn above, that lies within reach of at least one cycle.
+    `smallest_chance` is that of the best cycle alone, as if no other had been tried. With any other cycle of
+    up to D days the same is reached by a satellite whose turns per day are within smallest_chance / (2 x
+    number of such cycles) of N / D, and whose band is not too wide. The answer is the share of all turns per
+    day, from half a turn below to half a turn above, that lies within reach of at least one cycle.
     """
     turns, days = _cycles_around(round(turns_per_day), limits.longest_cycle_days)
     fraction = turns / days

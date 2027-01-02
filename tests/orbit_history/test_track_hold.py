@@ -177,7 +177,7 @@ def test_a_held_ellipse_is_found_with_its_turns_per_day():
     day = 20000 + np.arange(0, 200, 1.37)
     one = np.ones(len(day))
     eccentricity, inclination_deg = 0.7, 63.4349
-    mean_motion = 2.00561
+    mean_motion = 2.0061221  # which the rates make 2 turns a day
     probe = ElementSets(
         one, day, mean_motion * one, eccentricity * one, inclination_deg * one, 0 * one, 270 * one, 0 * one
     )
@@ -188,7 +188,8 @@ def test_a_held_ellipse_is_found_with_its_turns_per_day():
     assert found.kind == LONG_ELLIPSE
     assert (found.cycle.turns, found.cycle.days) == (2, 1)
     assert found.turns_per_day == pytest.approx(float(turns_per_day(sets)[0]), abs=1e-6)
-    assert found.is_held == (found.cycle.band_deg <= 10)
+    assert found.cycle.band_deg < 0.1
+    assert found.is_held
 
 
 def test_the_layout_of_glonass_puts_all_satellites_on_one_track():

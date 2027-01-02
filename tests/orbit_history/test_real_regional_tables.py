@@ -156,11 +156,51 @@ def test_which_low_shells_turn_alike_today():
     assert np.abs(column(large, "planes_drift_deg_per_day")).min() > 0.9
 
 
-def test_every_low_shell_below_50_degrees_serves_all_longitudes_alike():
+def test_one_low_shell_below_50_degrees_keeps_its_longitudes_unlike():
+    """That of Yaogan-50, whose track repeats every day. In all others the difference goes with the days."""
     bands = rows("low_bands")
     assert len(bands) == 17
     for name in ("fewest_over_most_at_equator", "fewest_over_most_at_edge"):
-        assert column(bands, name).min() > 0.9
+        unlike = [(row["name"], row["shell"]) for row in bands if float(row[name]) < 0.975]
+        assert unlike == [("YAOGAN", "955.0 km, 142°")]
+
+
+def test_five_yaogan_50_in_five_planes_share_one_daily_track():
+    found = rows("common_tracks")
+    assert {(row["group"], row["num_planes"]) for row in found} == {
+        ("KORSAT", "3"),
+        ("TIANPING", "1"),
+        ("YAOGAN", "5"),
+    }
+    yaogan = [row for row in found if row["group"] == "YAOGAN"]
+    assert {(row["turns"], row["days"]) for row in yaogan} == {("14", "1")}
+    assert np.ptp(column(yaogan, "crossing_deg")) < 0.03
+    assert column(yaogan, "moved_deg").max() < 0.03
+
+
+def test_the_daily_track_favours_longitudes_more_the_higher_a_satellite_must_stand():
+    seen = [row for row in rows("common_tracks_seen") if row["group"] == "YAOGAN"]
+    worst = {}
+    for elevation in ("10.0", "20.0", "40.0"):
+        ratios = []
+        for latitude in range(0, 41, 5):
+            minutes = [
+                float(row["minutes_per_day"])
+                for row in seen
+                if row["min_elevation_deg"] == elevation and float(row["latitude_deg"]) == latitude
+            ]
+            ratios.append(min(minutes) / max(minutes))
+        worst[elevation] = round(min(ratios), 2)
+    assert worst == {"10.0": 0.86, "20.0": 0.83, "40.0": 0.63}
+
+
+def test_planes_of_oneweb_beside_each_other_slip_fast():
+    """Except across the seam of the star, where the next plane east is half a turn away."""
+    planes = [row for row in rows("planes_by_height") if row["period"] == "today"]
+    beside = [row for row in planes if float(row["next_plane_east_deg"]) < 20]
+    slip = np.abs(column(beside, "satellites_run_ahead_of_next_plane_east_deg_per_day"))
+    assert (len(beside), np.sum(slip > 18)) == (11, 10)
+    assert (slip.min(), slip[slip > 18].min(), slip.max()) == pytest.approx((3.67, 18.72, 22.57), abs=0.03)
 
 
 def test_all_ellipses_of_12_and_16_hours_are_near_the_critical_inclination():
@@ -175,6 +215,13 @@ def test_all_ellipses_of_12_and_16_hours_are_near_the_critical_inclination():
     assert len(shown) == 20
     inclination_deg = column(shown, "inclination_deg")
     assert (inclination_deg.min(), inclination_deg.max()) == (62.7, 65.5)
+    # Just outside, within 5 %, are five; the three unnamed ones were launched in 2026
+    near = [
+        row["name"]
+        for row, rate in zip(ellipses, turns, strict=True)
+        if 0.02 <= min(abs(rate / 1.5 - 1), abs(rate / 2 - 1)) < 0.05
+    ]
+    assert len(near) == 5, near
 
 
 def test_positions_hold_for_a_day_to_some_kilometres():

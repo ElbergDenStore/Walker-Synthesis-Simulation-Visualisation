@@ -138,8 +138,8 @@ def draw_low_tracks() -> Figure:
     italy = figure.add_subplot(parts[1], projection=ccrs.Mercator())
     for axes, name, width in ((world, "TELEOS-2", 0.5), (italy, "CSG-1", 0.8)):
         (track,) = tracks_of("low_tracks.csv", name, by="name")
-        _draw_land(axes)
-        _draw_line(axes, track, BLUE, width)
+        draw_land(axes)
+        draw_line(axes, track, BLUE, width)
     world.set_extent((75, 155, -32, 32), crs=PLATE)
     world.set_title(_title_of_low("TELEOS-2"), fontsize=SMALL_PT)
     italy.set_extent((5, 20, 35, 48), crs=PLATE)
@@ -160,7 +160,7 @@ def _title_of_low(name: str) -> str:
 
 def _draw_service(axes: GeoAxes, system: str) -> QuadMesh:
     latitudes, longitudes, lowest = grid_of(system)
-    _draw_land(axes)
+    draw_land(axes)
     mesh = axes.contourf(
         np.append(longitudes, 180),
         latitudes,
@@ -172,11 +172,11 @@ def _draw_service(axes: GeoAxes, system: str) -> QuadMesh:
         zorder=2,
     )
     for track in tracks_of("service_tracks.csv", system):
-        _draw_line(axes, track, TRACK_COLOR, 0.9)
+        draw_line(axes, track, TRACK_COLOR, 0.9)
     return mesh
 
 
-def _draw_land(axes: GeoAxes) -> None:
+def draw_land(axes: GeoAxes) -> None:
     """Fill the land below the colours of the service, and draw its coast above them."""
     land = list(shapereader.Reader(LAND_FILE).geometries())
     axes.add_geometries(land, crs=PLATE, facecolor="0.82", edgecolor="none", zorder=1)
@@ -191,7 +191,7 @@ def _draw_land(axes: GeoAxes) -> None:
         labels.xlabel_style = labels.ylabel_style = {"size": TINY_PT}
 
 
-def _draw_line(axes: GeoAxes, track: np.ndarray, color: str, width: float) -> None:
+def draw_line(axes: GeoAxes, track: np.ndarray, color: str, width: float) -> None:
     """Draw a track, with a break where it crosses the edge of the map or leaves the part that is kept."""
     minute, longitude, latitude = track.T
     is_later = np.diff(minute) > 1.5 * np.diff(minute).min()

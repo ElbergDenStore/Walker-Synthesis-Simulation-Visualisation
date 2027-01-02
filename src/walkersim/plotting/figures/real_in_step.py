@@ -4,7 +4,7 @@
 |---|---|
 | `walkersim figure real-track-places` | where the tracks of four navigation systems lie |
 | `walkersim figure real-followers` | who follows whom on one track, over its days |
-| `walkersim figure real-oneweb` | how OneWeb's planes are steeper the lower they are |
+| `walkersim figure real-oneweb` | how OneWeb's lower planes are on the whole steeper |
 | `walkersim figure real-sun` | height and inclination that keep a plane with the Sun, and the local times |
 """
 
@@ -99,9 +99,18 @@ def draw_followers() -> Figure:
                 ha="left" if day == 0 else "center",
                 va="bottom" if above else "top",
             )
+    longest_days = max(int(train[0]["days"]) for train in shown)
+    axes.text(
+        longest_days,
+        len(shown) - 0.35,
+        "One orbit each. Some only happen to be there:\nGCOM-W1 and Lobachevsky are not of the group",
+        fontsize=7,
+        ha="right",
+        va="top",
+    )
     axes.set(
         xlabel=axis_label("passes the same places later by", "days"),
-        xlim=(-0.3, 29.5),
+        xlim=(-0.3, longest_days + 0.8),
         ylim=(-0.6, len(shown) - 0.3),
         yticks=range(len(shown)),
         yticklabels=[f"{train[0]['turns']} in {train[0]['days']} d" for train in reversed(shown)],
@@ -139,7 +148,13 @@ def draw_oneweb() -> Figure:
             "node_rate_J2_deg_per_day",
         )
     )
-    slope.plot(height_km, asked, color="black", linewidth=1.2, label="Asked by J2")
+    slope.plot(
+        height_km,
+        asked,
+        color="black",
+        linewidth=1.2,
+        label="Asked by J2, from\nthe Seventh Plane",
+    )
     slope.plot(height_km, inclination, "o", color=BLUE, markersize=5, label="OneWeb")
     slope.set(ylabel=axis_label("inclination", "deg"))
     slope.ticklabel_format(useOffset=False)

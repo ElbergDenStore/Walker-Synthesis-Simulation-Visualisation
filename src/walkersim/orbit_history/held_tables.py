@@ -8,7 +8,8 @@ keep a track, so those that are left alone say something about the rule only abo
 `high_not_held.csv`: each working payload on a medium, a long or an inclined 24-hour orbit that does
 not.
 `navigation_steps.csv`: how often, and by how much, navigation satellites changed height.
-`held_systems.csv`: those that do, put together by owner, name and cycle; without geostationary and low ones.
+`held_systems.csv`: the satellites that keep a track, put together by owner, name and cycle; without
+geostationary and low ones.
 """
 
 import re

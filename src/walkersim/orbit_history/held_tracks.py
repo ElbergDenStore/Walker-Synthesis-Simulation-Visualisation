@@ -48,7 +48,7 @@ SUN_SYNCHRONOUS = "low, Sun-synchronous"
 LOW = "low, other"
 
 SMALL_STEP_m = 100.0
-"""In medium orbits. Satellites on station there make steps of more than 130 m, or none above 95 m."""
+"""In medium orbits. Navigation satellites on station make steps of more than 130 m, or none above 91 m."""
 WORKING = "working"
 WORKED_THEN = "flown in the year, not working today"
 LEFT_ALONE = "left alone"

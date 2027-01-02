@@ -328,6 +328,11 @@ FIGURES = {
         "the tracks of two low satellites that repeat",
         "real_regional_maps.make_low_tracks",
     ),
+    "real-one-track": FigureEntry(
+        "docs/real_regional_constellations.md",
+        "five low satellites in five planes that share one daily track",
+        "real_one_track.make_one_track",
+    ),
     "real-track-places": FigureEntry(
         "docs/real_regional_constellations.md",
         "where the tracks of navigation satellites lie, flown and left alone",
