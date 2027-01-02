@@ -33,6 +33,7 @@ from walkersim.synthesis.regional.cases import OnTrack
 from walkersim.synthesis.regional.designs import RegionalWalker
 from walkersim.synthesis.regional.settle import Inclinations
 from walkersim.synthesis.regional.share_bound import ShareBound
+from walkersim.synthesis.regional.simulated_check import uncovered_samples
 from walkersim.synthesis.regional.tables import design_of, region_of, track_of
 from walkersim.synthesis.regional.walker_search import SEARCH_CELL_deg, may_beat_its_band, smallest_in_cell
 from walkersim.synthesis.smallest.found_design import FoundDesign
@@ -213,6 +214,8 @@ def smallest_row(table: str, row: dict[str, str]) -> Row:
     known = [design_of(row)] if row["on_track"] == OnTrack.YES else []
     smallest = smallest_of_track(track, region, ShareBound(track, region), known, settled_below)
     design = smallest.design
+    if uncovered_samples(design.orbits, track, region):
+        raise ArithmeticError(f"the simulation sees a gap in {design}")
     is_proven = smallest.at_least == design.num_sats and row["num_undecided_layouts"] == "0"
     at_its_height = BandSearch(region).at(design.orbit_height_m)
     zone = ZoneRequirement(region.latitude_range_deg, region.min_elevation_deg)

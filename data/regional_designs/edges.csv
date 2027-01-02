@@ -1,5 +1,5 @@
 # The band's minimum at the height of a row of outlines.csv, for its latitudes and for fewer of them.
-# Commit: 1c70fb5ef60a349756cad12cd73522941e92ed7a, with uncommitted changes
+# Commit: 1f9337bbf2e2e13574190769c4bea3c310570231, with uncommitted changes
 region,min_elevation_deg,track,orbit_height_km,south_deg,north_deg,band_sats,is_proven
 Greenland,20.0,15/1,573.7,59.8,83.6,111,True
 Greenland,20.0,15/1,573.7,60.8,83.6,105,True
@@ -10,6 +10,7 @@ Greenland,20.0,15/1,573.7,67.8,83.6,68,True
 Greenland,20.0,15/1,573.7,69.8,83.6,62,True
 Greenland,20.0,15/1,573.7,59.8,81.6,106,True
 Greenland,20.0,15/1,573.7,59.8,79.6,98,True
+Greenland,20.0,15/1,573.7,60.3,83.6,105,True
 Greenland,25.0,15/1,534.0,59.8,83.6,178,True
 Greenland,25.0,15/1,534.0,60.8,83.6,175,True
 Greenland,25.0,15/1,534.0,61.8,83.6,168,True
@@ -73,3 +74,21 @@ The paper's region,25.0,13/1,1228.9,62.583333,83.666667,39,True
 The paper's region,25.0,13/1,1228.9,64.583333,83.666667,36,True
 The paper's region,25.0,13/1,1228.9,54.583333,81.666667,54,True
 The paper's region,25.0,13/1,1228.9,54.583333,79.666667,54,True
+New Zealand,20.0,15/1,495.1,-52.6,-34.4,159,True
+New Zealand,20.0,15/1,495.1,-47.3,-34.4,130,True
+New Zealand,25.0,15/1,497.3,-52.6,-34.4,237,True
+New Zealand,25.0,15/1,497.3,-47.3,-34.4,192,True
+New Zealand,20.0,14/1,827.0,-52.6,-34.4,73,True
+New Zealand,20.0,14/1,827.0,-47.3,-34.4,61,True
+New Zealand,25.0,14/1,826.6,-52.6,-34.4,99,True
+New Zealand,25.0,14/1,826.6,-47.3,-34.4,86,True
+New Zealand,25.0,13/1,1202.4,-52.6,-34.4,59,True
+New Zealand,25.0,13/1,1202.4,-47.3,-34.4,52,True
+New Zealand,20.0,12/1,1708.8,-52.6,-34.4,30,True
+New Zealand,20.0,12/1,1708.8,-47.3,-34.4,26,True
+New Zealand,20.0,41/3,1054.1,-52.6,-34.4,53,True
+New Zealand,20.0,41/3,1054.1,-47.3,-34.4,45,True
+Indonesia,20.0,15/1,657.3,-11.0,6.0,46,True
+Indonesia,20.0,15/1,657.3,-10.4,6.0,35,True
+Indonesia,25.0,14/1,806.9,-11.0,6.0,47,True
+Indonesia,25.0,14/1,806.9,-10.4,6.0,37,True

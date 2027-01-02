@@ -2,119 +2,128 @@
 
 import pytest
 
-from tests.synthesis.regional.stored_rows import NAMED_AT_THE_TOP, ROWS, SMALLEST
+from tests.synthesis.regional import document_sentences as sentences
+from tests.synthesis.regional import document_tables as tables
+from tests.synthesis.regional.stored_rows import EDGES, ROWS, SAVINGS, SMALLEST, holds_with_sgp4
 from walkersim.orbit_history.csv_table import read_rows
 from walkersim.plotting.figures.regional_designs import TABLES
 from walkersim.plotting.figures.stored_sweeps import REPOSITORY
-from walkersim.synthesis.regional.cases import REGIONS, OnTrack
-from walkersim.synthesis.regional.outlines import OUTLINES
-from walkersim.synthesis.regional.savings import LATER_DAY
+from walkersim.synthesis.regional.cases import REGIONS
+from walkersim.synthesis.regional.outlines import MAIN_ISLANDS, OUTLINES
+from walkersim.synthesis.regional.tables import is_saving
 
-DOCUMENT = REPOSITORY / "docs/regional_designs.md"
-TRACKS_IN_DOCUMENT = ("15/1", "14/1", "41/3", "27/2", "13/1", "12/1")
-MARKS = {OnTrack.YES: "", OnTrack.STAR: " ˢ", OnTrack.GAP: " ᵍ", OnTrack.UNDECIDED: " ᵘ"}
-
-
-ELEVATIONS = {"20.0": "Minimum elevation 20°:", "25.0": "Minimum elevation 25°:"}
+DOCUMENT = (REPOSITORY / "docs/regional_designs.md").read_text(encoding="utf-8")
+TEXT = " ".join(DOCUMENT.split())
 
 
-def rows_by_track(table: str, region: str, min_elevation: str) -> dict[str, dict[str, str]]:
-    """The stored rows of one line of a table of the document."""
-    return {
-        row["track"]: row
-        for name, row in ROWS
-        if name == table and row["region"] == region and row["min_elevation_deg"] == min_elevation
-    }
-
-
-def cells_in_document(heading: str, min_elevation: str, name: str) -> list[str]:
-    """The cells of a line of the document, without its name and, for the boxes, without its width."""
-    text = DOCUMENT.read_text(encoding="utf-8")
-    section = text[text.index(f"\n## {heading}\n") :]
-    lines = section[section.index(ELEVATIONS[min_elevation]) :].splitlines()
-    line = next(line for line in lines if line.startswith(f"| {name} |"))
-    return [cell.strip() for cell in line.split("|")[2:-1]][-len(TRACKS_IN_DOCUMENT) :]
-
-
-@pytest.mark.parametrize("min_elevation", ELEVATIONS)
-def test_the_document_has_the_stored_numbers(min_elevation):
+@pytest.mark.parametrize("min_elevation", tables.ELEVATIONS)
+def test_the_tables_of_boxes_and_outlines_are_those_stored(min_elevation):
+    assert tables.grid("outlines", tuple(OUTLINES), min_elevation) in DOCUMENT
+    section = DOCUMENT[DOCUMENT.index("\n## The cases\n") :]
+    lines = section[section.index(tables.ELEVATIONS[min_elevation]) :].splitlines()
     for name in REGIONS:
-        stored = rows_by_track("cases", name, min_elevation)
-        expected = [cell_of(stored[track]) for track in TRACKS_IN_DOCUMENT]
-        assert cells_in_document("The cases", min_elevation, name) == expected
-    for name in OUTLINES:
-        stored = rows_by_track("outlines", name, min_elevation)
-        expected = [outline_cell_of(stored[track]) for track in TRACKS_IN_DOCUMENT]
-        assert cells_in_document("The outline of a country", min_elevation, name) == expected
-    smallest = {
-        (row["table"], row["region"], row["track"]): row
-        for row in SMALLEST
-        if row["min_elevation_deg"] == min_elevation
-    }
-    for table, name, title in rows_of_smallest():
-        expected = [smallest_cell_of(smallest[(table, name, track)]) for track in TRACKS_IN_DOCUMENT]
-        assert cells_in_document("The smallest design of each track", min_elevation, title) == expected
+        line = next(line for line in lines if line.startswith(f"| {name} |"))
+        stored = tables.rows_by_track("cases", name, min_elevation)
+        cells = [cell.strip() for cell in line.split("|")[3:-1]]
+        assert cells == [tables.cell_of_box(stored[track]) for track in tables.TRACKS]
 
 
-def test_the_document_says_what_the_tables_say():
-    text = " ".join(DOCUMENT.read_text(encoding="utf-8").split())
-    for sentence in (*sentences_from_the_tables(), *sentences_of_outlines()):
-        assert sentence in text, sentence
+@pytest.mark.parametrize(
+    "table",
+    [tables.opening_table, tables.edges_table, tables.far_ends_table, tables.smallest_table],
+    ids=lambda table: table.__name__,
+)
+def test_the_other_tables_are_those_stored(table):
+    assert table() in DOCUMENT
 
 
-def rows_of_smallest() -> list[tuple[str, str, str]]:
-    """Table, region and name of each line of the document's smallest designs."""
-    boxes = [("cases", name, f"{name}, box" if name in OUTLINES else name) for name in REGIONS]
-    return boxes + [("outlines", name, f"{name}, outline") for name in OUTLINES]
+@pytest.mark.parametrize(
+    "sentence",
+    [
+        sentences.to_quote(),
+        f"none of {sentences.nordic_cases().split(' of ')[1]}",
+        f"save something in {sentences.count_saving('outlines', MAIN_ISLANDS)} cases of twelve",
+        f"saves something in {sentences.count_saving('outlines', 'New Zealand')} of its twelve cases",
+        "Greenland gains nothing that can be used",
+        f"more satellites than the regional design {sentences.km_range()} km higher",
+        sentences.new_zealand(),
+        sentences.far_islands(),
+        sentences.south_of_indonesia(),
+        sentences.main_islands(),
+        sentences.gone(),
+        sentences.planes(),
+        f"{sentences.proven_smallest()} are proven",
+        f"({sentences.above_90_deg()})",
+        sentences.band_needs_fewer(),
+        *(sentences.hold(which) for which in ("outlines", "boxes and places")),
+        *(sentences.fail(which) for which in ("outlines", "boxes and places")),
+        sentences.mirrored(),
+    ],
+    ids=lambda sentence: sentence[:40],
+)
+def test_the_document_says_what_the_tables_say(sentence):
+    assert sentence in TEXT
 
 
-def cell_of(row: dict[str, str]) -> str:
-    """One cell of the tables of the document."""
-    return f"{_sizes(row)}{MARKS[OnTrack(row['on_track'])]} ({row['lower_bound']})"
-
-
-def outline_cell_of(row: dict[str, str]) -> str:
-    """The same for the outlines, with what is not decided."""
-    at_most = ""
-    if row["walkers_save_at_most"] != row["saved_sats"]:
-        at_most = f"; ≤ {row['walkers_save_at_most']}"
-    is_open = " ᵘ" if row["num_undecided_layouts"] != "0" else ""
-    return f"{_sizes(row)}{is_open} ({row['lower_bound']}{at_most})"
-
-
-def smallest_cell_of(row: dict[str, str]) -> str:
-    """Satellites and height; bold for a design that serves the region and not its band."""
-    sizes = row["smallest_sats"] if row["status"] == "proven smallest" else f"{row['smallest_sats']} ᵘ"
-    if row["serves_whole_band"] == "False":
-        sizes = f"**{sizes}**"
-    return f"{sizes} ({float(row['orbit_height_km']):.0f})"
-
-
-def _sizes(row: dict[str, str]) -> str:
-    band, regional = row["band_sats"], row["regional_sats"]
-    return f"**{band} → {regional}**" if band != regional else band
-
-
-def sentences_from_the_tables() -> list[str]:
-    """What the text of the document says of `savings.csv` and the smaller tables."""
-    savings = {
-        (row["region"], row["min_elevation_deg"], row["track"]): row
-        for row in read_rows(TABLES / "savings.csv")
-        if row["table"] != "outlines"
-    }
-    hold = [row for row in savings.values() if holds_with_sgp4(row)]
-    higher_km = [int(row["km_higher"]) for row in savings.values()]
-    place, _, denmark, new_zealand = (savings[key] for key in NAMED_AT_THE_TOP)
-    as_few = [
-        row for row in savings.values() if int(row["band_sats_above_90_deg"]) <= int(row["regional_sats"])
+def test_the_counts_in_the_text():
+    assert sentences.nordic_cases() == "none of 48 cases"
+    for region, number in (
+        ("Greenland", "one"),
+        ("Denmark", "four"),
+        ("Indonesia", "two"),
+        ("Uganda", "none"),
+    ):
+        assert sentences.count_saving("outlines", region) == number
+    nordic = [
+        row
+        for table, row in ROWS
+        if table == "outlines" and row["region"] in ("Nordic countries to the Pole", "The paper's region")
     ]
-    one_per_plane = [row for row in savings.values() if row["band_planes"] == row["band_sats"]]
+    is_open = [row["num_undecided_layouts"] != "0" for row in nordic]
+    may_save_one = [row["walkers_save_at_most"] == "1" for row in nordic]
+    assert (len(nordic), sum(is_open), sum(may_save_one)) == (24, 1, 1)
+    narrow = [
+        row
+        for table, row in ROWS
+        if table == "cases" and row["region"] in ("New Zealand", "Denmark", "Uganda")
+    ]
+    saved_pct = [float(row["saved_pct"]) for row in narrow if is_saving(row)]
+    assert (len(narrow), len(saved_pct)) == (36, 4)
+    assert (round(min(saved_pct)), round(max(saved_pct))) == (1, 5)
+    of_places = [row for table, row in ROWS if table == "places"]
+    assert (sum(map(is_saving, of_places)), len(of_places)) == (15, 36)
+
+
+def test_the_numbers_named_for_single_designs():
+    """Each as: satellites, those of the band, and how much higher the band needs no more."""
+    named = {
+        ("cases", "One place at 55° north", "25.0", "15/1"): (81, 93, 61),
+        ("places", "30° north", "20.0", "15/1"): (68, 76, 49),
+        ("cases", "New Zealand", "25.0", "15/1"): (226, 237, 16),
+        ("cases", "New Zealand", "20.0", "15/1"): (155, 158, 7),
+        ("cases", "Denmark", "25.0", "13/1"): (35, 37, 9),
+        ("outlines", "Greenland", "20.0", "15/1"): (105, 111, 16),
+        ("outlines", "New Zealand", "25.0", "15/1"): (198, 237, 46),
+        ("outlines", "New Zealand", "25.0", "14/1"): (85, 99, 115),
+    }
+    for key, numbers in named.items():
+        row = SAVINGS[key]
+        assert tuple(int(row[name]) for name in ("regional_sats", "band_sats", "km_higher")) == numbers
+    greenland = SAVINGS["outlines", "Greenland", "20.0", "15/1"]
+    assert greenland["band_sats_1_km_higher"] == greenland["band_sats_5_km_higher"] == "106"
+    of_boxes = [int(row["km_higher"]) for row in sentences.flown("boxes and places")]
+    assert f"{min(of_boxes)} to {max(of_boxes)} km higher" in TEXT
+
+
+def test_widths_and_bounds_in_the_text():
     (cut_off,) = [
         row
         for table, row in ROWS
         if (table, row["region"], row["min_elevation_deg"], row["track"])
         == ("cases", "The paper's region", "20.0", "41/3")
     ]
+    assert f"The {cut_off['lower_bound']} for the paper's region on 41/3" in TEXT
+    assert f"For the track at any height the bound is {cut_off['lower_bound_of_track']}" in TEXT
     widths = {
         float(row["latitude_deg"]): float(row["west_to_east_deg"])
         for row in read_rows(TABLES / "outline_widths.csv")
@@ -122,78 +131,40 @@ def sentences_from_the_tables() -> list[str]:
     }
     wide = [latitude for latitude, width in widths.items() if width >= 24]
     assert len(wide) == round((max(wide) - min(wide)) * 10) + 1  # no narrow latitude between them
-    return [
-        f"**{len(hold)} of the {len(savings)} designs for boxes and places that save satellites also hold on "
-        "more real orbits**",
-        f"needs no more than the regional design is {min(higher_km)} to {max(higher_km)} km higher",
-        f"{new_zealand['km_higher']} km for the 226 satellites of New Zealand",
-        f"{place['km_higher']} km for the 81 of the place at 55°",
-        f"{denmark['km_higher']} km for Denmark's 35",
-        f"In {len(as_few)} of the {len(savings)} cases of boxes and places the band needs no more",
-        f"In {len(one_per_plane)} of the {len(savings)} cases the band's minimum has that too",
-        f"{place['regional_planes']} planes and {place['band_planes']} for the place at 55°, "
-        f"{new_zealand['regional_planes']} and {new_zealand['band_planes']}, "
-        f"{denmark['regional_planes']} and {denmark['band_planes']}",
-        f"The {cut_off['lower_bound']} for the paper's region on 41/3",
-        f"For the track at any height the bound is {cut_off['lower_bound_of_track']}",
+    assert (
         f"Greenland is {widths[60.0]:g}° wide at 60° north and wider than 24° only from {min(wide):g}° to "
-        f"{max(wide):g}° north",
+        f"{max(wide):g}° north" in TEXT
+    )
+    strips = tables.rows_by_track("outlines", "Greenland", "20.0")["15/1"]
+    assert f"from {strips['wide_from_deg']}° to {strips['wide_to_deg']}° north" in TEXT
+
+
+def test_what_is_said_of_the_hemispheres_and_the_far_ends():
+    of_new_zealand = sentences.savings_of("outlines", "New Zealand")
+    only_in_the_south = [
+        row for row in of_new_zealand if holds_with_sgp4(row) and float(row["sgp4_spare_deg_mirrored"]) < 0
     ]
+    assert (len(only_in_the_south), len(of_new_zealand)) == (3, 7)
+    of_ends = [
+        int(without) <= int(row["regional_sats"])
+        for region in tables.LEFT_OUT
+        for row, without in tables.without_far_end(region)
+    ]
+    assert (sum(of_ends), len(of_ends)) == (9, 10)
 
 
-def holds_with_sgp4(row: dict[str, str]) -> bool:
-    """Whether a design of `savings.csv` left no gap in the test with SGP4."""
-    return min(float(row["sgp4_spare_deg_day_0"]), float(row[f"sgp4_spare_deg_day_{LATER_DAY}"])) >= 0
+def test_every_minimum_for_fewer_latitudes_is_proven():
+    assert all(row["is_proven"] == "True" for row in EDGES)
 
 
-def sentences_of_outlines() -> list[str]:
-    """What the text says of the outlines, of the latitudes that decide, and of the smallest of each track."""
-    savings = {
-        (row["region"], row["min_elevation_deg"], row["track"]): row
-        for row in read_rows(TABLES / "savings.csv")
-        if row["table"] == "outlines"
+def test_only_the_nordic_star_is_smaller_than_the_smallest_delta():
+    smaller = {
+        (row["region"], row["track"], row["star_sats_at_90_deg"], row["smallest_sats"])
+        for row in SMALLEST
+        if int(row["star_sats_at_90_deg"]) < int(row["smallest_sats"])
     }
-    higher_km = [int(row["km_higher"]) for row in savings.values()]
-    greenland = savings[("Greenland", "20.0", "15/1")]
-    at_15, at_14 = (savings[("New Zealand", "25.0", track)] for track in ("15/1", "14/1"))
-    below_deg = -min(float(greenland[name]) for name in greenland if name.startswith("sgp4"))
-    above_90 = sum(float(row["inclination_deg"]) > 90 for row in SMALLEST)
-    proven = [row for row in SMALLEST if row["status"] == "proven smallest"]
-    fewer = [row for row in SMALLEST if int(row["band_sats"]) < int(row["smallest_sats"])]
-    of_region = [row for row in SMALLEST if row["serves_whole_band"] == "False"]
-    star_fewer = [row for row in SMALLEST if int(row["star_sats_at_90_deg"]) < int(row["smallest_sats"])]
-    return [
-        f"{at_15['regional_sats']} satellites where the band needs {at_15['band_sats']} at "
-        f"{float(at_15['orbit_height_km']):.0f} km, and {at_14['regional_sats']} where it needs "
-        f"{at_14['band_sats']} at {float(at_14['orbit_height_km']):.0f} km",
-        f"{greenland['regional_sats']} satellites serve its outline where the band needs "
-        f"{greenland['band_sats']} (5 %, {float(greenland['orbit_height_km']):.0f} km)",
-        f"Of the {len(savings)} designs for outlines {sum(map(holds_with_sgp4, savings.values()))} hold",
-        f"its worst elevation is {below_deg:.2f}° below the limit",
-        f"For outlines it is {min(higher_km)} to {max(higher_km)} km: {greenland['km_higher']} km for the "
-        f"105 of Greenland, {at_15['km_higher']} km for the 198 of New Zealand and {at_14['km_higher']} km "
-        "for its 85",
-        f"{len(proven)} of the {len(SMALLEST)} are proven",
-        f"({above_90} of {len(SMALLEST)} rows)",
-        f"In {len(of_region)} rows it is a design for the region",
-        f"In {len(fewer)} rows the band needs fewer at that height",
-        f"In {len(star_fewer)} rows",
-    ]
-
-
-def test_the_edges_in_the_document_are_those_of_the_table():
-    edges = read_rows(TABLES / "edges.csv")
-    assert all(row["is_proven"] == "True" for row in edges)
-    for name in ("Greenland", "The paper's region"):
-        for track in ("15/1", "13/1"):
-            for min_elevation in ELEVATIONS:
-                sizes = [
-                    row["band_sats"]
-                    for row in edges
-                    if (row["region"], row["track"], row["min_elevation_deg"]) == (name, track, min_elevation)
-                ]
-                line = f"| {name} | {track} | {float(min_elevation):.0f}° | {' | '.join(sizes)} |"
-                assert line in DOCUMENT.read_text(encoding="utf-8")
+    name = "Nordic countries to the Pole"
+    assert smaller == {(name, "15/1", "140", "144"), (name, "15/1", "200", "209")}
 
 
 def test_the_strips_that_a_design_covers_at_all_longitudes():
