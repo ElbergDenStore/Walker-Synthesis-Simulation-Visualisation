@@ -152,7 +152,7 @@ class _Places:
         ratio = self._earth_radii_m[number] / (EARTH_RADIUS_EQUATOR_m + highest_m)
         lowest = self._lowest_elevations[number]
         reach = math.acos(ratio * math.cos(lowest)) - lowest + half_cell + step / 2
-        half_width = _half_width_of_view(latitude, float(self._latitudes[number]), reach)
+        half_width = half_width_of_view(latitude, float(self._latitudes[number]), reach)
         is_near = half_width > 0
 
         days_per_turn, crossing = self._track.days_per_turn, 2 * np.pi / self._track.turns
@@ -166,7 +166,7 @@ class _Places:
         return turns_in_view.sum(axis=1) / len(along_orbit) / self._track.turns
 
 
-def _half_width_of_view(satellite_latitude: np.ndarray, place: float, reach: float) -> np.ndarray:
+def half_width_of_view(satellite_latitude: np.ndarray, place: float, reach: float) -> np.ndarray:
     """Return how far in longitude a satellite may be from a place to be within `reach` of it: 0 if never,
     half a circle if always. The spherical law of cosines; angles in radians."""
     across = np.cos(satellite_latitude) * math.cos(place)

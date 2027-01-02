@@ -39,6 +39,10 @@ COMMANDS = {
         "compare constellations for one region, on a repeating ground track, with those for its whole band",
         "walkersim.synthesis.regional.command:main",
     ),
+    "synthesize regional-more": Command(
+        "look for several shells and irregular constellations that serve a region with fewer satellites",
+        "walkersim.synthesis.regional.more_command:main",
+    ),
     "synthesize grid": Command(
         "search a grid of constellations, as the paper did; also with sampled users and ground stations",
         "walkersim.synthesis.sweep:main",

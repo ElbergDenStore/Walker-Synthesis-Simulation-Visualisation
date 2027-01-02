@@ -1,0 +1,225 @@
+"""The questions of docs/regional_beyond_walker.md, each of which becomes one row of a table:
+
+- `mixtures`: what several inclinations could save at best;
+- `splits`: two shells that are not in step share out a band;
+- `irregular`: irregular designs for regions on repeating tracks;
+- `locked`: two shells in step with each other and with the Earth;
+- `band_from_lower`: irregular designs for whole bands.
+"""
+
+from collections.abc import Callable, Iterator, Sequence
+from pathlib import Path
+from typing import NamedTuple
+
+import numpy as np
+
+from walkersim._core import CircularOrbit
+from walkersim.exact_coverage.region_check import Region
+from walkersim.geometry.repeating_track import RepeatingTrack
+from walkersim.orbit_history.csv_table import Row, read_rows
+from walkersim.synthesis.regional import more_tables as rows
+from walkersim.synthesis.regional.band_from_lower import WalkerStep, irregular_from_lower, walker_steps
+from walkersim.synthesis.regional.cases import region_named
+from walkersim.synthesis.regional.locked_search import LockedSearch, locked_pairs
+from walkersim.synthesis.regional.mixture_bound import mixture_bound
+from walkersim.synthesis.regional.savings import band_the_other_way_round
+from walkersim.synthesis.regional.smallest_irregular import smallest_for_region
+from walkersim.synthesis.regional.split_band import BandParts, cheapest_pair
+
+P55, P35, DENMARK = "One place at 55° north", "One place at 35° north", "Denmark"
+GREENLAND, NORDIC, NEW_ZEALAND = "Greenland", "Nordic countries to the Pole", "New Zealand"
+BANDS = (GREENLAND, NORDIC, "The paper's region", NEW_ZEALAND, DENMARK, "Uganda", "Indonesia")
+MIN_ELEVATIONS_deg = (20.0, 25.0)
+
+HEIGHTS_OF_MIXTURES_m = (500e3, 1200e3)
+SPLITS = (
+    (25.0, (GREENLAND, NORDIC, NEW_ZEALAND, DENMARK), ((1200e3, 1200e3), (900e3, 1200e3), (1200e3, 900e3))),
+    (20.0, (GREENLAND, NEW_ZEALAND, NORDIC), ((500e3, 500e3),)),
+)
+"""Minimum elevation, bands, and heights of the shell nearer to the equator and of the other one."""
+TURNS_OF_IRREGULAR = (12, 13, 14, 15)
+FLOWN_WESTWARD = ((P55, 25.0, 13), (DENMARK, 25.0, 13))
+FROM_LOWER = ((P55, 20.0), (P35, 20.0), (DENMARK, 25.0), (NEW_ZEALAND, 20.0), (GREENLAND, 20.0))
+HEIGHTS_FROM_LOWER_m = (1200e3, 2000e3)
+LOCKED = ((NEW_ZEALAND, 13, 12), (NEW_ZEALAND, 14, 13), (NEW_ZEALAND, 15, 14), (GREENLAND, 13, 12))
+"""Region, and turns per day of the lower and of the higher shell. All for 20 degrees."""
+INCLINATIONS_OF_LOCKED_deg = {NEW_ZEALAND: (50.0, 60.0), GREENLAND: (72.0, 82.0)}
+"""Of the lower shell, in whole degrees: around the best ones of a mixture."""
+NUM_TRIES_LOCKED = 1000
+REGULAR_DESIGNS = Path("data/regional_designs/cases.csv")
+
+Report = Callable[[str], None]
+
+
+class Answer(NamedTuple):
+    """A row, and the satellites of its design."""
+
+    row: Row
+    orbits: Sequence[CircularOrbit] = ()
+
+
+class Question(NamedTuple):
+    """One row of a table, known by the columns in `key`."""
+
+    table: str
+    about: str
+    key: Row
+    answer: Callable[[Report], Answer]
+
+
+def band_named(name: str, min_elevation_deg: float) -> Region:
+    """Return all longitudes of the latitudes of a region. A band in the south or on both sides of the
+    equator is given by its distance from the equator, which is all that matters for a Walker constellation.
+    """
+    south_deg, north_deg = region_named(name, min_elevation_deg).latitude_range_deg
+    edges = sorted((abs(south_deg), abs(north_deg)))
+    latitudes_deg = (0.0, edges[1]) if south_deg < 0 < north_deg else (edges[0], edges[1])
+    return Region(latitudes_deg, (0.0, 360.0), min_elevation_deg)
+
+
+def mixtures() -> Iterator[Question]:
+    """What several inclinations could save at best."""
+    for name in BANDS:
+        for min_elevation_deg in MIN_ELEVATIONS_deg:
+            for height_m in HEIGHTS_OF_MIXTURES_m:
+                yield _mixture(name, min_elevation_deg, height_m)
+
+
+def _mixture(name: str, min_elevation_deg: float, height_m: float) -> Question:
+    band = band_named(name, min_elevation_deg)
+
+    def answer(_: Report) -> Answer:
+        return Answer(rows.mixture_row(name, band, height_m, mixture_bound(band, height_m)))
+
+    key = {"region": name, "min_elevation_deg": min_elevation_deg, "orbit_height_km": height_m / 1e3}
+    return Question("mixtures", rows.ABOUT_MIXTURES, key, answer)
+
+
+def splits() -> Iterator[Question]:
+    """Two shells that are not in step share out a band."""
+    for min_elevation_deg, names, pairs_of_heights_m in SPLITS:
+        for name in names:
+            for heights_m in pairs_of_heights_m:
+                yield _split(name, min_elevation_deg, heights_m)
+
+
+def _split(name: str, min_elevation_deg: float, heights_m: tuple[float, float]) -> Question:
+    band = band_named(name, min_elevation_deg)
+
+    def answer(_: Report) -> Answer:
+        parts = BandParts(band.latitude_range_deg, min_elevation_deg)
+        pair = cheapest_pair(parts, *heights_m)
+        whole = [parts.minimum(*band.latitude_range_deg, height_m).num_sats for height_m in heights_m]
+        return Answer(rows.split_row(name, band, heights_m, whole, pair))
+
+    key = {
+        "region": name,
+        "min_elevation_deg": min_elevation_deg,
+        "first_height_km": heights_m[0] / 1e3,
+        "second_height_km": heights_m[1] / 1e3,
+    }
+    return Question("splits", rows.ABOUT_SPLITS, key, answer)
+
+
+def irregular() -> Iterator[Question]:
+    """Irregular designs for regions on repeating tracks."""
+    for name, min_elevation_deg, turns in FLOWN_WESTWARD:
+        yield _irregular(name, min_elevation_deg, RepeatingTrack(turns), flies_west=True)
+    for turns in TURNS_OF_IRREGULAR:
+        for min_elevation_deg in MIN_ELEVATIONS_deg:
+            for name in (P55, P35, DENMARK, NEW_ZEALAND):
+                yield _irregular(name, min_elevation_deg, RepeatingTrack(turns), flies_west=False)
+
+
+def _irregular(name: str, min_elevation_deg: float, track: RepeatingTrack, flies_west: bool) -> Question:
+    region = region_named(name, min_elevation_deg)
+
+    def answer(report: Report) -> Answer:
+        if flies_west:
+            regular_sats = band_the_other_way_round(track, region)[1].num_sats
+        else:
+            regular_sats = _smallest_regular(name, min_elevation_deg, track)
+        found = smallest_for_region(track, region, regular_sats, flies_west, report)
+        row = rows.irregular_row(name, region, track, flies_west, regular_sats, found)
+        return Answer(row, found.design.orbits if found.design else ())
+
+    flies = "west" if flies_west else "east"
+    key = {"region": name, "min_elevation_deg": min_elevation_deg, "track": str(track), "flies": flies}
+    return Question("irregular", rows.ABOUT_IRREGULAR, key, answer)
+
+
+def _smallest_regular(name: str, min_elevation_deg: float, track: RepeatingTrack) -> int:
+    """Return the satellites of the regular design in `data/regional_designs/`."""
+    for row in read_rows(REGULAR_DESIGNS):
+        if (row["region"], float(row["min_elevation_deg"]), row["track"]) == (
+            name,
+            min_elevation_deg,
+            str(track),
+        ):
+            return int(row["regional_sats"])
+    raise ValueError(f"{REGULAR_DESIGNS} has no row for {name}, {min_elevation_deg} degrees, {track}")
+
+
+def locked() -> Iterator[Question]:
+    """Two shells in step with each other and with the Earth, and each of them alone with the same search."""
+    for name, lower, higher in LOCKED:
+        for which in ("both", "lower only", "higher only"):
+            yield _locked(name, MIN_ELEVATIONS_deg[0], (RepeatingTrack(lower), RepeatingTrack(higher)), which)
+
+
+def _locked(
+    name: str, min_elevation_deg: float, tracks: tuple[RepeatingTrack, RepeatingTrack], which: str
+) -> Question:
+    region = region_named(name, min_elevation_deg)
+    is_allowed = {
+        "both": lambda shares: min(shares.num_trains) > 0,
+        "lower only": lambda shares: shares.num_trains[1] == 0,
+        "higher only": lambda shares: shares.num_trains[0] == 0,
+    }[which]
+
+    def answer(report: Report) -> Answer:
+        first_deg, last_deg = INCLINATIONS_OF_LOCKED_deg[name]
+        pairs = locked_pairs(*tracks, region, np.arange(first_deg, last_deg + 1).tolist())
+        found = LockedSearch(region, pairs, report).search(is_allowed, NUM_TRIES_LOCKED)
+        row = rows.locked_row(name, region, tracks, which, NUM_TRIES_LOCKED, found)
+        return Answer(row, found.design.orbits if found.design else ())
+
+    key = {
+        "region": name,
+        "min_elevation_deg": min_elevation_deg,
+        "lower_track": str(tracks[0]),
+        "higher_track": str(tracks[1]),
+        "which": which,
+    }
+    return Question("locked", rows.ABOUT_LOCKED, key, answer)
+
+
+def band_from_lower() -> Iterator[Question]:
+    """Irregular designs for whole bands. It takes a minute or two to find the numbers of satellites that are
+    worth asking about for each band."""
+    for name, min_elevation_deg in FROM_LOWER:
+        band = band_named(name, min_elevation_deg)
+        for step in walker_steps(band, *HEIGHTS_FROM_LOWER_m):
+            for num_sats in range(step.below.num_sats - 1, step.at.num_sats - 1, -1):
+                yield _from_lower(name, band, num_sats, step)
+
+
+def _from_lower(name: str, band: Region, num_sats: int, step: WalkerStep) -> Question:
+    def answer(report: Report) -> Answer:
+        found = irregular_from_lower(band, num_sats, step.below_height_m, report)
+        height_m = found.design.orbit_height_m if found else step.below_height_m
+        bound = mixture_bound(band, height_m).one_inclination
+        row = rows.from_lower_row(name, band, num_sats, step, bound, found)
+        return Answer(row, found.design.orbits if found else ())
+
+    key = {"region": name, "min_elevation_deg": band.min_elevation_deg, "num_sats": num_sats}
+    return Question("band_from_lower", rows.ABOUT_FROM_LOWER, key, answer)
+
+
+TABLES: dict[str, Callable[[], Iterator[Question]]] = {
+    "mixtures": mixtures,
+    "splits": splits,
+    "irregular": irregular,
+    "locked": locked,
+    "band_from_lower": band_from_lower,
+}
