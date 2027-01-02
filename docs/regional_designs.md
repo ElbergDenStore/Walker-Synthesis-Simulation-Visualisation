@@ -1,5 +1,7 @@
 # Does a constellation built for one region need fewer satellites?
 
+All kinds of design for a region, side by side: [`regional.md`](regional.md).
+
 The paper and the website cover a region by covering the whole band of its latitudes. Could a constellation do with
 fewer that is built for one region and always passes over it in the same way? This page reports a search for low
 circular orbits (issues 72 and 73, decision D67). Ellipses and geosynchronous orbits are another answer:

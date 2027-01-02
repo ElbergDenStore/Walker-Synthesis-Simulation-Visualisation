@@ -546,6 +546,9 @@ From `walkersim.orbit_history.repeating_tracks`. What a place gains from satelli
 | `time_in_view(track, latitude_deg, longitude_deg, min_elevation_deg)` | the share of the time that one satellite is in view, `[latitude, longitude]` |
 | `longest_mean_over_width(share, width)` | the mean share of a region at the best longitude for it |
 
+What all kinds of design for one region cost, side by side: `docs/regional.md`. Its figure is `walkersim figure regional-overview`; in Python,
+`marks()` and `low_orbit_cost(orbit_height_km, min_elevation_deg)` from `walkersim.plotting.figures.regional_overview` give its numbers.
+
 Which real satellites keep a ground track, and what real regional systems serve: `docs/real_regional_constellations.md`. On the command line, `walkersim
 real-constellations DIR --only regional --output DIR`.
 

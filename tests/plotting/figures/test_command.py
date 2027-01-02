@@ -101,6 +101,7 @@ AVAILABLE_FIGURES = {
     "irregular-place": "irregular_place",
     "irregular-denmark": "irregular_denmark",
     "regional-outlines": "regional_outlines",
+    "regional-overview": "regional_overview",
     "ellipses-against-walker": "ellipses_against_walker",
     "ellipses-by-width": "ellipses_by_width",
     "ellipse-24h": "ellipse_24h",

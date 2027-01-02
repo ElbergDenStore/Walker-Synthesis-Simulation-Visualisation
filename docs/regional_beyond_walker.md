@@ -1,5 +1,7 @@
 # What could serve a region with fewer satellites than one Walker shell?
 
+All kinds of design for a region, side by side: [`regional.md`](regional.md).
+
 `docs/regional_designs.md` asked whether a Walker constellation built for one region saves satellites against the
 smallest one for the whole band of its latitudes. This page goes on from there (issue 76, decision D68) with two ideas:
 

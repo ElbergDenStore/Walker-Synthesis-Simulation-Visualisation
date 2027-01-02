@@ -181,6 +181,7 @@ print(result.summary["worst_coverage_pct"])
 | [docs/api.md](docs/api.md) | the Python functions on one page |
 | [docs/certificate.md](docs/certificate.md) | the exact coverage check: what is proven, and which published designs have gaps |
 | [docs/findings.md](docs/findings.md) | what was found that matters for the paper |
+| [docs/regional.md](docs/regional.md) | what is possible for one region: every kind of design and what it costs, on one page |
 | [data/sweeps/README.md](data/sweeps/README.md) | the smallest constellations from 500 to 1200 km |
 | [STATUS.md](STATUS.md) | where the work stands |
 | [docs/conventions.md](docs/conventions.md) | how the code is written; `make check` runs all tests (about a quarter of an hour) |
