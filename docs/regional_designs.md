@@ -76,15 +76,11 @@ to 1741 km. For a region: Walker Deltas at all inclinations from 0 to 180 degree
 - **New Zealand by its outline** (25°): 198 satellites where the band needs 237 at 497 km, and 85 where it needs 99 at
   827 km. 5 km higher the band needs 235 and 99. Its box had given 226 and 98. It saves something in seven of its twelve
   cases.
-- **Most of that is the cost of two far groups of islands.** The main islands end at 47.3° south. An ordinary band for
-  them alone, and the design for the outline of the whole country at the same height, need: 130 and 155 (15/1, 20°), 192
-  and 198 (15/1, 25°), 61 and 72 (14/1, 20°), 86 and 85 (14/1, 25°), 52 and 54 (13/1, 25°), 26 and 28 (12/1, 20°), 45
-  and 52 (41/3, 20°). In six of these seven cases the band for the main islands is the smaller one. Both things are
-  needed for the large saving: in a trial with the main islands taken at all longitudes, and only the far ones as
+- **Most of that is the cost of two far groups of islands.** The main islands end at 47.3° south. At the heights of
+  these seven designs, an ordinary band for the main islands alone needs fewer satellites than the design for the whole
+  outline in six cases: 192 and 198 on 15/1 with 25°, but 86 and 85 on 14/1 (the table "Without a far end"). Both things
+  are needed for the large saving. In a trial with the main islands taken at all longitudes, and only the far ones as
   strips, nothing better than the box's 226 was found on 15/1, and nothing at all on 14/1.
-- **The main islands alone** save about a tenth at best: 120 for 135 at 490 km (15/1, 20°), 177 for 198 at 490 km (15/1,
-  25°), 47 for 52 at 942 km (14/1, 20°), 70 for 72 at 943 km (14/1, 25°), 46 for 52 at 1200 km (13/1, 25°), 48 for 50 at
-  1008 km (27/2, 20°).
 - **Denmark by its outline** saves 1 to 3 satellites in four cases of twelve, and one of these is gone 1 km higher.
   Bornholm is no far end: it lies within Denmark's latitudes. It does widen the strips. Without it there is one more
   case, 46 for 50 on 14/1 with 25° (a trial).
@@ -233,19 +229,17 @@ Minimum elevation 25°:
 Greenland's are as wide as the distance between tracks on 15/1 from 67.8° to 82.8° north. The land itself is so from
 68.3° to 82.6°.
 
-| Region | Track | Elevation | All | 1° less in the south | 2° | 4° | 6° | 8° | 10° | 2° less in the north | 4° |
-|---|---|---|---|---|---|---|---|---|---|---|---|
-| Greenland | 15/1 | 20° | 111 | 105 | 102 | 90 | 82 | 68 | 62 | 106 | 98 |
-| Greenland | 15/1 | 25° | 178 | 175 | 168 | 149 | 140 | 112 | 108 | 175 | 166 |
-| Greenland | 13/1 | 20° | 33 | 32 | 30 | 28 | 26 | 23 | 22 | 33 | 33 |
-| Greenland | 13/1 | 25° | 45 | 44 | 39 | 39 | 36 | 32 | 30 | 44 | 43 |
-| The paper's region | 15/1 | 20° | 140 | 140 | 132 | 125 | 116 | 104 | 90 | 139 | 139 |
-| The paper's region | 15/1 | 25° | 200 | 200 | 192 | 178 | 162 | 155 | 139 | 200 | 192 |
-| The paper's region | 13/1 | 20° | 37 | 37 | 36 | 33 | 33 | 30 | 28 | 37 | 37 |
-| The paper's region | 13/1 | 25° | 56 | 56 | 52 | 48 | 45 | 39 | 36 | 54 | 54 |
+Greenland:
 
-So the narrow south of Greenland is where the satellites go: on 15/1 with 20° the band needs 111 from 59.8° and 68 from
-67.8°. Its narrow north costs little: 5 of the 111 for the last 2°, and none of 33 on 13/1.
+| Track | Elevation | All | 1° less in the south | 2° | 4° | 6° | 8° | 10° | 2° less in the north | 4° |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 15/1 | 20° | 111 | 105 | 102 | 90 | 82 | 68 | 62 | 106 | 98 |
+| 15/1 | 25° | 178 | 175 | 168 | 149 | 140 | 112 | 108 | 175 | 166 |
+| 13/1 | 20° | 33 | 32 | 30 | 28 | 26 | 23 | 22 | 33 | 33 |
+| 13/1 | 25° | 45 | 44 | 39 | 39 | 36 | 32 | 30 | 44 | 43 |
+
+So its narrow south is where the satellites go: on 15/1 with 20° the band needs 111 from 59.8° and 68 from 67.8°. Its
+narrow north costs little: 5 of the 111 for the last 2°, and none of 33 on 13/1.
 
 **Without a far end.** The same for the designs that save satellites, if the band leaves out the end that costs most:
 
@@ -541,11 +535,8 @@ are the lowest found and not proven.
   propagator of `walkersim simulate` knows no flattening, so it cannot hold a track. The same program code was given an
   Earth that turns at the rate of the track.)
 - The band's minimum beside four of the designs, again with `walkersim synthesize numerical`: 93, 76, 37 and 237.
-- Against a side trial and the bounds of task 70, made with other code. Satellites evenly in time on one track, for a
-  place at 55° and inclinations up to 90 degrees: 70, 43 and 30 at 15, 14 and 13 turns, exactly as there (the band needs
-  71, 42 and 29 at those heights). Its lower bounds for that place are 59, 34, 23 and 17, here 58, 33, 23 and 17; the 1
-  is the coarser allowance here. For Denmark all four agree (60, 34, 24, 18). For Greenland this bound is larger (87,
-  40, 23, 17 against 58, 33, 23, 17), because it weighs several latitudes together.
+- Against bounds and a side trial made with other code for task 70: for a place at 55° and for Denmark the lower bounds
+  agree to 1, and the smallest numbers of satellites evenly spaced on one track are the same (70, 43 and 30).
 - **By an independent referee, before there were outlines**, with geometry, orbits and searches of their own: 61 of the
   designs over the full repetition, 3 million samples for a place and 20 million for a region, no gap; 200 random
   constellations of every kind on eight tracks against the argument about wide regions, no counterexample; 33 lower

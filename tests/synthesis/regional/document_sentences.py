@@ -67,16 +67,12 @@ def new_zealand() -> str:
 
 
 def far_islands() -> str:
-    """What the far islands of New Zealand cost the band."""
-    parts = [
-        f"{without} and {row['regional_sats']} ({row['track']}, {in_degrees(row)})"
-        for row, without in without_far_end("New Zealand")
-    ]
-    fewer = sum(int(without) < int(row["regional_sats"]) for row, without in without_far_end("New Zealand"))
+    """In how many cases a band for New Zealand's main islands is smaller than the design for the outline."""
+    pairs = [(int(without), int(row["regional_sats"])) for row, without in without_far_end("New Zealand")]
+    fewer = sum(without < design for without, design in pairs)
     return (
-        "The main islands end at 47.3° south. An ordinary band for them alone, and the design for the "
-        f"outline of the whole country at the same height, need: {', '.join(parts)}. In {NUMBERS[fewer]} of "
-        f"these {NUMBERS[len(parts)]} cases the band for the main islands is the smaller one."
+        f"At the heights of these {NUMBERS[len(pairs)]} designs, an ordinary band for the main islands alone "
+        f"needs fewer satellites than the design for the whole outline in {NUMBERS[fewer]} cases"
     )
 
 
@@ -87,15 +83,6 @@ def south_of_indonesia() -> str:
         for row, without in without_far_end("Indonesia")
     ]
     return f"a band from 10.4° south, without them, needs {', and '.join(parts)}."
-
-
-def main_islands() -> str:
-    """Every saving of the main islands by their outline."""
-    return ", ".join(
-        f"{row['regional_sats']} for {row['band_sats']} at {at_km(row)} km ({row['track']}, "
-        f"{in_degrees(row)})"
-        for row in savings_of("outlines", MAIN_ISLANDS)
-    )
 
 
 def gone() -> str:

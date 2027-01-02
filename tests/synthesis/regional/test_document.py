@@ -49,7 +49,6 @@ def test_the_other_tables_are_those_stored(table):
         sentences.new_zealand(),
         sentences.far_islands(),
         sentences.south_of_indonesia(),
-        sentences.main_islands(),
         sentences.gone(),
         sentences.planes(),
         f"{sentences.proven_smallest()} are proven",

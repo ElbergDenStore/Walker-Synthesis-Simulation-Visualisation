@@ -121,20 +121,20 @@ def share(row: Row, km_higher: int) -> str:
 
 
 def edges_table() -> str:
-    """The band's minimum for fewer and fewer latitudes."""
+    """The band's minimum for fewer and fewer of Greenland's latitudes."""
     names = ("All", "1° less in the south", "2°", "4°", "6°", "8°", "10°", "2° less in the north", "4°")
-    lines = [f"| Region | Track | Elevation | {' | '.join(names)} |", "|---|" + "---|" * 11]
-    for region in ("Greenland", "The paper's region"):
-        for track in ("15/1", "13/1"):
-            for min_elevation in ELEVATIONS:
-                of_row = [
-                    edge
-                    for edge in EDGES
-                    if (edge["region"], edge["min_elevation_deg"], edge["track"])
-                    == (region, min_elevation, track)
-                ]
-                cells = " | ".join(edge["band_sats"] for edge in of_row[: len(names)])
-                lines.append(f"| {region} | {track} | {in_degrees(of_row[0])} | {cells} |")
+    lines = [f"| Track | Elevation | {' | '.join(names)} |", "|---|" + "---|" * 10]
+    region = "Greenland"
+    for track in ("15/1", "13/1"):
+        for min_elevation in ELEVATIONS:
+            of_row = [
+                edge
+                for edge in EDGES
+                if (edge["region"], edge["min_elevation_deg"], edge["track"])
+                == (region, min_elevation, track)
+            ]
+            cells = " | ".join(edge["band_sats"] for edge in of_row[: len(names)])
+            lines.append(f"| {track} | {in_degrees(of_row[0])} | {cells} |")
     return "\n".join(lines)
 
 
