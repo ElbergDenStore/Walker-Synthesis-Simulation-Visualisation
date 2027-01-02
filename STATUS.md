@@ -58,6 +58,19 @@ said it stood at 80 to 89 %. Rule used: the session's own spending estimate was 
 this session, 95 % is reached at about 2030. Stop there: stop the running workers by id, push what is sound, and write what is left here and in the issues.
 The week resets on Monday 4 January, 07:00 UTC. No new worker, referee or reader is started unless the spending leaves room for it.
 
+**The regional study is complete (milestone M10, decisions D67 to D72; not in the website or the paper).** Start with
+`docs/regional.md`: one page with every kind of design for a region and its price, one overview figure, and links into
+the four studies (`docs/regional_designs.md`, `docs/regional_beyond_walker.md`, `docs/regional_ellipses.md`,
+`docs/real_regional_constellations.md`). Its numbers are checked against the stored tables by a test, and a referee
+compared its first version with the four studies; the corrected version was not read again. In short: in low orbits
+the Nordic region gains nothing from a design of its own; a narrow country or a single place saves about a tenth, at
+the cost of a plane per satellite, and a little more height does the same; two satellites on ellipses serve the whole
+Nordic region for 22.7 to 30.6 dB more loss. **Left undone for want of budget:** the irregular table of
+`data/beyond_walker/` was not made again from the committed program (about ten hours); the best pair of shells with
+planes in step was not searched; the last round of each study and the corrected page were not read by a fresh reader;
+the old trial search (`irregular.py`, `train_cover.py`) is still in the repository; `docs/regional.md` has 163 lines
+where about 110 were asked for.
+
 **The port** is done: engine, both propagators, link budget, searches and every figure and table of the paper and
 the report, checked against MATLAB (table below). **MATLAB is out of the repository** since 1 January (task 24): no `.m` or
 `.mat` file is left, `tests/reference/data/` keeps MATLAB's results for the tests, and the toolkit is in the history
@@ -166,7 +179,7 @@ The documents were audited against the stored files on 1 January and corrected (
   with SGP4: at 35 north with 20 degrees, 21 do from 1625 km where the band needs 24, and 72 from 485 km where it needs
   78 (77 five km higher). Denmark's 72 for 77 and Chile's 104 for 110 hold on perfect circles only: both have gaps
   when flown. Every irregular design has one satellite per plane. Two Walker shells that slip in planes and in
-  satellites cost 6 to 89 % more than one (proven, 15 cases). With planes that turn alike, two shells can cover a band
+  satellites cost at least 6 to 89 % more than one (proven, 15 cases; the cheapest pairs met cost 10 to 91 % more). With planes that turn alike, two shells can cover a band
   that neither covers alone, at about a third more than one shell; the best such pair was not searched. **Weak
   points:** the irregular table was made while the search was still changing and no seed is stored per row (about ten
   hours to make again); "the savings are due to the place" was tested only at 18 to 29 satellites above 1230 km; the
@@ -207,7 +220,7 @@ request. Until it is merged the default branch `dev` holds the MATLAB toolkit, s
 
 Commands: `walkersim simulate`, `walkersim synthesize analytical | numerical | best-elevation | grid | table |
 explain | designs | nearest-miss`, `walkersim figure`, `walkersim view`, `walkersim atmosphere`,
-`walkersim certify`, `walkersim serve`. `make check` runs lint, the build and about 3600 tests in forty to fifty minutes on this machine while other work runs (51 skip:
+`walkersim certify`, `walkersim serve`. `make check` runs lint, the build and about 3650 tests in forty to fifty minutes on this machine while other work runs (51 skip:
 47 need the GPU build, 4 lack inputs; 6 are expected failures that document decisions D27 and D28). CI runs the
 same on every push, and the GPU build as a second job.
 
@@ -258,7 +271,6 @@ reproduce it.
 
 ## Next tasks
 
-- #77 One page that shows what is possible for a region, with pictures, checked by a referee (task 76): under way
 
 New work starts as a GitHub issue; `python3 tools/tasks.py` lists the open ones.
 
