@@ -7,10 +7,11 @@ import numpy as np
 import pytest
 
 from walkersim.exact_coverage.exact_check import ZoneRequirement, check_exactly
-from walkersim.exact_coverage.region_check import Region
+from walkersim.exact_coverage.region_check import Area, Region, StackOfStrips
 from walkersim.geometry.repeating_track import RepeatingTrack
 from walkersim.synthesis.regional.band_minimum import BandSearch
 from walkersim.synthesis.regional.designs import RegionalWalker
+from walkersim.synthesis.regional.outlines import outline
 from walkersim.synthesis.regional.settle import Inclinations, settle
 from walkersim.synthesis.regional.share_bound import ShareBound
 from walkersim.synthesis.regional.simulated_check import uncovered_samples
@@ -19,7 +20,7 @@ from walkersim.synthesis.regional.walker_search import BandOnTrack, search_walke
 PLACE_AT_35 = Region((35.0, 35.0), (10.0, 10.0), 20.0)
 
 
-def smallest_by_settling(track: RepeatingTrack, region: Region, cells: list[Inclinations]) -> RegionalWalker:
+def smallest_by_settling(track: RepeatingTrack, region: Area, cells: list[Inclinations]) -> RegionalWalker:
     """The smallest Walker Delta, with no use of what is known of the band: every layout of every size."""
     bound = ShareBound(track, region)
     fewest = {cell: bound.between(cell.middle_deg - 1, cell.middle_deg + 1) for cell in cells}
@@ -60,6 +61,8 @@ def test_with_all_longitudes_the_answer_is_that_of_the_band(track, latitudes_deg
         (RepeatingTrack(12), Region((54.6, 57.8), (8.0, 15.2), 20.0)),
         (RepeatingTrack(14), Region((-52.6, -34.4), (165.9, 178.6), 20.0)),
         (RepeatingTrack(13), Region((59.8, 83.6), (-72.9, -11.3), 20.0)),
+        (RepeatingTrack(13), outline("Greenland", 20.0)),
+        (RepeatingTrack(13), outline("Denmark", 25.0)),
     ],
 )
 def test_no_answer_is_above_the_band_or_below_the_bound(track, region):
@@ -75,7 +78,7 @@ def test_no_answer_is_above_the_band_or_below_the_bound(track, region):
 
 
 def test_a_place_at_35_degrees_can_be_served_by_27_where_its_band_needs_30():
-    """The largest gain of the document. 27 is also the lower bound for orbits up to this height."""
+    """27 is also the lower bound for orbits up to this height."""
     track = RepeatingTrack(13)
     design = RegionalWalker(track, 27, 1, 14, inclination_deg=39.55, first_node_deg=10.0)
     height_m = design.orbit_height_m
@@ -116,3 +119,29 @@ def test_what_is_ruled_out_has_a_gap_at_any_inclination_and_offset():
             design = RegionalWalker(track, *numbers, float(inclination_deg), float(random.uniform(0, 360)))
             assert design.worst_point(region, stop_at_gap=True).margin < 0
     assert num_ruled_out > 10
+
+
+def test_a_stack_of_equal_strips_has_the_answer_of_the_box():
+    """The random places differ, so the designs may too, but not what is proven."""
+    track, longitudes_deg = RepeatingTrack(13), (8.0, 15.2)
+    strips = [
+        Region(latitudes, longitudes_deg, 25.0) for latitudes in ((54.6, 55.5), (55.5, 57.0), (57.0, 57.8))
+    ]
+    box, stack = Region((54.6, 57.8), longitudes_deg, 25.0), StackOfStrips(tuple(strips))
+    answers = []
+    for region in (box, stack):
+        bound = ShareBound(track, region)
+        answers.append(search_walkers(track, region, bound, BandOnTrack(track, region, bound)))
+    of_box, of_stack = answers
+    assert of_box.best.num_sats_saved == of_stack.best.num_sats_saved == 2
+    assert of_box.saves_at_most == of_stack.saves_at_most
+    sizes = [{cell: design.num_sats for cell, design in answer.designs.items()} for answer in answers]
+    assert sizes[0] == sizes[1]
+
+
+def test_strips_of_all_longitudes_have_the_answer_of_the_band():
+    track, everywhere = RepeatingTrack(12), (-180.0, 180.0)
+    region = StackOfStrips((Region((54.6, 56.0), everywhere, 20.0), Region((56.0, 57.8), everywhere, 20.0)))
+    cells = [Inclinations(float(middle_deg), 1.0) for middle_deg in range(1, 90, 2)]
+    design = smallest_by_settling(track, region, cells)
+    assert design.num_sats == BandSearch(region).at(design.orbit_height_m).num_sats

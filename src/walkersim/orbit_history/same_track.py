@@ -25,9 +25,11 @@ from walkersim.orbit_history.payloads import Payload
 from walkersim.orbit_history.track_hold import sidereal_angle_deg
 
 SAME_TRACK_SHARE = 0.05
-"""Tracks are the same if they lie closer than this share of the distance to the next pass."""
+"""Tracks are the same if each lies closer to the next than this share of the distance between passes."""
 TURNS_TOLERANCE = 2e-5
-"""Share by which the turns per day may differ from the cycle's: a drift of 0.007 degrees a day."""
+"""Share by which the turns per day may differ from the cycle's: a drift of 0.007 degrees a day. The rate is
+that of J2, which is as good as this for steep orbits but not for low inclinations: TeLEOS-2, at 10 degrees,
+is off by 16 times as much and is not found again."""
 SAME_INCLINATION_deg = 0.3
 
 
@@ -92,13 +94,13 @@ def _in_year(held: Sequence[TrackedSatellite], cycle: tuple[int, int]) -> list[O
     for one in members:
         history = one.history
         index = int(np.searchsorted(history.day, day, side="right")) - 1
-        earth_rate = np.ptp(history.earth_turned_deg) / np.ptp(history.day)
+        earth_rate_deg_per_day = np.ptp(history.earth_turned_deg) / np.ptp(history.day)
         elapsed = day - history.day[index]
         found.append(
             OnTrack(
                 one.payload,
-                float(history.turned_deg[index] + earth_rate * history.turns_per_day * elapsed),
-                float(history.earth_turned_deg[index] + earth_rate * elapsed),
+                float(history.turned_deg[index] + earth_rate_deg_per_day * history.turns_per_day * elapsed),
+                float(history.earth_turned_deg[index] + earth_rate_deg_per_day * elapsed),
                 (one.semi_major_axis_m - EARTH_RADIUS_EQUATOR_m) / 1000,
                 one.inclination_deg,
             )
@@ -109,9 +111,11 @@ def _in_year(held: Sequence[TrackedSatellite], cycle: tuple[int, int]) -> list[O
 def _today(
     today: ElementSets, payloads: dict[int, Payload], cycle: tuple[int, int], in_year: Sequence[OnTrack]
 ) -> list[OnTrack]:
-    earth_rate = SIDEREAL_RATE_deg_per_day - today.node_rate_deg_per_day()
-    turn_rate = today.argument_rate_deg_per_day()
-    is_near = np.abs(turn_rate / earth_rate / (cycle[0] / cycle[1]) - 1) < TURNS_TOLERANCE
+    earth_rate_deg_per_day = SIDEREAL_RATE_deg_per_day - today.node_rate_deg_per_day()
+    turn_rate_deg_per_day = today.argument_rate_deg_per_day()
+    is_near = (
+        np.abs(turn_rate_deg_per_day / earth_rate_deg_per_day / (cycle[0] / cycle[1]) - 1) < TURNS_TOLERANCE
+    )
     is_working = np.array(
         [(one := payloads.get(int(n))) is not None and one.is_working for n in today.satellite]
     )
@@ -121,8 +125,8 @@ def _today(
     which = np.flatnonzero(is_near & is_working & is_alike)
     day = float(np.median(today.day))
     elapsed = day - today.day
-    turned = today.argument_of_latitude_deg() + turn_rate * elapsed
-    earth = sidereal_angle_deg(today.day) - today.node_deg + earth_rate * elapsed
+    turned = today.argument_of_latitude_deg() + turn_rate_deg_per_day * elapsed
+    earth = sidereal_angle_deg(today.day) - today.node_deg + earth_rate_deg_per_day * elapsed
     height_km = today.orbit_height_m() / 1000
     return [
         OnTrack(

@@ -16,7 +16,8 @@ constellation of circular orbits that repeat this track with one inclination, al
 
 If the region is as wide as the distance between two crossings of the track, its places at one latitude see
 every track alike. Then the mean over the longitudes is the best choice of weights, and the bound is that of
-the whole band: such a region gains no time in view from a track that repeats.
+the whole band: such a region gains no time in view from a track that repeats. In a stack of strips this holds
+for the latitudes of each strip that is so wide.
 
 **From a grid to a proof.** i, g and the position along the orbit are taken in cells. A satellite anywhere in
 a cell is at most half the cell from its middle, so the footprint is made larger by half a cell for the
@@ -33,10 +34,12 @@ import numpy as np
 
 from walkersim.constants import EARTH_RADIUS_EQUATOR_m
 from walkersim.exact_coverage.margin import ellipsoid_point
-from walkersim.exact_coverage.region_check import Region
+from walkersim.exact_coverage.region_check import Area, Region
 from walkersim.geometry.repeating_track import RepeatingTrack
 
 NUM_LATITUDES, NUM_LONGITUDES = 5, 5
+NUM_LATITUDES_OF_STRIPS = 9
+"""The same for a region of several strips."""
 CELL_deg = 1.0
 """Width of the first cells of the inclination."""
 TRACK_CELLS_PER_CROSSING = 48
@@ -63,7 +66,7 @@ class Cell(NamedTuple):
 class ShareBound:
     """Lower bounds of the number of satellites that serve a region from a repeating track."""
 
-    def __init__(self, track: RepeatingTrack, region: Region) -> None:
+    def __init__(self, track: RepeatingTrack, region: Area) -> None:
         self._track, self._places = track, _Places(track, region)
         self.cells = [
             self._cell(float(middle_deg), CELL_deg) for middle_deg in np.arange(CELL_deg / 2, 180, CELL_deg)
@@ -105,9 +108,17 @@ class ShareBound:
 class _Places:
     """Some places of a region, and the share of the time for which one satellite can serve each of them."""
 
-    def __init__(self, track: RepeatingTrack, region: Region) -> None:
-        self._track, self._region = track, region
-        latitudes = np.radians(np.unique(np.linspace(*region.latitude_range_deg, NUM_LATITUDES)))
+    def __init__(self, track: RepeatingTrack, region: Area) -> None:
+        self._track = track
+        num_latitudes = NUM_LATITUDES if len(region.strips) == 1 else NUM_LATITUDES_OF_STRIPS
+        latitudes_deg = np.unique(np.linspace(*region.latitude_range_deg, num_latitudes))
+        self._strips = [_strip_at(region, latitude_deg) for latitude_deg in latitudes_deg.tolist()]
+        latitudes = np.radians(
+            [
+                np.clip(latitude_deg, *strip.latitude_range_deg)
+                for latitude_deg, strip in zip(latitudes_deg, self._strips, strict=True)
+            ]
+        )
         axis_distance_m, height_m, _ = ellipsoid_point(latitudes)
         self._latitudes = np.arctan2(height_m, axis_distance_m)  # from the Earth's centre
         self._earth_radii_m = np.hypot(axis_distance_m, height_m)
@@ -124,20 +135,20 @@ class _Places:
 
     def _shares(self, inclination_deg: float, cell_deg: float, num_cells: int) -> np.ndarray:
         """Return the largest share of the time that a satellite of a cell can have, `[place, cell of the
-        track]`, or the mean over the track, `[place, 1]`, for a region that sees all of it. Places at other
-        longitudes see what the first one sees, from a shifted track."""
-        at_first_longitude = np.array(
-            [
-                self._shares_at(number, inclination_deg, cell_deg, num_cells)
-                for number in range(len(self._latitudes))
-            ]
-        )
+        track]`. For a latitude at which the region sees all of the track, one row stands for its places, with
+        the mean over the track. If all latitudes are so, one cell does: `[place, 1]`."""
         crossing_deg = self._track.crossing_distance_deg
-        if self._region.width_deg >= crossing_deg:
-            return at_first_longitude.mean(axis=1, keepdims=True)
-        longitudes_deg = np.linspace(0, self._region.width_deg, NUM_LONGITUDES)
-        shifts = np.unique((longitudes_deg * num_cells / crossing_deg).astype(int))
-        return np.concatenate([np.roll(at_first_longitude, shift, axis=1) for shift in shifts])
+        is_wide = [strip.width_deg >= crossing_deg for strip in self._strips]
+        west_deg = self._strips[0].longitude_range_deg[0]
+        rows = []
+        for number, strip in enumerate(self._strips):
+            at_west = self._shares_at(number, inclination_deg, cell_deg, num_cells)
+            if is_wide[number]:
+                rows.append(np.full((1, 1 if all(is_wide) else num_cells), at_west.mean()))
+                continue
+            first, last = ((edge - west_deg) * num_cells / crossing_deg for edge in strip.longitude_range_deg)
+            rows.append(_seen_further_east(at_west, first, last))
+        return np.concatenate(rows)
 
     def _shares_at(self, number: int, inclination_deg: float, cell_deg: float, num_cells: int) -> np.ndarray:
         """Return the shares `[cell of the track]` for one latitude at the longitude 0."""
@@ -164,6 +175,31 @@ class _Places:
         last, first = (half_width - longitude) / crossing, (-half_width - longitude) / crossing
         turns_in_view = np.clip(np.floor(last) - np.ceil(first) + 1, 0, self._track.turns)
         return turns_in_view.sum(axis=1) / len(along_orbit) / self._track.turns
+
+
+def _strip_at(region: Area, latitude_deg: float) -> Region:
+    """Return the strip of a region that holds a latitude, or the nearest one."""
+
+    def distance_deg(strip: Region) -> float:
+        south_deg, north_deg = strip.latitude_range_deg
+        return max(south_deg - latitude_deg, latitude_deg - north_deg, 0.0)
+
+    return min(region.strips, key=distance_deg)
+
+
+def _seen_further_east(shares: np.ndarray, first: float, last: float) -> np.ndarray:
+    """Return the shares of places from `first` to `last`, `[place, cell of the track]`, from those of the
+    place at 0 on the same parallel. Places are counted in cells of the track, to the east.
+
+    A place a whole number of cells further east sees what the first one sees, from a track that is shifted
+    by as many cells. If there is no such place between the two, the one at `first` is taken. Its cells lie
+    over two cells of the first place, and the larger share of the two is not too small."""
+    shifts = np.unique(np.floor(np.linspace(first, last, NUM_LONGITUDES)).astype(int))
+    shifts = shifts[shifts >= first]
+    if len(shifts):
+        return np.stack([np.roll(shares, shift) for shift in shifts])
+    below = math.floor(first)
+    return np.maximum(np.roll(shares, below), np.roll(shares, below + 1))[None]
 
 
 def half_width_of_view(satellite_latitude: np.ndarray, place: float, reach: float) -> np.ndarray:

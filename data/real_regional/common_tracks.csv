@@ -1,0 +1,14 @@
+# One satellite of a low group that today shares one repeating track, flown with SGP4 from one element set: nothing here says that the track is held.
+# Commit: 01458d7c8cd955fb8ad9155d368d39b52f4de77f
+group,name,launch_date,num_in_group,num_on_track,num_planes,turns,days,orbit_height_km,inclination_deg,node_deg,crossing_deg,moved_deg,days_behind_first
+KORSAT,KORSAT-1,2024-04-07,3,3,3,59,4,572.2,45.41,297.2,0.29,0.057,0.0
+KORSAT,KORSAT-2,2024-12-21,3,3,3,59,4,572.1,45.41,120.5,0.48,0.097,-1.491
+KORSAT,KORSAT-4,2025-11-02,3,3,3,59,4,572.2,45.41,212.2,0.35,0.032,-0.236
+TIANPING,TIANPING 3A-01,2024-10-22,3,3,1,15,1,560.7,97.5,20.2,2.22,0.017,0.0
+TIANPING,TIANPING 3B-01,2024-10-22,3,3,1,15,1,560.7,97.5,20.0,2.27,0.081,-0.0
+TIANPING,TIANPING 3B-02,2024-10-22,3,3,1,15,1,560.6,97.5,20.2,2.13,0.18,0.0
+YAOGAN,YAOGAN-50 01,2026-01-13,5,5,5,14,1,955.0,142.05,92.6,10.41,0.0,0.0
+YAOGAN,YAOGAN-50 02,2026-03-15,5,5,5,14,1,954.9,141.99,203.8,10.43,0.018,0.309
+YAOGAN,YAOGAN-50 03,2026-10-23,5,5,5,14,1,955.0,142.04,24.3,10.41,0.002,-0.19
+YAOGAN,YAOGAN-50 04,2026-11-27,5,5,5,14,1,955.0,142.0,291.6,10.41,0.009,-0.447
+YAOGAN,YAOGAN-50 05,2026-12-18,5,5,5,14,1,955.0,142.0,272.1,10.42,0.001,0.499

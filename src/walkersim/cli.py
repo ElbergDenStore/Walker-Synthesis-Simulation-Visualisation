@@ -43,6 +43,10 @@ COMMANDS = {
         "look for several shells and irregular constellations that serve a region with fewer satellites",
         "walkersim.synthesis.regional.more_command:main",
     ),
+    "synthesize ellipses": Command(
+        "find how few satellites serve a region from ellipses and geosynchronous orbits, and what that costs",
+        "walkersim.synthesis.regional_ellipses.command:main",
+    ),
     "synthesize grid": Command(
         "search a grid of constellations, as the paper did; also with sampled users and ground stations",
         "walkersim.synthesis.sweep:main",

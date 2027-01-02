@@ -1,0 +1,20 @@
+{
+  "command": "walkersim figure regional-outlines",
+  "config": {
+    "tables": "data/regional_designs"
+  },
+  "seed": null,
+  "notes": "From stored results: walkersim synthesize regional. docs/regional_designs.md explains them.",
+  "git": {
+    "commit": "1f9337bbf2e2e13574190769c4bea3c310570231",
+    "dirty": true
+  },
+  "versions": {
+    "python": "3.13.18",
+    "walkersim": "0.1.0",
+    "numpy": "2.6.0",
+    "scipy": "1.18.1",
+    "matplotlib": "3.11.2"
+  },
+  "created_utc": "2027-01-02T09:20:01+00:00"
+}

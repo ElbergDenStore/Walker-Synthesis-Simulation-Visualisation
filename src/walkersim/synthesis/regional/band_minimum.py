@@ -8,7 +8,7 @@ region too, whether or not their track repeats, so no regional answer can be lar
 from typing import NamedTuple
 
 from walkersim.exact_coverage.exact_check import ZoneRequirement
-from walkersim.exact_coverage.region_check import Region
+from walkersim.exact_coverage.region_check import Area
 from walkersim.synthesis.smallest.found_design import FoundDesign
 from walkersim.synthesis.smallest.layouts import STAR_FAMILIES, DeltaFamily
 from walkersim.synthesis.smallest.search import FamilySearch
@@ -30,7 +30,7 @@ class BandMinimum(NamedTuple):
 class BandSearch:
     """The smallest design for the band of a region, at one height after the other, the highest first."""
 
-    def __init__(self, region: Region) -> None:
+    def __init__(self, region: Area) -> None:
         zone = ZoneRequirement(region.latitude_range_deg, region.min_elevation_deg)
         families = (DeltaFamily(), STAR_FAMILIES["half-stagger"])
         self._searches = [FamilySearch(zone, family) for family in families]

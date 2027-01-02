@@ -1,7 +1,7 @@
-# A real system, and the fewest satellites of a Walker constellation for the same latitudes.
-# Commit: c4a44f0688b66ce0f788264fc5cae22c0031b3ad
-system,south_deg,north_deg,west_deg,east_deg,min_elevation_deg,num_sats,walker_height_km,walker_sats,walker_sats_are_fewest
-ASBM,65.0,90.0,-180.0,180.0,20.0,2,1000,36,True
-Meridian,40.0,90.0,-180.0,180.0,20.0,5,1000,82,True
-O3b,0.0,40.0,-180.0,180.0,20.0,30,1000,75,True
-Michibiki,30.0,45.0,125.0,150.0,50.0,6,1000,561,False
+# A real system, and the fewest satellites of a Walker constellation from 1000 km for the same latitudes; and the distance to the highest satellite of both.
+# Commit: 01458d7c8cd955fb8ad9155d368d39b52f4de77f
+system,south_deg,north_deg,west_deg,east_deg,min_elevation_deg,num_sats,range_km_middle,range_km_farthest,delay_ms_middle,delay_ms_farthest,walker_sats,walker_sats_are_fewest,walker_margin_deg,walker_sats_in_few_planes,walker_few_planes,walker_range_km_middle,walker_range_km_farthest,walker_delay_ms_middle,walker_delay_ms_farthest,more_loss_dB_middle,more_loss_dB_farthest
+ASBM,65.0,90.0,-180.0,180.0,20.0,2,42942,46857,143.2,156.3,36,True,0.244,38,2,1493,2130,5.0,7.1,29.2,26.8
+Meridian,40.0,90.0,-180.0,180.0,20.0,5,37010,41971,123.5,140.0,82,True,0.036,95,5,1395,2140,4.7,7.1,28.5,25.9
+O3b,0.0,40.0,-180.0,180.0,20.0,30,8757,10540,29.2,35.2,75,True,0.042,80,8,1404,2124,4.7,7.1,15.9,13.9
+Michibiki,30.0,45.0,125.0,150.0,50.0,6,38714,39376,129.1,131.3,561,False,,,,,,,,,

@@ -4,6 +4,7 @@
 |---|---|
 | `walkersim figure real-track-places` | where the tracks of four navigation systems lie |
 | `walkersim figure real-followers` | who follows whom on one track, over its days |
+| `walkersim figure real-oneweb` | how OneWeb's lower planes are on the whole steeper |
 | `walkersim figure real-sun` | height and inclination that keep a plane with the Sun, and the local times |
 """
 
@@ -16,11 +17,8 @@ from matplotlib.figure import Figure
 from walkersim.constants import EARTH_RADIUS_EQUATOR_m
 from walkersim.geometry.orbit_drift import node_drift_deg_per_day
 from walkersim.orbit_history.csv_table import read_rows
-from walkersim.orbit_history.held_tracks import SUN_RATE_deg_per_day
-from walkersim.plotting.figures.output import figure_command
-from walkersim.plotting.figures.real_regional_maps import TABLES
-from walkersim.plotting.figures.stored_sweeps import REPOSITORY
-from walkersim.plotting.save import save_figure
+from walkersim.orbit_history.held_tracks import LEFT_ALONE, WORKING, SUN_RATE_deg_per_day
+from walkersim.plotting.figures.real_regional_maps import TABLES, save_survey_figure
 from walkersim.plotting.style import BLUE, GREEN, ORANGE, apply_style, axis_label
 
 SOURCES = (
@@ -28,13 +26,14 @@ SOURCES = (
     "docs/real_regional_constellations.md says how and with what limits."
 )
 SYSTEMS = (
-    ("GLONASS", "True", "GLONASS, flown"),
-    ("GLONASS", "False", "GLONASS, left alone"),
-    ("NAVSTAR", "True", "GPS"),
-    ("BEIDOU", "True", "BeiDou, medium height"),
-    ("GSAT", "True", "Galileo"),
+    ("GLONASS", WORKING, "GLONASS, working"),
+    ("GLONASS", LEFT_ALONE, "GLONASS, left alone"),
+    ("NAVSTAR", WORKING, "GPS"),
+    ("BEIDOU", WORKING, "BeiDou, medium height"),
+    ("GSAT", WORKING, "Galileo"),
 )
 SMALL_PT = 9
+DAYS_PER_YEAR = 365.25
 
 
 def draw_track_places() -> Figure:
@@ -42,13 +41,13 @@ def draw_track_places() -> Figure:
     apply_style()
     figure, axes = plt.subplots()
     rows = [row for row in read_rows(TABLES / "held_systems.csv") if row["kind"].startswith("medium")]
-    for height, (name, flown, label) in enumerate(reversed(SYSTEMS)):
+    for height, (name, state, label) in enumerate(reversed(SYSTEMS)):
         row = max(
-            (row for row in rows if (row["name"], row["flown"]) == (name, flown)),
+            (row for row in rows if (row["name"], row["state"]) == (name, state)),
             key=lambda row: int(row["num_sats"]),
         )
         place = np.array([float(text) for text in row["track_longitudes_deg"].split()])
-        color = "0.45" if flown == "False" else BLUE
+        color = "0.45" if state == LEFT_ALONE else BLUE
         axes.plot(
             place * int(row["turns"]) / 360, np.full(len(place), height), "|", color=color, markersize=22
         )
@@ -65,7 +64,7 @@ def draw_track_places() -> Figure:
         ylim=(-0.5, len(SYSTEMS) - 0.3),
         yticks=[],
     )
-    axes.set_title("GLONASS Shares One Track, the Others Do Not")
+    axes.set_title("The Tracks of Navigation Satellites, 2024 to 2025")
     return figure
 
 
@@ -100,9 +99,18 @@ def draw_followers() -> Figure:
                 ha="left" if day == 0 else "center",
                 va="bottom" if above else "top",
             )
+    longest_days = max(int(train[0]["days"]) for train in shown)
+    axes.text(
+        longest_days,
+        len(shown) - 0.35,
+        "One orbit each. Some only happen to be there:\nGCOM-W1 and Lobachevsky are not of the group",
+        fontsize=7,
+        ha="right",
+        va="top",
+    )
     axes.set(
         xlabel=axis_label("passes the same places later by", "days"),
-        xlim=(-0.3, 29.5),
+        xlim=(-0.3, longest_days + 0.8),
         ylim=(-0.6, len(shown) - 0.3),
         yticks=range(len(shown)),
         yticklabels=[f"{train[0]['turns']} in {train[0]['days']} d" for train in reversed(shown)],
@@ -120,11 +128,55 @@ def short_name(name: str) -> str:
         ("COSMO-SKYMED", "CSK"),
         ("SENTINEL-", "S-"),
         ("PIESAT-1", "PIESAT"),
-        ("TIANHUI", "TH"),
         ("COSMOS", "C"),
     ):
         short = short.replace(long, brief)
     return short
+
+
+def draw_oneweb() -> Figure:
+    """Draw the inclination of OneWeb's planes against their height, and how far they turn apart."""
+    apply_style()
+    figure, (slope, turning) = plt.subplots(1, 2)
+    rows = [row for row in read_rows(TABLES / "planes_by_height.csv") if row["period"] == "today"]
+    height_km, inclination, asked, rate_deg_per_day = (
+        np.array([float(row[name]) for row in rows])
+        for name in (
+            "orbit_height_km",
+            "inclination_deg",
+            "inclination_asked_deg",
+            "node_rate_J2_deg_per_day",
+        )
+    )
+    slope.plot(
+        height_km,
+        asked,
+        color="black",
+        linewidth=1.2,
+        label="Asked by J2, from\nthe Seventh Plane",
+    )
+    slope.plot(height_km, inclination, "o", color=BLUE, markersize=5, label="OneWeb")
+    slope.set(ylabel=axis_label("inclination", "deg"))
+    slope.ticklabel_format(useOffset=False)
+    middle = len(rows) // 2
+    alike_deg_per_day = node_drift_deg_per_day(
+        EARTH_RADIUS_EQUATOR_m + 1000 * height_km, 0, inclination[middle]
+    )
+    for values, style, color, label in (
+        (rate_deg_per_day, "o", BLUE, "OneWeb"),
+        (alike_deg_per_day, "-", ORANGE, "All at One\nInclination"),
+    ):
+        turned_deg = (values - rate_deg_per_day[middle]) * DAYS_PER_YEAR
+        turning.plot(height_km, turned_deg, style, color=color, markersize=5, label=label)
+    turning.set(ylabel=axis_label("planes turn apart in a year", "deg"))
+    for axes in (slope, turning):
+        axes.set_xlabel(axis_label("orbit height", "km"))
+        axes.legend(fontsize=SMALL_PT)
+        axes.tick_params(labelsize=SMALL_PT)
+        axes.xaxis.label.set_size(SMALL_PT + 2)
+        axes.yaxis.label.set_size(SMALL_PT + 2)
+    figure.suptitle("The Twelve Heights of OneWeb, 1 January 2027", fontsize=13, fontweight="bold")
+    return figure
 
 
 def draw_sun() -> Figure:
@@ -170,28 +222,21 @@ def _inclination_with_sun_deg(height_km: np.ndarray) -> np.ndarray:
     return np.degrees(np.arccos(-SUN_RATE_deg_per_day / at_180_deg))
 
 
-def _save(figure: Figure, output_dir: Path, name: str) -> list[Path]:
-    path = save_figure(
-        figure,
-        output_dir / f"{name.replace('-', '_')}.png",
-        command=figure_command(name),
-        config={"tables": TABLES.relative_to(REPOSITORY).as_posix()},
-        notes=SOURCES,
-    )
-    plt.close(figure)
-    return [path]
-
-
 def make_track_places(output_dir: Path) -> list[Path]:
     """Write `real_track_places.png`."""
-    return _save(draw_track_places(), output_dir, "real-track-places")
+    return save_survey_figure(draw_track_places(), output_dir, "real-track-places", SOURCES)
 
 
 def make_followers(output_dir: Path) -> list[Path]:
     """Write `real_followers.png`."""
-    return _save(draw_followers(), output_dir, "real-followers")
+    return save_survey_figure(draw_followers(), output_dir, "real-followers", SOURCES)
 
 
 def make_sun(output_dir: Path) -> list[Path]:
     """Write `real_sun.png`."""
-    return _save(draw_sun(), output_dir, "real-sun")
+    return save_survey_figure(draw_sun(), output_dir, "real-sun", SOURCES)
+
+
+def make_oneweb(output_dir: Path) -> list[Path]:
+    """Write `real_oneweb.png`."""
+    return save_survey_figure(draw_oneweb(), output_dir, "real-oneweb", SOURCES)

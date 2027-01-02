@@ -1,0 +1,13 @@
+# A low shell of 100 satellites or more today, and the cycle of up to 30 days nearest to its turns per day. One element set each: nothing here says that a track is held.
+# Commit: 01458d7c8cd955fb8ad9155d368d39b52f4de77f
+name,shell,num_sats,turns_per_day,turns,days,off_by_parts_in_100_000,tracks_within_share
+HULIANWANG DIGUI,"1150.0 km, 50°",171,13.13479,197,15,11.1,0.98
+KUIPER,"630.0 km, 51.9°",385,14.58922,248,17,6.8,0.98
+QIANFAN,"1065.5 km, 89°",215,13.46162,175,13,0.6,0.98
+STARLINK,"463.0 km, 53.16°",3449,15.11492,393,26,-3.1,1.0
+STARLINK,"485.0 km, 43°",3140,15.01739,15,1,115.9,1.0
+STARLINK,"462.5 km, 97.29°",1459,15.32465,46,3,-56.7,1.0
+STARLINK,"472.5 km, 70°",832,15.14659,106,7,24.7,0.99
+STARLINK,"353.9 km, 43°",331,15.44263,139,9,-11.8,0.98
+STARLINK,"355.5 km, 53.16°",318,15.46736,232,15,4.5,0.98
+STARLINK,"471.0 km, 53.16°",183,15.08918,166,11,-11.4,0.98

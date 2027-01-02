@@ -57,7 +57,8 @@ bottom and follow it. The reasons are in `PLAN.md` ("Readable code", D12, D13, D
 - A physical setting has its plausible range beside it: `Annotated[float, Between("30 MHz", "300 GHz")]`
   (`config/plausible.py`). The range is there to catch a wrong unit, so make it wide.
 - An angle of a design, or an edge of its region, is never rounded by the code that writes it (D55). Text states the stored
-  value (`walkersim.angle_text`). A table gets the design from `as_printed` (`plotting/stated_design.py`), which rounds only
+  value (`walkersim.angle_text`). Only the title of a picture may have two decimals (`angle_in_title`), if the JSON file beside it holds
+  the design in full. A table gets the design from `as_printed` (`plotting/stated_design.py`), which rounds only
   as far as the design is still proven to cover.
 - Every random draw takes a seed, and the seed is saved with the result (D11).
 
@@ -118,8 +119,8 @@ new module is missing here.
 | `reference` | the readable twins of the C++ kernels |
 | `results` | what a simulation returns, and its folder |
 | `simulate` | one simulation, put together from the layers above |
-| `exact_coverage` | the proof that a constellation covers a band of latitudes at all times, or one region from a ground track that repeats |
-| `synthesis` | the search for the smallest constellation: `synthesis/smallest/` is the main one, over every design; beside it the grid search of the paper, and `synthesis/regional/` for one region on a repeating track |
+| `exact_coverage` | the proof that a constellation covers a band of latitudes at all times, or one region from a ground track that repeats, on circles or ellipses |
+| `synthesis` | the search for the smallest constellation: `synthesis/smallest/` is the main one, over every design; beside it the grid search of the paper, `synthesis/regional/` for one region on a repeating track, and `synthesis/regional_ellipses/` for one on orbits that linger over it |
 | `certification` | experiments with its designs and with the ways to test them |
 | `plotting` | figures and the 3D view |
 | `simulate_command`, `cli` | the command line |

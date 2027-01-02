@@ -144,6 +144,30 @@ The documents were audited against the stored files on 1 January and corrected (
   way:** real outlines (Greenland is 1.2 degrees wide at 60 north; issue 73), several shells and irregular designs
   searched properly (issue 76).
 
+- **The real constellations that are regional or held in step** (D68, task 73; `docs/real_regional_constellations.md`,
+  `data/real_regional/`, `walkersim real-constellations DIR --only regional`), measured from a year of orbits of 12 732
+  payloads and today's 17 019 active satellites, checked by a referee with code of its own and three cold reads:
+  two ASBM satellites on 16-hour ellipses serve 65 north to the pole where a Walker constellation at 1000 km needs 36,
+  for 27 to 29 dB more loss; OneWeb keeps twelve planes at twelve heights in step by matched inclinations (the planes,
+  not the satellites); one low group flies one daily track in five planes (Yaogan-50, 955 km, 142 degrees; held or
+  not, and what for, is not known); 57 of 8401 flown low satellites held a repeating track in the year to March 2025,
+  none of a large constellation. Web sources were read through search summaries only, and the limits of the rules
+  were chosen after a first look at the data; the document says both.
+
+- **A region from ellipses and geosynchronous orbits** (D68 to D70, task 74; `docs/regional_ellipses.md`,
+  `data/regional_ellipses/`, `walkersim synthesize ellipses`), checked by a referee with code of its own and two cold
+  reads: two satellites on 24-hour ellipses, 12 hours apart, always keep one at 52.5 degrees or higher over the whole
+  Nordic region to the Pole, where the smallest Walker constellation at 1000 km has 56 for 20 degrees and 200 for 40.
+  The price is up to 71 500 km of distance, 31 dB more loss and half a second there and back; a rounder ellipse does
+  20 degrees for 27 dB. One geostationary satellite is enough for Denmark and New Zealand at 20 degrees; on the
+  equator ellipses bring nothing. Every design is proven to serve, and unmarked numbers are proven smallest among
+  regular patterns; both proofs held against the referee. Left alone for a year (integrated with the gravity field to
+  degree 4, the Sun and the Moon; one starting date; days rough by weeks): in 76 of 414 cases a satellite comes below
+  120 km, all of them with a perigee below 1000 km at the start; 9 of 28 cases on 12-hour circles have a gap; the
+  headline design has none. The search finds the two Arctic satellites and Michibiki's three again, and does with two
+  what Sirius did with three over the same box. Not searched: mixed systems, two satellites in view, outlines,
+  capacity, radiation.
+
 A last read of the newest code by fresh eyes found sentences on the website
 that said more than was proven (a range of plane numbers that included one never shown to fail; "the best" where a
 question stayed open). They are corrected, and each decision about a result is now written once and asked by both the
@@ -155,7 +179,7 @@ request. Until it is merged the default branch `dev` holds the MATLAB toolkit, s
 
 Commands: `walkersim simulate`, `walkersim synthesize analytical | numerical | best-elevation | grid | table |
 explain | designs | nearest-miss`, `walkersim figure`, `walkersim view`, `walkersim atmosphere`,
-`walkersim certify`, `walkersim serve`. `make check` runs lint, the build and about 3150 tests in twenty to thirty minutes on this machine while other work runs (51 skip:
+`walkersim certify`, `walkersim serve`. `make check` runs lint, the build and about 3450 tests in thirty-five to fifty minutes on this machine while other work runs (51 skip:
 47 need the GPU build, 4 lack inputs; 6 are expected failures that document decisions D27 and D28). CI runs the
 same on every push, and the GPU build as a second job.
 
@@ -206,11 +230,17 @@ reproduce it.
 
 ## Next tasks
 
-- #73 Regional designs for the outline of a country, and on orbits above 90 degrees of inclination (task 72): under way
-- #74 The real constellations that are regional or held in step across heights and inclinations, measured (task 73): built and merged (`docs/real_regional_constellations.md`, `data/real_regional/`, `walkersim real-constellations DIR --only regional`); its referee confirmed nearly all numbers with own code, but the referee and the cold read found sentences that are wrong (OneWeb's twelve planes ARE in step across heights and inclinations; 12-hour ellipses also leave longitudes out; the price of distance is 26 to 29 dB, not 33; navigation satellites do make small steps); corrections are under way, so do not quote the document before they are merged
-- #75 What is possible for a region on ellipses and geosynchronous orbits, and what it costs (task 74): under way
-- #76 Several low shells held to the Earth, and irregular designs with a certified gap (task 75): under way
-- then one page that shows it all, checked by a referee (task 76)
+- #73 Regional designs for the outline of a country, and on orbits above 90 degrees of inclination (task 72): the second version is on the branch, refereed
+  and read twice; a last round is with the worker. **Quote only with care.** What stands: the Nordic region and the paper's region gain nothing by their
+  outline (48 cases); Greenland's saving is one satellite once the band is taken 5 km higher (D71); New Zealand's main islands save 46 for 52 at best,
+  and that design is a band for 44.3 to 34.4 south placed so that it takes the narrow south with it; the "sixth" for all of New Zealand needs the small
+  islands far in its south. Open in the last round: the page's answer is still worded too strongly, and the page is to be cut to half.
+- #76 Several low shells held to the Earth, and irregular designs with a certified gap (task 75): a first version is in the worker's folder, refereed and
+  read, and being corrected; not merged yet. **Do not quote it.** The stored irregular designs cover by the referee's own code (Denmark 72 for 77 at 510
+  km; a place at 35 north 21 for 24 and 72 for 78), and they survive the band 5 km higher, but Denmark's has gaps with SGP4 and every one has a plane per
+  satellite. The statement "two shells out of step cost more: proven" was false as written (see "Needs the user", the reason for one shell).
+- #77 One page that shows what is possible for a region, with pictures, checked by a referee (task 76): written as an issue; starts when #73, #75 and #76
+  are in
 
 New work starts as a GitHub issue; `python3 tools/tasks.py` lists the open ones.
 
@@ -354,7 +384,12 @@ Nothing here blocks the work. The first three change what the paper can say.
     53.05) have the pair of heights at which both turn alike, and moved by 0.01 degrees in 332 days. OneWeb flies
     each of its twelve planes at a height of its own.
   - What cannot be had is satellites of different heights that stay beside each other: those two shells slip by
-    8.75 degrees a day. Two shells are two patterns sliding through each other, and each must cover by itself.
+    8.75 degrees a day. Two shells are two patterns sliding through each other. **Corrected on 2 January:** an
+    earlier version said here that each must then cover by itself. That holds only if the planes slip too. A
+    referee built a pair whose planes turn alike and whose satellites slip, which covers Denmark's band together
+    at any offset although neither shell covers alone (34 satellites at 900 km with 26 at 1200 km). It still has
+    more satellites than one shell needs, and no pair with fewer was found; that is a search, not a proof
+    (issue 76, being corrected).
   - A sentence the numbers carry is in the document. One they do not carry: "shells of different height or
     inclination always drift apart".
   - **The reason that does hold** (section 7, calculated): two circular shells of different inclination can be given
@@ -372,6 +407,12 @@ Nothing here blocks the work. The first three change what the paper can say.
   referee: the paper's region is 107 degrees wide, so among Walker constellations the band is enough for it even
   on a repeating track; only a single place or a narrow country can save satellites (13 % and 5 % at most), with one
   satellite per orbital plane. You then said that the regional designs stay out of the website and the paper (D68). Still yours: whether the paper should cite `docs/real_constellations.md` for its reason for one shell. The sentence on repeating tracks in the 101 (entry on why coverage is zonal) stays: "keep the sentence in the 101" (you, 1 January).
+- **A regional saving is stated against the band 5 km higher; the 5 km are a choice (D71).** The band's smallest
+  number falls in steps as the height grows, so a saving "at equal height" can be undone by a few hundred metres
+  (Greenland: 6 satellites at 573.7 km, 1 less than a kilometre higher). The study therefore gives every saving at
+  equal height, 1 km and 5 km higher, and its text uses 5 km, about as much as a satellite swings about its circle.
+  Say if you want another distance; the 1 km column is in `data/regional_designs/savings.csv` either way.
+
 - **The "7 km lower" of the website is the shift from J2 and J3 alone**, which is also all that SGP4 has of the
   Earth's field (with J4). An integration with the terms up to J9, whose values were typed from memory and not checked
   against a source, gives 6.4 to 6.7 km at 75 degrees, 9.0 to 9.5 km for polar orbits and a small or reversed shift

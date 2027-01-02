@@ -22,6 +22,10 @@ Earth repeats n times as often, and phases up to 360 R / n are enough.
 cos(latitude) along its parallel. The margin changes by at most the sum of the rates of `margin.py` times
 these two. So the proof carries over with a larger rate for the phase, and nothing else changes.
 
+**The outline of a country** is taken as a stack of strips (`StackOfStrips`): each strip is a region with its
+own longitudes. A stack is covered exactly if every strip is, so its lowest margin is the lowest one of its
+strips. If the strips contain the land, a proof for them is a proof for the land.
+
 **What it holds for.** Circular orbits of one height and one inclination, turning steadily about the Earth's
 axis as the flattened Earth makes them (the height already contains that), and a track that is held.
 """
@@ -29,7 +33,9 @@ axis as the flattened Earth makes them (the height already contains that), and a
 import copy
 import math
 from collections.abc import Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
+from functools import cached_property
+from itertools import pairwise
 
 import numpy as np
 
@@ -65,6 +71,66 @@ class Region:
         """Degrees of longitude from west to east."""
         return self.longitude_range_deg[1] - self.longitude_range_deg[0]
 
+    @property
+    def strips(self) -> tuple["Region", ...]:
+        """The region itself, as the only strip of a stack."""
+        return (self,)
+
+    @property
+    def narrowest_deg(self) -> float:
+        """The width, which is the same at every latitude."""
+        return self.width_deg
+
+    def no_wider_than(self, width_deg: float) -> "Region":
+        """Return the western part of the region with this width, or the region if it is not wider."""
+        west_deg, _ = self.longitude_range_deg
+        if self.width_deg <= width_deg:
+            return self
+        return replace(self, longitude_range_deg=(west_deg, west_deg + width_deg))
+
+
+@dataclass(frozen=True)
+class StackOfStrips:
+    """Strips of latitude, each with its own range of longitudes: a region that follows an outline."""
+
+    strips: tuple[Region, ...]
+    """From south to north. Each begins where the last one ends or further north."""
+
+    def __post_init__(self) -> None:
+        for lower, upper in pairwise(self.strips):
+            is_above = lower.latitude_range_deg[1] <= upper.latitude_range_deg[0]
+            check(self, "strips", is_above, "from south to north, none over another")
+        check(self, "strips", len({strip.min_elevation_deg for strip in self.strips}) == 1, "one elevation")
+
+    @property
+    def min_elevation_deg(self) -> float:
+        """How high a satellite must stand, in every strip."""
+        return self.strips[0].min_elevation_deg
+
+    @property
+    def latitude_range_deg(self) -> tuple[float, float]:
+        """From the southern edge of the first strip to the northern edge of the last: the band."""
+        return self.strips[0].latitude_range_deg[0], self.strips[-1].latitude_range_deg[1]
+
+    @property
+    def width_deg(self) -> float:
+        """Degrees of longitude from the westernmost edge of any strip to the easternmost."""
+        west_deg, east_deg = zip(*(strip.longitude_range_deg for strip in self.strips), strict=True)
+        return max(east_deg) - min(west_deg)
+
+    @cached_property
+    def narrowest_deg(self) -> float:
+        """Width of the narrowest strip."""
+        return min(strip.width_deg for strip in self.strips)
+
+    def no_wider_than(self, width_deg: float) -> "StackOfStrips":
+        """Return the stack with the western part of every strip that is wider than this."""
+        return StackOfStrips(tuple(strip.no_wider_than(width_deg) for strip in self.strips))
+
+
+Area = Region | StackOfStrips
+"""What a regional design serves. Both have `strips`, one or several."""
+
 
 class PatternOverEarth(Pattern):
     """A pattern of satellites seen from places that turn with the Earth.
@@ -84,7 +150,7 @@ class PatternOverEarth(Pattern):
         return super().highest_satellite(among_orbits, rank)
 
 
-def geometry_over_earth(orbit_radius_m: float, region: Region, track: RepeatingTrack) -> MarginGeometry:
+def geometry_over_earth(orbit_radius_m: float, region: Area, track: RepeatingTrack) -> MarginGeometry:
     """Return margin and rates for the region, with what the Earth's turning adds to the rate of the phase."""
     band = margin_geometry(orbit_radius_m, region.min_elevation_deg, region.latitude_range_deg)
     south_deg, north_deg = region.latitude_range_deg
@@ -98,7 +164,7 @@ def geometry_over_earth(orbit_radius_m: float, region: Region, track: RepeatingT
 def worst_point_of_region(
     orbits: Sequence[CircularOrbit],
     track: RepeatingTrack,
-    region: Region,
+    region: Area,
     *,
     sats_per_track: int = 1,
     tolerance_deg: float = 1e-3,
@@ -116,14 +182,25 @@ def worst_point_of_region(
     """
     pattern = PatternOverEarth(orbits, track)
     _check_heights(orbits, track)
-    return find_worst_point(
-        pattern,
-        geometry_over_earth(pattern.orbit_radius_m, region, track),
-        latitude_range=tuple(np.radians(region.latitude_range_deg).tolist()),
-        longitude_range=tuple(np.radians(region.longitude_range_deg).tolist()),
-        phase_range=(0.0, 2 * math.pi * track.turns / sats_per_track),
-        tolerance=math.radians(tolerance_deg),
-        stop_at_gap=stop_at_gap,
+    geometry = geometry_over_earth(pattern.orbit_radius_m, region, track)
+    of_strips = []
+    for strip in region.strips:
+        worst = find_worst_point(
+            pattern,
+            geometry,
+            latitude_range=tuple(np.radians(strip.latitude_range_deg).tolist()),
+            longitude_range=tuple(np.radians(strip.longitude_range_deg).tolist()),
+            phase_range=(0.0, 2 * math.pi * track.turns / sats_per_track),
+            tolerance=math.radians(tolerance_deg),
+            stop_at_gap=stop_at_gap,
+        )
+        if stop_at_gap and worst.margin < 0:
+            return worst
+        of_strips.append(worst)
+    return replace(
+        min(of_strips, key=lambda worst: worst.margin),
+        lower_bound=min(worst.lower_bound for worst in of_strips),
+        num_points=sum(worst.num_points for worst in of_strips),
     )
 
 

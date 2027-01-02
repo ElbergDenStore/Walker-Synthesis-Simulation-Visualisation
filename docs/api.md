@@ -15,7 +15,7 @@ result.link.budget.SINR_dB  # [ue, time]
 ```
 
 The same from the command line (`uv run walkersim ...` in a clone): `walkersim simulate | synthesize analytical | synthesize numerical | synthesize best-elevation |
-synthesize regional | synthesize regional-more | synthesize grid | synthesize table | synthesize designs | synthesize explain | synthesize nearest-miss | real-constellations | atmosphere | certify | figure | view | serve`, each with `--help`.
+synthesize regional | synthesize regional-more | synthesize ellipses | synthesize grid | synthesize table | synthesize designs | synthesize explain | synthesize nearest-miss | real-constellations | atmosphere | certify | figure | view | serve`, each with `--help`.
 The commands that take orbit heights (`synthesize analytical | numerical | best-elevation | grid | explain`)
 spell them `--orbit-height-km 1000`, `500 800 1200` or `500:10:1200`.
 
@@ -317,6 +317,7 @@ From `walkersim.exact_coverage.region_check`.
 | Name | What it does |
 |---|---|
 | `Region` | what must be covered: `latitude_range_deg`, `longitude_range_deg` and `min_elevation_deg` |
+| `StackOfStrips` | the same for an outline: `strips`, a `Region` for each strip of latitude with longitudes of its own, from south to north. Every function below that takes a region takes either |
 | `worst_point_of_region(orbits, track, region, sats_per_track, tolerance_deg, stop_at_gap)` | the place and phase of lowest margin, proven like `check_exactly`. `lower_bound >= 0` means that the region is always covered |
 
 From `walkersim.synthesis.regional`.
@@ -328,6 +329,10 @@ From `walkersim.synthesis.regional`.
 | `share_bound.ShareBound(track, region)` | how few satellites could ever be enough |
 | `irregular.search_irregular(track, region, inclination_deg)` | the older, weaker search for irregular designs: a dense Walker pattern with the satellites taken away that the region does not need; proven to cover, not proven to be the smallest |
 | `cases.answer_case(track, region, with_irregular)` | all of this for one region and track |
+| `outlines.outline(name, min_elevation_deg)` | a region of the tables by its land, as a `StackOfStrips` of half a degree |
+| `smallest_of_track.smallest_for_band(track, region)` | the smallest Walker Delta that covers the whole band from the track, over all inclinations from 0 to 180 degrees |
+| `savings.height_for_band_m(region, num_sats, from_height_m)` | how high the whole band can be served with so many satellites |
+| `sgp4_flight.lowest_elevation_deg(design, region, day, in_other_hemisphere)` | the worst elevation found over a region on a day, flown with SGP4; also for the mirror image at the opposite latitudes |
 
 Beyond one Walker shell (`docs/regional_beyond_walker.md`). On the command line: `walkersim synthesize regional-more`.
 
@@ -338,8 +343,38 @@ Beyond one Walker shell (`docs/regional_beyond_walker.md`). On the command line:
 | `irregular_search.search_on_track(track, region, inclinations_deg)`, `search_for_band(region, orbit_height_m, inclinations_deg)` | a search for irregular designs; its `with_sats(num_sats, seed)` gives a design that is proven to cover, or how deep the gap of the best try is |
 | `split_band.cheapest_pair(parts, first_height_m, second_height_m)` | two Walker shells that are not in step share out a band: the cheapest pair, and a proven limit |
 | `mixture_bound.mixture_bound(region, orbit_height_m)` | how few satellites could serve a band, with one inclination and with any mixture |
-| `savings.height_for_band_m(region, num_sats, from_height_m)` | how high the whole band can be served with so many satellites |
-| `savings.lowest_elevation_deg(design, region, day)` | the worst elevation over a region on a day, flown with SGP4 |
+
+One region from orbits that linger over it: ellipses, geosynchronous and medium orbits whose ground track repeats
+(`docs/regional_ellipses.md`). On the command line: `walkersim synthesize ellipses`.
+
+From `walkersim.geometry.repeating_ellipse`.
+
+| Name | What it does |
+|---|---|
+| `RepeatingEllipse` | an orbit by its `track`, `eccentricity`, `inclination_deg` and `argument_of_perigee_deg`, with its heights, `repeat_s` and `apogee_drift_deg_per_year` |
+| `repeating_semi_major_axis_m(track, eccentricity, inclination_deg)` | the semi-major axis at which the track repeats, with the turning of the plane by the flattened Earth |
+| `positions_over_earth_m(semi_major_axis_m, eccentricity, inclination_rad, argument_of_perigee_rad, node_longitude_rad, mean_anomaly_rad)` | Earth-fixed positions of satellites on ellipses |
+
+From `walkersim.exact_coverage.ellipse_check`.
+
+| Name | What it does |
+|---|---|
+| `EllipseConstellation` | satellites on ellipses of one shape, each with a node over the Earth and a mean anomaly |
+| `regular_constellation(ellipse, layout, first_node_deg)` | the same from a `Layout` (`walkersim.exact_coverage.ellipse_pattern`): Walker's planes, satellites per plane and phasing |
+| `lowest_elevation(constellation, region, tolerance_deg, stop_below_deg)` | how high a satellite always stands over the region: `proven_deg` holds for every place and moment |
+
+From `walkersim.synthesis.regional_ellipses`.
+
+| Name | What it does |
+|---|---|
+| `orbit_kinds.OrbitKind` | a track and what is open: `circle`, `still apogee` (63.43 or 116.57 degrees), `held apogee` (any inclination) |
+| `fewest.fewest_satellites(kind, region, first_size, most_sats, still_open)` | the smallest regular constellation, and the smaller layouts that could not be decided |
+| `none_covers.settle(track, layout, region, limits, most_boxes)` | an orbit that lets one layout serve, or the proof that there is none |
+| `geostationary.fewest_geostationary(region)` | the smallest constellation of geostationary satellites, in closed form, or None if the region reaches too far from the equator |
+| `cost.cost_of(constellation, region)` | distance, delay, loss, motion across the sky, and the share of the time a satellite serves |
+| `integrated.fly(constellations, days, look_every_days, forces)` | the motion added up from the uneven gravity of the Earth, the Sun and the Moon, without corrections, as a `Flight` with `positions_ecef` |
+| `flown.looks_of_a_year(propagator, constellation, region)` | how such a flight, or one with SGP4 (`flown.sgp4_of(constellation)`), serves the region through a year |
+| `flown.left_alone(looks, min_elevation_deg)` | from that: the first gap, and when a satellite is lost |
 
 From `walkersim.synthesis.smallest.best_angles`. One layout: planes, satellites per plane and phasing, with its angles open
 (`walkersim.synthesis.smallest.layouts`).
@@ -525,13 +560,20 @@ From `walkersim.orbit_history.track_hold`.
 | Name | What it does |
 |---|---|
 | `track_history(sets)` | `TrackHistory` of one satellite: `turns_per_day`, and the longitude of its track at every set for a cycle of so many turns and days |
-| `best_held_cycle(history)` | the `HeldCycle` that it keeps best, with the `band_deg` it stayed in and the `chance` of that |
+| `best_held_cycle(history, limits)` | the `HeldCycle` that it keeps best, with the `band_deg` it stayed in and the `chance` of that |
+| `Limits` | what a track must keep to count as held; `allow(cycle)` decides |
 
 From `walkersim.orbit_history.held_tracks`.
 
 | Name | What it does |
 |---|---|
-| `track_satellites(sets, payloads)` | a `TrackedSatellite` for each payload, with `is_held` and `is_flown` |
+| `track_satellites(sets, payloads)` | a `TrackedSatellite` for each payload, with `is_held`, `is_flown` and `state` |
+
+From `walkersim.orbit_history.common_tracks`.
+
+| Name | What it does |
+|---|---|
+| `common_tracks(today, payloads)` | a `CommonTrack` for each low group whose satellites share one short repeating track, from one element set each |
 
 From `walkersim.orbit_history.service`. Ellipses and high orbits included.
 
@@ -539,6 +581,7 @@ From `walkersim.orbit_history.service`. Ellipses and high orbits included.
 |---|---|
 | `positions_ecef(sets, days)` | SGP4 positions of real satellites, one element set each, `[time, satellite, xyz]` |
 | `service_over(positions_m, num_needed)` | `Service` on a grid of the whole Earth: lowest elevation over the time, mean number in view, distance |
+| `unevenness(mean_in_view)` | how much the longitudes of each latitude differ |
 
 ## Figures
 
