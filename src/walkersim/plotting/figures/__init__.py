@@ -363,6 +363,16 @@ FIGURES = {
         "satellites that one place or a narrow region saves against its whole band",
         "regional_designs.make",
     ),
+    "irregular-place": FigureEntry(
+        "docs/regional_beyond_walker.md",
+        "an irregular constellation for one place: ground tracks, and satellites in view over a day",
+        "irregular_designs.make_place",
+    ),
+    "irregular-denmark": FigureEntry(
+        "docs/regional_beyond_walker.md",
+        "the same for Denmark",
+        "irregular_designs.make_denmark",
+    ),
     "regional-outlines": FigureEntry(
         "docs/regional_designs.md",
         "a design for the outline of a country beside the band's minimum at the heights about it",

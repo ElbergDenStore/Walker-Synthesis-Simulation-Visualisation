@@ -98,6 +98,8 @@ AVAILABLE_FIGURES = {
     "real-sun": "real_sun",
     "repeating-tracks": "repeating_tracks",
     "regional-designs": "regional_designs",
+    "irregular-place": "irregular_place",
+    "irregular-denmark": "irregular_denmark",
     "regional-outlines": "regional_outlines",
     "ellipses-against-walker": "ellipses_against_walker",
     "ellipses-by-width": "ellipses_by_width",

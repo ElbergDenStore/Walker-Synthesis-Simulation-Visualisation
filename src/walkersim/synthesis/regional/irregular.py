@@ -6,7 +6,8 @@ problem, which `train_cover.py` solves at some places. The exact check then look
 whole region. If that has a gap, it joins the places and the choice is made again, until the design is proven
 to cover.
 
-So each design that is returned does cover. That no smaller one exists is not proven.
+So each design that is returned does cover. That no smaller one exists is not proven. The search made the
+columns `irregular_...` of `data/regional_designs/`. `irregular_search.py` is a later one that finds more.
 
 Separately, `can_spare_a_satellite` decides whether the region can do without one of the satellites of a given
 Walker design.

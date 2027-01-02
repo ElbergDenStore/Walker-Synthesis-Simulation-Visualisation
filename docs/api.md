@@ -15,7 +15,7 @@ result.link.budget.SINR_dB  # [ue, time]
 ```
 
 The same from the command line (`uv run walkersim ...` in a clone): `walkersim simulate | synthesize analytical | synthesize numerical | synthesize best-elevation |
-synthesize regional | synthesize ellipses | synthesize grid | synthesize table | synthesize designs | synthesize explain | synthesize nearest-miss | real-constellations | atmosphere | certify | figure | view | serve`, each with `--help`.
+synthesize regional | synthesize beyond-walker | synthesize ellipses | synthesize grid | synthesize table | synthesize designs | synthesize explain | synthesize nearest-miss | real-constellations | atmosphere | certify | figure | view | serve`, each with `--help`.
 The commands that take orbit heights (`synthesize analytical | numerical | best-elevation | grid | explain`)
 spell them `--orbit-height-km 1000`, `500 800 1200` or `500:10:1200`.
 
@@ -327,12 +327,23 @@ From `walkersim.synthesis.regional`.
 | `designs.RegionalWalker` | a Walker Delta at a place over the Earth; `worst_point(region)` checks it |
 | `walker_search.search_walkers(track, region, bound, band)` | for each cell of 2 degrees of inclination, a design for a region with fewer satellites than the band's minimum at its height, or the proof that there is none |
 | `share_bound.ShareBound(track, region)` | how few satellites could ever be enough |
-| `irregular.search_irregular(track, region, inclination_deg)` | a dense Walker pattern with the satellites taken away that the region does not need; proven to cover, not proven to be the smallest |
+| `irregular.search_irregular(track, region, inclination_deg)` | the older, weaker search for irregular designs: a dense Walker pattern with the satellites taken away that the region does not need; proven to cover, not proven to be the smallest |
 | `cases.answer_case(track, region, with_irregular)` | all of this for one region and track |
 | `outlines.outline(name, min_elevation_deg)` | a region of the tables by its land, as a `StackOfStrips` of half a degree |
 | `smallest_of_track.smallest_for_band(track, region)` | the smallest Walker Delta that covers the whole band from the track, over all inclinations from 0 to 180 degrees |
 | `savings.height_for_band_m(region, num_sats, from_height_m)` | how high the whole band can be served with so many satellites |
 | `sgp4_flight.lowest_elevation_deg(design, region, day, in_other_hemisphere)` | the worst elevation found over a region on a day, flown with SGP4; also for the mirror image at the opposite latitudes |
+
+Beyond one Walker shell (`docs/regional_beyond_walker.md`). On the command line: `walkersim synthesize beyond-walker`.
+
+| Name | What it does |
+|---|---|
+| `exact_coverage.locked_shells.locked_partner_deg(shell, track)` | the inclination at which a shell on another track stays in step with a `TrackShell` |
+| `exact_coverage.locked_shells.worst_point_of_shells(shells, region)` | the same proof for shells that are locked to each other |
+| `exact_coverage.planes_in_step.margin_at_every_offset(shells, latitude_range_deg, min_elevation_deg)` | whether shells whose planes turn alike cover a band at every offset between their satellites |
+| `irregular_search.search_on_track(track, region, inclinations_deg)`, `search_for_band(region, orbit_height_m, inclinations_deg)` | a search for irregular designs; its `with_sats(num_sats, seed)` gives a design that is proven to cover, or how deep the gap of the best try is |
+| `split_band.cheapest_pair(parts, first_height_m, second_height_m)` | two Walker shells that slip in planes and in satellites share out a band: the cheapest pair, and a proven limit |
+| `mixture_bound.mixture_bound(region, orbit_height_m)` | how few satellites could serve a band, with one inclination and with any mixture |
 
 One region from orbits that linger over it: ellipses, geosynchronous and medium orbits whose ground track repeats
 (`docs/regional_ellipses.md`). On the command line: `walkersim synthesize ellipses`.
