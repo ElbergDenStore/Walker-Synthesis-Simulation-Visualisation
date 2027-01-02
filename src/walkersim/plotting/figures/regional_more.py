@@ -3,9 +3,9 @@
     walkersim figure irregular-place
     walkersim figure irregular-denmark
 
-Left: the ground tracks of all satellites near the region over one repetition, in
-the longitudes and latitudes of a plain map. Right: how many satellites stand high enough over the worst
-place of the region in the first hours of a day, and for which share of the whole day. Drawn from the tables in `data/regional_more/`.
+Left: the ground tracks of all satellites near the region over one repetition, in the longitudes and latitudes
+of a plain map. Right: how many satellites stand high enough over the worst place of the region in the first
+hours of a day, and for which share of the whole day. Drawn from the tables in `data/regional_more/`.
 """
 
 import math

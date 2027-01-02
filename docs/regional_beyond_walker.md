@@ -20,7 +20,7 @@ visibility with it.
   gaps when flown with SGP4.
 - **For one place up to 13 % can be saved, also on real orbits:** 21 satellites where the band needs 24 (35° north, 20°, 1625 km),
   72 and not 78 (485 km). Flown with SGP4 without any correction, both left no gap on any of the days looked at, up to the 30th.
-- **Part of this is due to the region and not to being irregular.** For the whole band of a single latitude or of Denmark, no
+- **These savings are due to the region and not to being irregular, as far as a search can tell.** For the whole band of a single latitude or of Denmark, no
   irregular constellation with fewer satellites than the smallest Walker constellation was found.
 
 **For "a band is enough":**
@@ -28,7 +28,7 @@ visibility with it.
 - **Two shells that are not in step never pay** for the bands looked at: Greenland, the Nordic countries, New Zealand and Denmark.
   They cost at least 6 to 89 % more than one shell. This is proven for pairs of Walker shells that share out the band at a border,
   at 500 km and at 900 and 1200 km.
-- **Shells that repeat their tracks with the same number of turns and days are not in step by that alone**, against what this task
+- **Shells whose tracks repeat after the same number of days are not in step by that alone**, against what this task
   began with. Their planes must turn alike too, which leaves one free angle. At high latitudes that takes away all that two
   shells could gain, already in the lower bounds (Greenland, the Nordic countries, Denmark).
 - **Where locked shells could gain** (at most 7 % for New Zealand, 10 to 14 % for Chile, by the bounds), a search found no pair that
