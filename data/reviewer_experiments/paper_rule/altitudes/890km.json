@@ -1,0 +1,68 @@
+{
+  "orbit_height_km": 890.0,
+  "full_grid_size": 863136,
+  "reduced_grid_size": 740703,
+  "stages": [
+    {
+      "name": "ultrafast",
+      "num_entered": 2331,
+      "num_passed": 23,
+      "num_samples": 7925400,
+      "evaluation_time_s": 2.247896981643862
+    },
+    {
+      "name": "fast",
+      "num_entered": 23,
+      "num_passed": 5,
+      "num_samples": 5023200,
+      "evaluation_time_s": 0.4177302920288639
+    },
+    {
+      "name": "detailed",
+      "num_entered": 5,
+      "num_passed": 2,
+      "num_samples": 23037310,
+      "evaluation_time_s": 0.8468425699975342
+    }
+  ],
+  "sizes": [
+    {"num_sats": 68, "num_passed": 2, "num_rejected": [2308, 18, 3], "median_samples_to_rejection": 3400.0, "gaps_per_latitude_band": [1475, 267, 165, 38, 0, 384], "closest": {"num_planes": 4, "sats_per_plane": 17, "inclination_deg": 76.63636363636364, "phasing": 1.0, "stage": "detailed", "start_time": 0, "num_samples": 4829262, "time_utc": "2025-06-02T12:29:50.929Z", "latitude_deg": 54.583333333333336, "longitude_deg": -79.37888198757763, "best_elevation_deg": 19.953971961737782, "num_in_view": 0, "seconds_since_start": 168300.0}, "num_without_backhaul": 0, "num_undecided": 0}
+  ],
+  "wall_time_s": 1.911871798991342,
+  "passing": [
+    {
+      "index": 122618,
+      "num_planes": 4,
+      "sats_per_plane": 17,
+      "num_sats": 68,
+      "inclination_deg": 76.72727272727273,
+      "phasing": 1.0,
+      "margin_deg": null
+    },
+    {
+      "index": 122619,
+      "num_planes": 4,
+      "sats_per_plane": 17,
+      "num_sats": 68,
+      "inclination_deg": 76.81818181818181,
+      "phasing": 1.0,
+      "margin_deg": null
+    }
+  ],
+  "num_passed_in_total": 2,
+  "made_with": {
+    "git": {
+      "commit": "48a01b88e9aab984cf5d6fcc9c694d7049e15c1d",
+      "dirty": false
+    },
+    "versions": {
+      "python": "3.13.18",
+      "walkersim": "0.1.0",
+      "numpy": "2.6.0",
+      "scipy": "1.18.1",
+      "matplotlib": "3.11.2"
+    },
+    "num_threads": 2
+  },
+  "undecided_indices": []
+}

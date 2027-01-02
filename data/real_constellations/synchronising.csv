@@ -1,0 +1,17 @@
+# Calculated, not measured: holding 'what' to 'allowed' for 'days' needs 'needs'.
+# Commit: 00c559a1b3cbb506a445bc53079fc9299316a24d
+what,allowed_deg,days,needs
+planes of 53.217 deg beside those of 53.054 deg,0,for ever,height 539.9 km
+planes of 43.000 deg beside those of 53.054 deg,0,for ever,height 946.8 km
+planes of 70.000 deg beside those of 53.054 deg,0,for ever,impossible: the height would be inside the Earth
+planes of 97.660 deg beside those of 53.054 deg,0,for ever,impossible: they turn the other way
+planes of two shells,1,365,mean height right to 1208 m
+satellites at their places along the orbit,0.1,30,mean height right to 2.8 m
+satellites at their places along the orbit,1,30,mean height right to 28 m
+satellites at their places along the orbit,1,365,mean height right to 2.3 m
+a repeating ground track,1,30,mean height right to 440 m
+a repeating ground track,1,365,mean height right to 36 m
+planes of two shells,1,365,inclination right to 0.026 deg
+satellites at 540.0 km beside those at 547.4 km,,,impossible: they run ahead by 8.80 deg per day
+"satellites that lose 60 m per day, all alike, against a plan without drag",1,5.3,no push within these days
+"satellites that lose 60 m per day, 10 % unlike, against each other",1,16.8,no push within these days

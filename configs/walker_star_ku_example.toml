@@ -1,0 +1,38 @@
+# Three hours of a Walker Star with one plane more than it needs, and a wide Ku-band downlink.
+task = "simulate"
+start_time_utc = 2025-06-01T12:00:00Z
+duration_s = 10799  # 3 hours less a second: 180 time steps
+sample_time_s = 60
+min_elevation_deg = 20
+latitude_range_deg = [54.583333333333336, 83.66666666666667]  # 54°35' N to 83°40' N
+propagator = "kepler"
+earth_frame = "equator_of_date"
+
+[constellation]
+kind = "star"
+orbit_height_m = 1_000_000
+inclination_deg = 90
+num_planes = 5
+sats_per_plane = 13
+
+[users]
+kind = "equal_area"
+num_ues = 100
+longitude_range_deg = [-73.16666666666667, 33.5]  # 73°10' W to 33°30' E
+
+[link]
+frequency_Hz = 12e9
+bandwidth_Hz = 250e6
+target_PFD_dBW_m2_MHz = -125
+rx_gain_dBi = 33
+noise_figure_dB = 5
+rx_antenna = "flat_array"
+resource_utilisation = 1
+share_bandwidth = true
+use_modified_shannon = true
+use_P618 = false
+fixed_atmospheric_loss_dB = 1
+
+[link.beams]
+layout = "hexagonal"
+frequency_reuse_factor = 3

@@ -1,0 +1,16 @@
+# One region on one repeating track: a Walker Delta that serves it, the band's minimum at its height, a lower bound, and the smallest irregular design found with the band's minimum at its own.
+# Commit: f6db681a01d4f336a49450d2422f16b673334b62
+region,south_deg,north_deg,width_deg,min_elevation_deg,track,orbit_height_km,band_sats,regional_sats,kind,walker,inclination_deg,first_node_deg,margin_deg,on_track,num_tracks,saved_sats,saved_pct,lower_bound,lower_bound_of_track,walkers_save_at_most,band_is_proven,num_heights_undecided,num_undecided_layouts,can_spare_a_satellite,irregular_sats,irregular_orbit_height_km,irregular_inclination_deg,irregular_sats_per_train,irregular_margin_deg,irregular_band_sats,irregular_saved_sats
+30° north,30.0,30.0,0.0,20.0,15/1,482.8,76,68,delta,68/68/53,36.154,21.999,0.3143,yes,1,8,10.5,62,47,9,True,0,0,no,,,,,,,
+30° north,30.0,30.0,0.25,20.0,15/1,482.9,76,68,delta,68/68/53,36.214,22.125,0.3012,yes,1,8,10.5,62,47,9,True,0,0,no,,,,,,,
+30° north,30.0,30.0,0.5,20.0,15/1,482.9,76,68,delta,68/68/53,36.261,22.25,0.288,yes,1,8,10.5,62,47,9,True,0,0,no,,,,,,,
+30° north,30.0,30.0,1.0,20.0,15/1,482.9,76,68,delta,68/68/53,36.301,22.5,0.2612,yes,1,8,10.5,62,47,9,True,0,0,no,,,,,,,
+30° north,30.0,30.0,2.0,20.0,15/1,483.1,76,68,delta,68/68/53,36.494,23.0,0.2071,yes,1,8,10.5,62,47,9,True,0,0,no,,,,,,,
+30° north,30.0,30.0,4.0,20.0,15/1,483.3,76,68,delta,68/68/53,36.702,24.0,0.0943,yes,1,8,10.5,62,47,9,True,0,0,no,,,,,,,
+30° north,30.0,30.0,6.0,20.0,15/1,481.2,77,74,delta,74/74/59,33.94,1.0,0.0274,yes,1,3,3.9,63,47,3,True,0,0,no,,,,,,,
+30° north,30.0,30.0,8.0,20.0,15/1,481.8,76,74,delta,74/74/59,34.773,2.0,0.1561,yes,1,2,2.6,63,47,3,True,0,0,no,,,,,,,
+30° north,30.0,30.0,12.0,20.0,15/1,481.0,77,77,delta,77/77/26,33.662,0.0,0.0166,yes,77,0,0.0,67,48,0,True,0,0,no,,,,,,,
+30° north,30.0,30.0,16.0,20.0,15/1,481.0,77,77,delta,77/77/26,33.662,0.0,0.0166,yes,77,0,0.0,67,48,0,True,0,0,no,,,,,,,
+30° north,30.0,30.0,20.0,20.0,15/1,481.0,77,77,delta,77/77/26,33.662,0.0,0.0166,yes,77,0,0.0,67,49,0,True,0,0,no,,,,,,,
+30° north,30.0,30.0,24.0,20.0,15/1,481.0,77,77,delta,77/77/26,33.662,0.0,0.0166,yes,77,0,0.0,67,49,0,True,0,0,no,,,,,,,
+30° north,30.0,30.0,28.0,20.0,15/1,481.0,77,77,delta,77/77/26,33.662,0.0,0.0166,yes,77,0,0.0,67,49,0,True,0,0,no,,,,,,,

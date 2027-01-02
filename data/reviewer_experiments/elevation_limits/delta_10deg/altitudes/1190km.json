@@ -1,0 +1,234 @@
+{
+  "orbit_height_km": 1190.0,
+  "full_grid_size": 2659392,
+  "reduced_grid_size": 2613933,
+  "stages": [
+    {
+      "name": "exact",
+      "num_entered": 27,
+      "num_passed": 22,
+      "num_samples": 1075236,
+      "evaluation_time_s": 0.710964352976589
+    }
+  ],
+  "sizes": [
+    {"num_sats": 22, "num_passed": 22, "num_rejected": [5], "median_samples_to_rejection": 5140.0, "gaps_per_latitude_band": [2, 0, 0, 0, 1, 2], "closest": {"num_planes": 2, "sats_per_plane": 11, "inclination_deg": 72.54545454545455, "phasing": 1.0, "stage": "exact", "start_time": 0, "num_samples": 7366, "time_utc": "2025-06-01T00:07:34.363Z", "latitude_deg": 54.628776041666676, "longitude_deg": 19.382885736096824, "best_elevation_deg": 9.97420917981996, "num_in_view": 0}, "num_without_backhaul": 0, "num_undecided": 0}
+  ],
+  "wall_time_s": 1.000413606998336,
+  "passing": [
+    {
+      "index": 41175,
+      "num_planes": 2,
+      "sats_per_plane": 11,
+      "num_sats": 22,
+      "inclination_deg": 71.27272727272728,
+      "phasing": 0.0,
+      "margin_deg": 0.014001840956618697
+    },
+    {
+      "index": 41176,
+      "num_planes": 2,
+      "sats_per_plane": 11,
+      "num_sats": 22,
+      "inclination_deg": 71.36363636363636,
+      "phasing": 0.0,
+      "margin_deg": 0.07767505784828291
+    },
+    {
+      "index": 41177,
+      "num_planes": 2,
+      "sats_per_plane": 11,
+      "num_sats": 22,
+      "inclination_deg": 71.45454545454545,
+      "phasing": 0.0,
+      "margin_deg": 0.1412029102586345
+    },
+    {
+      "index": 41178,
+      "num_planes": 2,
+      "sats_per_plane": 11,
+      "num_sats": 22,
+      "inclination_deg": 71.54545454545455,
+      "phasing": 0.0,
+      "margin_deg": 0.20457014947223373
+    },
+    {
+      "index": 41179,
+      "num_planes": 2,
+      "sats_per_plane": 11,
+      "num_sats": 22,
+      "inclination_deg": 71.63636363636364,
+      "phasing": 0.0,
+      "margin_deg": 0.2678028144669794
+    },
+    {
+      "index": 41180,
+      "num_planes": 2,
+      "sats_per_plane": 11,
+      "num_sats": 22,
+      "inclination_deg": 71.72727272727272,
+      "phasing": 0.0,
+      "margin_deg": 0.33086920796974645
+    },
+    {
+      "index": 41181,
+      "num_planes": 2,
+      "sats_per_plane": 11,
+      "num_sats": 22,
+      "inclination_deg": 71.81818181818181,
+      "phasing": 0.0,
+      "margin_deg": 0.3937988657178453
+    },
+    {
+      "index": 41182,
+      "num_planes": 2,
+      "sats_per_plane": 11,
+      "num_sats": 22,
+      "inclination_deg": 71.9090909090909,
+      "phasing": 0.0,
+      "margin_deg": 0.4016139409432102
+    },
+    {
+      "index": 41183,
+      "num_planes": 2,
+      "sats_per_plane": 11,
+      "num_sats": 22,
+      "inclination_deg": 72.0,
+      "phasing": 0.0,
+      "margin_deg": 0.3369356761634119
+    },
+    {
+      "index": 41184,
+      "num_planes": 2,
+      "sats_per_plane": 11,
+      "num_sats": 22,
+      "inclination_deg": 72.0909090909091,
+      "phasing": 0.0,
+      "margin_deg": 0.2721000240449742
+    },
+    {
+      "index": 41185,
+      "num_planes": 2,
+      "sats_per_plane": 11,
+      "num_sats": 22,
+      "inclination_deg": 72.18181818181819,
+      "phasing": 0.0,
+      "margin_deg": 0.20710645218340518
+    },
+    {
+      "index": 41186,
+      "num_planes": 2,
+      "sats_per_plane": 11,
+      "num_sats": 22,
+      "inclination_deg": 72.27272727272728,
+      "phasing": 0.0,
+      "margin_deg": 0.14195800211228263
+    },
+    {
+      "index": 41187,
+      "num_planes": 2,
+      "sats_per_plane": 11,
+      "num_sats": 22,
+      "inclination_deg": 72.36363636363636,
+      "phasing": 0.0,
+      "margin_deg": 0.07665511240986565
+    },
+    {
+      "index": 41188,
+      "num_planes": 2,
+      "sats_per_plane": 11,
+      "num_sats": 22,
+      "inclination_deg": 72.45454545454545,
+      "phasing": 0.0,
+      "margin_deg": 0.011199161478459427
+    },
+    {
+      "index": 41523,
+      "num_planes": 2,
+      "sats_per_plane": 11,
+      "num_sats": 22,
+      "inclination_deg": 71.81818181818181,
+      "phasing": 1.0,
+      "margin_deg": 0.03632355969820442
+    },
+    {
+      "index": 41524,
+      "num_planes": 2,
+      "sats_per_plane": 11,
+      "num_sats": 22,
+      "inclination_deg": 71.9090909090909,
+      "phasing": 1.0,
+      "margin_deg": 0.10159225081227313
+    },
+    {
+      "index": 41525,
+      "num_planes": 2,
+      "sats_per_plane": 11,
+      "num_sats": 22,
+      "inclination_deg": 72.0,
+      "phasing": 1.0,
+      "margin_deg": 0.16669645740118277
+    },
+    {
+      "index": 41526,
+      "num_planes": 2,
+      "sats_per_plane": 11,
+      "num_sats": 22,
+      "inclination_deg": 72.0909090909091,
+      "phasing": 1.0,
+      "margin_deg": 0.23164723286800165
+    },
+    {
+      "index": 41527,
+      "num_planes": 2,
+      "sats_per_plane": 11,
+      "num_sats": 22,
+      "inclination_deg": 72.18181818181819,
+      "phasing": 1.0,
+      "margin_deg": 0.20710645218338608
+    },
+    {
+      "index": 41528,
+      "num_planes": 2,
+      "sats_per_plane": 11,
+      "num_sats": 22,
+      "inclination_deg": 72.27272727272728,
+      "phasing": 1.0,
+      "margin_deg": 0.14195800211228898
+    },
+    {
+      "index": 41529,
+      "num_planes": 2,
+      "sats_per_plane": 11,
+      "num_sats": 22,
+      "inclination_deg": 72.36363636363636,
+      "phasing": 1.0,
+      "margin_deg": 0.07665511240986246
+    },
+    {
+      "index": 41530,
+      "num_planes": 2,
+      "sats_per_plane": 11,
+      "num_sats": 22,
+      "inclination_deg": 72.45454545454545,
+      "phasing": 1.0,
+      "margin_deg": 0.011199161478459427
+    }
+  ],
+  "num_passed_in_total": 22,
+  "made_with": {
+    "git": {
+      "commit": "aa65f64a59bed11646801e30c169893412300f81",
+      "dirty": false
+    },
+    "versions": {
+      "python": "3.13.18",
+      "walkersim": "0.1.0",
+      "numpy": "2.6.0",
+      "scipy": "1.18.1",
+      "matplotlib": "3.11.2"
+    },
+    "num_threads": 3
+  },
+  "undecided_indices": []
+}

@@ -1,0 +1,28 @@
+# Walker Delta for the band from the equator to 30 degrees north.
+task = "synthesize"
+kind = "delta"
+verification = "exact"  # every place and all time, with a proof
+orbit_heights_km = { first = 500, last = 1200, count = 8 }  # every 100 km
+latitude_range_deg = [0, 30]
+min_elevation_deg = 20
+num_planes_range = [1, 25]
+sats_per_plane_range = [4, 40]
+inclination_deg = { first = 15, last = 30, count = 16 }  # every degree
+target_num_candidates = 1
+
+# From here on: only for verification = "sampled", the simulation of users at chosen places and times.
+sample_time_s = 660
+
+[ultrafast]
+num_ues = 1000
+duration_s = 3600  # 1 h
+
+[fast]
+num_ues = 2000
+duration_s = 180000  # 50 h
+
+# 3035 users for 556.4 h
+[detailed]
+certainty = 0.99
+uncovered_area_fraction = 0.0005
+uncovered_time_fraction = 0.001

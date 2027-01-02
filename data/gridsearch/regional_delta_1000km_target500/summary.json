@@ -1,0 +1,36 @@
+{
+  "orbit_height_m": 1000000.0,
+  "verification": "exact",
+  "seed": null,
+  "full_grid_size": 863136,
+  "reduced_grid_size": 775113,
+  "num_evaluated": 39627,
+  "num_passing": 513,
+  "num_undecided": 0,
+  "stages": [
+    {
+      "name": "exact",
+      "num_entered": 39627,
+      "num_passed": 513,
+      "num_samples": 12864776,
+      "total_evaluation_time_s": 29.5
+    }
+  ],
+  "wall_time_s": 10.4,
+  "num_threads": 3,
+  "machine": {
+    "platform": "Linux-6.18.44-fc-v5796-x86_64-with-glibc2.39",
+    "num_processors": 4
+  },
+  "git": {
+    "commit": "4f76afbc23cb8b75752686965a719f39ddd3144d",
+    "dirty": false
+  },
+  "versions": {
+    "python": "3.13.18",
+    "walkersim": "0.1.0",
+    "numpy": "2.6.0",
+    "scipy": "1.18.1",
+    "matplotlib": "3.11.2"
+  }
+}

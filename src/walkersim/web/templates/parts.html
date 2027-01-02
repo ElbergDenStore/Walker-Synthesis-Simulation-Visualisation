@@ -1,0 +1,273 @@
+{# Pieces that several pages use. #}
+{% import "drawings.html" as drawings %}
+
+{% macro picture(job, shown) %}
+<figure>
+  <a href="/jobs/{{ job.id }}/files/{{ shown.file }}">
+    <img src="/jobs/{{ job.id }}/files/{{ shown.file }}" alt="{{ shown.title }}" width="1800" height="1200">
+  </a>
+  <figcaption><strong>{{ shown.title }}.</strong> {{ shown.caption }}</figcaption>
+</figure>
+{% endmacro %}
+
+{% macro picture_to_come(title, is_drawing) %}
+{% if is_drawing %}
+<figure>
+  <div class="to-come">Being drawn …</div>
+  <figcaption><strong>{{ title }}.</strong></figcaption>
+</figure>
+{% else %}
+<p>The picture “{{ title }}” could not be drawn.</p>
+{% endif %}
+{% endmacro %}
+
+{% macro reload_without_scripts() %}
+<script src="/static/refresh.js" defer></script>
+<noscript><meta http-equiv="refresh" content="5"></noscript>
+{% endmacro %}
+
+{% macro designs_table(job, designs, choice_at=none, shown=none, without_room=()) %}
+{# Constellations to choose from, each with a button that shows it. `shown` is the one on this page. If they are the choice
+   `choice_at` one orbit height, from the fewest satellites to the fewest planes, both ends are marked; otherwise each
+   line has its height. Those `without_room` have a mark, which `about_no_room` explains. #}
+<div class="wide">
+<table class="designs">
+  <thead><tr>
+    {% if not choice_at %}<th>Height</th>{% endif %}
+    <th>Satellites</th><th>{{ t.orbital_plane | capitalize }}s</th><th>Kind</th><th></th>
+  </tr></thead>
+  <tbody>
+    {% for design in designs %}
+    <tr>
+      {% if not choice_at %}<td>{{ "%g" | format(design.orbit_height_km) }} km</td>{% endif %}
+      <td><strong>{{ design.num_sats }}</strong>{{ no_room if design in without_room }}{% if loop.first and choice_at %}<small>the fewest{{ "" if choice_at.answer_is == "the smallest" else " found" }}</small>{% endif %}</td>
+      <td><strong>{{ design.num_planes }}</strong> with {{ design.sats_per_plane }} each{% if loop.last and loop.length > 1 and choice_at %}<small>the fewest{{ "" if choice_at.fewer_planes_never_cover else " found" }}</small>{% endif %}</td>
+      <td>{{ plain.ARRANGEMENTS[design.kind] }}</td>
+      <td>{% if design == shown %}on this page{% elif job %}{{ look_at(job, design) }}{% endif %}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+</div>
+{% endmacro %}
+
+{% macro about_no_room(designs, without_room) %}
+{# Below a table of designs: what the mark says, if one of them has it. #}
+{% for design in designs if design in without_room %}{% if loop.first %}<p class="hint">{{ about_no_room_said }}</p>{% endif %}{% endfor %}
+{% endmacro %}
+
+{% macro planes_apart(design) -%}
+{# The angle between neighbouring planes without rounding it: 360°/P is exact, and 51.43° is not. #}
+{%- if design.num_planes == 1 %}–{% elif design.plane_spacing_deg is not none %}{{ design.plane_spacing_deg | angle }}°{% else %}360°/{{ design.num_planes }}{% endif %}
+{%- endmacro %}
+
+{% macro look_at(job, design) %}
+<form method="post" action="/jobs/{{ job.id }}/simulate">
+  <input type="hidden" name="orbit_height_km" value="{{ design.orbit_height_km }}">
+  <input type="hidden" name="num_planes" value="{{ design.num_planes }}">
+  <button class="quiet look" aria-label="Look at {{ design.num_sats }} satellites in {{ design.num_planes }} {{ t.orbital_plane }}s, {{ '%g' | format(design.orbit_height_km) }} km">Look at it</button>
+</form>
+{% endmacro %}
+
+{% macro best_of_heights(job, heights, shown=none, without_room=()) %}
+{# The two ends of the choice at each orbit height: the fewest satellites, and the fewest planes. Marked as above. #}
+<div class="wide">
+<table class="designs">
+  <thead><tr><th>Height</th><th>Fewest satellites found</th><th>Fewest {{ t.plane }}s found</th><th></th></tr></thead>
+  <tbody>
+    {% for height in heights %}
+    {% set designs = height.designs %}
+    <tr>
+      <td>{{ "%g" | format(height.orbit_height_km) }} km</td>
+      {% if designs %}
+      <td><strong>{{ designs[0].num_sats }}</strong> in {{ designs[0].num_planes }}{{ no_room if designs[0] in without_room }}{{ " …" if height.answer_is == "smallest so far" }}</td>
+      <td>{% if designs | length > 1 %}{{ designs[-1].num_sats }} in <strong>{{ designs[-1].num_planes }}</strong>{{ no_room if designs[-1] in without_room }}{% else %}the same{% endif %}{{ " …" if not height.is_finished }}</td>
+      <td>{% if designs[0] == shown %}on this page{% elif job %}{{ look_at(job, designs[0]) }}{% endif %}</td>
+      {% else %}
+      <td>{{ "none" if height.is_finished else "…" }}</td><td></td><td></td>
+      {% endif %}
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+</div>
+<p>“36 in 3” means 36 satellites in 3 {{ t.orbital_plane }}s.</p>
+{% endmacro %}
+
+{% macro more_planes(job, wider, is_quiet=False) %}
+{# One click that searches again with more orbital planes, if this server takes such a search. #}
+{% if wider %}
+<form method="post" action="/jobs/{{ job.id }}/more-planes">
+  <button {{ "class=quiet" if is_quiet }}>Search again with {{ "up to %d" | format(wider.max_num_planes) if wider.max_num_planes else "any number of" }} {{ t.plane }}s</button>
+</form>
+{% endif %}
+{% endmacro %}
+
+{% macro why_fewer_planes() %}
+Every {{ t.orbital_plane }} takes rocket launches of its own, so more satellites in fewer {{ t.plane }}s can cost less.
+{% endmacro %}
+
+{% macro kinds_shown(kinds) %}
+{# The kinds of constellation with their drawings. The names lead to what they mean. #}
+<div class="arrangements">
+  {% for kind in kinds %}
+  <figure>{{ drawings.planes(kind) }}<figcaption>{{ plain.ARRANGEMENTS[kind] }}</figcaption></figure>
+  {% endfor %}
+</div>
+{% endmacro %}
+
+{% macro engineers_figures(job, figures, engineers_pictures, has_link, needed) %}
+{# They are drawn when somebody asks for them, because that takes a third as long as all the rest. #}
+<h3>Figures</h3>
+{% if figures is none %}
+<form method="post" action="/jobs/{{ job.id }}/figures">
+  <p>
+    Maps of the share of time with {{ "a satellite" if needed == 1 else "at least %d satellites" | format(needed) }}, of the fewest and the mean number in view, and of the users; the
+    distributions of the elevation and of the angle at which a satellite steers its beam{% if has_link %}; maps and
+    distributions of the throughput and of the SINR{% endif %}. They are drawn when you ask for them, in a job of its own.
+  </p>
+  <button class="quiet">Draw the engineers’ figures</button>
+</form>
+{% elif not figures.is_over %}
+<p class="progress" data-live="3">
+  {{ "They wait in the queue" if figures.state == "queued" else "They are being drawn" }} and will appear here:
+  <a href="/jobs/{{ figures.id }}">their place in the queue</a>.
+</p>
+{% else %}
+<div class="pairs">
+{% for shown in engineers_pictures %}{{ picture(figures, shown) }}{% endfor %}
+</div>
+<p><a href="/jobs/{{ figures.id }}">These figures with their files</a></p>
+{% endif %}
+{% endmacro %}
+
+{% macro band_map(band, places, id="") %}
+{# The world with the band that somebody asked for, and lighter its mirror image, which is served as well. With places on
+   both sides of the equator, both were asked for. The caller adds what else belongs into the picture. #}
+{% set height = [band[1] - band[0], 0] | max %}
+<svg class="map" {% if id %}id="{{ id }}"{% endif %} viewBox="-180 -90 360 180" role="img"
+  aria-label="Map of the world with the {{ t.latitude_band }} that is covered, and its {{ t.mirror_band }}">
+  <rect class="sea" x="-180" y="-90" width="360" height="180"/>
+  <path class="land" d="{{ land_path() }}"/>
+  <rect class="band mirrored {{ "asked" if latitude_bands.side_of(places) == "both" }}" x="-181" width="362" y="{{ band[0] }}" height="{{ height }}"/>
+  <rect class="band asked" x="-181" width="362" y="{{ -band[1] }}" height="{{ height }}"/>
+  <g class="marks">{% for place in latitude_bands.places_named(places) %}<circle class="place" r="2.5" cx="{{ place.view_longitude_deg }}"
+    cy="{{ -place.view_latitude_deg }}"/>{% endfor %}</g>
+  {% if caller is defined %}{{ caller() }}{% endif %}
+</svg>
+{% endmacro %}
+
+{% macro mirrored(job) %}
+{# For a page about one moment north of the equator, when the places are south of it as well or only there. #}
+{% if latitude_bands.side_of(job.request.places) != "north" %}
+<p>
+  This was calculated for the north. The same happens in the {{ t.mirror_band }} in the south.
+</p>
+{% endif %}
+{% endmacro %}
+
+{% macro back_to_search(search) %}
+{% if search %}<p><a href="/jobs/{{ search }}">Back to the result that this belongs to</a></p>{% endif %}
+{% endmacro %}
+
+{% macro behind_the_result(job, commands, printed, files) %}
+{% set files_to_write = files_to_write(job.request) %}
+<h3>The configuration{{ "s" if files_to_write | length > 1 }}</h3>
+{% for name, text in files_to_write.items() %}
+<p><code>{{ name }}</code></p>
+<pre>{{ text }}</pre>
+{% endfor %}
+<p><a href="/?job={{ job.id }}">Change it and run it again</a></p>
+
+<h3>The same on your own computer</h3>
+<p>
+  This website is built on the program <code>walkersim</code>.
+  {% if repository_address %}
+  It is at <a href="{{ repository_address }}">{{ repository_address }}</a>, where the README says how to install it.
+  {% else %}
+  Ask the owner of this website where to get it.
+  {% endif %}
+  It was written for the paper {% if paper_address %}<a href="{{ paper_address }}">{{ paper_title }}</a>{% else %}“{{ paper_title }}”{% endif %}.
+</p>
+<p>
+  Save the text above under the name that stands over it, or unpack the download below. Then run these commands in the
+  same folder:
+</p>
+<pre class="commands">{% for command in commands %}<code>{{ command.as_typed() }}</code>
+{% endfor %}</pre>
+
+{% if printed %}
+<h3>What the program printed</h3>
+<pre>{{ printed }}</pre>
+{% endif %}
+
+<h3>Files</h3>
+{% if job.state == "done" %}<p><a class="button quiet" href="/jobs/{{ job.id }}/files/everything.zip">Download everything</a></p>{% endif %}
+<details>
+  <summary>One by one ({{ files | length }})</summary>
+  <ul class="files">
+    {% for file in files %}
+    <li><a href="/jobs/{{ job.id }}/files/{{ file }}">{{ file }}</a></li>
+    {% endfor %}
+  </ul>
+</details>
+{% endmacro %}
+
+{% macro band_served(job, config, needed) %}
+{# The map of what is covered, and what lies in the mirror band. #}
+{% set band_on_map = latitude_bands.band_to_show(job.request.places) or config.latitude_range_deg %}
+{{ band_map(band_on_map, job.request.places) }}
+<p>
+  Everything in the {{ t.latitude_band }} {{ "is covered" if needed == 1 else "always has at least %d satellites %s" | format(needed, t.in_view) }}, all the way around the Earth: this is {{ t.zonal_coverage }}.
+  {{ about_other_side(job.request.places, band_on_map) | join(" ") }}
+</p>
+{% endmacro %}
+
+{% macro picture_or_not_yet(job, by_name, title, is_drawing) %}
+{% if title in by_name %}{{ picture(job, by_name[title]) }}{% else %}{{ picture_to_come(title, is_drawing) }}{% endif %}
+{% endmacro %}
+
+{% macro always_in_view(config, needed, band) %}
+At every moment, at least {{ "one of them has" if needed == 1 else "%d of them have" | format(needed) }} an {{ t.elevation }} of {{ config.min_elevation_deg | angle }}° or more,
+{{ at_every_place(band) }}. This is {{ t.proven }}.
+{% endmacro %}
+
+{% macro at_every_place(band) -%}
+{# "at every place from 59.8° north to 83.6° north", or "at the North Pole", which is one place #}
+{{ "at every place " if not band.endswith("Pole") or band.startswith("from") }}{{ band }}
+{%- endmacro %}
+
+{% macro empty_between(job, config) %}
+{% if latitude_bands.side_of(job.request.places) == "both" and config.latitude_range_deg[0] > 0 %}
+<p>
+  The map is empty between the two {{ t.band }}s, because none of your places is there. Satellites pass over it too, but
+  {{ t.coverage }} may have gaps there.
+</p>
+{% endif %}
+{% endmacro %}
+
+{% macro explain_form(job, heights_km, kinds, example, without_grid) %}
+{# Asks why one constellation is not enough. `example` is what the fields begin with. #}
+<form method="post" action="/jobs/{{ job.id }}/explain" class="numbers">
+  <label class="number">Orbit height <span><select name="orbit_height_km">
+    {% for height_km in heights_km %}<option value="{{ height_km }}" {{ "selected" if example and example.orbit_height_km == height_km }}>{{ "%g" | format(height_km) }}</option>{% endfor %}
+  </select> km</span></label>
+  {% if kinds | length > 1 %}
+  <label class="number">Kind <span><select name="kind">
+    {% for kind in kinds %}<option value="{{ kind }}" {{ "selected" if example and example.kind == kind }}>Walker {{ kind | capitalize }}</option>{% endfor %}
+  </select></span></label>
+  {% else %}
+  <input type="hidden" name="kind" value="{{ kinds[0] }}">
+  {% endif %}
+  {% set fields = [("num_planes", "Planes"), ("sats_per_plane", "Satellites per plane"), ("inclination_deg", "Inclination")] %}
+  {% if "delta" in kinds or not without_grid %}{% set fields = fields + [("phasing", "Phasing")] %}{% endif %}
+  {% if "star" in kinds and without_grid %}{% set fields = fields + [("plane_spacing_deg", "Planes apart")] %}{% endif %}
+  {% for name, label in fields %}
+  {% set value = example[name] if example and example[name] is defined else none %}
+  <label class="number">{{ label }} <span><input type="number" step="any" name="{{ name }}"
+    {{ "required" if name not in ("phasing", "plane_spacing_deg") }}
+    value="{{ value if value is not none else "" }}">{{ " °" if name.endswith("_deg") }}</span></label>
+  {% endfor %}
+  <button class="quiet">Explain</button>
+</form>
+{% endmacro %}

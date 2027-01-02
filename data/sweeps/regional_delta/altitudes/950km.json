@@ -1,0 +1,423 @@
+{
+  "orbit_height_km": 950.0,
+  "full_grid_size": 863136,
+  "reduced_grid_size": 747421,
+  "stages": [
+    {
+      "name": "exact",
+      "num_entered": 58,
+      "num_passed": 43,
+      "num_samples": 359034,
+      "evaluation_time_s": 0.6827974060179258
+    }
+  ],
+  "sizes": [
+    {"num_sats": 64, "num_passed": 43, "num_rejected": [15], "median_samples_to_rejection": 3416.0, "gaps_per_latitude_band": [0, 13, 0, 0, 0, 2], "closest": {"num_planes": 8, "sats_per_plane": 8, "inclination_deg": 78.0, "phasing": 3.0, "stage": "exact", "start_time": 0, "num_samples": 4546, "time_utc": "2025-06-01T00:10:34.472Z", "latitude_deg": 60.83170572916667, "longitude_deg": 40.50342225021495, "best_elevation_deg": 19.992452713372337, "num_in_view": 0}, "num_without_backhaul": 0, "num_undecided": 0}
+  ],
+  "wall_time_s": 0.4761222600027395,
+  "passing": [
+    {
+      "index": 113487,
+      "num_planes": 8,
+      "sats_per_plane": 8,
+      "num_sats": 64,
+      "inclination_deg": 74.0909090909091,
+      "phasing": 3.0,
+      "margin_deg": 0.03595249922528991
+    },
+    {
+      "index": 113488,
+      "num_planes": 8,
+      "sats_per_plane": 8,
+      "num_sats": 64,
+      "inclination_deg": 74.18181818181819,
+      "phasing": 3.0,
+      "margin_deg": 0.09689367792042487
+    },
+    {
+      "index": 113489,
+      "num_planes": 8,
+      "sats_per_plane": 8,
+      "num_sats": 64,
+      "inclination_deg": 74.27272727272727,
+      "phasing": 3.0,
+      "margin_deg": 0.14477146187451673
+    },
+    {
+      "index": 113490,
+      "num_planes": 8,
+      "sats_per_plane": 8,
+      "num_sats": 64,
+      "inclination_deg": 74.36363636363636,
+      "phasing": 3.0,
+      "margin_deg": 0.16170346371779298
+    },
+    {
+      "index": 113491,
+      "num_planes": 8,
+      "sats_per_plane": 8,
+      "num_sats": 64,
+      "inclination_deg": 74.45454545454545,
+      "phasing": 3.0,
+      "margin_deg": 0.1778423866489845
+    },
+    {
+      "index": 113492,
+      "num_planes": 8,
+      "sats_per_plane": 8,
+      "num_sats": 64,
+      "inclination_deg": 74.54545454545455,
+      "phasing": 3.0,
+      "margin_deg": 0.19317830066286318
+    },
+    {
+      "index": 113493,
+      "num_planes": 8,
+      "sats_per_plane": 8,
+      "num_sats": 64,
+      "inclination_deg": 74.63636363636364,
+      "phasing": 3.0,
+      "margin_deg": 0.20770390746769218
+    },
+    {
+      "index": 113494,
+      "num_planes": 8,
+      "sats_per_plane": 8,
+      "num_sats": 64,
+      "inclination_deg": 74.72727272727273,
+      "phasing": 3.0,
+      "margin_deg": 0.2214733841682716
+    },
+    {
+      "index": 113495,
+      "num_planes": 8,
+      "sats_per_plane": 8,
+      "num_sats": 64,
+      "inclination_deg": 74.81818181818181,
+      "phasing": 3.0,
+      "margin_deg": 0.23441067535022192
+    },
+    {
+      "index": 113496,
+      "num_planes": 8,
+      "sats_per_plane": 8,
+      "num_sats": 64,
+      "inclination_deg": 74.9090909090909,
+      "phasing": 3.0,
+      "margin_deg": 0.2465889718440148
+    },
+    {
+      "index": 113497,
+      "num_planes": 8,
+      "sats_per_plane": 8,
+      "num_sats": 64,
+      "inclination_deg": 75.0,
+      "phasing": 3.0,
+      "margin_deg": 0.2579741488634076
+    },
+    {
+      "index": 113498,
+      "num_planes": 8,
+      "sats_per_plane": 8,
+      "num_sats": 64,
+      "inclination_deg": 75.0909090909091,
+      "phasing": 3.0,
+      "margin_deg": 0.26856459036556096
+    },
+    {
+      "index": 113499,
+      "num_planes": 8,
+      "sats_per_plane": 8,
+      "num_sats": 64,
+      "inclination_deg": 75.18181818181819,
+      "phasing": 3.0,
+      "margin_deg": 0.2783978628287534
+    },
+    {
+      "index": 113500,
+      "num_planes": 8,
+      "sats_per_plane": 8,
+      "num_sats": 64,
+      "inclination_deg": 75.27272727272727,
+      "phasing": 3.0,
+      "margin_deg": 0.287429477172497
+    },
+    {
+      "index": 113501,
+      "num_planes": 8,
+      "sats_per_plane": 8,
+      "num_sats": 64,
+      "inclination_deg": 75.36363636363636,
+      "phasing": 3.0,
+      "margin_deg": 0.29569560514334764
+    },
+    {
+      "index": 113502,
+      "num_planes": 8,
+      "sats_per_plane": 8,
+      "num_sats": 64,
+      "inclination_deg": 75.45454545454545,
+      "phasing": 3.0,
+      "margin_deg": 0.3031697972161097
+    },
+    {
+      "index": 113503,
+      "num_planes": 8,
+      "sats_per_plane": 8,
+      "num_sats": 64,
+      "inclination_deg": 75.54545454545455,
+      "phasing": 3.0,
+      "margin_deg": 0.3098834325665196
+    },
+    {
+      "index": 113504,
+      "num_planes": 8,
+      "sats_per_plane": 8,
+      "num_sats": 64,
+      "inclination_deg": 75.63636363636364,
+      "phasing": 3.0,
+      "margin_deg": 0.3158479816879283
+    },
+    {
+      "index": 113505,
+      "num_planes": 8,
+      "sats_per_plane": 8,
+      "num_sats": 64,
+      "inclination_deg": 75.72727272727273,
+      "phasing": 3.0,
+      "margin_deg": 0.32105386207790676
+    },
+    {
+      "index": 113506,
+      "num_planes": 8,
+      "sats_per_plane": 8,
+      "num_sats": 64,
+      "inclination_deg": 75.81818181818181,
+      "phasing": 3.0,
+      "margin_deg": 0.32545573200559313
+    },
+    {
+      "index": 113507,
+      "num_planes": 8,
+      "sats_per_plane": 8,
+      "num_sats": 64,
+      "inclination_deg": 75.9090909090909,
+      "phasing": 3.0,
+      "margin_deg": 0.32915242687758184
+    },
+    {
+      "index": 113508,
+      "num_planes": 8,
+      "sats_per_plane": 8,
+      "num_sats": 64,
+      "inclination_deg": 76.0,
+      "phasing": 3.0,
+      "margin_deg": 0.33209982903989765
+    },
+    {
+      "index": 113509,
+      "num_planes": 8,
+      "sats_per_plane": 8,
+      "num_sats": 64,
+      "inclination_deg": 76.0909090909091,
+      "phasing": 3.0,
+      "margin_deg": 0.33426868275509236
+    },
+    {
+      "index": 113510,
+      "num_planes": 8,
+      "sats_per_plane": 8,
+      "num_sats": 64,
+      "inclination_deg": 76.18181818181819,
+      "phasing": 3.0,
+      "margin_deg": 0.33570000668369815
+    },
+    {
+      "index": 113511,
+      "num_planes": 8,
+      "sats_per_plane": 8,
+      "num_sats": 64,
+      "inclination_deg": 76.27272727272727,
+      "phasing": 3.0,
+      "margin_deg": 0.3364333097533936
+    },
+    {
+      "index": 113512,
+      "num_planes": 8,
+      "sats_per_plane": 8,
+      "num_sats": 64,
+      "inclination_deg": 76.36363636363636,
+      "phasing": 3.0,
+      "margin_deg": 0.33637608111287554
+    },
+    {
+      "index": 113513,
+      "num_planes": 8,
+      "sats_per_plane": 8,
+      "num_sats": 64,
+      "inclination_deg": 76.45454545454545,
+      "phasing": 3.0,
+      "margin_deg": 0.33565545014065623
+    },
+    {
+      "index": 113514,
+      "num_planes": 8,
+      "sats_per_plane": 8,
+      "num_sats": 64,
+      "inclination_deg": 76.54545454545455,
+      "phasing": 3.0,
+      "margin_deg": 0.3341792332250206
+    },
+    {
+      "index": 113515,
+      "num_planes": 8,
+      "sats_per_plane": 8,
+      "num_sats": 64,
+      "inclination_deg": 76.63636363636364,
+      "phasing": 3.0,
+      "margin_deg": 0.33199012728018334
+    },
+    {
+      "index": 113516,
+      "num_planes": 8,
+      "sats_per_plane": 8,
+      "num_sats": 64,
+      "inclination_deg": 76.72727272727273,
+      "phasing": 3.0,
+      "margin_deg": 0.3291062226773595
+    },
+    {
+      "index": 113517,
+      "num_planes": 8,
+      "sats_per_plane": 8,
+      "num_sats": 64,
+      "inclination_deg": 76.81818181818181,
+      "phasing": 3.0,
+      "margin_deg": 0.325498930351077
+    },
+    {
+      "index": 113518,
+      "num_planes": 8,
+      "sats_per_plane": 8,
+      "num_sats": 64,
+      "inclination_deg": 76.9090909090909,
+      "phasing": 3.0,
+      "margin_deg": 0.3212150041285663
+    },
+    {
+      "index": 113519,
+      "num_planes": 8,
+      "sats_per_plane": 8,
+      "num_sats": 64,
+      "inclination_deg": 77.0,
+      "phasing": 3.0,
+      "margin_deg": 0.31622466786467235
+    },
+    {
+      "index": 113520,
+      "num_planes": 8,
+      "sats_per_plane": 8,
+      "num_sats": 64,
+      "inclination_deg": 77.0909090909091,
+      "phasing": 3.0,
+      "margin_deg": 0.31052710082367946
+    },
+    {
+      "index": 113521,
+      "num_planes": 8,
+      "sats_per_plane": 8,
+      "num_sats": 64,
+      "inclination_deg": 77.18181818181819,
+      "phasing": 3.0,
+      "margin_deg": 0.304194972027061
+    },
+    {
+      "index": 113522,
+      "num_planes": 8,
+      "sats_per_plane": 8,
+      "num_sats": 64,
+      "inclination_deg": 77.27272727272727,
+      "phasing": 3.0,
+      "margin_deg": 0.29715550331816143
+    },
+    {
+      "index": 113523,
+      "num_planes": 8,
+      "sats_per_plane": 8,
+      "num_sats": 64,
+      "inclination_deg": 77.36363636363636,
+      "phasing": 3.0,
+      "margin_deg": 0.2894777141381397
+    },
+    {
+      "index": 113524,
+      "num_planes": 8,
+      "sats_per_plane": 8,
+      "num_sats": 64,
+      "inclination_deg": 77.45454545454545,
+      "phasing": 3.0,
+      "margin_deg": 0.2532715152372455
+    },
+    {
+      "index": 113525,
+      "num_planes": 8,
+      "sats_per_plane": 8,
+      "num_sats": 64,
+      "inclination_deg": 77.54545454545455,
+      "phasing": 3.0,
+      "margin_deg": 0.20870860075846828
+    },
+    {
+      "index": 113526,
+      "num_planes": 8,
+      "sats_per_plane": 8,
+      "num_sats": 64,
+      "inclination_deg": 77.63636363636364,
+      "phasing": 3.0,
+      "margin_deg": 0.1640604761840262
+    },
+    {
+      "index": 113527,
+      "num_planes": 8,
+      "sats_per_plane": 8,
+      "num_sats": 64,
+      "inclination_deg": 77.72727272727273,
+      "phasing": 3.0,
+      "margin_deg": 0.1192749164443392
+    },
+    {
+      "index": 113528,
+      "num_planes": 8,
+      "sats_per_plane": 8,
+      "num_sats": 64,
+      "inclination_deg": 77.81818181818181,
+      "phasing": 3.0,
+      "margin_deg": 0.07440488659614246
+    },
+    {
+      "index": 113529,
+      "num_planes": 8,
+      "sats_per_plane": 8,
+      "num_sats": 64,
+      "inclination_deg": 77.9090909090909,
+      "phasing": 3.0,
+      "margin_deg": 0.029425935129104706
+    }
+  ],
+  "num_passed_in_total": 43,
+  "made_with": {
+    "git": {
+      "commit": "4f76afbc23cb8b75752686965a719f39ddd3144d",
+      "dirty": false
+    },
+    "versions": {
+      "python": "3.13.18",
+      "walkersim": "0.1.0",
+      "numpy": "2.6.0",
+      "scipy": "1.18.1",
+      "matplotlib": "3.11.2"
+    },
+    "num_threads": 3
+  },
+  "undecided_indices": []
+}

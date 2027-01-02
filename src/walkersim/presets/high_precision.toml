@@ -1,0 +1,27 @@
+# regional_delta at one height by simulation, with 100 times as many samples in the last stage. It can miss a gap
+# all the same; regional_delta itself proves its answer and is faster.
+task = "synthesize"
+kind = "delta"
+verification = "sampled"
+orbit_heights_km = { first = 1030, last = 1030, count = 1 }
+latitude_range_deg = [54.583333333333336, 83.66666666666667]  # 54°35' N to 83°40' N
+min_elevation_deg = 20
+num_planes_range = [2, 25]
+sats_per_plane_range = [2, 25]
+inclination_deg = { first = 70, last = 80, count = 111 }
+target_num_candidates = 1
+sample_time_s = 660
+
+[ultrafast]
+num_ues = 200
+duration_s = 10800  # 3 h
+
+[fast]
+num_ues = 1600
+duration_s = 180000  # 50 h
+
+# 21 460 users for 3934.3 h (164 days)
+[detailed]
+certainty = 0.99
+uncovered_area_fraction = 0.0001
+uncovered_time_fraction = 0.0001

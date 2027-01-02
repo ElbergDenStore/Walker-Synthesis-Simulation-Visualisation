@@ -1,0 +1,51 @@
+# The smallest Walker Delta for the paper's latitudes at 1000 km, with a connection to the ground: a satellite
+# serves users only while inter-satellite links connect it to one of four Arctic ground stations. Without the
+# table [backhaul.inter_satellite_links], the ground station must see the serving satellite itself (a bent pipe).
+task = "simulate"
+start_time_utc = 2025-06-01T12:00:00Z
+duration_s = 86400
+sample_time_s = 60
+min_elevation_deg = 20  # of a satellite above a user's horizon
+latitude_range_deg = [54.583333333333336, 83.66666666666667]  # 54°35' N to 83°40' N
+
+[constellation]
+kind = "delta"
+orbit_height_m = 1_000_000
+inclination_deg = 76.9090909090909
+num_planes = 4
+sats_per_plane = 14
+phasing = 2
+
+[users]
+kind = "equal_area"
+num_ues = 1000
+longitude_range_deg = [-180, 180]
+
+# Places where satellite ground stations exist. The coordinates are general knowledge, rounded to a tenth of a
+# degree (up to 6 km off) and not surveyed. Heights are left at 0, the surface of the ellipsoid.
+[[backhaul.ground_stations]]
+name = "Svalbard"
+latitude_deg = 78.2
+longitude_deg = 15.4
+
+[[backhaul.ground_stations]]
+name = "Kiruna"
+latitude_deg = 67.9
+longitude_deg = 21.1
+
+[[backhaul.ground_stations]]
+name = "Inuvik"
+latitude_deg = 68.3
+longitude_deg = -133.5
+
+[[backhaul.ground_stations]]
+name = "Fairbanks"
+latitude_deg = 65.0
+longitude_deg = -147.5
+min_elevation_deg = 10  # the default
+
+[backhaul.inter_satellite_links]
+topology = "grid"  # or "grid_and_seam" (Walker Star), "all_in_view"
+min_grazing_altitude_m = 80_000  # lowest point of the line of sight
+# max_range_m = 5_000_000  # no limit unless given
+# max_num_hops = 5         # no limit unless given

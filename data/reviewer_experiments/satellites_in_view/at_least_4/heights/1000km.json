@@ -1,0 +1,167 @@
+{
+  "orbit_height_km": 1000.0,
+  "kinds": [
+    {
+      "kind": "delta",
+      "designs": [
+        {
+          "orbit_height_km": 1000.0,
+          "kind": "delta",
+          "num_sats": 185,
+          "num_planes": 185,
+          "sats_per_plane": 1,
+          "phasing": 101,
+          "inclination_deg": 74.55,
+          "plane_spacing_deg": null,
+          "margin_deg": 0.0007031288192051907
+        },
+        {
+          "orbit_height_km": 1000.0,
+          "kind": "delta",
+          "num_sats": 186,
+          "num_planes": 31,
+          "sats_per_plane": 6,
+          "phasing": 16,
+          "inclination_deg": 73.65,
+          "plane_spacing_deg": null,
+          "margin_deg": 0.09350101730323351
+        },
+        {
+          "orbit_height_km": 1000.0,
+          "kind": "delta",
+          "num_sats": 189,
+          "num_planes": 21,
+          "sats_per_plane": 9,
+          "phasing": 4,
+          "inclination_deg": 73.81,
+          "plane_spacing_deg": null,
+          "margin_deg": 0.046381705796327374
+        },
+        {
+          "orbit_height_km": 1000.0,
+          "kind": "delta",
+          "num_sats": 190,
+          "num_planes": 19,
+          "sats_per_plane": 10,
+          "phasing": 2,
+          "inclination_deg": 74.95,
+          "plane_spacing_deg": null,
+          "margin_deg": 0.29683155872768036
+        },
+        {
+          "orbit_height_km": 1000.0,
+          "kind": "delta",
+          "num_sats": 192,
+          "num_planes": 8,
+          "sats_per_plane": 24,
+          "phasing": 6,
+          "inclination_deg": 74.42,
+          "plane_spacing_deg": null,
+          "margin_deg": 0.2745108564561959
+        },
+        {
+          "orbit_height_km": 1000.0,
+          "kind": "delta",
+          "num_sats": 203,
+          "num_planes": 7,
+          "sats_per_plane": 29,
+          "phasing": 6,
+          "inclination_deg": 73.76,
+          "plane_spacing_deg": null,
+          "margin_deg": 0.5238273223416788
+        },
+        {
+          "orbit_height_km": 1000.0,
+          "kind": "delta",
+          "num_sats": 204,
+          "num_planes": 6,
+          "sats_per_plane": 34,
+          "phasing": 5,
+          "inclination_deg": 73.33,
+          "plane_spacing_deg": null,
+          "margin_deg": 0.03025041067490131
+        },
+        {
+          "orbit_height_km": 1000.0,
+          "kind": "delta",
+          "num_sats": 208,
+          "num_planes": 4,
+          "sats_per_plane": 52,
+          "phasing": 0,
+          "inclination_deg": 76.51,
+          "plane_spacing_deg": null,
+          "margin_deg": 0.03310627219837994
+        }
+      ],
+      "lower_bound": 147,
+      "searched_to": 370,
+      "planes_that_never_cover": [
+        1,
+        2
+      ],
+      "num_undecided": 0,
+      "undecided_planes": [],
+      "num_layouts": 10845,
+      "search_time_s": 50.57470887398813,
+      "is_finished": true,
+      "undecided_layouts": [],
+      "is_complete_at_any_size": false
+    },
+    {
+      "kind": "star",
+      "designs": [
+        {
+          "orbit_height_km": 1000.0,
+          "kind": "star",
+          "num_sats": 231,
+          "num_planes": 11,
+          "sats_per_plane": 21,
+          "phasing": 5.5,
+          "inclination_deg": 90.0,
+          "plane_spacing_deg": 17.09,
+          "margin_deg": 0.1279082243725027
+        },
+        {
+          "orbit_height_km": 1000.0,
+          "kind": "star",
+          "num_sats": 232,
+          "num_planes": 4,
+          "sats_per_plane": 58,
+          "phasing": 2.0,
+          "inclination_deg": 90.0,
+          "plane_spacing_deg": 45.0,
+          "margin_deg": 0.048857099987935595
+        }
+      ],
+      "lower_bound": 177,
+      "searched_to": 232,
+      "planes_that_never_cover": [
+        1,
+        2,
+        3
+      ],
+      "num_undecided": 0,
+      "undecided_planes": [],
+      "num_layouts": 351,
+      "search_time_s": 2.6068177790002665,
+      "is_finished": true,
+      "undecided_layouts": [],
+      "is_complete_at_any_size": true
+    }
+  ],
+  "has_best_margins": true,
+  "made_with": {
+    "git": {
+      "commit": "48a01b88e9aab984cf5d6fcc9c694d7049e15c1d",
+      "dirty": false
+    },
+    "versions": {
+      "python": "3.13.18",
+      "walkersim": "0.1.0",
+      "numpy": "2.6.0",
+      "scipy": "1.18.1",
+      "matplotlib": "3.11.2"
+    },
+    "num_threads": 1
+  }
+}

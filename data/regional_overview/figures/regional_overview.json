@@ -1,0 +1,179 @@
+{
+  "command": "walkersim figure regional-overview",
+  "config": {
+    "region": "Nordic countries to the Pole",
+    "min_elevation_deg": 20.0,
+    "marks": [
+      {
+        "kind": "Smallest Walker constellation for the band",
+        "name": "1200 km",
+        "num_sats": 44,
+        "farthest_km": 2456.0327617013763
+      },
+      {
+        "kind": "Smallest Walker constellation for the band",
+        "name": "1000 km",
+        "num_sats": 56,
+        "farthest_km": 2121.4551181324005
+      },
+      {
+        "kind": "Smallest Walker constellation for the band",
+        "name": "550 km",
+        "num_sats": 140,
+        "farthest_km": 1293.7724905407588
+      },
+      {
+        "kind": "Low, for the region alone, at six heights: no saving",
+        "name": "551 km",
+        "num_sats": 140,
+        "farthest_km": 1295.9649111552062
+      },
+      {
+        "kind": "Low, for the region alone, at six heights: no saving",
+        "name": "858 km",
+        "num_sats": 71,
+        "farthest_km": 1873.6835340977152
+      },
+      {
+        "kind": "Low, for the region alone, at six heights: no saving",
+        "name": "1226 km",
+        "num_sats": 41,
+        "farthest_km": 2497.9113864934257
+      },
+      {
+        "kind": "Low, for the region alone, at six heights: no saving",
+        "name": "1646 km",
+        "num_sats": 26,
+        "farthest_km": 3153.6464278804065
+      },
+      {
+        "kind": "Low, for the region alone, at six heights: no saving",
+        "name": "1040 km",
+        "num_sats": 52,
+        "farthest_km": 2189.1783808149917
+      },
+      {
+        "kind": "Low, for the region alone, at six heights: no saving",
+        "name": "978 km",
+        "num_sats": 62,
+        "farthest_km": 2083.2769683382903
+      },
+      {
+        "kind": "Ellipse whose apogee stays in the north",
+        "name": "24 h",
+        "num_sats": 2,
+        "farthest_km": 71538.0
+      },
+      {
+        "kind": "Ellipse whose apogee stays in the north",
+        "name": "16 h",
+        "num_sats": 2,
+        "farthest_km": 54774.0
+      },
+      {
+        "kind": "Ellipse whose apogee stays in the north",
+        "name": "12 h",
+        "num_sats": 3,
+        "farthest_km": 41178.0
+      },
+      {
+        "kind": "Ellipse whose apogee stays in the north",
+        "name": "8 h",
+        "num_sats": 3,
+        "farthest_km": 30035.0
+      },
+      {
+        "kind": "Ellipse whose apogee engines must hold",
+        "name": "12 h",
+        "num_sats": 2,
+        "farthest_km": 41311.0
+      },
+      {
+        "kind": "Ellipse whose apogee engines must hold",
+        "name": "8 h",
+        "num_sats": 2,
+        "farthest_km": 28886.0
+      },
+      {
+        "kind": "Higher circle that repeats its track",
+        "name": "24 h",
+        "num_sats": 3,
+        "farthest_km": 39372.0
+      },
+      {
+        "kind": "Higher circle that repeats its track",
+        "name": "12 h",
+        "num_sats": 4,
+        "farthest_km": 23482.0
+      },
+      {
+        "kind": "Higher circle that repeats its track",
+        "name": "8 h",
+        "num_sats": 5,
+        "farthest_km": 16775.0
+      },
+      {
+        "kind": "Higher circle that repeats its track",
+        "name": "6 h",
+        "num_sats": 5,
+        "farthest_km": 13422.0
+      },
+      {
+        "kind": "Higher circle that repeats its track",
+        "name": "4 h",
+        "num_sats": 8,
+        "farthest_km": 9020.0
+      },
+      {
+        "kind": "Higher circle that repeats its track",
+        "name": "3 h",
+        "num_sats": 11,
+        "farthest_km": 6380.0
+      },
+      {
+        "kind": "Real system, for its own region",
+        "name": "ASBM",
+        "num_sats": 2,
+        "farthest_km": 46857.0
+      },
+      {
+        "kind": "Real system, for its own region",
+        "name": "Meridian",
+        "num_sats": 5,
+        "farthest_km": 41971.0
+      },
+      {
+        "kind": "Real system, for its own region",
+        "name": "O3b",
+        "num_sats": 30,
+        "farthest_km": 10540.0
+      },
+      {
+        "kind": "Real system, for its own region",
+        "name": "Michibiki",
+        "num_sats": 6,
+        "farthest_km": 39376.0
+      },
+      {
+        "kind": "Real system, for its own region",
+        "name": "OneWeb",
+        "num_sats": 636,
+        "farthest_km": 2450.9067072230328
+      }
+    ]
+  },
+  "seed": null,
+  "notes": "From stored results: data/regional_ellipses, data/regional_designs and data/real_regional. docs/regional.md explains them.",
+  "git": {
+    "commit": "4c863058496c12e0152914707b225b7891a0328e",
+    "dirty": false
+  },
+  "versions": {
+    "python": "3.13.18",
+    "walkersim": "0.1.0",
+    "numpy": "2.6.0",
+    "scipy": "1.18.1",
+    "matplotlib": "3.11.2"
+  },
+  "created_utc": "2027-01-02T14:35:09+00:00"
+}

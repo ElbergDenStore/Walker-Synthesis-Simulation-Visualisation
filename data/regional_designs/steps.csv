@@ -1,0 +1,165 @@
+# The band's minimum at heights about that of a design of outlines.csv that saves satellites, the greatest height first.
+# Commit: f6db681a01d4f336a49450d2422f16b673334b62
+region,min_elevation_deg,track,regional_sats,km_higher,orbit_height_km,band_sats
+Greenland,20.0,15/1,105,20.0,593.65,105
+Greenland,20.0,15/1,105,19.5,593.15,105
+Greenland,20.0,15/1,105,19.0,592.65,105
+Greenland,20.0,15/1,105,18.5,592.15,105
+Greenland,20.0,15/1,105,18.0,591.65,105
+Greenland,20.0,15/1,105,17.5,591.15,105
+Greenland,20.0,15/1,105,17.0,590.65,105
+Greenland,20.0,15/1,105,16.5,590.15,105
+Greenland,20.0,15/1,105,16.0,589.65,106
+Greenland,20.0,15/1,105,15.5,589.15,106
+Greenland,20.0,15/1,105,15.0,588.65,106
+Greenland,20.0,15/1,105,14.5,588.15,106
+Greenland,20.0,15/1,105,14.0,587.65,106
+Greenland,20.0,15/1,105,13.5,587.15,106
+Greenland,20.0,15/1,105,13.0,586.65,106
+Greenland,20.0,15/1,105,12.5,586.15,106
+Greenland,20.0,15/1,105,12.0,585.65,106
+Greenland,20.0,15/1,105,11.5,585.15,106
+Greenland,20.0,15/1,105,11.0,584.65,106
+Greenland,20.0,15/1,105,10.5,584.15,106
+Greenland,20.0,15/1,105,10.0,583.65,106
+Greenland,20.0,15/1,105,9.5,583.15,106
+Greenland,20.0,15/1,105,9.0,582.65,106
+Greenland,20.0,15/1,105,8.5,582.15,106
+Greenland,20.0,15/1,105,8.0,581.65,106
+Greenland,20.0,15/1,105,7.5,581.15,106
+Greenland,20.0,15/1,105,7.0,580.65,106
+Greenland,20.0,15/1,105,6.5,580.15,106
+Greenland,20.0,15/1,105,6.0,579.65,106
+Greenland,20.0,15/1,105,5.5,579.15,106
+Greenland,20.0,15/1,105,5.0,578.65,106
+Greenland,20.0,15/1,105,4.5,578.15,106
+Greenland,20.0,15/1,105,4.0,577.65,106
+Greenland,20.0,15/1,105,3.5,577.15,106
+Greenland,20.0,15/1,105,3.0,576.65,106
+Greenland,20.0,15/1,105,2.5,576.15,106
+Greenland,20.0,15/1,105,2.0,575.65,106
+Greenland,20.0,15/1,105,1.5,575.15,106
+Greenland,20.0,15/1,105,1.0,574.65,106
+Greenland,20.0,15/1,105,0.5,574.15,111
+Greenland,20.0,15/1,105,0.0,573.65,111
+Greenland,20.0,15/1,105,-0.5,573.15,111
+Greenland,20.0,15/1,105,-1.0,572.65,111
+Greenland,20.0,15/1,105,-1.5,572.15,111
+Greenland,20.0,15/1,105,-2.0,571.65,111
+Greenland,20.0,15/1,105,-2.5,571.15,111
+Greenland,20.0,15/1,105,-3.0,570.65,111
+Greenland,20.0,15/1,105,-3.5,570.15,111
+Greenland,20.0,15/1,105,-4.0,569.65,111
+Greenland,20.0,15/1,105,-4.5,569.15,111
+Greenland,20.0,15/1,105,-5.0,568.65,111
+New Zealand's main islands,25.0,13/1,46,90,1289.61,45
+New Zealand's main islands,25.0,13/1,46,89,1288.61,45
+New Zealand's main islands,25.0,13/1,46,88,1287.61,45
+New Zealand's main islands,25.0,13/1,46,87,1286.61,45
+New Zealand's main islands,25.0,13/1,46,86,1285.61,45
+New Zealand's main islands,25.0,13/1,46,85,1284.61,45
+New Zealand's main islands,25.0,13/1,46,84,1283.61,46
+New Zealand's main islands,25.0,13/1,46,83,1282.61,46
+New Zealand's main islands,25.0,13/1,46,82,1281.61,46
+New Zealand's main islands,25.0,13/1,46,81,1280.61,46
+New Zealand's main islands,25.0,13/1,46,80,1279.61,46
+New Zealand's main islands,25.0,13/1,46,79,1278.61,46
+New Zealand's main islands,25.0,13/1,46,78,1277.61,46
+New Zealand's main islands,25.0,13/1,46,77,1276.61,46
+New Zealand's main islands,25.0,13/1,46,76,1275.61,46
+New Zealand's main islands,25.0,13/1,46,75,1274.61,46
+New Zealand's main islands,25.0,13/1,46,74,1273.61,46
+New Zealand's main islands,25.0,13/1,46,73,1272.61,46
+New Zealand's main islands,25.0,13/1,46,72,1271.61,46
+New Zealand's main islands,25.0,13/1,46,71,1270.61,46
+New Zealand's main islands,25.0,13/1,46,70,1269.61,50
+New Zealand's main islands,25.0,13/1,46,69,1268.61,50
+New Zealand's main islands,25.0,13/1,46,68,1267.61,50
+New Zealand's main islands,25.0,13/1,46,67,1266.61,50
+New Zealand's main islands,25.0,13/1,46,66,1265.61,50
+New Zealand's main islands,25.0,13/1,46,65,1264.61,50
+New Zealand's main islands,25.0,13/1,46,64,1263.61,50
+New Zealand's main islands,25.0,13/1,46,63,1262.61,50
+New Zealand's main islands,25.0,13/1,46,62,1261.61,50
+New Zealand's main islands,25.0,13/1,46,61,1260.61,50
+New Zealand's main islands,25.0,13/1,46,60,1259.61,50
+New Zealand's main islands,25.0,13/1,46,59,1258.61,50
+New Zealand's main islands,25.0,13/1,46,58,1257.61,50
+New Zealand's main islands,25.0,13/1,46,57,1256.61,50
+New Zealand's main islands,25.0,13/1,46,56,1255.61,50
+New Zealand's main islands,25.0,13/1,46,55,1254.61,50
+New Zealand's main islands,25.0,13/1,46,54,1253.61,50
+New Zealand's main islands,25.0,13/1,46,53,1252.61,50
+New Zealand's main islands,25.0,13/1,46,52,1251.61,50
+New Zealand's main islands,25.0,13/1,46,51,1250.61,50
+New Zealand's main islands,25.0,13/1,46,50,1249.61,50
+New Zealand's main islands,25.0,13/1,46,49,1248.61,50
+New Zealand's main islands,25.0,13/1,46,48,1247.61,50
+New Zealand's main islands,25.0,13/1,46,47,1246.61,50
+New Zealand's main islands,25.0,13/1,46,46,1245.61,50
+New Zealand's main islands,25.0,13/1,46,45,1244.61,50
+New Zealand's main islands,25.0,13/1,46,44,1243.61,50
+New Zealand's main islands,25.0,13/1,46,43,1242.61,50
+New Zealand's main islands,25.0,13/1,46,42,1241.61,50
+New Zealand's main islands,25.0,13/1,46,41,1240.61,50
+New Zealand's main islands,25.0,13/1,46,40,1239.61,50
+New Zealand's main islands,25.0,13/1,46,39,1238.61,50
+New Zealand's main islands,25.0,13/1,46,38,1237.61,50
+New Zealand's main islands,25.0,13/1,46,37,1236.61,50
+New Zealand's main islands,25.0,13/1,46,36,1235.61,50
+New Zealand's main islands,25.0,13/1,46,35,1234.61,50
+New Zealand's main islands,25.0,13/1,46,34,1233.61,50
+New Zealand's main islands,25.0,13/1,46,33,1232.61,50
+New Zealand's main islands,25.0,13/1,46,32,1231.61,50
+New Zealand's main islands,25.0,13/1,46,31,1230.61,50
+New Zealand's main islands,25.0,13/1,46,30,1229.61,50
+New Zealand's main islands,25.0,13/1,46,29,1228.61,50
+New Zealand's main islands,25.0,13/1,46,28,1227.61,50
+New Zealand's main islands,25.0,13/1,46,27,1226.61,50
+New Zealand's main islands,25.0,13/1,46,26,1225.61,50
+New Zealand's main islands,25.0,13/1,46,25,1224.61,50
+New Zealand's main islands,25.0,13/1,46,24,1223.61,50
+New Zealand's main islands,25.0,13/1,46,23,1222.61,50
+New Zealand's main islands,25.0,13/1,46,22,1221.61,50
+New Zealand's main islands,25.0,13/1,46,21,1220.61,50
+New Zealand's main islands,25.0,13/1,46,20,1219.61,50
+New Zealand's main islands,25.0,13/1,46,19,1218.61,50
+New Zealand's main islands,25.0,13/1,46,18,1217.61,50
+New Zealand's main islands,25.0,13/1,46,17,1216.61,50
+New Zealand's main islands,25.0,13/1,46,16,1215.61,50
+New Zealand's main islands,25.0,13/1,46,15,1214.61,50
+New Zealand's main islands,25.0,13/1,46,14,1213.61,50
+New Zealand's main islands,25.0,13/1,46,13,1212.61,50
+New Zealand's main islands,25.0,13/1,46,12,1211.61,50
+New Zealand's main islands,25.0,13/1,46,11,1210.61,50
+New Zealand's main islands,25.0,13/1,46,10,1209.61,52
+New Zealand's main islands,25.0,13/1,46,9,1208.61,52
+New Zealand's main islands,25.0,13/1,46,8,1207.61,52
+New Zealand's main islands,25.0,13/1,46,7,1206.61,52
+New Zealand's main islands,25.0,13/1,46,6,1205.61,52
+New Zealand's main islands,25.0,13/1,46,5,1204.61,52
+New Zealand's main islands,25.0,13/1,46,4,1203.61,52
+New Zealand's main islands,25.0,13/1,46,3,1202.61,52
+New Zealand's main islands,25.0,13/1,46,2,1201.61,52
+New Zealand's main islands,25.0,13/1,46,1,1200.61,52
+New Zealand's main islands,25.0,13/1,46,0,1199.61,52
+New Zealand's main islands,25.0,13/1,46,-1,1198.61,52
+New Zealand's main islands,25.0,13/1,46,-2,1197.61,52
+New Zealand's main islands,25.0,13/1,46,-3,1196.61,52
+New Zealand's main islands,25.0,13/1,46,-4,1195.61,52
+New Zealand's main islands,25.0,13/1,46,-5,1194.61,52
+New Zealand's main islands,25.0,13/1,46,-6,1193.61,52
+New Zealand's main islands,25.0,13/1,46,-7,1192.61,52
+New Zealand's main islands,25.0,13/1,46,-8,1191.61,52
+New Zealand's main islands,25.0,13/1,46,-9,1190.61,52
+New Zealand's main islands,25.0,13/1,46,-10,1189.61,52
+New Zealand's main islands,25.0,13/1,46,-11,1188.61,52
+New Zealand's main islands,25.0,13/1,46,-12,1187.61,52
+New Zealand's main islands,25.0,13/1,46,-13,1186.61,52
+New Zealand's main islands,25.0,13/1,46,-14,1185.61,52
+New Zealand's main islands,25.0,13/1,46,-15,1184.61,52
+New Zealand's main islands,25.0,13/1,46,-16,1183.61,52
+New Zealand's main islands,25.0,13/1,46,-17,1182.61,52
+New Zealand's main islands,25.0,13/1,46,-18,1181.61,52
+New Zealand's main islands,25.0,13/1,46,-19,1180.61,52
+New Zealand's main islands,25.0,13/1,46,-20,1179.61,52

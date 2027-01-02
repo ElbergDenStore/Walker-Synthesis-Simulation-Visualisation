@@ -1,0 +1,33 @@
+{# "Orbital mechanics 101", which every page has below its text. The entries are in orbital_mechanics.py. #}
+{% import "drawings.html" as drawings %}
+{# A picture from static/loops. Where nothing should move, or no script runs, the still one is taken, and also where the
+   browser does not know the format of the loop. It is loaded when the section is opened and it comes into view. #}
+{% macro stored_picture(shown) %}
+<figure class="picture" id="{{ shown.name }}">
+  <picture>
+    <source media="(prefers-reduced-motion: reduce), (scripting: none)" srcset="/static/loops/{{ shown.still }}">
+    <source type="{{ "image/avif" if shown.file.endswith(".avif") else "image/svg+xml" }}" srcset="/static/loops/{{ shown.file }}">
+    <img src="/static/loops/{{ shown.still }}" width="800" height="600" loading="lazy" alt="{{ shown.seen }}">
+  </picture>
+  <figcaption>{{ shown.caption }}</figcaption>
+</figure>
+{% endmacro %}
+<details class="mechanics" id="{{ mechanics.ANCHOR }}">
+  <summary>{{ mechanics.TITLE }}</summary>
+  <p>What the words on these pages mean, each building on the ones before.</p>
+  {% for entry in mechanics.ENTRIES %}
+  <section id="{{ entry.anchor }}">
+    <h3>{{ entry.title }}</h3>
+    {% if entry.moving_picture %}
+    {{ stored_picture(entry.moving_picture) }}
+    {% elif entry.drawing %}
+    {{ drawings[entry.drawing]() }}
+    {% endif %}
+    {% filter with_links(entry.anchor) %}{% for text in entry.text %}<p>{{ text }}</p>{% endfor %}{% endfilter %}
+    {% if entry.source and repository_address %}
+    <p>Where the numbers come from: <a href="{{ repository_address }}/blob/HEAD/{{ entry.source.path }}">{{ entry.source.title }}</a></p>
+    {% endif %}
+    {% if entry.picture_below %}{{ stored_picture(entry.picture_below) }}{% endif %}
+  </section>
+  {% endfor %}
+</details>

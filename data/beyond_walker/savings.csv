@@ -1,0 +1,12 @@
+# One irregular design: its planes, the band's minimum at its height and a little higher, and how much its lowest point with SGP4 is above the minimum elevation.
+# Commit: f800e717e7dc2f8254de5e71ebd7d4d42157ab44, with uncommitted changes
+region,min_elevation_deg,track,orbit_height_km,sats,planes,band_sats,band_planes,band_sats_1_km_higher,band_sats_5_km_higher,band_as_few_at_km,km_higher,sgp4_spare_deg_day_0,sgp4_spare_deg_day_7,sgp4_spare_deg_day_14,sgp4_spare_deg_day_21,sgp4_spare_deg_day_30
+One place at 35° north,25.0,13/1,1197.2,37,37,38,38,38,38,1211.5,14,-0.05,0.02,-0.11,-0.06,-0.05
+One place at 55° north,20.0,12/1,1640.2,20,20,22,2,22,22,1677.7,38,-0.05,-0.05,-0.05,-0.05,-0.03
+One place at 35° north,20.0,12/1,1625.2,21,21,24,12,24,24,1753.9,129,0.84,1.0,1.05,0.82,0.81
+One place at 35° north,25.0,15/1,486.9,95,95,103,103,103,101,516.9,30,0.19,0.14,0.1,0.1,0.12
+One place at 55° north,20.0,13/1,1223.3,27,27,29,29,29,29,1237.1,14,-0.06,-0.07,-0.07,-0.08,-0.09
+One place at 35° north,20.0,15/1,485.3,72,72,78,26,78,77,522.1,37,0.4,0.42,0.42,0.41,0.41
+Denmark,20.0,15/1,509.9,72,72,77,77,77,77,533.0,23,-0.28,-0.27,-0.28,-0.28,-0.29
+New Zealand,20.0,15/1,496.3,155,155,158,79,158,158,503.2,7,0.33,0.34,0.33,0.33,0.33
+Chile,20.0,14/1,831.1,104,104,110,55,110,110,885.5,54,-0.02,-0.03,-0.03,-0.03,-0.04

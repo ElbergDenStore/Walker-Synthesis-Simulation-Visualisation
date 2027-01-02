@@ -1,0 +1,50 @@
+{# The answer of the test with SGP4, which stands above the proven one. `said` is sgp4_words.py. #}
+
+{% macro answer(job, config, sgp4, said) %}
+<section class="tested">
+  {% set design = sgp4.design %}
+  <h2>With {{ t.sgp4 }}, tested{{ ": %s" | format(plain.satellites_in_words(design.num_sats)) if design }}</h2>
+  {% if design %}
+  <p class="lead">{{ words.planes_in_words(design) }}, {{ t.orbit_height }} {{ "%g" | format(design.orbit_height_km) }} km.</p>
+  <p>{{ said.what_was_found(sgp4) }}</p>
+  {% for text in said.compared_with_circles(sgp4) %}<p>{{ text }}</p>{% endfor %}
+  <p>{{ said.same_on_circles(sgp4, config) }}</p>
+  {% else %}
+  <p>{{ said.nothing_found(sgp4) }}</p>
+  {% endif %}
+  <p>{{ said.what_it_includes(sgp4.orbit_height_km) }}</p>
+  {% set left_out = said.proven_one_left_out(sgp4) %}
+  {% if left_out %}<p>{{ left_out }}</p>{% endif %}
+  {% set others = said.about_other_heights(sgp4, config) %}
+  {% if others %}<p>{{ others }}</p>{% endif %}
+  {% set south = said.about_the_south(sgp4, latitude_bands.side_of(job.request.places)) %}
+  {% if south %}<p>{{ south }}</p>{% endif %}
+  <details>
+    <summary>What was tested</summary>
+    <ul>{% for text in said.what_was_tested(sgp4) %}<li>{{ text }}</li>{% endfor %}</ul>
+  </details>
+  {% if design %}
+  <form method="post" action="/jobs/{{ job.id }}/simulate-sgp4"><button class="quiet">Look at it with {{ t.sgp4 }}</button></form>
+  {% endif %}
+</section>
+{% endmacro %}
+
+{% macro for_engineers(sgp4) %}
+{% set design = sgp4.design %}
+<h3>The test with SGP4</h3>
+{% if design %}
+<p>
+  Walker {{ design.kind | capitalize }} {{ design.num_sats }}/{{ design.num_planes }}/{{ "%g" | format(design.phasing) }} at
+  {{ design.inclination_deg | angle }}°{% if design.plane_spacing_deg and design.num_planes > 1 %}, planes {{ design.plane_spacing_deg | angle }}° apart{% endif %}.
+  On circles, the exact check says: {{ sgp4.on_circles.outcome }}, {{ "margin" if sgp4.on_circles.outcome == "covers" else "lowest margin" }}
+  {{ (sgp4.on_circles.margin_deg | margin) if sgp4.on_circles.outcome == "covers" else "%.4f" | format(sgp4.on_circles.margin_deg) }}°.
+  With SGP4, the lowest elevation of the highest satellite that the closer look found is {{ sgp4.lowest_elevation_deg | margin }}°.
+</p>
+{% endif %}
+<p>
+  SGP4 with the WGS 72 constants: the zonal terms J2, J3 and J4, no drag (B* = 0), and the Sun, the Moon and resonances only for periods
+  of 225 minutes or more. The circles are read as mean elements with an eccentricity of 0, so J3 is there as on a frozen orbit. The test is a sampled grid search for each
+  kind of constellation, in <code>result/sgp4/</code>; <code>walkersim synthesize grid result/sgp4/{{ sgp4.grids[0].kind }}/config.toml</code> does
+  one again by itself. The design to simulate or view is <code>result/sgp4/design.toml</code>.
+</p>
+{% endmacro %}

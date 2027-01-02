@@ -1,0 +1,14 @@
+{# The engineers' figures of a constellation, on a page of their own. The page that asked for them shows them too. #}
+{% extends "base.html" %}
+{% block title %}{{ title_of(job) }}{% endblock %}
+{% block main %}
+{% import "parts.html" as parts %}
+<p class="over">{{ title_of(job) }}</p>
+<h1>Figures for engineers</h1>
+<p class="lead">{{ plain.constellation_in_words(config) }}, followed for {{ words.clock_in_words(config.duration_s) }}.</p>
+{{ parts.back_to_search(asked_from) }}
+<div class="pairs">
+{% for shown in pictures %}{{ parts.picture(job, shown) }}{% endfor %}
+</div>
+{{ parts.behind_the_result(job, commands, "", files) }}
+{% endblock %}

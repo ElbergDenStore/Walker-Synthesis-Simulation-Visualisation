@@ -1,0 +1,9 @@
+# One region and two tracks: the cheapest pair of locked shells found, or the best try.
+# Commit: 4db7d630c6d0bc7d7f49bbf85fad4adfbc23dca1, with uncommitted changes
+region,south_deg,north_deg,min_elevation_deg,west_deg,east_deg,lower_track,higher_track,which,tries,covers,cost,sats_per_train,lower_sats,higher_sats,lower_alone_sats,higher_alone_sats,lower_inclination_deg,higher_inclination_deg,lower_height_km,higher_height_km,margin_or_gap_deg
+New Zealand,-52.6,-34.4,20.0,165.8,178.6,15/1,14/1,both,1000,no,0.9737,11,11,66,,,,,,,-0.4327
+New Zealand,-52.6,-34.4,20.0,165.8,178.6,15/1,14/1,lower only,1000,yes,0.981,31,155,0,158,73,51.0,42.2712,496.3,821.9,0.0144
+New Zealand,-52.6,-34.4,20.0,165.8,178.6,15/1,14/1,higher only,1000,no,0.9863,8,0,72,,,,,,,-0.1301
+Chile,-55.9,-17.5,20.0,-75.8,-66.4,14/1,12/1,both,1000,no,0.9628,16,64,16,,,,,,,-0.7637
+Chile,-55.9,-17.5,20.0,-75.8,-66.4,14/1,12/1,lower only,1000,yes,0.9455,13,104,0,110,42,53.0,30.2161,831.1,1616.2,0.0046
+Chile,-55.9,-17.5,20.0,-75.8,-66.4,14/1,12/1,higher only,1000,no,0.9524,4,0,40,,,,,,,-1.1514

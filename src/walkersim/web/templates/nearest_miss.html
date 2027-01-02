@@ -1,0 +1,29 @@
+{# Why not fewer? The smaller arrangement that comes closest, at its worst moment. #}
+{% extends "base.html" %}
+{% block title %}{{ title_of(job) }}{% endblock %}
+{% block main %}
+{% import "parts.html" as parts %}
+{% set enough = job.request.design.num_planes * job.request.design.sats_per_plane %}
+{% set planes = words.planes_of_miss(miss) %}
+<p class="over">{{ title_of(job) }}</p>
+<h1>{{ "This one is" if miss.num_sats == 1 else "These %d are" | format(miss.num_sats) }} not enough</h1>
+<p class="lead">
+  {{ planes }}, {{ t.orbit_height }} {{ "%g" | format(miss.orbit_height_km) }} km. Of all that were {{ "tried" if is_grid else "searched" }} with fewer
+  than {{ enough }} satellites, this comes closest.
+</p>
+<p>
+  But it has a {{ t.coverage_gap }}: at one moment, nobody near {{ words.latitude_in_words(miss.latitude_deg | round(1)) }},
+  {{ words.longitude_in_words(miss.longitude_deg | round(1)) }}, has {{ "a satellite that is" if needed == 1 else "%d satellites that are" | format(needed) }} high enough. The {{ plain.rank_in_words(needed) }} one is
+  {{ words.not_quite(miss.best_elevation_deg, miss.min_elevation_deg) }}, and the {{ t.minimum_elevation }} is {{ miss.min_elevation_deg | angle }}°. The gap is
+  then about {{ words.about(2 * miss.gap_radius_km) }} km across. At its middle it
+  {% if miss.wait_s is none %}lasts for an hour or more{% else %}is over after {{ words.clock_in_words(miss.wait_s) }}{% endif %},
+  but it comes back again and again, there and at other places.
+</p>
+{{ parts.mirrored(job) }}
+{% for shown in pictures %}{{ parts.picture(job, shown) }}{% endfor %}
+{{ parts.back_to_search(asked_from) }}
+<details class="engineers">
+  <summary>For engineers: the numbers, the configuration, the files</summary>
+  {{ parts.behind_the_result(job, commands, printed, files) }}
+</details>
+{% endblock %}

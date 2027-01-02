@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}New search{% endblock %} · {{ site_name }}</title>
+  <link rel="stylesheet" href="/static/style.css">
+  <link rel="icon" href="/static/icon.svg">
+  <script src="/static/terms.js" defer></script>
+  {% block head %}{% endblock %}
+</head>
+<body>
+  <header>
+    <a class="name" href="/">{{ site_name }}</a>
+    <nav>
+      <a href="/" data-question="satellites">How many satellites?</a>
+      <a href="/?question=elevation" data-question="elevation">How good can N be?</a>
+      <a href="/queue">My searches</a>
+      <a href="#{{ mechanics.ANCHOR }}">{{ mechanics.TITLE }}</a>
+    </nav>
+  </header>
+  <p id="news" class="unseen" role="status"></p>
+  <main tabindex="-1">
+    {% filter with_links %}{% block main %}{% endblock %}{% endfilter %}
+
+  </main>
+  <aside>{% include "orbital_mechanics.html" %}</aside>
+  <footer>
+    <p>
+      This site sets one cookie, to remember which searches are yours. Whoever has the address of a result can open it.
+      <a href="/scripts">Use this from a script</a> · <a href="/settings">All settings</a>
+    </p>
+  </footer>
+</body>
+</html>

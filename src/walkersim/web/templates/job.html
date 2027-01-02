@@ -1,0 +1,156 @@
+{# A job that waits, runs, or did not end well. While it can still change, refresh.js loads it again. #}
+{% extends "base.html" %}
+{% block title %}{{ title_of(job) }}{% endblock %}
+{% block head %}
+{% import "parts.html" as parts %}
+{% if not job.is_over %}{{ parts.reload_without_scripts() }}{% endif %}
+{% endblock %}
+
+{% macro cancel_button() %}
+{% if is_own %}
+<form method="post" action="/jobs/{{ job.id }}/cancel"><button class="quiet">Cancel</button></form>
+{% endif %}
+{% endmacro %}
+
+{% macro so_far(is_over) %}
+{# What a search has settled, while it runs or because something ended it. #}
+{% import "parts.html" as parts %}
+{% for height in search.heights if not height.is_finished %}
+<div class="limit">
+  {% if height.answer_is == found.SMALLEST_SO_FAR %}
+  <p>{{ "It is open whether" if is_over else "It is still being searched whether" }} fewer are enough{{ at_height(height) }}:</p>
+  {% elif height.smallest %}
+  <p>
+    {% if height.answer_is == found.THE_SMALLEST %}
+    {{ found.fewer_are_not_enough(config) }}{{ at_height(height) }}.
+    {% else %}
+    Whether fewer are enough{{ at_height(height) }} is too close to call.
+    {% endif %}
+    {% if not is_over %}The search goes on{{ "" if height.kinds_without_smallest else " for %ss with fewer %ss" | format(t.constellation, t.orbital_plane) }}:{% endif %}
+  </p>
+  {% elif not is_over %}
+  <p>It goes through every {{ t.constellation }}, those with the fewest satellites first{{ at_height(height) }}:</p>
+  {% endif %}
+  {% if found.only_these(config) %}<p>{{ found.only_these(config) }}</p>{% endif %}
+  <ul>{% for said in found.what_is_open(height, is_over) %}<li>{{ said }}</li>{% endfor %}</ul>
+</div>
+{% endfor %}
+{% if search.heights | length > 1 or config.orbit_height_values_km() | length > 1 %}
+<p><progress max="{{ config.orbit_height_values_km() | length }}" value="{{ search.num_heights_finished }}" aria-label="How far the search is"></progress></p>
+{{ parts.best_of_heights(none, search.heights) }}
+{% elif search.heights and search.heights[0].designs %}
+<p>{{ parts.why_fewer_planes() }} Found so far:</p>
+{{ parts.designs_table(none, search.heights[0].designs, choice_at=search.heights[0]) }}
+{% endif %}
+{% endmacro %}
+
+{% macro at_height(height) %}{% if config.orbit_height_values_km() | length > 1 %} at {{ "%g" | format(height.orbit_height_km) }} km{% endif %}{% endmacro %}
+
+{% block main %}
+{% import "parts.html" as parts %}
+{% import "elevation_parts.html" as elevation %}
+<div data-part="job" {% if not job.is_over %}data-live="{{ next_look_s }}"{% endif %}>
+  <p class="over">{{ title_of(job) }}</p>
+
+  {% if job.state == "queued" %}
+  {% set number = outlook.num_ahead %}
+  <h1>{{ "You are next" if number == 0 else "1 job is ahead of yours" if number == 1 else "%d jobs are ahead of yours" | format(number) }}</h1>
+  <p class="lead">
+    {% if number == 0 %}It starts in a moment.
+    {% elif outlook.wait_s is not none %}It starts in {{ words.duration_in_words(outlook.wait_s) }}, if it goes like
+    earlier searches of this size.
+    {% else %}How long that takes cannot be said: nothing like them has finished here before, or one of them takes longer
+    than usual. Each ends after {{ "%g" | format(max_minutes) }} minutes at most, pictures included, so the queue always moves on.
+    {% endif %}
+    {% if usual_duration_s is not none %}It then takes {{ words.duration_in_words(usual_duration_s) }}.{% endif %}
+  </p>
+  <p>
+    People take turns: whoever has waited longest is next, however many searches others have asked for. A search that you
+    add after this one can therefore come after those of people who arrive later. You can close this page and come back;
+    your searches are listed under <a href="/queue">My searches</a>.
+  </p>
+  {{ cancel_button() }}
+
+  {% elif job.state == "running" %}
+  {% set is_about_elevation = job.request.kind == "best_elevation" %}
+  {% set best = search.best if search and is_about_elevation else none %}
+  {% set smallest = search.smallest if search and not is_about_elevation else none %}
+  {% if best %}
+  <h1 data-number="{{ best.min_elevation_deg }}">At least {{ found.degrees(best.min_elevation_deg) }}</h1>
+  <p class="lead">
+    {{ "A satellite" if needed == 1 else "%d satellites" | format(needed) }} can always stand that high: {{ words.planes_in_words(best.design) }},
+    {{ t.orbit_height }} {{ "%g" | format(best.design.orbit_height_km) }} km. This is {{ t.proven }}{{ ", but a higher answer may still come" if not search.is_answered }}.
+  </p>
+  {% elif smallest %}
+  <h1 data-number="{{ smallest.num_sats }}">{{ smallest.num_sats }} satellite{{ " is" if smallest.num_sats == 1 else "s are" }} enough</h1>
+  <p class="lead">{{ words.planes_in_words(smallest) }}, {{ t.orbit_height }} {{ "%g" | format(smallest.orbit_height_km) }} km. This is {{ t.proven }}.</p>
+  {% else %}
+  <h1>{{ doing }} …</h1>
+  {% endif %}
+  {% if best or smallest %}<p>{{ ideal_orbits_only }}</p>{% endif %}
+  {% if how_far %}<p>{{ how_far }}</p>{% endif %}
+  {% if search and is_about_elevation %}
+  {{ elevation.so_far(found, search, config, is_over=False) }}
+  {% elif search %}
+  {{ so_far(is_over=False) }}
+  {% if search.is_finished and config.test_with_sgp4 and search.heights | rejectattr("has_best_margins") | list == [] %}
+  <p>
+    All of this is {{ t.proven }} for perfect circles. Now {{ t.constellation }}s around it are tested with {{ t.sgp4 }}, and this page shows that
+    answer beside it.
+  </p>
+  {% elif search.is_finished %}
+  <p>All numbers are known. Now it looks for the best {{ t.inclination }} of each.{% if config.test_with_sgp4 %} Then follows the test with {{ t.sgp4 }}.{% endif %}</p>
+  {% endif %}
+  {% elif is_grid and job.request.kind == "search" %}
+  <p>
+    It tries one {{ t.constellation }} after the other, those with the fewest satellites first, until one is enough.
+    {% if size_tried %}So far, up to {{ size_tried }} satellites were not enough.{% endif %}
+  </p>
+  {% endif %}
+  {% set ends %}
+  {% if is_search_with_result %}
+  The search is stopped after {{ "%g" | format(search_minutes) }} minutes at the latest, and you then see what is {{ t.proven }} until then.
+  {% else %}
+  It ends after {{ "%g" | format(max_minutes) }} minutes at most.
+  {% endif %}
+  {% endset %}
+  <p>
+    Running for {{ words.clock_in_words(elapsed_s) }}.
+    {% if usual_duration_s is none %}
+    {{ ends }}
+    {% elif elapsed_s <= usual_duration_s %}
+    Earlier ones like it took {{ words.duration_in_words(usual_duration_s) }}, with all pictures.
+    {% else %}
+    That is longer than earlier ones like it took. {{ ends }}
+    {% endif %}
+  </p>
+  {{ cancel_button() }}
+
+  {% elif job.state == "cancelled" %}
+  <h1>Cancelled</h1>
+  <p class="lead"><a href="/?job={{ job.id }}">Change it and run it again</a></p>
+
+  {% else %}
+  <h1>This did not work</h1>
+  <p class="lead">{{ job.message }}</p>
+  {% if search and search.heights and job.request.kind == "best_elevation" %}
+  <h2>What was {{ t.proven }} until then</h2>
+  {% if search.best %}
+  <p><strong>At least {{ found.degrees(search.best.min_elevation_deg) }}</strong> can be guaranteed: {{ words.planes_in_words(search.best.design) }},
+    {{ t.orbit_height }} {{ "%g" | format(search.best.design.orbit_height_km) }} km. {{ ideal_orbits_only }}</p>
+  {% endif %}
+  {{ elevation.so_far(found, search, config, is_over=True) }}
+  {% elif search and search.heights %}
+  <h2>What was {{ t.proven }} until then</h2>
+  {% if search.smallest %}
+  <p><strong>{{ search.smallest.num_sats }} satellites are enough</strong>: {{ words.planes_in_words(search.smallest) }}, {{ t.orbit_height }}
+    {{ "%g" | format(search.smallest.orbit_height_km) }} km. {{ ideal_orbits_only }}</p>
+  {% endif %}
+  {{ so_far(is_over=True) }}
+  {% elif size_tried %}
+  <p>Until then, nothing with up to {{ size_tried }} satellites was enough.</p>
+  {% endif %}
+  <p><a href="/?job={{ job.id }}">Change it and try again</a></p>
+  {% endif %}
+</div>
+{% endblock %}

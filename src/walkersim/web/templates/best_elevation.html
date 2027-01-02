@@ -1,0 +1,203 @@
+{# The highest elevation that so many satellites guarantee: in words, then in pictures, then for engineers. It is shown as
+   soon as the search is over, or its time is. The parts marked data-part are those that change while the pictures are
+   drawn (static/refresh.js). #}
+{% extends "base.html" %}
+{% block title %}{{ title_of(job) }}{% endblock %}
+{% block head %}
+{% import "parts.html" as parts %}
+{% if is_drawing or (figures is not none and not figures.is_over) %}{{ parts.reload_without_scripts() }}{% endif %}
+{% endblock %}
+
+{% block main %}
+{% import "parts.html" as parts %}
+{% import "drawings.html" as drawings %}
+{% import "elevation_parts.html" as elevation %}
+{% set band = latitude_bands.served_in_words(job.request.places, config.latitude_range_deg) %}
+{% set by_name = {} %}
+{% for shown in pictures if shown.is_for_everyone %}{% set _ = by_name.update({shown.title: shown}) %}{% endfor %}
+{% set several_heights = config.orbit_height_values_km() | length > 1 %}
+{% set you_have = "at most %s" | format(plain.satellites_in_words(config.num_sats)) %}
+
+{% macro what_helps() %}
+The search is quicker with fewer satellites, fewer {{ t.orbital_plane }}s, one {{ t.orbit_height }} or one kind of
+{{ t.constellation }}. <a href="/?job={{ job.id }}">Change the search</a>
+{% endmacro %}
+
+<p class="over">{{ title_of(job) }}</p>
+
+{% if best is none and not search.is_finished %}
+<h1>No answer in {{ "%g" | format(search_minutes) }} minutes</h1>
+<p class="lead">Longer than that, a search cannot run here. But this much is {{ t.proven }}:</p>
+{% if found.only_these(config) %}<p>{{ found.only_these(config) }}</p>{% endif %}
+<ul>
+  {% for height in search.heights if not height.is_finished %}{% for said in found.what_is_open(height, is_over=True) %}
+  <li>{{ "%g" | format(height.orbit_height_km) }} km: {{ said }}</li>
+  {% endfor %}{% endfor %}
+</ul>
+<p>{{ what_helps() }}</p>
+
+{% elif best is none %}
+<h1>{{ found.heading_without_answer(search) }}</h1>
+{% for height in search.heights %}
+<p {{ "class=lead" if not several_heights }}>{% if several_heights %}{{ "%g" | format(height.orbit_height_km) }} km: {% endif %}{{ found.too_few(height, config) }}</p>
+{% endfor %}
+{{ elevation.how_many_for(job, other_question, "You choose how high they must stand, and learn how many it takes.") }}
+{% if config.max_num_planes %}
+<div class="limit">
+  <p>This search went up to {{ found.planes(config.max_num_planes) }}.</p>
+  {{ parts.more_planes(job, wider) }}
+</div>
+{% endif %}
+<p><a href="/?job={{ job.id }}">Change the search</a></p>
+
+{% else %}
+{% set reached = found.degrees(best.min_elevation_deg) %}
+<h1>{{ reached }} above the horizon</h1>
+<p class="lead">
+  With {{ you_have }}, {{ found.in_the_sky(config) }} at least {{ reached }} above the horizon,
+  {{ parts.at_every_place(band) }}, day and night.
+</p>
+{% if search.is_answered %}
+<p>
+  <strong>{{ found.nothing_reaches(height, config) }}</strong> Both are {{ t.proven }}{% if several_heights %}, at {{ "%g" | format(height.orbit_height_km) }} km{% endif %}.
+</p>
+{% if not search.is_finished %}
+<div class="limit">
+  <p>
+    What exactly {{ plain.satellites_in_words(config.num_sats) }} can do is open: the search ended after {{ "%g" | format(search_minutes) }} minutes,
+    the longest that one may run here.
+  </p>
+</div>
+{% endif %}
+{% else %}
+<div class="limit">
+  <p>
+    This is {{ t.proven }}, but more may be possible. The search ended after {{ "%g" | format(search_minutes) }} minutes, the longest
+    that one may run here:
+  </p>
+  {% if found.only_these(config) %}<p>{{ found.only_these(config) }}</p>{% endif %}
+  <ul>
+    {% if not height.is_answered %}{% for said in found.what_is_open(height, is_over=True) %}<li>{{ said }}</li>{% endfor %}{% endif %}
+    {% if several_heights %}<li>{{ found.heights_open(search) }}</li>{% endif %}
+  </ul>
+  <p>{{ what_helps() }}</p>
+</div>
+{% endif %}
+{% if job.request.has_plane_limit_of_site %}
+<div class="limit">
+  <p>
+    This website looked at up to {{ found.planes(config.max_num_planes) }} only, because with every number of them the search
+    would take too long here. With more, a higher {{ t.elevation }} may be possible.
+  </p>
+  {{ parts.more_planes(job, wider) }}
+</div>
+{% endif %}
+<p>
+  The {{ t.constellation }}: <strong>{{ plain.satellites_in_words(best.design.num_sats) }}</strong> in {{ words.planes_in_words(best.design) }}, {{ t.orbit_height }}
+  {{ "%g" | format(best.design.orbit_height_km) }} km.
+</p>
+{% set with_all = found.with_all(height, config) %}
+{% if with_all %}<p>{{ with_all }}</p>{% endif %}
+
+{{ elevation.how_many_for(job, other_question, "%s guarantee%s %s." | format(plain.satellites_in_words(best.design.num_sats), "s" if best.design.num_sats == 1 else "", reached)) }}
+
+<h2>What does {{ reached }} mean?</h2>
+<div class="beside">
+  {{ drawings.sky(geometry.in_sky(best.min_elevation_deg)) }}
+  <p>
+    This is the {{ t.guaranteed_elevation }}: mostly {{ "a satellite stands" if needed == 1 else "%d satellites stand" | format(needed) }} higher, and at the worst place and moment as high as
+    this. The higher it is, the clearer the view past trees and houses, and the shorter the way of the signal through the
+    air. It does not say how fast the internet is.
+  </p>
+</div>
+
+<p data-part="progress" class="progress" {% if is_drawing %}data-live="2"{% else %}hidden{% endif %}>{{ doing if is_drawing }} …</p>
+
+<h2>What do fewer {{ t.orbital_plane }}s cost?</h2>
+{% if height.designs | length > 1 %}
+<p>
+  Every {{ t.orbital_plane }} takes rocket launches of its own, so fewer {{ t.plane }}s can be cheaper. But then your satellites
+  stand lower{% if several_heights %}, here from {{ "%g" | format(height.orbit_height_km) }} km{% endif %}:
+</p>
+{{ elevation.designs_table(job, height, shown=best) }}
+<p>{{ found.about_the_lines(height) }}</p>
+{% else %}
+<p>Every {{ t.orbital_plane }} takes rocket launches of its own, but no {{ t.constellation }} with fewer {{ t.plane }}s was found here.</p>
+{% endif %}
+{% for said in found.fewer_planes(height, config) %}<p>{{ said }}</p>{% endfor %}
+{% if config.max_num_planes and not job.request.has_plane_limit_of_site %}
+<p>You allowed up to {{ found.planes(config.max_num_planes) }}. With more, a higher {{ t.elevation }} may be possible.</p>
+{{ parts.more_planes(job, wider, is_quiet=True) }}
+{% endif %}
+
+<p>The pictures take {{ reached }} for the {{ t.minimum_elevation }}: only from there upwards does a satellite count.</p>
+<div data-part="globe">{{ parts.picture_or_not_yet(job, by_name, "The satellites around the Earth", is_drawing) }}</div>
+
+<h2>What is covered</h2>
+{{ parts.band_served(job, config, needed) }}
+
+<h2>Which kind of {{ t.constellation }}?</h2>
+{{ parts.kinds_shown(kinds) }}
+<p><strong>{{ found.comparison(height) }}</strong></p>
+
+{% if several_heights %}
+<h2>At every {{ t.orbit_height }}</h2>
+{{ elevation.best_of_heights(job, search.heights, shown=best) }}
+<p>From a greater {{ t.orbit_height }}, the same satellites stand higher in your sky, but farther away.</p>
+{% endif %}
+
+<div data-part="map">{{ parts.picture_or_not_yet(job, by_name, "Satellites in the sky", is_drawing) }}</div>
+{{ parts.empty_between(job, config) }}
+
+<h2>What was searched</h2>
+<p>With {{ you_have }}:</p>
+<ul>
+  {% for said in searched %}<li>{{ said }}</li>{% endfor %}
+</ul>
+<p>
+  Other {{ t.constellation }}s, for example several {{ t.shell }}s together, were not searched. {{ found.if_lower(best) }}
+  <a href="/?job={{ job.id }}">Change the search</a>
+</p>
+{% endif %}
+
+<details class="engineers" id="engineers" {{ "open" if is_open_for_engineers }}>
+  <summary>For engineers: the numbers, the configuration, the files</summary>
+  {% if best is not none %}
+  <h3>Designs</h3>
+  <p>
+    Walker notation: satellites / planes / phasing. A Star is always shifted by half a satellite spacing from plane to plane.
+    Each design keeps its elevation with exactly the angles printed, for circular two-body orbits with inclinations about the
+    Earth's own axis, and none that was searched with as many planes or fewer reaches the elevation in the third column.
+  </p>
+  <div class="wide">
+  <table>
+    <thead><tr><th>Height</th><th>Guaranteed</th><th>Out of reach</th><th>Walker</th><th>Planes × satellites</th><th>Inclination</th><th>Planes apart</th></tr></thead>
+    <tbody>
+      {% for one in search.heights %}{% for rated in one.designs | reverse %}
+      {% set design = rated.design %}
+      <tr>
+        <td>{{ "%g" | format(design.orbit_height_km) }} km</td>
+        <td>{{ found.degrees(rated.min_elevation_deg) }}</td>
+        <td>{{ found.degrees(one.none_reaches_deg(design.num_planes)) if one.is_settled(design.num_planes) else "not settled" }}</td>
+        <td>{{ design.kind | capitalize }} {{ design.walker_notation }}</td>
+        <td>{{ design.num_planes }} × {{ design.sats_per_plane }}</td>
+        <td>{{ design.inclination_deg | angle }}°</td>
+        <td>{{ parts.planes_apart(design) }}</td>
+      </tr>
+      {% endfor %}{% endfor %}
+    </tbody>
+  </table>
+  </div>
+  <p>
+    Simulate the best one with other settings:
+    {% for one in search.heights if one.designs %}
+    <a href="/?job={{ job.id }}&amp;design_km={{ '%g' | format(one.orbit_height_km) }}">{{ "%g" | format(one.orbit_height_km) }} km</a>
+    {% endfor %}
+  </p>
+  {% endif %}
+  <div data-part="engineers">
+    {% if best is not none %}{{ parts.engineers_figures(job, figures, engineers_pictures, has_link=False, needed=needed) }}{% endif %}
+    {{ parts.behind_the_result(job, commands, printed, files) }}
+  </div>
+</details>
+{% endblock %}

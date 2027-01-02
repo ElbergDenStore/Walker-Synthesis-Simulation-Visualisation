@@ -1,0 +1,52 @@
+{
+  "command": "walkersim figure circle-12h",
+  "config": {
+    "region": "Nordic countries to the Pole",
+    "south_deg": "54.6",
+    "north_deg": "90.0",
+    "west_deg": "-72.9",
+    "east_deg": "33.7",
+    "min_elevation_deg": "20.0",
+    "orbit": "12 h, circle",
+    "num_sats": "4",
+    "at_least": "4",
+    "walker": "4/1/0",
+    "num_tracks": "4",
+    "turns": "2",
+    "days": "1",
+    "eccentricity": "0.0",
+    "inclination_deg": "90.0",
+    "argument_of_perigee_deg": "0.0",
+    "perigee_km": "20183",
+    "apogee_km": "20183",
+    "nodes_deg": "22.5 22.5 22.5 22.5",
+    "mean_anomalies_deg": "0 90 180 270",
+    "repeats_after_deg": "720.0",
+    "always_above_deg": "22.38",
+    "nearest_km": "20199",
+    "farthest_km": "23482",
+    "delay_ms": "156.7",
+    "extra_loss_dB": "20.9",
+    "fastest_deg_per_min": "0.695",
+    "serving_pct": "37.5",
+    "in_view_pct": "29.3",
+    "sgp4_first_deg": "22.64",
+    "sgp4_month_deg": "22.92",
+    "sgp4_year_deg": "22.84",
+    "sgp4_lowest_height_km": "20175"
+  },
+  "seed": null,
+  "notes": "From stored results: walkersim synthesize ellipses. docs/regional_ellipses.md explains them.",
+  "git": {
+    "commit": "b1c870b8e30f604de3818848bf985c3be7010865",
+    "dirty": false
+  },
+  "versions": {
+    "python": "3.13.18",
+    "walkersim": "0.1.0",
+    "numpy": "2.6.0",
+    "scipy": "1.18.1",
+    "matplotlib": "3.11.2"
+  },
+  "created_utc": "2027-01-02T09:00:18+00:00"
+}

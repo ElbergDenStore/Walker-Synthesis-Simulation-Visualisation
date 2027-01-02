@@ -1,0 +1,21 @@
+{# A job whose own page cannot be drawn: what is known of it, and its files. #}
+{% extends "base.html" %}
+{% block title %}A result that cannot be shown{% endblock %}
+{% block main %}
+<h1>This result cannot be shown</h1>
+{% if job.request.is_outdated %}
+<p class="lead">It was made by an older version of this website, which searched in another way. A new search tells you more.</p>
+{% else %}
+<p class="lead">Something in it is damaged or missing. It is not your fault. {{ job.message }}</p>
+{% endif %}
+<p>The job is {{ job.state }}. <a href="/">Start a new search</a>, or open the files that are there:</p>
+<ul class="files">
+  {% for file in files %}
+  <li><a href="/jobs/{{ job.id }}/files/{{ file }}">{{ file }}</a></li>
+  {% else %}
+  <li>none</li>
+  {% endfor %}
+</ul>
+<h2>The configuration</h2>
+<pre>{{ job.request.configuration }}</pre>
+{% endblock %}

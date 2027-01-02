@@ -1,0 +1,26 @@
+{
+  "command": "walkersim figure earth-turns",
+  "numbers": {
+    "orbit_height_km": 498.4697778916576,
+    "inclination_deg": 53.0,
+    "min_elevation_deg": 15.0,
+    "turns": 15,
+    "minutes_per_turn": 94.53118163590914,
+    "track_shift_west_deg_per_turn": 23.999999999999996,
+    "highest_latitude_in_band_deg": 64.37469699958484,
+    "hours_shown": 23.632795408977284,
+    "speed_up": 7089.838622693184,
+    "duration_s": 12.0
+  },
+  "git": {
+    "commit": "5724e09c5724927d02f21bcd158da179f0579e05",
+    "dirty": true
+  },
+  "versions": {
+    "python": "3.13.18",
+    "walkersim": "0.1.0",
+    "numpy": "2.6.0",
+    "scipy": "1.18.1",
+    "matplotlib": "3.11.2"
+  }
+}

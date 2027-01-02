@@ -1,0 +1,117 @@
+{# Pieces of the pages about the highest elevation that so many satellites guarantee, and the boxes that lead from one search
+   to the next. A sentence in such a box is in a span, because the box lays out the parts of a paragraph side by side. #}
+
+{% macro designs_table(job, height, shown=none) %}
+{# The best for each number of planes at an orbit height, the highest first, each with a button that shows it. `shown` is
+   the one on this page, and `job` is none while the search runs. #}
+<div class="wide">
+<table class="designs">
+  <thead><tr><th>Guaranteed</th><th>{{ t.orbital_plane | capitalize }}s</th><th>Kind</th><th></th></tr></thead>
+  <tbody>
+    {% for rated in height.designs | reverse %}
+    <tr>
+      <td><strong>{{ "%.2f" | format(rated.min_elevation_deg) }}°</strong>{% if loop.first %}<small>the highest{{ "" if height.has_proven_best else " found" }}</small>{% endif %}</td>
+      <td><strong>{{ rated.design.num_planes }}</strong> with {{ rated.design.sats_per_plane }} each{% if loop.last and loop.length > 1 %}<small>the fewest{{ "" if height.has_fewest_planes else " found" }}</small>{% endif %}</td>
+      <td>{{ plain.ARRANGEMENTS[rated.design.kind] }}</td>
+      <td>{% if rated == shown %}on this page{% elif job %}{{ look_at(job, rated.design) }}{% endif %}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+</div>
+{% endmacro %}
+
+{% macro look_at(job, design) %}
+{% import "parts.html" as parts %}
+{{ parts.look_at(job, design) }}
+{% endmacro %}
+
+{% macro best_of_heights(job, heights, shown=none) %}
+{# The best at each orbit height. A search that still runs has not begun with all of them. #}
+<div class="wide">
+<table class="designs">
+  <thead><tr><th>Height</th><th>Guaranteed</th><th>{{ t.orbital_plane | capitalize }}s</th><th></th></tr></thead>
+  <tbody>
+    {% for height in heights %}
+    <tr>
+      <td>{{ "%g" | format(height.orbit_height_km) }} km</td>
+      {% if height.best %}
+      <td><strong>{{ "%.2f" | format(height.best.min_elevation_deg) }}°</strong>{{ " …" if not height.is_finished }}</td>
+      <td>{{ height.best.design.num_planes }} with {{ height.best.design.sats_per_plane }} each</td>
+      <td>{% if height.best == shown %}on this page{% elif job %}{{ look_at(job, height.best.design) }}{% endif %}</td>
+      {% else %}
+      <td>{{ "none" if height.is_finished else "…" }}</td><td></td><td></td>
+      {% endif %}
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+</div>
+{% endmacro %}
+
+{% macro how_many_for(job, suggestion, said) %}
+{# From here to the other question, about the same region, or why this website does not take it. #}
+{% if suggestion and suggestion.number %}
+<form method="post" action="/jobs/{{ job.id }}/smallest" class="ask-on">
+  <p><span>{{ said }}</span></p>
+  <p>
+    <label>How many satellites does it take for <span><input name="min_elevation_deg" type="number" step="any" min="0" max="80" value="{{ '%g' | format(suggestion.number) }}">°?</span></label>
+    <button>Find out</button>
+  </p>
+  {% if suggestion.limit %}<p class="hint"><span>{{ suggestion.limit }}</span></p>{% endif %}
+</form>
+{% elif suggestion %}
+<p>{{ suggestion.limit }}</p>
+{% endif %}
+{% endmacro %}
+
+{% macro how_good_are(job, suggestion, said) %}
+{# The same in the other direction. #}
+{% if suggestion and suggestion.number %}
+<form method="post" action="/jobs/{{ job.id }}/best-elevation" class="ask-on">
+  <p><span>{{ said }}</span></p>
+  <p>
+    <label>How good can <span><input name="num_sats" type="number" step="1" min="1" value="{{ suggestion.number }}"> be?</span></label>
+    <button>Find out</button>
+  </p>
+  {% if suggestion.limit %}<p class="hint"><span>{{ suggestion.limit }}</span></p>{% endif %}
+</form>
+{% elif suggestion %}
+<p>{{ suggestion.limit }}</p>
+{% endif %}
+{% endmacro %}
+
+{% macro with_room(job, suggestion, said) %}
+{# One tap to the same question for a minimum elevation at which the answer has room for real orbits. #}
+{% if suggestion.number %}
+<form method="post" action="/jobs/{{ job.id }}/smallest" class="ask-on">
+  <p><span>{{ said }}</span></p>
+  <p><button name="min_elevation_deg" value="{{ suggestion.number }}">Search for {{ suggestion.number }}°</button></p>
+  {% if suggestion.limit %}<p class="hint"><span>{{ suggestion.limit }}</span></p>{% endif %}
+</form>
+{% else %}
+<p>{{ said }} {{ suggestion.limit }}</p>
+{% endif %}
+{% endmacro %}
+
+{% macro so_far(found, search, config, is_over) %}
+{# What a search has settled, while it runs or because something ended it. #}
+{% set several_heights = config.orbit_height_values_km() | length > 1 %}
+{% for height in search.heights if not height.is_finished %}
+<div class="limit">
+  {% if several_heights %}<p>At {{ "%g" | format(height.orbit_height_km) }} km:</p>{% endif %}
+  {% if found.only_these(config) %}<p>{{ found.only_these(config) }}</p>{% endif %}
+  <ul>{% for said in found.what_is_open(height, is_over) %}<li>{{ said }}</li>{% endfor %}</ul>
+  {% if height.is_answered %}
+  <p>{{ "It was still open" if is_over else "The answer is found. Now it looks at" }} what exactly {{ plain.satellites_in_words(config.num_sats) }} can do.</p>
+  {% endif %}
+</div>
+{% endfor %}
+{% if several_heights %}
+<p><progress max="{{ config.orbit_height_values_km() | length }}" value="{{ search.num_heights_finished }}" aria-label="How far the search is"></progress></p>
+{{ best_of_heights(none, search.heights) }}
+{% elif search.heights and search.heights[0].designs %}
+<p>With fewer {{ t.orbital_plane }}s, which can be cheaper to launch, found so far:</p>
+{{ designs_table(none, search.heights[0]) }}
+{% endif %}
+{% endmacro %}

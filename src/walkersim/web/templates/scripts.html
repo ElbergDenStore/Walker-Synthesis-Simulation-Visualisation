@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block title %}For scripts{% endblock %}
+{% block main %}
+<h1>Use this from a script</h1>
+<p class="lead">Everything on this website can be asked for and fetched as JSON.</p>
+<pre>import time
+import requests
+
+server = "{{ address.rstrip("/") }}"
+session = requests.Session()  # keeps the cookie, so that the jobs are yours
+text = open("configuration.toml").read()
+job = session.post(server + "/api/jobs", json={"configuration": text}).json()
+while job["state"] in ("queued", "running"):
+    time.sleep(5)
+    job = session.get(server + "/api/jobs/" + job["id"]).json()
+print(job["state"], job["message"], job["designs"])
+for file in job["files"]:
+    print(server + file)</pre>
+<p>
+  The text under “Advanced” on the first page is such a configuration. <code>kind = "both"</code> searches both kinds of
+  constellation, and <code>max_num_planes = 6</code> at most six planes. The <code>designs</code> of the answer are those that no other
+  beats in both satellites and planes. <code>answer_is</code> says whether the first of them is <code>the smallest</code>, or for
+  example only <code>smallest so far</code>. While a search runs, <code>progress</code> says up to which size nothing is enough.
+</p>
+<p>
+  <code>min_satellites_in_view = 2</code> in the configuration of a search asks for at least two satellites at every place and
+  moment. Without it, one is enough.
+</p>
+<p>
+  <code>task = "find_best_elevation"</code> with <code>num_sats = 60</code> in place of <code>min_elevation_deg</code> asks how high so many
+  satellites can always stand. Each of the <code>designs</code> then has a <code>min_elevation_deg</code>, which it guarantees, and a
+  <code>none_reaches_deg</code>, which is proven to be out of reach with as few planes.
+</p>
+<p>
+  To search for places instead of latitudes, name one or several as the first page does:
+  <code>json={"configuration": text, "places": ["Denmark", "Norway", "Iceland"]}</code>. Their {{ t.latitude_band }} then goes before
+  the <code>latitude_range_deg</code> of the configuration. It runs from the smallest to the largest distance from the
+  equator of all of them, because satellites cover both sides of the equator alike. The names are at
+  <a href="/api/places">/api/places</a>.
+</p>
+<p>A request that is refused has a status of 400 or more and an <code>error</code> that says why.</p>
+<div class="wide">
+<table>
+  <thead><tr><th>Address</th><th>What it does</th></tr></thead>
+  <tbody>
+    {% for path, methods in paths.items() %}{% for method, about in methods.items() %}
+    <tr><td><code>{{ method | upper }} {{ path }}</code></td><td>{{ about.description }}</td></tr>
+    {% endfor %}{% endfor %}
+  </tbody>
+</table>
+</div>
+<p>The exact form of every request is in <a href="/api/openapi.json">/api/openapi.json</a> (OpenAPI).</p>
+{% endblock %}
