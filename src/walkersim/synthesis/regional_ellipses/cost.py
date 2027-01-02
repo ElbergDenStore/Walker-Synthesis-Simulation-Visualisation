@@ -57,9 +57,8 @@ def cost_of(constellation: EllipseConstellation, region: Region) -> Cost:
     serves = np.zeros(sine.shape, dtype=bool)
     np.put_along_axis(serves, highest, True, axis=-1)
 
-    # A place turns with the Earth-fixed axes, so the direction to the satellite turns by the part of its
-    # velocity
-    # across the line of sight, divided by the distance.
+    # A place turns with the Earth-fixed axes, so the direction to the satellite turns by the part
+    # of its velocity across the line of sight, divided by the distance.
     velocity_m = constellation.velocities_m(phase)[:, np.newaxis]
     along_m = (velocity_m * line_m).sum(axis=-1) / range_m
     across_m = np.sqrt(np.maximum((velocity_m**2).sum(axis=-1) - along_m**2, 0))

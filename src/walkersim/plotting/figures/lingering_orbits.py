@@ -21,6 +21,7 @@ from matplotlib import pyplot as plt
 from matplotlib.axes import Axes
 from matplotlib.figure import Figure
 
+from walkersim.angle_text import full_angle
 from walkersim.exact_coverage.ellipse_check import EllipseConstellation, lowest_elevation
 from walkersim.exact_coverage.region_check import Region
 from walkersim.geodesy import ecef_to_geodetic
@@ -38,7 +39,7 @@ from walkersim.synthesis.regional_ellipses.tables import constellation_of, regio
 TABLES = REPOSITORY / "data/regional_ellipses"
 FIGURE_SIZE_IN = (6.0, 6.6)
 SMALL_PT = 9
-PHASES_PER_TURN = 720
+PHASES_PER_TURN = 3600
 GRAY = "#8A8A8A"
 LONG_JUMP_deg = 180.0
 
@@ -67,7 +68,7 @@ def draw(row: dict[str, str]) -> Figure:
         "satellites": str(constellation.num_sats),
         "orbit": row["orbit"],
         "min. elevation": f"{region.min_elevation_deg:g}°",
-        "inclination": f"{ellipse.inclination_deg:.2f}°",
+        "inclination": f"{full_angle(ellipse.inclination_deg)}°",
         "eccentricity": f"{ellipse.eccentricity:.4g}",
         "height": f"{ellipse.perigee_height_m / 1e3:,.0f} to {ellipse.apogee_height_m / 1e3:,.0f} km",
     }
