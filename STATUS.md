@@ -154,6 +154,20 @@ The documents were audited against the stored files on 1 January and corrected (
   none of a large constellation. Web sources were read through search summaries only, and the limits of the rules
   were chosen after a first look at the data; the document says both.
 
+- **A region from ellipses and geosynchronous orbits** (D68 to D70, task 74; `docs/regional_ellipses.md`,
+  `data/regional_ellipses/`, `walkersim synthesize ellipses`), checked by a referee with code of its own and two cold
+  reads: two satellites on 24-hour ellipses, 12 hours apart, always keep one at 52.5 degrees or higher over the whole
+  Nordic region to the Pole, where the smallest Walker constellation at 1000 km has 56 for 20 degrees and 200 for 40.
+  The price is up to 71 500 km of distance, 31 dB more loss and half a second there and back; a rounder ellipse does
+  20 degrees for 27 dB. One geostationary satellite is enough for Denmark and New Zealand at 20 degrees; on the
+  equator ellipses bring nothing. Every design is proven to serve, and unmarked numbers are proven smallest among
+  regular patterns; both proofs held against the referee. Left alone for a year (integrated with the gravity field to
+  degree 4, the Sun and the Moon; one starting date; days rough by weeks): in 76 of 414 cases a satellite comes below
+  120 km, all of them with a perigee below 1000 km at the start; 9 of 28 cases on 12-hour circles have a gap; the
+  headline design has none. The search finds the two Arctic satellites and Michibiki's three again, and does with two
+  what Sirius did with three over the same box. Not searched: mixed systems, two satellites in view, outlines,
+  capacity, radiation.
+
 A last read of the newest code by fresh eyes found sentences on the website
 that said more than was proven (a range of plane numbers that included one never shown to fail; "the best" where a
 question stayed open). They are corrected, and each decision about a result is now written once and asked by both the
@@ -165,7 +179,7 @@ request. Until it is merged the default branch `dev` holds the MATLAB toolkit, s
 
 Commands: `walkersim simulate`, `walkersim synthesize analytical | numerical | best-elevation | grid | table |
 explain | designs | nearest-miss`, `walkersim figure`, `walkersim view`, `walkersim atmosphere`,
-`walkersim certify`, `walkersim serve`. `make check` runs lint, the build and about 3300 tests in thirty-five to forty-five minutes on this machine while other work runs (51 skip:
+`walkersim certify`, `walkersim serve`. `make check` runs lint, the build and about 3450 tests in thirty-five to fifty minutes on this machine while other work runs (51 skip:
 47 need the GPU build, 4 lack inputs; 6 are expected failures that document decisions D27 and D28). CI runs the
 same on every push, and the GPU build as a second job.
 
@@ -220,10 +234,6 @@ reproduce it.
   `docs/regional_designs.md`), refereed and being corrected. **Do not quote its new headlines yet.** The 14 outline designs cover, by the referee's own
   code. But New Zealand's "198 for 237" needs the small islands far in its south (a band for the main islands alone needs 192; the outline of the main
   islands alone gives 177 for 198), and Greenland's "105 for 111" is one satellite 0.6 km higher, where the band's minimum steps down to 106.
-- #75 What is possible for a region on ellipses and geosynchronous orbits, and what it costs (task 74): on the branch (`docs/regional_ellipses.md`), refereed,
-  corrected once and read again. The counts and both proofs held against the referee (D69). Orbits left alone are now integrated with the gravity field, the
-  Sun and the Moon (D70), and the first gaps agree with the referee's to five days. A last round of twelve smaller faults is with the worker (no test guards
-  the 12-hour resonance; the command to make the tables again makes nothing). **Not closed yet.**
 - #76 Several low shells held to the Earth, and irregular designs with a certified gap (task 75): under way
 - #77 One page that shows what is possible for a region, with pictures, checked by a referee (task 76): written as an issue; starts when #73, #75 and #76
   are in
