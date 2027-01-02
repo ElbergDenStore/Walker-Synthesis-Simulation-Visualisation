@@ -16,6 +16,15 @@ def full_angle(angle_deg: float) -> str:
     return np.format_float_positional(angle_deg, trim="-")
 
 
+def angle_in_title(angle_deg: float) -> str:
+    """Return an angle with at most two decimals, for the title of a picture that is to be looked at.
+
+    Nobody can read the design back from it. So this is only for a figure whose JSON file holds the design in
+    full.
+    """
+    return full_angle(round(angle_deg, 2))
+
+
 def latitude_text(latitude_deg: float) -> str:
     """Return a latitude without rounding it: in degrees and minutes if that is exact, else in degrees.
 

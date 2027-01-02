@@ -17,7 +17,14 @@ from walkersim.exact_coverage.ellipse_check import (
     lowest_elevation,
     regular_constellation,
 )
-from walkersim.exact_coverage.ellipse_pattern import Layout, Orbits, lowest_elevation_deg, places_in
+from walkersim.exact_coverage.ellipse_pattern import (
+    Layout,
+    Orbits,
+    phases_of_one_picture,
+    places_in,
+    sampled_lowest_elevation_deg,
+    satellites_m,
+)
 from walkersim.exact_coverage.region_check import Region
 from walkersim.geometry.repeating_ellipse import RepeatingEllipse
 from walkersim.synthesis.regional_ellipses.orbit_kinds import OrbitKind
@@ -70,6 +77,7 @@ def _improved(
     """Return the orbit that keeps its satellites highest at the sampled places and phases, as a row of
     `limits`."""
     places = places_in(region, NUM_LATITUDES, NUM_LONGITUDES)
+    phase = phases_of_one_picture(kind.track, layout, PHASE_STEP_deg)
     is_open = limits[:, 1] > limits[:, 0]
     middle = limits.mean(axis=1)
 
@@ -81,7 +89,7 @@ def _improved(
 
     def how_low_deg(open_numbers: np.ndarray) -> np.ndarray:
         orbits = Orbits(*all_numbers(open_numbers))
-        return -lowest_elevation_deg(kind.track, layout, orbits, places, PHASE_STEP_deg)
+        return -sampled_lowest_elevation_deg(satellites_m(kind.track, layout, orbits, phase), places)
 
     found = differential_evolution(
         how_low_deg,

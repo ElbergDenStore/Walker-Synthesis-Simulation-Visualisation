@@ -22,6 +22,9 @@ from walkersim.plotting.save import save_figure
 from walkersim.plotting.style import BLUE, GREEN, ORANGE, PURPLE, apply_style, axis_label, figure_title
 
 SMALL_PT = 9
+PALE_BLUE = "#A9CBE8"
+WIDTH_MARKER_SIZES = (5, 6, 10, 5)
+"""Of the four kinds. Marks at the same number are drawn inside each other, the smallest on top."""
 ELEVATIONS_deg = (20.0, 40.0)
 KINDS = {
     "24 h, still apogee": ("24-hour ellipse", ORANGE, "o"),
@@ -44,6 +47,8 @@ def draw_against_walker() -> Figure:
         _draw_walker(axes, _at(walker, elevation_deg), names)
         for (orbit, (label, color, marker)), shift in zip(KINDS.items(), SHIFTS, strict=True):
             found = [row for row in _at(fewest, elevation_deg) if row["orbit"] == orbit and row["num_sats"]]
+            if orbit == "24 h, circle":  # without an inclination it is the geostationary orbit
+                found = [row for row in found if float(row["inclination_deg"]) > 0]
             axes.plot(
                 [int(row["num_sats"]) for row in found],
                 [names.index(row["region"]) + shift for row in found],
@@ -71,12 +76,18 @@ def draw_against_walker() -> Figure:
 
 def _draw_walker(axes: Axes, rows: Sequence[Mapping[str, str]], names: Sequence[str]) -> None:
     """Draw a bar for each region, from the number at 1200 km to the one at 550 km. Where the number is only
-    known to lie between two limits, the lower one is drawn."""
+    known to lie between two limits, the bar ends at the lower one, and a pale one goes on to the upper
+    one."""
     for place, name in enumerate(names):
         numbers = [int(row["at_least"]) for row in rows if row["region"] == name]
         if numbers:
             label = "Walker, 1200 to 550 km" if place == 0 else None
             axes.plot((min(numbers), max(numbers)), (place, place), color=BLUE, linewidth=6, label=label)
+            enough = max(int(row["num_sats"]) for row in rows if row["region"] == name)
+            label = "Not settled: between two limits" if place == 0 else None
+            axes.plot(
+                (max(numbers), enough), (place, place), color=PALE_BLUE, linewidth=6, label=label, zorder=1
+            )
 
 
 def draw_by_width() -> Figure:
@@ -86,15 +97,16 @@ def draw_by_width() -> Figure:
     names = list(dict.fromkeys(row["region"] for row in rows))
     figure, panels = plt.subplots(1, len(names), sharey=True)
     for axes, name in zip(panels, names, strict=True):
-        for (orbit, (label, color, marker)), shift in zip(KINDS.items(), SHIFTS, strict=True):
+        for (orbit, (label, color, marker)), size in zip(KINDS.items(), WIDTH_MARKER_SIZES, strict=True):
             found = [
                 row for row in rows if (row["region"], row["orbit"]) == (name, orbit) and row["num_sats"]
             ]
             if not found:
                 continue
             widths = [float(row["east_deg"]) - float(row["west_deg"]) for row in found]
-            numbers = [int(row["num_sats"]) + shift / 4 for row in found]
-            axes.plot(widths, numbers, f"{marker}-", color=color, label=label, linewidth=1.2, markersize=5)
+            numbers = [int(row["num_sats"]) for row in found]
+            look = {"color": color, "label": label, "linewidth": 1.2, "markersize": size, "zorder": 20 - size}
+            axes.plot(widths, numbers, f"{marker}-", **look)
         axes.set(xlabel=axis_label("width", "deg of longitude"), xticks=(0, 60, 120, 180), ylim=(0, None))
         axes.set_title(name, fontsize=11)
     panels[0].set_ylabel(axis_label("satellites", "number"))

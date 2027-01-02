@@ -48,10 +48,11 @@ from walkersim.geometry.repeating_track import RepeatingTrack
 CRITICAL_INCLINATIONS_deg = (CRITICAL_INCLINATION_deg, 180 - CRITICAL_INCLINATION_deg)
 """Where the apogee stays over its latitude: eastward and westward orbits."""
 
-DEG_PER_DAY = math.radians(1) / SECONDS_PER_DAY
-"""One degree a day in radians a second."""
+RAD_PER_S_IN_DEG_PER_DAY = math.radians(1) / SECONDS_PER_DAY
+"""Turns degrees a day into radians a second."""
 
 MOST_KEPLER_STEPS = 8
+"""Three or four are enough for the orbits here. Without an answer after so many, it is an error."""
 NUM_REPETITIONS = 8
 """Each repetition makes the error of the semi-major axis about a thousand times smaller."""
 
@@ -107,15 +108,21 @@ def repeating_semi_major_axis_m(
     mean_motion *= turns_per_day * EARTH_ROTATION_RATE_rad_s
     for _ in range(NUM_REPETITIONS):
         orbit = (_semi_major_axis_m(mean_motion), eccentricity, inclination_deg)
-        earth_under_plane = EARTH_ROTATION_RATE_rad_s - node_drift_deg_per_day(*orbit) * DEG_PER_DAY
-        equator_moves = np.where(eccentricity == 0, apogee_drift_deg_per_day(*orbit) * DEG_PER_DAY, 0.0)
+        earth_under_plane = (
+            EARTH_ROTATION_RATE_rad_s - node_drift_deg_per_day(*orbit) * RAD_PER_S_IN_DEG_PER_DAY
+        )
+        equator_moves = np.where(
+            eccentricity == 0, apogee_drift_deg_per_day(*orbit) * RAD_PER_S_IN_DEG_PER_DAY, 0.0
+        )
         mean_motion = turns_per_day * earth_under_plane - equator_moves
     return _semi_major_axis_m(mean_motion)
 
 
 def highest_eccentricity(track: RepeatingTrack, perigee_height_m: float) -> float:
-    """Return the eccentricity at which the perigee is this high, to a few kilometres: the change of the
-    semi-major axis by the flattening is left out."""
+    """Return the eccentricity at which the perigee is this high without the flattening of the Earth.
+
+    The flattening changes the semi-major axis, and with it the height of the perigee, by up to 2 km with one
+    turn a day, 4 km with two and 10 km with four, depending on the inclination."""
     semi_major_axis_m = _semi_major_axis_m(track.turns / track.days * EARTH_ROTATION_RATE_rad_s)
     return float(1 - (EARTH_RADIUS_EQUATOR_m + perigee_height_m) / semi_major_axis_m)
 
@@ -143,8 +150,8 @@ def eccentric_anomaly_rad(mean_anomaly_rad: ArrayLike, eccentricity: ArrayLike) 
         step = error / (slope - error * sine / (2 * slope))
         eccentric = eccentric - step
         if np.abs(step).max(initial=0.0) < 1e-5:
-            break
-    return eccentric
+            return eccentric
+    raise ArithmeticError("Kepler's equation is not solved; the eccentricity must be below 0.9")
 
 
 def positions_over_earth_m(

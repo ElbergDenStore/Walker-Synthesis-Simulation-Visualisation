@@ -39,8 +39,8 @@
   "seed": null,
   "notes": "From stored results: walkersim synthesize ellipses. docs/regional_ellipses.md explains them.",
   "git": {
-    "commit": "0dc52de25fba247b7a9fdef58e432495e87b21a7",
-    "dirty": true
+    "commit": "bc536b9deeac8dd11f6c08ee6889f024f50f6fd3",
+    "dirty": false
   },
   "versions": {
     "python": "3.13.18",
@@ -49,5 +49,5 @@
     "scipy": "1.18.1",
     "matplotlib": "3.11.2"
   },
-  "created_utc": "2027-01-02T03:54:12+00:00"
+  "created_utc": "2027-01-02T07:27:17+00:00"
 }

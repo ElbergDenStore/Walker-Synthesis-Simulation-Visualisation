@@ -12,7 +12,7 @@ import numpy as np
 from scipy.optimize import differential_evolution
 
 from walkersim.exact_coverage.ellipse_check import EllipseConstellation, LowestElevation, lowest_elevation
-from walkersim.exact_coverage.ellipse_pattern import Places, places_in, sin_elevation_and_range
+from walkersim.exact_coverage.ellipse_pattern import places_in, sampled_lowest_elevation_deg
 from walkersim.exact_coverage.region_check import Region
 from walkersim.geometry.repeating_ellipse import (
     RepeatingEllipse,
@@ -44,7 +44,7 @@ def best_arrangement(
 
     def how_low_deg(numbers: np.ndarray) -> np.ndarray:
         """Return minus the lowest elevation, `[arrangement]`, for `[number, arrangement]`."""
-        return -_lowest_deg(track, inclination_deg, numbers, places, phase)
+        return -sampled_lowest_elevation_deg(_satellites_m(track, inclination_deg, numbers, phase), places)
 
     found = min(
         (
@@ -75,15 +75,15 @@ def best_arrangement(
     return constellation, lowest_elevation(constellation, region)
 
 
-def _lowest_deg(
-    track: RepeatingTrack, inclination_deg: float, numbers: np.ndarray, places: Places, phase: np.ndarray
+def _satellites_m(
+    track: RepeatingTrack, inclination_deg: float, numbers: np.ndarray, phase: np.ndarray
 ) -> np.ndarray:
-    """Return the lowest elevation of the highest satellite over places and phases, `[arrangement]`."""
+    """Return the Earth-fixed positions `[arrangement, satellite, phase, xyz]` for `[number, arrangement]`."""
     num_sats = (len(numbers) - 1) // 2
     eccentricity = numbers[0][:, np.newaxis, np.newaxis]
     perigee, nodes = np.radians(numbers[1]), np.radians(numbers[2 : 2 + num_sats])
     anomalies = np.radians(np.concatenate([np.zeros((1, numbers.shape[1])), numbers[2 + num_sats :]]))
-    satellites = positions_over_earth_m(
+    return positions_over_earth_m(
         repeating_semi_major_axis_m(track, eccentricity, inclination_deg),
         eccentricity,
         math.radians(inclination_deg),
@@ -91,5 +91,3 @@ def _lowest_deg(
         nodes.T[..., np.newaxis] - track.days_per_turn * phase,
         anomalies.T[..., np.newaxis] + phase,
     )
-    sine, _ = sin_elevation_and_range(satellites, places)
-    return np.degrees(np.arcsin(np.clip(sine.max(axis=2).min(axis=(1, 2)), -1, 1)))

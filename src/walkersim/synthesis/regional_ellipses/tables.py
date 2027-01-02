@@ -3,6 +3,7 @@
 import math
 from collections.abc import Mapping
 
+from walkersim.angle_text import full_angle
 from walkersim.exact_coverage.ellipse_check import EllipseConstellation, LowestElevation
 from walkersim.exact_coverage.region_check import Region
 from walkersim.geometry.repeating_ellipse import RepeatingEllipse
@@ -95,7 +96,7 @@ def design_columns(
 
 
 def constellation_of(row: Mapping[str, str]) -> EllipseConstellation:
-    """Return the satellites of a row that was read from a table. Nodes and anomalies are stored in full."""
+    """Return the satellites of a row that was read from a table."""
     ellipse = RepeatingEllipse(
         RepeatingTrack(int(row["turns"]), int(row["days"])),
         *(float(row[name]) for name in ("eccentricity", "inclination_deg", "argument_of_perigee_deg")),
@@ -105,5 +106,5 @@ def constellation_of(row: Mapping[str, str]) -> EllipseConstellation:
 
 
 def _listed(angles_deg: tuple[float, ...]) -> str:
-    """return the angles in one cell, with ten digits."""
-    return " ".join(f"{angle:.10g}" for angle in angles_deg)
+    """Return the angles in one cell, without rounding them."""
+    return " ".join(map(full_angle, angles_deg))

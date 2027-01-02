@@ -13,7 +13,7 @@ import numpy as np
 from scipy.optimize import brentq
 
 from walkersim.exact_coverage.ellipse_check import EllipseConstellation
-from walkersim.exact_coverage.ellipse_pattern import places_at
+from walkersim.exact_coverage.ellipse_pattern import places_at, sin_elevation_and_range
 from walkersim.exact_coverage.region_check import Region
 from walkersim.geometry.repeating_ellipse import RepeatingEllipse
 from walkersim.geometry.repeating_track import RepeatingTrack
@@ -25,8 +25,8 @@ def elevation_deg(latitude_deg: float, longitudes_away_deg: float) -> float:
     """Return how high a geostationary satellite stands that is so many degrees of longitude away."""
     satellite_m = np.array([GEOSTATIONARY.semi_major_axis_m, 0.0, 0.0])
     place = places_at(np.radians([latitude_deg]), np.radians([longitudes_away_deg]))
-    line_m = satellite_m - place.positions_m[:, 0]
-    return math.degrees(math.asin(line_m @ place.up[:, 0] / np.linalg.norm(line_m)))
+    sine, _ = sin_elevation_and_range(satellite_m - place.positions_m[:, 0], place.up[:, 0])
+    return math.degrees(math.asin(sine))
 
 
 def half_width_deg(latitude_deg: float, min_elevation_deg: float) -> float | None:

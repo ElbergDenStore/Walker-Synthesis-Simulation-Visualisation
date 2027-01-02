@@ -8,18 +8,24 @@ street-of-coverage formula, or for a place on the equator a ring above it.
 """
 
 import math
-from collections.abc import Iterator
+from collections.abc import Iterator, Mapping
 from dataclasses import dataclass, replace
 from itertools import count
 
+import numpy as np
+
 from walkersim.exact_coverage.exact_check import Design, ZoneRequirement, check_exactly
 from walkersim.exact_coverage.region_check import Region
+from walkersim.geometry.orbit_drift import SECONDS_PER_DAY
 from walkersim.geometry.plane_spacing import latitude_nearest_equator_deg
 from walkersim.orbit_history.csv_table import Row
+from walkersim.propagation import create_propagator, walker_delta_orbits
 from walkersim.synthesis.analytical import design_walker_star
 from walkersim.synthesis.regional.band_minimum import BandSearch
+from walkersim.synthesis.regional_ellipses.cost import satellites_that_serve
+from walkersim.synthesis.regional_ellipses.flown import EPOCH
 from walkersim.synthesis.regional_ellipses.questions import REGIONS, MIN_ELEVATIONS_deg
-from walkersim.synthesis.regional_ellipses.tables import region_columns
+from walkersim.synthesis.regional_ellipses.tables import region_columns, region_of
 from walkersim.synthesis.smallest.size_bound import fewest_satellites
 
 ORBIT_HEIGHTS_km = (1200.0, 1000.0, 550.0)
@@ -29,6 +35,8 @@ LARGEST_BOUND = 160
 LARGEST_BOUND_ON_EQUATOR = 34
 """The same for a place on the equator. Its best constellation is one ring above the equator, under which all
 places and moments are equally bad. That makes every proof slow."""
+
+MOMENTS_IN_USE = 4000
 
 
 @dataclass(frozen=True)
@@ -98,3 +106,26 @@ def _ring(zone: ZoneRequirement, orbit_height_m: float, at_least: int) -> Design
     """Return the smallest single ring above the equator that is proven to cover it."""
     rings = (Design("delta", orbit_height_m, 0.0, 1, num_sats, 0) for num_sats in count(at_least))
     return next(ring for ring in rings if check_exactly(ring, zone).is_covered)
+
+
+def in_use_row(walker: Mapping[str, str]) -> Row:
+    """Return how much of its time a satellite of a Walker Delta in `walker.csv` serves the region, to stand
+    beside `serving_pct` of the other tables.
+
+    From random moments of 30 days, in which the Earth turns under the constellation.
+    """
+    region = region_of(walker)
+    num_sats, num_planes, phasing = map(int, walker["walker"].split("/"))
+    orbit_height_m = float(walker["orbit_height_km"]) * 1e3
+    orbits = walker_delta_orbits(
+        orbit_height_m, float(walker["inclination_deg"]), num_planes, num_sats // num_planes, phasing
+    )
+    moments_s = np.sort(np.random.default_rng(0).uniform(0, 30 * SECONDS_PER_DAY, MOMENTS_IN_USE))
+    positions_m = create_propagator("kepler", orbits, EPOCH).positions_ecef(moments_s)
+    share = float(satellites_that_serve(positions_m, region).mean())
+    return region_columns(walker["region"], region) | {
+        "orbit_height_km": float(walker["orbit_height_km"]),
+        "num_sats": num_sats,
+        "serving_pct": round(100 * share, 1),
+        "serving_at_once": round(num_sats * share, 1),
+    }

@@ -24,6 +24,17 @@ Shape = Literal["circle", "still apogee", "held apogee"]
   the turning of the apogee."""
 
 
+WORDS = {"still apogee": "ellipse, apogee stays", "held apogee": "ellipse, apogee held"}
+"""What figures and documents call these shapes."""
+
+
+def in_words(orbit: str) -> str:
+    """Return the name of a kind of orbit in the tables as figures and documents write it."""
+    for shape, words in WORDS.items():
+        orbit = orbit.replace(f", {shape}", f" {words}")
+    return orbit.replace(", circle", " circle")
+
+
 @dataclass(frozen=True)
 class OrbitKind:
     """One kind of orbit: how often it goes around, and what is open."""
