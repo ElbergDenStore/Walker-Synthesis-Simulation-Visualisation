@@ -171,8 +171,8 @@ def sentences_of_outlines() -> list[str]:
         f"Of the {len(savings)} designs for outlines {sum(map(holds_with_sgp4, savings.values()))} hold",
         f"its worst elevation is {below_deg:.2f}° below the limit",
         f"For outlines it is {min(higher_km)} to {max(higher_km)} km: {greenland['km_higher']} km for the "
-        f"105 of Greenland, {at_15['km_higher']} km for the 198 of New Zealand and {at_14['km_higher']} km for "
-        "its 85",
+        f"105 of Greenland, {at_15['km_higher']} km for the 198 of New Zealand and {at_14['km_higher']} km "
+        "for its 85",
         f"{len(proven)} of the {len(SMALLEST)} are proven",
         f"({above_90} of {len(SMALLEST)} rows)",
         f"In {len(of_region)} rows it is a design for the region",
