@@ -1,6 +1,7 @@
 import math
 import multiprocessing
 import os
+from dataclasses import replace
 from types import SimpleNamespace
 
 import numpy as np
@@ -133,6 +134,16 @@ def test_the_exact_check_repairs_a_small_gap_and_gives_up_a_large_one():
     assert found.margin == pytest.approx(
         problem.proof(found.pushed.problem.orbits(found.pushed.copies)).lower_bound, abs=math.radians(0.01)
     )
+    answers = []
+
+    def doubtful_at_first(orbits):
+        worst = problem.proof(orbits)
+        answers.append(worst if answers else replace(worst, lower_bound=-1e-4, margin=-1e-4))
+        return answers[-1]
+
+    doubted = closed(pushed._replace(problem=replace(pushed.problem, proof=doubtful_at_first)))
+    assert len(answers) == 2  # asked again after a repair
+    assert doubted.margin == answers[1].lower_bound >= 0
     too_few = track_problem(PLACE, [TrackShell(TRACK, 68.0)], 15, 1.5)
     bad = push_apart(too_few, too_few.copies_at([(0, 0, 0)]))._replace(margin_deg=0.0, is_finished=True)
     assert not closed(bad).covers
