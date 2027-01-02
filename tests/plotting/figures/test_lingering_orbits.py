@@ -15,6 +15,12 @@ def test_a_line_is_broken_where_it_is_not_drawn_and_where_the_longitude_jumps() 
     assert [piece.tolist() for piece in pieces] == [[0, 1, 2], [3, 4]]
 
 
+def test_only_short_steps_over_180_degrees_are_joined_again() -> None:
+    """The second jump is a step over a pole, which would draw a line across the map."""
+    longitude_deg = np.array([170.0, 179.9, -179.9, -90.2, 90.1, 80.0])
+    assert lingering_orbits._steps_over_180(longitude_deg).tolist() == [False, True, False, False, False]
+
+
 def test_of_the_stored_design_that_a_figure_shows_some_satellite_always_serves() -> None:
     row = lingering_orbits.stored_row("24 h, still apogee", "Greenland", 40.0)
     constellation, region = constellation_of(row), region_of(row)

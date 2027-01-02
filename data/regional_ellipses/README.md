@@ -2,6 +2,9 @@
 
 Tables behind `docs/regional_ellipses.md`, which says what they mean and what is proven. All are calculated, made by `walkersim synthesize ellipses`.
 
+**To make them from nothing**, give a new or empty folder: `walkersim synthesize ellipses --output runs/ellipses`. Answers that are in the output folder already are not calculated again. So on this folder the command leaves `fewest.csv`, `widths.csv`, `walker.csv`, `gentlest.csv` and
+`irregular.csv` as they are, and makes only the other three again, each as a whole. A table that was continued says so in its first lines: `# Earlier rows: commit ...` for what was there, `# Commit: ...` for what was added.
+
 `fewest.csv`, `widths.csv` and `walker.csv` take hours. They were made while the last parts of the program were being written, before its first commit `4d67d38`, and as far as is known by the code of that commit; later changes renamed functions and made one bound of the second proof slightly wider. The
 other tables were made again from the commit that they name.
 
@@ -23,7 +26,7 @@ other tables were made again from the commit that they name.
 
 - `orbit`: the time of one turn and what is open. `circle`: the inclination. `still apogee`: eccentricity and argument of perigee, at 63.43 or 116.57
   degrees, where the apogee stays over its latitude. `held apogee`: every inclination as well; the satellites have to hold the apogee.
-- The document calls them "ellipse, apogee stays" and "ellipse, held".
+- The document calls them "ellipse, apogee stays" and "ellipse, apogee held".
 - `num_sats`: empty if nothing was found. `at_least`: fewer were shown not to serve, among regular patterns (evenly spread, all with one shape, one inclination and one direction of the perigee), but for what is in `undecided`: smaller layouts that were too close to
   call, each with the elevation that the best orbit found always keeps. For geostationary satellites `at_least` is 0 where no number is enough.
 - `walker`: satellites / planes / phasing of a Walker pattern. `num_tracks`: on how many different ground tracks they fly.
@@ -41,6 +44,7 @@ Earth is the same from then on. Where the designs were flown, phase 0 is 1 Janua
 - `repeats_after_deg`: after so many degrees of mean anomaly, the satellites have taken each other's places.
 - There is no column for the semi-major axis, because it follows from the track, the eccentricity and the inclination: `RepeatingEllipse(...).semi_major_axis_m` in `src/walkersim/geometry/repeating_ellipse.py`, which has the formula. `constellation_of(row)` in
   `src/walkersim/synthesis/regional_ellipses/tables.py` gives positions.
+- These columns are enough to check one repetition of the track, but not to fly it for weeks: the Sun, the Moon and the uneven gravity of the Earth are not in them.
 - `perigee_km`, `apogee_km`: lowest and greatest height above the equatorial radius, rounded.
 - `apogee_turns_deg_per_year`: how fast the flattening turns the apogee if nothing holds it.
 - In `fewest.csv` and `widths.csv` nodes and anomalies have ten digits. Each of these designs was proven again as it is stored.
@@ -53,16 +57,17 @@ Earth is the same from then on. Where the designs were flown, phase 0 is 1 Janua
 - `fastest_deg_per_min`: of a serving satellite across the sky. `serving_pct`: of the time of one satellite, while it stands highest over some place of
   the region. `in_view_pct`: while it is above the minimum elevation at the place that sees it least.
 
-- This is enough to check one repetition of the track, but not to hold it for weeks: the Sun, the Moon and the uneven gravity of the Earth are not in it.
-
 **Left alone** (`left_alone.csv`; from 1 January 2027, no corrections, no drag; random places and moments of one repetition of the track, every 5 days)
 
 - `table`: where the design is from.
+- The lowest elevations are those that were seen at 60 random places and 1500 random moments of each look, the heights those of its first turn. An empty `first_gap_day` means that no gap was seen; a short one can be missed.
 - `first_deg`, `month_deg`, `year_deg`: lowest elevation of the highest satellite on the first day, after 30 days and after 365. -90 if a satellite is lost.
 - `lowest_height_km`: the lowest height above the equatorial radius in these looks, until a satellite is lost. `lost_day`: when one is below 120 km. `first_gap_day`: when a place is first below the minimum elevation. Empty if that did not happen in the year.
-- These are from an integration with the gravity of the Earth to degree and order 4, the Sun and the Moon. The same with `sgp4_` in front are from SGP4. `sgp4_has_the_resonance`: whether SGP4 knows the resonance of this orbit with the uneven gravity. Where not, its later days mean
+- These are from an integration with the gravity of the Earth to degree and order 4 (EGM96), the Sun and the Moon (short formulas of the Astronomical Almanac). The satellites start where SGP4 has them, and then the speed of each is trimmed until it keeps the time of the design over the
+  first 10 days, as an operator would do. SGP4 is not trimmed. Untrimmed, the Nordic circles of 12 hours have their first gap on day 230, not 210.
+- The same with `sgp4_` in front are from SGP4. `sgp4_has_the_resonance`: whether SGP4 knows the resonance of this orbit with the uneven gravity. Where not, its later days mean
   little.
-- `fewest.csv` and `widths.csv` have `sgp4_` columns of their own, made earlier. There, a satellite counted as lost only if SGP4 gave up on it, which is too late: for the year, use `left_alone.csv`. In the other tables the rule is that of 120 km.
+- `fewest.csv` and `widths.csv` have `sgp4_` columns of their own, made earlier. They too lack the resonance wherever SGP4 has none: the Nordic circles of 12 hours seem to keep 22.84° after a year there (and in `figures/circle_12h.json`, which repeats the row), against 14.45° with the resonance. And there, a satellite counted as lost only if SGP4 gave up on it, which is too late: for the year, use `left_alone.csv`. In the other tables the rule is that of 120 km.
 
 In `walker.csv`, `orbit_height_km` is the height, `kind` a Walker Delta or Star, and `walker` satellites / planes / phasing (without phasing where the constellation is a limit and not the result of the search; that of a Star is half its number of planes). `num_sats` is proven to cover, and `at_least` is a number below which nothing does. Where they are equal, it is the smallest.
 

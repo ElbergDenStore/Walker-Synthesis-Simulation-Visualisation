@@ -82,12 +82,11 @@ def _draw_walker(axes: Axes, rows: Sequence[Mapping[str, str]], names: Sequence[
         numbers = [int(row["at_least"]) for row in rows if row["region"] == name]
         if numbers:
             label = "Walker, 1200 to 550 km" if place == 0 else None
-            axes.plot((min(numbers), max(numbers)), (place, place), color=BLUE, linewidth=6, label=label)
+            bar = {"linewidth": 6, "solid_capstyle": "butt"}  # ends where its number is
+            axes.plot((min(numbers), max(numbers)), (place, place), color=BLUE, label=label, **bar)
             enough = max(int(row["num_sats"]) for row in rows if row["region"] == name)
             label = "Not settled: between two limits" if place == 0 else None
-            axes.plot(
-                (max(numbers), enough), (place, place), color=PALE_BLUE, linewidth=6, label=label, zorder=1
-            )
+            axes.plot((max(numbers), enough), (place, place), color=PALE_BLUE, label=label, zorder=1, **bar)
 
 
 def draw_by_width() -> Figure:

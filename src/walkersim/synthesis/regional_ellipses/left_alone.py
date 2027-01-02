@@ -12,11 +12,11 @@ from walkersim.orbit_history.csv_table import Row
 from walkersim.synthesis.regional_ellipses.flown import (
     DAYS_BETWEEN_LOOKS,
     LAST_DAY,
-    LeftAlone,
-    left_alone,
-    looks_of,
+    YearAlone,
+    looks_of_a_year,
     sgp4_has_the_resonance,
     sgp4_of,
+    sum_up,
 )
 from walkersim.synthesis.regional_ellipses.integrated import fly
 from walkersim.synthesis.regional_ellipses.tables import constellation_of, region_columns, region_of
@@ -52,12 +52,12 @@ def left_alone_rows(group: Sequence[Stored]) -> list[Row]:
     flights = fly([constellation for constellation, _ in designs.values()], LAST_DAY, DAYS_BETWEEN_LOOKS)
     seen = {}
     for (design, (constellation, region)), flight in zip(designs.items(), flights, strict=True):
-        by_sgp4 = looks_of(sgp4_of(constellation), constellation, region)
-        seen[design] = (looks_of(flight, constellation, region), by_sgp4)
+        by_sgp4 = looks_of_a_year(sgp4_of(constellation), constellation, region)
+        seen[design] = (looks_of_a_year(flight, constellation, region), by_sgp4)
     rows = []
     for row in group:
         min_elevation_deg = float(row["min_elevation_deg"])
-        integrated, by_sgp4 = (left_alone(looks, min_elevation_deg) for looks in seen[_design(row)])
+        integrated, by_sgp4 = (sum_up(looks, min_elevation_deg) for looks in seen[_design(row)])
         rows.append(
             {"table": row["table"]}
             | region_columns(row["region"], region_of(row))
@@ -77,7 +77,7 @@ def _resonance(constellation: EllipseConstellation) -> bool:
     return sgp4_has_the_resonance(constellation.ellipse)
 
 
-def _columns(prefix: str, seen: LeftAlone) -> Row:
+def _columns(prefix: str, seen: YearAlone) -> Row:
     return {
         f"{prefix}first_deg": round(seen.at_first_deg, 2),
         f"{prefix}month_deg": round(seen.after_month_deg, 2),

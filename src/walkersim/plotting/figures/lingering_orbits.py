@@ -43,6 +43,7 @@ SMALL_PT = 9
 PHASES_PER_TURN = 3600
 GRAY = "#8A8A8A"
 LONG_JUMP_deg = 180.0
+LONG_STEP_deg = 20.0
 
 
 def stored_row(orbit: str, region: str, min_elevation_deg: float) -> dict[str, str]:
@@ -103,11 +104,15 @@ def _draw_map(axes: GeoAxes, constellation: EllipseConstellation, region: Region
     serves = satellites_that_serve(positions_m, region)
     for number in range(constellation.num_sats):
         latitude_deg, longitude_deg, _ = ecef_to_geodetic(positions_m[:, number])
-        axes.plot(longitude_deg[0], latitude_deg[0], "o", color="black", markersize=5, **on_map, zorder=6)
+        here = {"color": "black", "markersize": 5, "zorder": 6, "clip_on": False}  # whole at the edge too
+        axes.plot(longitude_deg[0], latitude_deg[0], "o", **here, **on_map)
         everywhere = np.ones(len(phase), dtype=bool)
         for is_drawn, look in ((everywhere, track), (serves[:, number], service)):
             for piece in _pieces(longitude_deg, is_drawn):
                 axes.plot(longitude_deg[piece], latitude_deg[piece], **look, **on_map)
+            for first in np.flatnonzero(_steps_over_180(longitude_deg) & is_drawn[:-1] & is_drawn[1:]):
+                over = np.unwrap(longitude_deg[first : first + 2], period=360)
+                axes.plot(over, latitude_deg[first : first + 2], **look, **on_map)
     latitudes_deg, longitudes_deg = region.latitude_range_deg, region.longitude_range_deg
     if latitudes_deg[0] < latitudes_deg[1]:
         outline = region_outline(latitudes_deg, longitudes_deg)
@@ -128,6 +133,12 @@ def _pieces(longitude_deg: np.ndarray, is_drawn: np.ndarray) -> list[np.ndarray]
     changes = np.diff(is_drawn)
     pieces = np.split(np.arange(len(is_drawn)), np.flatnonzero(jumps | changes) + 1)
     return [piece for piece in pieces if is_drawn[piece[0]] and len(piece) > 1]
+
+
+def _steps_over_180(longitude_deg: np.ndarray) -> np.ndarray:
+    """Return which steps go over the meridian of 180 degrees, `[point]` but for the last. A step over a pole,
+    where the longitude turns round by about 180 degrees, is none of these."""
+    return np.abs(np.diff(longitude_deg)) > 360 - LONG_STEP_deg
 
 
 def _draw_elevations(axes: Axes, constellation: EllipseConstellation, region: Region) -> None:

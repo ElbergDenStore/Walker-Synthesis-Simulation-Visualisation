@@ -48,7 +48,12 @@ from walkersim.synthesis.regional_ellipses.gravity import (
 
 RELATIVE_TOLERANCE = 1e-10
 TRIM_DAYS, NUM_TRIMS, MOMENTS_TO_TRIM = 10.0, 3, 200
-HALF_A_SECOND = 0.5
+SHORT_TIME_s = 0.5
+"""Before and after a moment, to get a speed from two places."""
+LENGTH_m, TIME_s = 1e7, 1e4
+SPEED_m_s = LENGTH_m / TIME_s
+"""Units in which all unknowns are of the order of 1 to 10, so that one tolerance fits them. Time grows to
+3000, and is then the least exact: a hundred-thousandth of a second."""
 
 
 @dataclass(frozen=True)
@@ -155,12 +160,6 @@ def _integrate(
     return steps[:, 0] * TIME_s, steps[:, 1:4] * LENGTH_m, steps[:, 4:] * SPEED_m_s
 
 
-LENGTH_m, TIME_s = 1e7, 1e4
-SPEED_m_s = LENGTH_m / TIME_s
-"""Units in which all unknowns are of the order of 1 to 10, so that one tolerance fits them. Time grows to
-3000, and is then the least exact: a hundred-thousandth of a second."""
-
-
 def _with_units(unknowns: np.ndarray) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
     return unknowns[0] * TIME_s, unknowns[1:4] * LENGTH_m, unknowns[4:] * SPEED_m_s
 
@@ -204,7 +203,7 @@ def _trimmed_start(
 ) -> tuple[np.ndarray, np.ndarray]:
     """Return positions and velocities at the epoch, `[xyz, satellite]`, with speeds that keep the time of the
     design."""
-    around = np.array([-HALF_A_SECOND, 0.0, HALF_A_SECOND])
+    around = np.array([-SHORT_TIME_s, 0.0, SHORT_TIME_s])
     before, positions_m, after = np.moveaxis(
         np.concatenate(
             [to_earth(_sgp4_ecef(one, around), around[:, np.newaxis], back=True) for one in constellations],
@@ -213,14 +212,13 @@ def _trimmed_start(
         1,
         0,
     )
-    velocities_m_s = (after - before) / (2 * HALF_A_SECOND)
+    velocities_m_s = (after - before) / (2 * SHORT_TIME_s)
     for _ in range(NUM_TRIMS):
         early = _clock_ahead_s(constellations, positions_m, velocities_m_s, forces) / (
             TRIM_DAYS * SECONDS_PER_DAY
         )
-        # A satellite that is ahead by this part of the time turns too fast by it. n goes with a^(-3/2), and a
-        # changes
-        # with the speed v by 2 a v^2 / mu times the relative change of v.
+        # A satellite that is ahead by this part of the time turns too fast by it. The rate of turning goes
+        # with a^(-3/2), and a changes with the speed v by 2 a v^2 / mu times the relative change of v.
         mu = EARTH_GRAVITATIONAL_PARAMETER_m3_s2
         speed_squared = (velocities_m_s**2).sum(axis=0)
         axis_m = 1 / (2 / np.linalg.norm(positions_m, axis=0) - speed_squared / mu)
@@ -269,6 +267,6 @@ def _ahead_s(flight: Flight, constellation: EllipseConstellation, moments: np.nd
             np.moveaxis(constellation.positions_m(seconds * rate), 2, 0), seconds[:, np.newaxis], back=True
         )
 
-    velocity = (design_m(moments + HALF_A_SECOND) - design_m(moments - HALF_A_SECOND)) / (2 * HALF_A_SECOND)
+    velocity = (design_m(moments + SHORT_TIME_s) - design_m(moments - SHORT_TIME_s)) / (2 * SHORT_TIME_s)
     flown = to_earth(np.moveaxis(flight.positions_ecef(moments), 2, 0), moments[:, np.newaxis], back=True)
     return ((flown - design_m(moments)) * velocity).sum(axis=(0, 1)) / (velocity**2).sum(axis=(0, 1))

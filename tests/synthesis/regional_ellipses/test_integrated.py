@@ -1,8 +1,10 @@
 import math
+from collections.abc import Collection, Sequence
 
 import numpy as np
 import pytest
 
+from tests.synthesis.regional_ellipses.written_out_field import uneven_potential_m2_s2
 from walkersim.exact_coverage.ellipse_check import EllipseConstellation
 from walkersim.exact_coverage.region_check import Region
 from walkersim.geodesy import ecef_to_geodetic
@@ -12,14 +14,14 @@ from walkersim.geometry.repeating_track import RepeatingTrack
 from walkersim.synthesis.regional_ellipses.flown import (
     Look,
     LOWEST_SAFE_HEIGHT_km,
-    left_alone,
-    look,
-    looks_of,
+    look_on_day,
+    looks_of_a_year,
     sgp4_has_the_resonance,
     sgp4_of,
+    sum_up,
 )
 from walkersim.synthesis.regional_ellipses.geostationary import GEOSTATIONARY
-from walkersim.synthesis.regional_ellipses.gravity import EVEN_FIELD
+from walkersim.synthesis.regional_ellipses.gravity import EVEN_FIELD, FIELD
 from walkersim.synthesis.regional_ellipses.integrated import Forces, fly, to_earth
 
 FLATTENING_ONLY = Forces(field=(((2, 0), EVEN_FIELD[2, 0]),), with_sun_and_moon=False)
@@ -36,7 +38,7 @@ def longitudes_deg(flight, days: np.ndarray) -> np.ndarray:
     return np.degrees(np.unwrap(np.radians(longitude_deg)))
 
 
-def test_without_any_uneven_term_the_orbit_is_keplers() -> None:
+def test_around_a_round_earth_the_orbit_is_keplers() -> None:
     """A long ellipse for ten days, through the perigee every 12 hours."""
     ellipse = RepeatingEllipse(RepeatingTrack(2), 0.7, 63.4, 270.0)
     (flight,) = fly([one_satellite(ellipse, 20.0)], 10, forces=Forces(field=(), with_sun_and_moon=False))
@@ -97,6 +99,62 @@ def test_sgp4_and_the_integration_agree_on_the_resonance_of_a_geostationary_sate
     assert ours == pytest.approx(theirs, rel=0.1)
 
 
+RESONANT_ON_A_12_HOUR_CIRCLE = ((3, 2), (4, 4))
+"""The terms up to degree 4 that push a satellite the same way in every turn, if it turns twice a day on a
+circle (Kaula, Theory of Satellite Geodesy, 1966, section 3.6: n - 2p = m / 2 for some whole p)."""
+DAYS = np.arange(0, 40, 0.05)
+TWELVE_HOURS = RepeatingEllipse(RepeatingTrack(2), 0.0, 60.0, 0.0)
+
+
+def pull_along_track_by_theory(node_deg: float, terms: tuple[tuple[int, int], ...]) -> float:
+    """Return by how many degrees a day squared these terms speed up a satellite on the 12-hour circle.
+
+    The potential is averaged over one repetition of the track. Its slope against the satellite's own place on
+    the orbit is what changes the height, and with the height the time of a turn: -3 / a^2 times the slope."""
+
+    def average(anomaly_deg: float) -> float:
+        satellite = one_satellite(TWELVE_HOURS, node_deg, anomaly_deg)
+        phases = np.linspace(0, 2 * math.tau, 720, endpoint=False)
+        return float(uneven_potential_m2_s2(satellite.positions_m(phases)[:, 0], terms).mean())
+
+    slope = (average(1.0) - average(-1.0)) / math.radians(2.0)
+    return math.degrees(-3 / TWELVE_HOURS.semi_major_axis_m**2 * slope) * SECONDS_PER_DAY**2
+
+
+def twelve_hour_circles_m(nodes_deg: Sequence[float], terms: Collection[tuple[int, int]]) -> np.ndarray:
+    """Return where the circles are within 40 days, `[circle, xyz, time]`, in axes that do not turn. Flown
+    with the even field, these uneven terms of `gravity.py` and nothing else."""
+    forces = Forces(tuple((EVEN_FIELD | {term: FIELD[term] for term in terms}).items()), False)
+    flights = fly([one_satellite(TWELVE_HOURS, node_deg) for node_deg in nodes_deg], 40, forces=forces)
+    seconds = DAYS * SECONDS_PER_DAY
+    return np.array([to_earth(one.positions_ecef(seconds)[:, 0].T, seconds, back=True) for one in flights])
+
+
+def pull_along_track(places_m: np.ndarray, without_m: np.ndarray) -> float:
+    """Return by how many degrees a day squared a satellite speeds up against the same one without the uneven
+    terms. Both `[xyz, time]`."""
+    forward = without_m[:, 2:] - without_m[:, :-2]
+    ahead_m = ((places_m - without_m)[:, 1:-1] * forward).sum(axis=0) / np.linalg.norm(forward, axis=0)
+    ahead_deg = np.degrees(ahead_m / TWELVE_HOURS.semi_major_axis_m)
+    return float(2 * np.polyfit(DAYS[1:-1], ahead_deg, 2)[0])
+
+
+def test_the_uneven_earth_pulls_12_hour_circles_along_their_track_as_theory_says() -> None:
+    """The reason for the integration, and what SGP4 leaves out. Of all uneven terms, (3,2) and (4,4) alone do
+    it: 0.0001 degrees a day squared, which is 2 degrees after 200 days and 7 after a year."""
+    nodes_deg = (0.0, 60.0, 130.0)
+    uneven = {term for term in FIELD if term[1] > 0}
+    without = twelve_hour_circles_m(nodes_deg, ())
+    with_all = twelve_hour_circles_m(nodes_deg, uneven)
+    with_the_rest = twelve_hour_circles_m(nodes_deg, uneven - set(RESONANT_ON_A_12_HOUR_CIRCLE))
+    for number, node_deg in enumerate(nodes_deg):
+        theory = pull_along_track_by_theory(node_deg, RESONANT_ON_A_12_HOUR_CIRCLE)
+        assert abs(theory) > 8e-5
+        assert pull_along_track_by_theory(node_deg, tuple(uneven)) == pytest.approx(theory, rel=1e-6)
+        assert pull_along_track(with_all[number], without[number]) == pytest.approx(theory, rel=0.04)
+        assert abs(pull_along_track(with_the_rest[number], without[number])) < 0.04 * abs(theory)
+
+
 def test_sgp4_and_the_integration_agree_on_how_the_sun_and_the_moon_change_an_orbit() -> None:
     """A long 24-hour ellipse after 60 days: the direction of its plane and its lowest height. Along the track
     they are apart, because the speed is trimmed for the integration only."""
@@ -129,7 +187,7 @@ def test_sgp4_has_the_resonance_only_for_one_turn_and_for_long_ellipses_of_two()
 def test_a_satellite_that_dips_to_26_km_is_lost_from_then_on() -> None:
     looks = {day: Look(50.0, 500.0) for day in range(0, 100, 5)}
     looks[100] = Look(50.0, 26.0)
-    alone = left_alone(looks, 20.0)
+    alone = sum_up(looks, 20.0)
     assert (alone.lost_day, alone.first_gap_day, alone.lowest_height_km) == (100, 100, 26.0)
     assert (alone.at_first_deg, alone.after_month_deg, alone.after_year_deg) == (50.0, 50.0, -90.0)
 
@@ -144,8 +202,8 @@ class Falling:
 
 def test_the_looks_end_when_a_satellite_is_too_low() -> None:
     constellation, place = one_satellite(GEOSTATIONARY, 0.0), Region((0.0, 0.0), (0.0, 0.0), 20.0)
-    assert look(Falling(), constellation, place, 0).height_km == pytest.approx(
+    assert look_on_day(Falling(), constellation, place, 0).height_km == pytest.approx(
         296, abs=0.1
     )  # at the end of the turn
-    looks = looks_of(Falling(), constellation, place)
+    looks = looks_of_a_year(Falling(), constellation, place)
     assert max(looks) == 45 and looks[45].height_km < LOWEST_SAFE_HEIGHT_km <= looks[40].height_km

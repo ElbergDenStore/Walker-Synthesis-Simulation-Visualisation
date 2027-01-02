@@ -14,8 +14,12 @@ It makes the tables in `data/regional_ellipses/`, which docs/regional_ellipses.m
 - `in_use.csv`: how much of its time a satellite of a Walker constellation serves each region.
 
 `gentlest` and `irregular` begin from `fewest.csv`, and `known` takes the real orbits from
-`data/real_regional/`. A table is written after each answer, and answers that are in it already are not
-searched again.
+`data/real_regional/`.
+
+The first five are written after each answer, and answers that are in the output folder already are not
+searched again: a run that was stopped goes on where it was. So to make a table from nothing, give an empty
+folder with `--output`. A table that lacks nothing is left as it is. One that is continued names the commits
+of its earlier rows as well (`# Earlier rows: commit ...`). The last three are always made as a whole.
 """
 
 import argparse
@@ -23,6 +27,7 @@ import sys
 import time
 from collections.abc import Callable, Iterable, Iterator, Sequence
 from contextlib import contextmanager
+from itertools import takewhile
 from multiprocessing import Pool
 from pathlib import Path
 from typing import Any, NamedTuple
@@ -44,6 +49,8 @@ ABOUT = {
     "irregular": "Fewer satellites than in fewest.csv, in any places on ellipses of one shape: how high the "
     "best arrangement found always keeps one.",
 }
+
+EARLIER = "# Earlier rows: commit "
 
 MOST_SATS_IRREGULAR = 5
 """Of the constellations that are asked whether one satellite fewer would do. One of 2 needs no trial: a
@@ -126,7 +133,7 @@ def _make_known(folder: Path, real_tables: Path) -> None:
 
 
 def _make(table: str, folder: Path, region: str | None, num_processes: int) -> None:
-    """Make one table, or what is missing of it."""
+    """Make one table, or what is missing of it. A file that lacks nothing is not touched."""
     path = folder / f"{table}.csv"
     rows: list[Any] = read_rows(path) if path.exists() else []
     answer, asked = _asked(table, folder)
@@ -134,16 +141,36 @@ def _make(table: str, folder: Path, region: str | None, num_processes: int) -> N
     missing = [
         question for key, question in asked.items() if key not in done and region in (None, key.region)
     ]
+    if not missing:
+        print(f"{table}: nothing to calculate, every answer is in {path}", flush=True)
+        return
+    about = _with_earlier_commits(ABOUT[table], path)
     started = time.monotonic()
     with _in_any_order(num_processes) as in_any_order:
         for new_rows in in_any_order(answer, missing):
             rows += new_rows
-            write_rows(path, rows, ABOUT[table])
+            write_rows(path, rows, about)
             seconds = time.monotonic() - started
             print(f"{table}: {_key(table, new_rows[-1])} ({seconds:.0f} s)", flush=True)
     order = {key: number for number, key in enumerate(asked)}
     rows.sort(key=lambda row: (order[_key(table, row)], float(row["min_elevation_deg"])))
-    write_rows(path, rows, ABOUT[table])
+    write_rows(path, rows, about)
+
+
+def _with_earlier_commits(about: str, path: Path) -> str:
+    """Return the first lines of a table that goes on from `path`: what one row is, and the commits that made
+    the rows which are there. `write_rows` adds the commit of today."""
+    if not path.exists():
+        return about
+    with path.open(encoding="utf-8") as file:
+        above_table = list(takewhile(lambda line: line.startswith("#"), file))
+    earlier = [
+        line.strip().split(mark)[1]
+        for mark in (EARLIER, "# Commit: ")
+        for line in above_table
+        if mark in line
+    ]
+    return "\n".join([about, *(f"{EARLIER}{commit}" for commit in dict.fromkeys(earlier))])
 
 
 @contextmanager
@@ -219,14 +246,15 @@ def _parser() -> argparse.ArgumentParser:
         prog="walkersim synthesize ellipses",
         description="Find the fewest satellites that serve a region from ellipses, geosynchronous and medium "
         "orbits whose ground track repeats, and what that costs. Makes the tables of "
-        "docs/regional_ellipses.md, and goes on where it was stopped.",
+        "docs/regional_ellipses.md. Goes on from the tables in the output folder: to make them from nothing, "
+        "give an empty one.",
     )
     parser.add_argument(
         "--output",
         type=Path,
         default=Path("data/regional_ellipses"),
         metavar="DIR",
-        help="folder of the tables",
+        help="folder of the tables; what is in it is kept (default: %(default)s)",
     )
     parser.add_argument(
         "--table", choices=[*ABOUT, KNOWN, IN_USE, LEFT_ALONE], action="append", help="make only this table"

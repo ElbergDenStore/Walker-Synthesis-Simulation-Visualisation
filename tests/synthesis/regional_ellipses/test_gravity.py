@@ -4,10 +4,10 @@ import erfa
 import numpy as np
 import pytest
 
+from tests.synthesis.regional_ellipses.written_out_field import JGM3, uneven_potential_m2_s2
 from walkersim.constants import (
     J2000_JULIAN_DATE,
     EARTH_GRAVITATIONAL_PARAMETER_m3_s2,
-    EARTH_RADIUS_EQUATOR_m,
 )
 from walkersim.geometry.orbit_drift import EARTH_J2, EARTH_J3
 from walkersim.synthesis.regional_ellipses.gravity import (
@@ -35,44 +35,37 @@ def test_the_uneven_terms_are_about_those_of_sgp4(term, of_sgp4) -> None:
     assert math.hypot(*FIELD[term]) == pytest.approx(of_sgp4, rel=0.04)
 
 
-def potential(position_m: np.ndarray) -> float:
-    """The sum of spherical harmonics as the textbooks write it, with Legendre's functions written out."""
-    distance = np.linalg.norm(position_m)
-    s, longitude = position_m[2] / distance, math.atan2(position_m[1], position_m[0])
-    c = math.sqrt(1 - s * s)
-    legendre = {
-        (2, 0): (3 * s**2 - 1) / 2,
-        (2, 1): 3 * s * c,
-        (2, 2): 3 * c**2,
-        (3, 0): (5 * s**3 - 3 * s) / 2,
-        (3, 1): 3 / 2 * c * (5 * s**2 - 1),
-        (3, 2): 15 * s * c**2,
-        (3, 3): 15 * c**3,
-        (4, 0): (35 * s**4 - 30 * s**2 + 3) / 8,
-        (4, 1): 5 / 2 * c * (7 * s**3 - 3 * s),
-        (4, 2): 15 / 2 * c**2 * (7 * s**2 - 1),
-        (4, 3): 105 * s * c**3,
-        (4, 4): 105 * c**4,
-    }
-    uneven = sum(
-        (EARTH_RADIUS_EQUATOR_m / distance) ** n
-        * legendre[n, m]
-        * (cosine * math.cos(m * longitude) + sine * math.sin(m * longitude))
-        for (n, m), (cosine, sine) in FIELD.items()
-    )
-    return EARTH_GRAVITATIONAL_PARAMETER_m3_s2 / distance * (1 + uneven)
-
-
-def test_the_pull_is_the_slope_of_the_potential() -> None:
-    """Each term for itself is above the error of the slope near the ground."""
+@pytest.mark.parametrize("term", JGM3, ids=str)
+def test_the_pull_of_each_term_is_the_slope_of_its_potential(term) -> None:
+    """Against the same term of another field, written out in `written_out_field.py`. So a wrong size, a wrong
+    sign, a wrong factor and a wrong step of the recursion all show. The two fields themselves differ by up to
+    0.07 % in a coefficient, and by more of the slope where the term is nearly flat."""
     random = np.random.default_rng(0)
-    for _ in range(20):
-        place = random.normal(size=3)
-        place *= random.uniform(7e6, 9e6) / np.linalg.norm(place)
-        steps = 50.0 * np.eye(3)
-        slope = np.array([(potential(place + step) - potential(place - step)) / 100 for step in steps])
-        pull = earth_acceleration_m_s2(place[:, np.newaxis])[:, 0]
-        np.testing.assert_allclose(pull, slope, atol=2e-9)
+    directions = random.normal(size=(20, 3))
+    places_m = directions / np.linalg.norm(directions, axis=1, keepdims=True)
+    places_m *= random.uniform(7e6, 3e7, size=(20, 1))
+    steps_m = 50.0 * np.eye(3)
+    slope = np.array(
+        [
+            uneven_potential_m2_s2(places_m + step, (term,))
+            - uneven_potential_m2_s2(places_m - step, (term,))
+            for step in steps_m
+        ]
+    ) / (2 * 50.0)
+    with_term = earth_acceleration_m_s2(places_m.T, {term: FIELD[term]})
+    pull = with_term - earth_acceleration_m_s2(places_m.T, {})
+    wrong_by = np.linalg.norm(pull - slope, axis=0) / np.linalg.norm(slope, axis=0)
+    assert wrong_by.max() < 3e-3
+
+
+def test_the_field_has_every_term_to_degree_4_and_adds_them_up() -> None:
+    assert set(FIELD) == set(JGM3)
+    place_m = np.array([[5e6], [-4e6], [6e6]])
+    point_mass = earth_acceleration_m_s2(place_m, {})
+    each = [earth_acceleration_m_s2(place_m, {term: value}) - point_mass for term, value in FIELD.items()]
+    np.testing.assert_allclose(earth_acceleration_m_s2(place_m) - point_mass, sum(each), rtol=1e-9)
+    down = -place_m / np.linalg.norm(place_m) ** 3 * EARTH_GRAVITATIONAL_PARAMETER_m3_s2
+    np.testing.assert_allclose(point_mass, down, rtol=1e-12)
 
 
 def test_the_sun_and_the_moon_stand_where_erfa_has_them() -> None:

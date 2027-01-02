@@ -51,7 +51,7 @@ class Flying(Protocol):
         ...
 
 
-class LeftAlone(NamedTuple):
+class YearAlone(NamedTuple):
     """What became of a design without any correction. Elevations are the lowest that were seen of the highest
     satellite, over random places and moments of one repetition of the track."""
 
@@ -78,10 +78,10 @@ class Look(NamedTuple):
     """Of any satellite above the equatorial radius."""
 
 
-def fly_alone(constellation: EllipseConstellation, region: Region) -> LeftAlone:
+def fly_with_sgp4(constellation: EllipseConstellation, region: Region) -> YearAlone:
     """Fly a constellation for a year with SGP4 and look at it again and again."""
-    looks = looks_of(sgp4_of(constellation), constellation, region)
-    return left_alone(looks, region.min_elevation_deg)
+    looks = looks_of_a_year(sgp4_of(constellation), constellation, region)
+    return sum_up(looks, region.min_elevation_deg)
 
 
 def sgp4_has_the_resonance(ellipse: RepeatingEllipse) -> bool:
@@ -91,18 +91,20 @@ def sgp4_has_the_resonance(ellipse: RepeatingEllipse) -> bool:
     return turns_per_day == 1 or (turns_per_day == 2 and ellipse.eccentricity >= 0.5)
 
 
-def looks_of(propagator: Flying, constellation: EllipseConstellation, region: Region) -> dict[int, Look]:
+def looks_of_a_year(
+    propagator: Flying, constellation: EllipseConstellation, region: Region
+) -> dict[int, Look]:
     """Look at a constellation every `DAYS_BETWEEN_LOOKS` days, by day. The looks end when a satellite is
     lost."""
     looks = {}
     for day in range(0, LAST_DAY + 1, DAYS_BETWEEN_LOOKS):
-        looks[day] = look(propagator, constellation, region, day)
+        looks[day] = look_on_day(propagator, constellation, region, day)
         if looks[day].height_km < LOWEST_SAFE_HEIGHT_km:
             break
     return looks
 
 
-def left_alone(looks: dict[int, Look], min_elevation_deg: float) -> LeftAlone:
+def sum_up(looks: dict[int, Look], min_elevation_deg: float) -> YearAlone:
     """Say what became of a constellation that was seen so."""
     last_day, last = max(looks.items())
     is_lost = last.height_km < LOWEST_SAFE_HEIGHT_km
@@ -111,7 +113,7 @@ def left_alone(looks: dict[int, Look], min_elevation_deg: float) -> LeftAlone:
         return -90.0 if is_lost and day >= last_day else looks[day].elevation_deg
 
     gaps = [day for day in looks if elevation_deg(day) < min_elevation_deg]
-    return LeftAlone(
+    return YearAlone(
         elevation_deg(0),
         elevation_deg(30),
         elevation_deg(LAST_DAY),
@@ -142,7 +144,7 @@ def sgp4_of(constellation: EllipseConstellation) -> Sgp4Cpu:
     )
 
 
-def look(propagator: Flying, constellation: EllipseConstellation, region: Region, day: int) -> Look:
+def look_on_day(propagator: Flying, constellation: EllipseConstellation, region: Region, day: int) -> Look:
     """Look at random places and moments during the repetition of the track that begins on this day, and at
     the heights during its first turn. Half of the places lie on the edges of the region."""
     random = np.random.default_rng(day)
