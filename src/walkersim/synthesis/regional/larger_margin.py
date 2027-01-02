@@ -11,7 +11,7 @@ from dataclasses import replace
 import numpy as np
 from scipy.optimize import minimize
 
-from walkersim.exact_coverage.region_check import Region
+from walkersim.exact_coverage.region_check import Area
 from walkersim.synthesis.regional.designs import RegionalWalker
 
 MOST_STEPS = 80
@@ -21,13 +21,13 @@ TOLERANCE_deg = 1e-4
 DECIMALS = 3
 
 
-def proven_margin_deg(design: RegionalWalker, region: Region) -> float:
+def proven_margin_deg(design: RegionalWalker, region: Area) -> float:
     """Return by what angle every footprint could shrink, seen from the Earth's centre. Negative for a design
     that is not proven to cover."""
     return math.degrees(design.worst_point(region, TOLERANCE_deg).lower_bound)
 
 
-def with_larger_margin(design: RegionalWalker, region: Region) -> RegionalWalker:
+def with_larger_margin(design: RegionalWalker, region: Area) -> RegionalWalker:
     """Return the design with the inclination and the offset of the largest margin met near by, or as it
     is."""
     first = np.array([design.inclination_deg, design.first_node_deg])

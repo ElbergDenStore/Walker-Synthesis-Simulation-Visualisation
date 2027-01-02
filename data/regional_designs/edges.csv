@@ -1,0 +1,75 @@
+# The band's minimum at the height of a row of outlines.csv, for its latitudes and for fewer of them.
+# Commit: 1c70fb5ef60a349756cad12cd73522941e92ed7a, with uncommitted changes
+region,min_elevation_deg,track,orbit_height_km,south_deg,north_deg,band_sats,is_proven
+Greenland,20.0,15/1,573.7,59.8,83.6,111,True
+Greenland,20.0,15/1,573.7,60.8,83.6,105,True
+Greenland,20.0,15/1,573.7,61.8,83.6,102,True
+Greenland,20.0,15/1,573.7,63.8,83.6,90,True
+Greenland,20.0,15/1,573.7,65.8,83.6,82,True
+Greenland,20.0,15/1,573.7,67.8,83.6,68,True
+Greenland,20.0,15/1,573.7,69.8,83.6,62,True
+Greenland,20.0,15/1,573.7,59.8,81.6,106,True
+Greenland,20.0,15/1,573.7,59.8,79.6,98,True
+Greenland,25.0,15/1,534.0,59.8,83.6,178,True
+Greenland,25.0,15/1,534.0,60.8,83.6,175,True
+Greenland,25.0,15/1,534.0,61.8,83.6,168,True
+Greenland,25.0,15/1,534.0,63.8,83.6,149,True
+Greenland,25.0,15/1,534.0,65.8,83.6,140,True
+Greenland,25.0,15/1,534.0,67.8,83.6,112,True
+Greenland,25.0,15/1,534.0,69.8,83.6,108,True
+Greenland,25.0,15/1,534.0,59.8,81.6,175,True
+Greenland,25.0,15/1,534.0,59.8,79.6,166,True
+Greenland,20.0,13/1,1227.8,59.8,83.6,33,True
+Greenland,20.0,13/1,1227.8,60.8,83.6,32,True
+Greenland,20.0,13/1,1227.8,61.8,83.6,30,True
+Greenland,20.0,13/1,1227.8,63.8,83.6,28,True
+Greenland,20.0,13/1,1227.8,65.8,83.6,26,True
+Greenland,20.0,13/1,1227.8,67.8,83.6,23,True
+Greenland,20.0,13/1,1227.8,69.8,83.6,22,True
+Greenland,20.0,13/1,1227.8,59.8,81.6,33,True
+Greenland,20.0,13/1,1227.8,59.8,79.6,33,True
+Greenland,25.0,13/1,1227.2,59.8,83.6,45,True
+Greenland,25.0,13/1,1227.2,60.8,83.6,44,True
+Greenland,25.0,13/1,1227.2,61.8,83.6,39,True
+Greenland,25.0,13/1,1227.2,63.8,83.6,39,True
+Greenland,25.0,13/1,1227.2,65.8,83.6,36,True
+Greenland,25.0,13/1,1227.2,67.8,83.6,32,True
+Greenland,25.0,13/1,1227.2,69.8,83.6,30,True
+Greenland,25.0,13/1,1227.2,59.8,81.6,44,True
+Greenland,25.0,13/1,1227.2,59.8,79.6,43,True
+The paper's region,20.0,15/1,547.8,54.583333,83.666667,140,True
+The paper's region,20.0,15/1,547.8,55.583333,83.666667,140,True
+The paper's region,20.0,15/1,547.8,56.583333,83.666667,132,True
+The paper's region,20.0,15/1,547.8,58.583333,83.666667,125,True
+The paper's region,20.0,15/1,547.8,60.583333,83.666667,116,True
+The paper's region,20.0,15/1,547.8,62.583333,83.666667,104,True
+The paper's region,20.0,15/1,547.8,64.583333,83.666667,90,True
+The paper's region,20.0,15/1,547.8,54.583333,81.666667,139,True
+The paper's region,20.0,15/1,547.8,54.583333,79.666667,139,True
+The paper's region,25.0,15/1,551.1,54.583333,83.666667,200,True
+The paper's region,25.0,15/1,551.1,55.583333,83.666667,200,True
+The paper's region,25.0,15/1,551.1,56.583333,83.666667,192,True
+The paper's region,25.0,15/1,551.1,58.583333,83.666667,178,True
+The paper's region,25.0,15/1,551.1,60.583333,83.666667,162,True
+The paper's region,25.0,15/1,551.1,62.583333,83.666667,155,True
+The paper's region,25.0,15/1,551.1,64.583333,83.666667,139,True
+The paper's region,25.0,15/1,551.1,54.583333,81.666667,200,True
+The paper's region,25.0,15/1,551.1,54.583333,79.666667,192,True
+The paper's region,20.0,13/1,1225.7,54.583333,83.666667,37,True
+The paper's region,20.0,13/1,1225.7,55.583333,83.666667,37,True
+The paper's region,20.0,13/1,1225.7,56.583333,83.666667,36,True
+The paper's region,20.0,13/1,1225.7,58.583333,83.666667,33,True
+The paper's region,20.0,13/1,1225.7,60.583333,83.666667,33,True
+The paper's region,20.0,13/1,1225.7,62.583333,83.666667,30,True
+The paper's region,20.0,13/1,1225.7,64.583333,83.666667,28,True
+The paper's region,20.0,13/1,1225.7,54.583333,81.666667,37,True
+The paper's region,20.0,13/1,1225.7,54.583333,79.666667,37,True
+The paper's region,25.0,13/1,1228.9,54.583333,83.666667,56,True
+The paper's region,25.0,13/1,1228.9,55.583333,83.666667,56,True
+The paper's region,25.0,13/1,1228.9,56.583333,83.666667,52,True
+The paper's region,25.0,13/1,1228.9,58.583333,83.666667,48,True
+The paper's region,25.0,13/1,1228.9,60.583333,83.666667,45,True
+The paper's region,25.0,13/1,1228.9,62.583333,83.666667,39,True
+The paper's region,25.0,13/1,1228.9,64.583333,83.666667,36,True
+The paper's region,25.0,13/1,1228.9,54.583333,81.666667,54,True
+The paper's region,25.0,13/1,1228.9,54.583333,79.666667,54,True

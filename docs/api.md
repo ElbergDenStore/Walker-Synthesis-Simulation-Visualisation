@@ -317,6 +317,7 @@ From `walkersim.exact_coverage.region_check`.
 | Name | What it does |
 |---|---|
 | `Region` | what must be covered: `latitude_range_deg`, `longitude_range_deg` and `min_elevation_deg` |
+| `StackOfStrips` | the same for an outline: `strips`, a `Region` for each strip of latitude with longitudes of its own, from south to north. Every function below that takes a region takes either |
 | `worst_point_of_region(orbits, track, region, sats_per_track, tolerance_deg, stop_at_gap)` | the place and phase of lowest margin, proven like `check_exactly`. `lower_bound >= 0` means that the region is always covered |
 
 From `walkersim.synthesis.regional`.
@@ -328,6 +329,8 @@ From `walkersim.synthesis.regional`.
 | `share_bound.ShareBound(track, region)` | how few satellites could ever be enough |
 | `irregular.search_irregular(track, region, inclination_deg)` | a dense Walker pattern with the satellites taken away that the region does not need; proven to cover, not proven to be the smallest |
 | `cases.answer_case(track, region, with_irregular)` | all of this for one region and track |
+| `outlines.outline(name, min_elevation_deg)` | a region of the tables by its land, as a `StackOfStrips` of half a degree |
+| `smallest_of_track.smallest_for_band(track, region)` | the smallest Walker Delta that covers the whole band from the track, over all inclinations from 0 to 180 degrees |
 | `savings.height_for_band_m(region, num_sats, from_height_m)` | how high the whole band can be served with so many satellites |
 | `savings.lowest_elevation_deg(design, region, day)` | the worst elevation over a region on a day, flown with SGP4 |
 

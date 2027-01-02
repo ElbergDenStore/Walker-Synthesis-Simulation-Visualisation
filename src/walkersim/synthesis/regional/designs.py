@@ -6,10 +6,13 @@ from dataclasses import dataclass
 from walkersim._core import CircularOrbit
 from walkersim.constants import EARTH_RADIUS_EQUATOR_m
 from walkersim.exact_coverage.exact_check import Design
-from walkersim.exact_coverage.region_check import Region, worst_point_of_region
+from walkersim.exact_coverage.region_check import Area, worst_point_of_region
 from walkersim.exact_coverage.worst_point import WorstPoint
 from walkersim.geometry.repeating_track import RepeatingTrack
 from walkersim.propagation import walker_delta_orbits
+
+ROUNDING = 1e-9
+"""By what part the width that is looked at is larger than needed. Far above the error of its calculation."""
 
 
 @dataclass(frozen=True)
@@ -57,14 +60,17 @@ class RegionalWalker:
         """Return the orbit of every satellite, its node counted from Greenwich at phase 0."""
         return delta_over_earth(self, self.orbit_height_m)
 
-    def worst_point(
-        self, region: Region, tolerance_deg: float = 1e-3, stop_at_gap: bool = False
-    ) -> WorstPoint:
-        """Return the place and phase of lowest margin in a region, by the exact check."""
+    def worst_point(self, region: Area, tolerance_deg: float = 1e-3, stop_at_gap: bool = False) -> WorstPoint:
+        """Return the place and phase of lowest margin in a region, by the exact check.
+
+        The constellation is the same again after a turn by the distance between its tracks, at another
+        moment. So as many degrees of each latitude show all that can happen there, and no more are looked
+        at."""
+        between_tracks_deg = self.track.crossing_distance_deg / self.num_tracks
         return worst_point_of_region(
             self.orbits,
             self.track,
-            region,
+            region.no_wider_than(between_tracks_deg * (1 + ROUNDING)),
             sats_per_track=self.num_sats // self.num_tracks,
             tolerance_deg=tolerance_deg,
             stop_at_gap=stop_at_gap,

@@ -5,7 +5,7 @@ from dataclasses import dataclass
 from enum import StrEnum
 
 from walkersim.exact_coverage.exact_check import ZoneRequirement, check_exactly
-from walkersim.exact_coverage.region_check import Region
+from walkersim.exact_coverage.region_check import Area, Region
 from walkersim.geometry.repeating_track import RepeatingTrack
 from walkersim.synthesis.regional.band_minimum import BandMinimum, BandSearch
 from walkersim.synthesis.regional.designs import RegionalWalker
@@ -85,7 +85,7 @@ class CaseAnswer:
     serves the region all the same, on a track that does not repeat.
 
     It is not the smallest design of the track: the same track flown the other way round, at 180 degrees
-    minus the inclination, lies higher, and fewer satellites can do there."""
+    minus the inclination, lies higher, and fewer satellites can do there (`smallest_of_track.py`)."""
     on_track: OnTrack
     band: BandMinimum
     """At the height of `smallest`, or its own. Of every Walker Delta, and every polar Star whose planes are
@@ -101,11 +101,12 @@ class CaseAnswer:
     lower_bound_of_track: float
     """The same at every height of the track, so for every inclination from 0 to 180 degrees."""
     can_spare_one: bool | None
-    """Whether the region can do without one satellite of `smallest`. None if that is not known."""
+    """Whether the region can do without one satellite of `smallest`. None if that is not known. It is not
+    asked for a stack of strips."""
     irregular: IrregularAnswer | None
 
 
-def answer_case(track: RepeatingTrack, region: Region, with_irregular: bool) -> CaseAnswer:
+def answer_case(track: RepeatingTrack, region: Area, with_irregular: bool) -> CaseAnswer:
     """Search one region on one track. Every design in the answer is proven and was also simulated."""
     bound = ShareBound(track, region)
     band = BandOnTrack(track, region, bound)
@@ -124,13 +125,13 @@ def answer_case(track: RepeatingTrack, region: Region, with_irregular: bool) -> 
         sum(not minimum.is_proven for minimum in band.minima.values()),
         bound.up_to_height(at_its_height.design.orbit_height_km * 1e3),
         bound.up_to_height(math.inf),
-        None if smallest is None else can_spare_a_satellite(smallest, region),
+        _can_spare_one(smallest, region),
         irregular,
     )
 
 
 def smallest_on_track(
-    track: RepeatingTrack, region: Region, walkers: WalkerAnswer, band: BandOnTrack
+    track: RepeatingTrack, region: Area, walkers: WalkerAnswer, band: BandOnTrack
 ) -> tuple[RegionalWalker | None, OnTrack, BandMinimum]:
     """Return `smallest`, `on_track` and `band` of an answer.
 
@@ -156,7 +157,13 @@ def smallest_on_track(
     return None, OnTrack.UNDECIDED, of_band
 
 
-def _margin_deg(design: RegionalWalker, region: Region, is_for_the_region: bool) -> float | None:
+def _can_spare_one(design: RegionalWalker | None, region: Area) -> bool | None:
+    return (
+        can_spare_a_satellite(design, region) if design is not None and isinstance(region, Region) else None
+    )
+
+
+def _margin_deg(design: RegionalWalker, region: Area, is_for_the_region: bool) -> float | None:
     """Return the proven margin of a design. That of a design for the band is the margin in the band, which a
     region as wide as its tracks are apart has too, and a narrower one or more."""
     if is_for_the_region:
@@ -168,22 +175,15 @@ def _margin_deg(design: RegionalWalker, region: Region, is_for_the_region: bool)
 
 
 def flown_on_track(
-    track: RepeatingTrack, region: Region, minimum: BandMinimum, other_way_round: bool = False
+    track: RepeatingTrack, region: Area, minimum: BandMinimum
 ) -> tuple[RegionalWalker | None, OnTrack]:
     """Return the band's design at the height at which its own track repeats, if it is a Delta and proven to
-    cover the region there.
-
-    `other_way_round` takes its mirror image, which flies westward: the inclination 180 - i and the phasing
-    P - F. It serves the band at the same height just as well, and its own track repeats higher up."""
+    cover the region there."""
     found = minimum.design
     if found.kind == "star":
         return None, OnTrack.STAR
-    inclination_deg, phasing = found.inclination_deg, int(found.phasing)
-    if other_way_round:
-        inclination_deg, phasing = 180 - inclination_deg, -phasing % found.num_planes
-    design = RegionalWalker(
-        track, found.num_planes, found.sats_per_plane, phasing, inclination_deg, first_node_deg=0.0
-    )
+    numbers = (found.num_planes, found.sats_per_plane, int(found.phasing))
+    design = RegionalWalker(track, *numbers, found.inclination_deg, first_node_deg=0.0)
     # What covers the band covers the region. The band is quicker to decide, but asks for more.
     zone = ZoneRequirement(region.latitude_range_deg, region.min_elevation_deg)
     if check_exactly(design.as_band_design(), zone).is_covered:
@@ -195,7 +195,7 @@ def flown_on_track(
 
 
 def _best_irregular(
-    track: RepeatingTrack, region: Region, bound: ShareBound, band: BandOnTrack
+    track: RepeatingTrack, region: Area, bound: ShareBound, band: BandOnTrack
 ) -> IrregularAnswer | None:
     """Search irregular designs at the inclination below 90 degrees where the lower bound leaves most to save
     against the band, and at the one above."""

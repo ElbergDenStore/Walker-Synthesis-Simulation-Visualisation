@@ -1,11 +1,12 @@
 import math
+from itertools import pairwise
 
 import numpy as np
 import pytest
 
 from walkersim.constants import EARTH_RADIUS_EQUATOR_m
 from walkersim.exact_coverage.exact_check import ZoneRequirement, check_exactly
-from walkersim.exact_coverage.region_check import Region, worst_point_of_region
+from walkersim.exact_coverage.region_check import Region, StackOfStrips, worst_point_of_region
 from walkersim.geodesy import geodetic_to_ecef
 from walkersim.geometry.repeating_track import RepeatingTrack
 from walkersim.propagation import CircularOrbit
@@ -95,7 +96,10 @@ def test_all_longitudes_have_the_lowest_margin_of_the_band():
         south = random.uniform(-70, 50)
         latitudes_deg = (south, south + random.uniform(0, 15))
         region = Region(latitudes_deg, (-180.0, 180.0), 20.0)
-        assert_same_lowest_margin(walker, region)
+        of_region = worst_point_of_region(walker.orbits, walker.track, region)
+        of_band = check_exactly(walker.as_band_design(), ZoneRequirement(latitudes_deg, 20.0))
+        assert math.degrees(of_region.lower_bound) <= of_band.lowest_margin_deg + 1e-9
+        assert math.degrees(of_region.margin) >= of_band.margin_lower_bound_deg - 1e-9
 
 
 def test_a_region_as_wide_as_the_distance_between_tracks_sees_all_that_the_band_sees():
@@ -154,3 +158,45 @@ def test_another_height_than_that_of_the_track_is_refused():
 def test_a_region_from_east_to_west_is_refused():
     with pytest.raises(ValueError, match="west to east"):
         Region((0, 1), (20, 10), 20.0)
+
+
+def test_a_stack_of_equal_strips_has_the_lowest_margin_of_the_box():
+    random = np.random.default_rng(9)
+    for _ in range(15):
+        walker = random_walker(random)
+        south, west = random.uniform(-70, 50), random.uniform(-180, 150)
+        longitudes_deg = (west, west + random.uniform(0, 30))
+        edges = [south, *sorted(random.uniform(south, south + 12, 3)), south + 12]
+        strips = [Region(latitudes_deg, longitudes_deg, 20.0) for latitudes_deg in pairwise(edges)]
+        of_stack = walker.worst_point(StackOfStrips(tuple(strips)))
+        of_box = walker.worst_point(Region((south, south + 12), longitudes_deg, 20.0))
+        assert of_stack.lower_bound <= of_box.margin + 1e-9
+        assert of_box.lower_bound <= of_stack.margin + 1e-9
+
+
+def test_no_sample_of_a_stack_is_worse_than_its_worst_point():
+    random = np.random.default_rng(10)
+    for _ in range(10):
+        walker = random_walker(random)
+        south, west = random.uniform(-70, 50), random.uniform(-180, 150)
+        strips = []
+        for number in range(4):  # the third one is missing, as between two islands
+            first = west + random.uniform(0, 10)
+            latitudes_deg = (south + 2 * number, south + 2 * number + 2)
+            strips.append(Region(latitudes_deg, (first, first + random.uniform(0, 30)), 20.0))
+        region = StackOfStrips((*strips[:2], strips[3]))
+        worst = walker.worst_point(region, tolerance_deg=0.01)
+        for strip in region.strips:
+            sampled = elevations_deg(
+                walker.orbits,
+                walker.track,
+                random.uniform(*strip.latitude_range_deg, 7000),
+                random.uniform(*strip.longitude_range_deg, 7000),
+                random.uniform(0, 2 * np.pi * walker.track.turns, 7000),
+            ).min()
+            assert math.degrees(worst.elevation) <= sampled + 0.03
+
+
+def test_strips_over_another_are_refused():
+    with pytest.raises(ValueError, match="south to north"):
+        StackOfStrips((Region((0, 2), (0, 1), 20.0), Region((1, 3), (0, 1), 20.0)))
