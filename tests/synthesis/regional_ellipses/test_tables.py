@@ -9,7 +9,7 @@ from walkersim.geometry.repeating_track import RepeatingTrack
 from walkersim.orbit_history.csv_table import read_rows
 from walkersim.synthesis.regional_ellipses import command, questions
 from walkersim.synthesis.regional_ellipses.cost import cost_of
-from walkersim.synthesis.regional_ellipses.flown import fly_alone
+from walkersim.synthesis.regional_ellipses.flown import fly_with_sgp4
 from walkersim.synthesis.regional_ellipses.geostationary import fewest_geostationary
 from walkersim.synthesis.regional_ellipses.known_systems import SYSTEMS, known_rows
 from walkersim.synthesis.regional_ellipses.orbit_kinds import OrbitKind
@@ -27,7 +27,7 @@ def test_sgp4_sees_what_is_proven_of_the_first_days() -> None:
     """SGP4 shares no code with the check, and has the Sun and the Moon besides: 0.3 degrees apart at most."""
     constellation = two_on_an_ellipse()
     lowest = lowest_elevation(constellation, GREENLAND)
-    alone = fly_alone(constellation, GREENLAND)
+    alone = fly_with_sgp4(constellation, GREENLAND)
     assert lowest.proven_deg - 0.3 < alone.at_first_deg < lowest.seen_deg + 1.5
     assert alone.first_gap_day is None
 

@@ -10,7 +10,7 @@ from walkersim.geometry.repeating_ellipse import RepeatingEllipse
 from walkersim.geometry.repeating_track import RepeatingTrack
 from walkersim.orbit_history.csv_table import Row
 from walkersim.synthesis.regional_ellipses.cost import cost_of
-from walkersim.synthesis.regional_ellipses.flown import fly_alone
+from walkersim.synthesis.regional_ellipses.flown import fly_with_sgp4
 
 NO_DESIGN = ""
 
@@ -64,7 +64,7 @@ def design_columns(
         return dict.fromkeys(DESIGN_COLUMNS, NO_DESIGN)
     ellipse = constellation.ellipse
     cost = cost_of(constellation, region)
-    alone = fly_alone(constellation, region)
+    alone = fly_with_sgp4(constellation, region)
     values = (
         ellipse.track.turns,
         ellipse.track.days,

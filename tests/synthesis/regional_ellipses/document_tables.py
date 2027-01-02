@@ -22,8 +22,8 @@ KINDS_IN_DOCUMENT = {
     "16 h ellipse": "16 h, still apogee",
     "12 h ellipse": "12 h, still apogee",
     "8 h ellipse": "8 h, still apogee",
-    "24 h ellipse, held": "24 h, held apogee",
-    "12 h ellipse, held": "12 h, held apogee",
+    "24 h ellipse, apogee held": "24 h, held apogee",
+    "12 h ellipse, apogee held": "12 h, held apogee",
 }
 NAMES = {
     "geostationary": "Geostationary",
@@ -51,7 +51,7 @@ COSTS = (
     ("gentlest", "Denmark", "40.0", "24 h, still apogee", "24 h ellipse, roundest"),
     ("fewest", "Denmark", "40.0", "24 h, circle", "24 h circle"),
     ("fewest", "Denmark", "60.0", "24 h, still apogee", "24 h ellipse, highest"),
-    ("fewest", "New Zealand", "40.0", "24 h, held apogee", "24 h ellipse, held"),
+    ("fewest", "New Zealand", "40.0", "24 h, held apogee", "24 h ellipse, apogee held"),
     ("fewest", "New Zealand", "40.0", "24 h, circle", "24 h circle"),
     ("fewest", "New Zealand", "40.0", "12 h, circle", "12 h circle"),
 )

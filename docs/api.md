@@ -363,7 +363,7 @@ From `walkersim.synthesis.regional_ellipses`.
 | `geostationary.fewest_geostationary(region)` | the smallest constellation of geostationary satellites, in closed form, or None if the region reaches too far from the equator |
 | `cost.cost_of(constellation, region)` | distance, delay, loss, motion across the sky, and the share of the time a satellite serves |
 | `integrated.fly(constellations, days, look_every_days, forces)` | the motion added up from the uneven gravity of the Earth, the Sun and the Moon, without corrections, as a `Flight` with `positions_ecef` |
-| `flown.looks_of(propagator, constellation, region)` | how such a flight, or one with SGP4 (`flown.sgp4_of(constellation)`), serves the region through a year |
+| `flown.looks_of_a_year(propagator, constellation, region)` | how such a flight, or one with SGP4 (`flown.sgp4_of(constellation)`), serves the region through a year |
 | `flown.left_alone(looks, min_elevation_deg)` | from that: the first gap, and when a satellite is lost |
 
 From `walkersim.synthesis.smallest.best_angles`. One layout: planes, satellites per plane and phasing, with its angles open
