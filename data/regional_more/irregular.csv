@@ -1,5 +1,5 @@
 # One region on one track: the smallest irregular design found, beside the smallest regular one and the band's minimum.
-# Commit: 0ed7031a3d665e5f82bb7f0193f31e279dd26b52, with uncommitted changes
+# Commit: 0c288ade468bb4e5582bedcacfe6e2ab610ce450, with uncommitted changes
 region,south_deg,north_deg,min_elevation_deg,width_deg,track,flies,fewer_than,irregular_sats,band_sats,lower_bound,orbit_height_km,inclination_deg,num_copies,group,margin_deg,sgp4_spare_deg_day_0,sgp4_covers_to_day,closest_other_sats,closest_other_gap_deg
 One place at 55° north,55.0,55.0,25.0,0.0,13/1,west,34,32,34,27,1283.7,118.232,2,16,0.1408,0.14,30,30,0.703
 Denmark,54.6,57.8,25.0,7.2,13/1,west,35,,35,28,,,,,,,,32,0.036
@@ -16,3 +16,5 @@ One place at 35° north,35.0,35.0,25.0,0.0,15/1,east,96,,103,82,,,,,,,,92,0.024
 Denmark,54.6,57.8,25.0,7.2,15/1,east,104,,104,79,,,,,,,,98,0.021
 One place at 55° north,55.0,55.0,20.0,0.0,13/1,east,29,27,29,23,1223.3,72.046,3,9,0.0444,-0.05,gap on day 0,26,0.518
 One place at 35° north,35.0,35.0,20.0,0.0,13/1,east,27,,30,25,,,,,,,,26,1.154
+Denmark,54.6,57.8,20.0,7.2,13/1,east,30,,30,24,,,,,,,,28,0.283
+New Zealand,-52.6,-34.4,20.0,12.7,13/1,east,43,,43,30,,,,,,,,42,1.056

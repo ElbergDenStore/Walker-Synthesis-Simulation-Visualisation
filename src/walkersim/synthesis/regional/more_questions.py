@@ -38,7 +38,10 @@ SPLITS = (
 )
 """Minimum elevation, bands, and heights of the shell nearer to the equator and of the other one."""
 IRREGULAR = ((13, 25.0), (12, 20.0), (15, 25.0), (13, 20.0), (15, 20.0))
-"""Turns per day and minimum elevation, for each of four regions."""
+"""Turns per day and minimum elevation."""
+REGIONS_OF_IRREGULAR = {12: (P55, P35, DENMARK, NEW_ZEALAND), 13: (P55, P35, DENMARK, NEW_ZEALAND),
+                        15: (P55, P35, DENMARK)}  # fmt: skip
+"""By turns per day. New Zealand takes some 200 satellites on 15 turns, and each size some ten minutes."""
 FLOWN_WESTWARD = ((P55, 25.0, 13), (DENMARK, 25.0, 13))
 FROM_LOWER = ((P55, 20.0), (P35, 20.0), (DENMARK, 25.0))
 HEIGHTS_FROM_LOWER_m = (1200e3, 2000e3)
@@ -127,7 +130,7 @@ def irregular() -> Iterator[Question]:
     for name, min_elevation_deg, turns in FLOWN_WESTWARD:
         yield _irregular(name, min_elevation_deg, RepeatingTrack(turns), flies_west=True)
     for turns, min_elevation_deg in IRREGULAR:
-        for name in (P55, P35, DENMARK, NEW_ZEALAND):
+        for name in REGIONS_OF_IRREGULAR[turns]:
             yield _irregular(name, min_elevation_deg, RepeatingTrack(turns), flies_west=False)
 
 

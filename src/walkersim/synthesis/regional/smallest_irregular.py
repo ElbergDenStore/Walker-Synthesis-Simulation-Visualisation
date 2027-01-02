@@ -27,6 +27,9 @@ MOST_HOPELESS = 3
 """The search ends after so many numbers of satellites in a row whose best tries all had gaps deeper than
 `HOPELESS_deg`."""
 
+MOST_MISSES = 10
+"""It also ends after so many in a row without a design."""
+
 
 @dataclass(frozen=True)
 class SmallestIrregular:
@@ -62,7 +65,7 @@ def _downwards(
     search: IrregularSearch, fewer_than: int, lowest: int, report: Callable[[str], None]
 ) -> tuple[CopiesDesign | None, dict[int, float]]:
     """Try one number of satellites after the other and return the smallest design found."""
-    smallest, gaps_deg, num_hopeless = None, {}, 0
+    smallest, gaps_deg, num_hopeless, num_misses = None, {}, 0, 0
     for num_sats in range(fewer_than - 1, lowest - 1, -1):
         design, gap_deg = search.with_sats(num_sats)
         for seed in range(1, max(more for _, more in MORE_SEEDS) + 1):
@@ -72,12 +75,13 @@ def _downwards(
             design, other_gap_deg = search.with_sats(num_sats, seed)
             gap_deg = max(gap_deg, other_gap_deg)
         if design is not None:
-            smallest, num_hopeless = design, 0
+            smallest, num_hopeless, num_misses = design, 0, 0
             report(f"{num_sats} cover: {design.way}, margin {design.margin_deg:.4f}")
             continue
         report(f"{num_sats}: gap of {-gap_deg:.3f}")
         gaps_deg[num_sats] = gap_deg
         num_hopeless = num_hopeless + 1 if gap_deg < HOPELESS_deg else 0
-        if num_hopeless == MOST_HOPELESS:
+        num_misses += 1
+        if num_hopeless == MOST_HOPELESS or num_misses == MOST_MISSES:
             break
     return smallest, gaps_deg
