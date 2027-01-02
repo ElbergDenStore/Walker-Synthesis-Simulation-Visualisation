@@ -18,7 +18,7 @@ from walkersim.orbit_history.element_sets import read_celestrak_csv
 from walkersim.orbit_history.held_tables import write_held
 from walkersim.orbit_history.held_tracks import track_satellites
 from walkersim.orbit_history.payloads import read_payload_series, read_payloads
-from walkersim.orbit_history.repeating_tracks import RepeatingTrack
+from walkersim.orbit_history.repeating_tracks import RepeatingOrbit
 from walkersim.orbit_history.same_track import write_same_track
 from walkersim.orbit_history.walker_beside import BANDS, WALKER_HEIGHT_km
 from walkersim.orbit_history.with_the_sun import write_with_the_sun
@@ -224,7 +224,7 @@ def test_the_walker_constellation_for_the_arctic_is_what_the_search_proves(tmp_p
 def test_from_downloaded_files_to_tables(tmp_path):
     """Two satellites on one track, the second a quarter of a turn of the Earth behind, one that drifts, one
     dead, and a piece of debris on the same track."""
-    wanted = RepeatingTrack(43, 3, 66.0)
+    wanted = RepeatingOrbit(43, 3, 66.0)
     behind_days = 0.25
     turned_rad = 2 * np.pi * behind_days * 43 / 3
     radius_m = EARTH_RADIUS_EQUATOR_m + wanted.orbit_height_m
