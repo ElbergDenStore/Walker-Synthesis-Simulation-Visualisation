@@ -3,8 +3,11 @@
 Tables behind `docs/regional_designs.md`, which has the results. This page says how to read a table and fly a design,
 what is proven and how, what was checked, and how to make the tables again.
 
-The lines above each table name the version of the program that wrote its last row. TBD What changed between versions
-was how fast the program finds its answer, and which of several designs of one size it gives.
+The lines above each table name the version of the program that wrote its last row. `cases.csv`, `places.csv`,
+`outlines.csv`, `savings.csv`, `smallest_of_track.csv` and the two files of irregular satellites say "with uncommitted
+changes". They take one to five hours each and were not made again only for that. Rows that were made again, 30 of
+`cases.csv`, `places.csv` and `widths.csv`, five of `outlines.csv` and two of `savings.csv`, came out the same. What
+changed between versions was how fast the program finds its answer, and which of several designs of one size it gives.
 
 | File | One row is |
 |---|---|
@@ -160,9 +163,9 @@ proven:
   `walkers_save_at_most` is the proven limit. In 89 of the 92 cases of `cases.csv` in which nothing is saved it is 0; in
   the other three it is 1. Where something is saved, it is at most 2 more than what was found, but for New Zealand at
   25° on 15 turns: 11 are saved, and the limit is 20 of 237. For outlines see the column.
-- For boxes and places one layout, at 20° north, was too close to call, and for outlines those marked ᵘ. Near the
-  equator the band's minimum is undecided at a few heights of some tracks (`num_heights_undecided`). At every height in
-  the tables above it is proven.
+- For boxes and places one layout, at 20° north, was too close to call, and for outlines those with
+  `num_undecided_layouts` above 0. Near the equator the band's minimum is undecided at a few heights of some tracks
+  (`num_heights_undecided`). At the heights of the rows it is proven (`band_is_proven`).
 
 **Walker Stars** were not searched for a narrow region. With S satellites in each plane a Star looks the same to every
 box at least 360° D' / (R S) wide, with D' the common divisor of D and S: with 9 or more per plane that is at most 3.4°
@@ -217,7 +220,7 @@ the 80 worst places, place and moment are moved to where the highest satellite s
   Auckland Islands, which is corrected. 21 102 random Deltas gave no counterexample to the argument about tracks. In
   three cases without a saving no design with one satellite fewer was found, and five of the smallest designs of a track
   cover. Not checked by anyone else: that the designs with a saving are the smallest, and the trials. This referee found
-  what an earlier version of this page overstated: that New Zealand saves a sixth because it is narrow, and that
+  what an earlier version of the document overstated: that New Zealand saves a sixth because it is narrow, and that
   Greenland's saving is worth more than a few hundred metres of height.
 
 ## Trials that are not in the tables
