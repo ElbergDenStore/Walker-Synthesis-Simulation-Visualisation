@@ -175,26 +175,38 @@ heights far better than 36 m, to keep the satellites of a shell in their places,
 
 ## Irregular constellations
 
-A region need not be served by a Walker constellation. Satellites were chosen from a dense Walker pattern of about 130
-000 on repeating tracks, as if the others had been taken away. These designs stay in one shell, so they stay together.
-Each of them is proven to cover. That no smaller one exists is **not** proven: it is a local search with a fixed number
-of steps, at two inclinations per case (whole even degrees, one below and one above 90, where the lower bound leaves
-most room), with 1 to 8 satellites in a row on a track for a place, 4 to 8 for a narrow and 5 to 8 for a wide region.
-Only tracks that repeat every day were tried.
+A region need not be served by a Walker constellation. Satellites of one shell stay together however they are
+placed. Choosing the fewest is a covering problem. It was searched twice:
 
-- **For single places it found a few with fewer satellites than any Walker constellation for the band at their height.**
-  At 35° north with 20°: 52 satellites where the band needs 60 at 629 km (13 %), and 21 where it needs 24 at 1625 km. At
-  55° north: 20 and not 22 at 1642 km.
-- **For regions it found nothing smaller than the band's design**, in 56 cases. For the wide boxes that had to be so, by
-  the argument above, unless irregular designs were better for the band as well. For New Zealand, Denmark and Uganda it
-  says little: the search did not even come back to designs as good as the known Walker ones (Denmark with 20° at 509
-  km: 84 satellites, and the band needs 78).
-- **Which one it finds is partly luck.** The stored designs were found with commit 1d08cd8. Since then ties are broken
-  in another way, the same on every machine. Made again for eight rows of single places and Denmark, the search came to
-  other designs: in five rows they compare with the band as the stored ones do, and in three it did not find again the
-  20 for 22 at 55° and the 21 for 24 and 27 for 28 at 35° north (12/1). The stored ones remain proven.
-- **How much of the saving for a single place is due to the place is open.** An irregular design might also serve the
-  whole band with fewer satellites than the smallest Walker. That was not searched.
+- **The trial search of this page** (the columns `irregular_...` of the tables, made with commit 1d08cd8). It chose
+  from a dense pattern on a grid and asked that every step of the grid be covered without a gap, which wasted about a
+  degree of each footprint. So it did not even come back to designs as good as the known Walker ones: 84 satellites
+  for Denmark with 20° at 509 km, where the band needs 78.
+- **A better search** (`docs/regional_beyond_walker.md`), whose grid only has to find a design, which is then moved
+  freely and proven. **Where the two differ, its results count.**
+
+Every design of both is proven to cover. None is proven to be the smallest. The best known irregular designs with
+fewer satellites than the best regular one (the trial search has some more at other latitudes, one satellite below the
+band: `places.csv`):
+
+| Region | Min. elevation | Height | Band | Best regular | Best irregular | Lower bound | Found by |
+|---|---|---|---|---|---|---|---|
+| Denmark | 20° | 510 km | 77 | 77 | **72** | 60 | better search |
+| One place at 35° north | 20° | 485 km | 78 | 74 | **72** | 63 | better search |
+| One place at 35° north | 20° | 629 km, westward | 60 | - | **52** | 48 | trial search |
+| One place at 35° north | 20° | 1625 km | 24 | 24 | **21** | 19 | both |
+| One place at 35° north | 25° | 487 km | 103 | 96 | **95** | 82 | better search |
+| One place at 35° north | 25° | 1197 km | 38 | 38 | **37** | 32 | better search |
+| One place at 55° north | 20° | 1223 km | 29 | 29 | **27** | 23 | better search |
+| One place at 55° north | 20° | 1640 km | 22 | 22 | **20** | 18 | both |
+| One place at 55° north | 25° | 1639 km | 26 | 26 | **24** | 21 | trial search |
+
+- **The gap to the lower bound is certified, and wide.** The bound holds for every constellation with one inclination on
+  the track at that height or below. Solving the covering problem with fractions of satellites gives the same bound and
+  no better one.
+- **How much of a saving is due to the place?** For whole bands the same search found no irregular design that beats the
+  smallest Walker constellation: not for the latitudes of 35° and 55° at any size from 18 to 29 satellites, nor for
+  Denmark's band. So the savings above are due to the place, as far as a search can tell.
 - **Nothing can be taken away from the designs of the tables.** For each that flies on its track, every satellite was
   left out in turn, and the region always had a gap.
 
@@ -261,12 +273,12 @@ several places of the region weighted so that it is largest (`synthesis/regional
 - **The real outline of a region.** New Zealand is also without the Chatham Islands.
 - **Ellipses.** Real regional systems at high latitudes use them (Molniya, Tundra), because a satellite hangs over one
   region for hours. They could change the answer, and nothing here speaks about them.
-- **Several shells**, geosynchronous orbits, and two or more satellites in view.
+- **Several shells** (`docs/regional_beyond_walker.md`), geosynchronous orbits, and two or more satellites in view.
 - **Other tracks**, such as 29/2 or 43/3, and other heights. Single places were looked at only every 10 degrees and at
   35 and 55.
 - **Service for a part of the day.** A region that needs coverage for some hours only may be where a repeating track
   gains more.
-- **Better irregular designs**, as said above.
+- **Better irregular designs**: `docs/regional_beyond_walker.md` has them.
 - **Drag, failures and spare satellites.** As for the band, the counts are minima of the model.
 
 ## The tables

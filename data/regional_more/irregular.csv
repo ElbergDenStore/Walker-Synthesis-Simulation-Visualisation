@@ -1,21 +1,22 @@
 # One region on one track: the smallest irregular design found, beside the smallest regular one and the band's minimum.
-# Commit: 329db318282129dc66186579f765916db481ebeb, with uncommitted changes
+# Commit: 66f70270c5adc66e14182ffca2913754d8ff9b9a
 region,south_deg,north_deg,min_elevation_deg,width_deg,track,flies,fewer_than,irregular_sats,band_sats,lower_bound,orbit_height_km,inclination_deg,num_copies,group,margin_deg,sgp4_spare_deg_day_0,sgp4_covers_to_day,closest_other_sats,closest_other_gap_deg
-One place at 55° north,55.0,55.0,25.0,0.0,13/1,west,34,32,34,27,1283.7,118.232,2,16,0.1408,0.14,30,30,0.703
-Denmark,54.6,57.8,25.0,7.2,13/1,west,35,,35,28,,,,,,,,32,0.036
-One place at 55° north,55.0,55.0,25.0,0.0,13/1,east,32,,35,29,,,,,,,,30,0.782
-One place at 35° north,35.0,35.0,25.0,0.0,13/1,east,38,,38,31,,,,,,,,35,0.112
+One place at 55° north,55.0,55.0,25.0,0.0,13/1,west,32,,34,27,,,,,,,,31,0.301
+One place at 35° north,35.0,35.0,25.0,0.0,13/1,east,38,37,38,32,1197.2,42.717,37,1,0.0276,-0.05,gap on day 0,35,0.032
 Denmark,54.6,57.8,25.0,7.2,13/1,east,35,,37,29,,,,,,,,33,0.517
 New Zealand,-52.6,-34.4,25.0,12.7,13/1,east,59,,59,40,,,,,,,,58,0.029
-One place at 55° north,55.0,55.0,20.0,0.0,12/1,east,22,20,22,18,1639.7,67.075,10,2,0.0042,-0.09,gap on day 0,19,1.478
-One place at 35° north,35.0,35.0,20.0,0.0,12/1,east,24,22,24,19,1627.0,50.927,11,2,0.005,-0.05,gap on day 0,21,0.603
+One place at 55° north,55.0,55.0,20.0,0.0,12/1,east,22,20,22,18,1640.2,67.56,10,2,0.0399,-0.04,gap on day 0,19,1.002
+One place at 35° north,35.0,35.0,20.0,0.0,12/1,east,24,21,24,19,1625.2,48.012,21,1,0.5578,0.93,30,20,0.928
 Denmark,54.6,57.8,20.0,7.2,12/1,east,22,,22,18,,,,,,,,21,0.049
 New Zealand,-52.6,-34.4,20.0,12.7,12/1,east,30,,30,21,,,,,,,,28,0.544
-One place at 55° north,55.0,55.0,25.0,0.0,15/1,east,81,,93,74,,,,,,,,78,0.238
-One place at 35° north,35.0,35.0,25.0,0.0,15/1,east,96,,103,82,,,,,,,,92,0.024
+One place at 55° north,55.0,55.0,25.0,0.0,15/1,east,81,,93,74,,,,,,,,78,0.237
+One place at 35° north,35.0,35.0,25.0,0.0,15/1,east,96,95,103,82,486.9,41.163,19,5,0.1043,0.25,30,92,0.043
 Denmark,54.6,57.8,25.0,7.2,15/1,east,104,,104,79,,,,,,,,98,0.021
-One place at 55° north,55.0,55.0,20.0,0.0,13/1,east,29,27,29,23,1223.3,72.046,3,9,0.0444,-0.05,gap on day 0,26,0.518
-One place at 35° north,35.0,35.0,20.0,0.0,13/1,east,27,,30,25,,,,,,,,26,1.154
+One place at 55° north,55.0,55.0,20.0,0.0,13/1,east,29,27,29,23,1223.3,72.047,3,9,0.0403,-0.06,gap on day 0,26,0.525
+One place at 35° north,35.0,35.0,20.0,0.0,13/1,east,27,,30,25,,,,,,,,26,0.928
 Denmark,54.6,57.8,20.0,7.2,13/1,east,30,,30,24,,,,,,,,28,0.283
 New Zealand,-52.6,-34.4,20.0,12.7,13/1,east,43,,43,30,,,,,,,,42,1.056
+One place at 55° north,55.0,55.0,20.0,0.0,15/1,west,56,,58,48,,,,,,,,55,0.027
+One place at 35° north,35.0,35.0,20.0,0.0,15/1,east,74,72,78,63,485.3,39.232,12,6,0.2309,0.41,30,69,0.161
 Denmark,54.6,57.8,20.0,7.2,15/1,east,77,72,77,60,509.9,62.527,6,12,0.0141,-0.24,gap on day 0,70,0.674
+Denmark,54.6,57.8,25.0,7.2,13/1,west,35,,35,28,,,,,,,,32,0.036

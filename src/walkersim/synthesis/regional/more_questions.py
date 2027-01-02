@@ -46,8 +46,9 @@ REGIONS_OF_IRREGULAR = {12: (P55, P35, DENMARK, NEW_ZEALAND), 13: (P55, P35, DEN
 """By turns per day. New Zealand takes some 200 satellites on 15 turns, and each size some ten minutes."""
 ALSO_WESTWARD = ((DENMARK, 25.0, 13),)
 """Looked at above 90 degrees as well, below the band's minimum there."""
-FROM_LOWER = ((P55, 20.0), (P35, 20.0), (DENMARK, 25.0))
-HEIGHTS_FROM_LOWER_m = (1200e3, 2000e3)
+FROM_LOWER = ((P55, 20.0, 1200e3), (P35, 20.0, 1200e3), (DENMARK, 25.0, 1500e3))
+"""Region, minimum elevation, and the lowest height."""
+HIGHEST_FROM_LOWER_m = 2000e3
 CHILE = "Chile"
 OTHER_REGIONS = {CHILE: ((-55.9, -17.5), (-75.8, -66.4))}
 """Beside those of `cases.py`: the box of Chile without its islands in the Pacific (Natural Earth). It is
@@ -242,9 +243,9 @@ def _locked(
 def band_from_lower() -> Iterator[Question]:
     """Irregular designs for whole bands. It takes a minute or two to find the numbers of satellites that are
     worth asking about for each band."""
-    for name, min_elevation_deg in FROM_LOWER:
+    for name, min_elevation_deg, lowest_m in FROM_LOWER:
         band = band_named(name, min_elevation_deg)
-        for step in walker_steps(band, *HEIGHTS_FROM_LOWER_m):
+        for step in walker_steps(band, lowest_m, HIGHEST_FROM_LOWER_m):
             for num_sats in range(step.below.num_sats - 1, step.at.num_sats - 1, -1):
                 yield _from_lower(name, band, num_sats, step)
 

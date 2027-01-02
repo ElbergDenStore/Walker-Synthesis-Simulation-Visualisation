@@ -12,7 +12,30 @@ visibility with it.
 
 ## The answer
 
-@@ANSWER@@
+**Against "a band is enough":**
+
+- **Denmark can be served with 72 satellites where its band needs 77** (20° of elevation, 510 km): an irregular constellation, six
+  trains of twelve satellites on a track that repeats daily. No regular design for Denmark saves anything there. For Chile, 104
+  are enough where the band needs 110 (831 km). Both are proven for circles, but their margins are so small that they have
+  gaps when flown with SGP4.
+- **For one place up to 13 % can be saved, also on real orbits:** 21 satellites where the band needs 24 (35° north, 20°, 1625 km),
+  72 and not 78 (485 km). Flown with SGP4 without any correction, both left no gap on any of the days looked at, up to the 30th.
+- **Part of this is due to the region and not to being irregular.** For the whole band of a single latitude or of Denmark, no
+  irregular constellation with fewer satellites than the smallest Walker constellation was found.
+
+**For "a band is enough":**
+
+- **Two shells that are not in step never pay** for the bands looked at: Greenland, the Nordic countries, New Zealand and Denmark.
+  They cost at least 6 to 89 % more than one shell. This is proven for pairs of Walker shells that share out the band at a border,
+  at 500 km and at 900 and 1200 km.
+- **Shells that repeat their tracks with the same number of turns and days are not in step by that alone**, against what this task
+  began with. Their planes must turn alike too, which leaves one free angle. At high latitudes that takes away all that two
+  shells could gain, already in the lower bounds (Greenland, the Nordic countries, Denmark).
+- **Where locked shells could gain** (at most 7 % for New Zealand, 10 to 14 % for Chile, by the bounds), a search found no pair that
+  is worth it. That is a search and not a proof.
+- **Most regions saved nothing here either**: New Zealand on 12 and 13 turns, and Denmark in five of six cases.
+
+What is still open lies between the best designs and the lower bounds: 72 and 60 for Denmark, 21 and 19 for the place at 35°.
 
 ## Two shells
 
@@ -64,7 +87,23 @@ From a cost of 1 on, one of the two single shells is at least as cheap, whatever
 is the fair comparison wherever heights differ. (Comparing with the band's minimum at the lower height would call every
 second shell a saving, because a higher orbit needs fewer satellites anyway.)
 
-@@SPLITS@@
+| Band | Min. elevation | Heights of the two shells | Alone | Cheapest pair met | Cost | Proven: no pair below |
+|---|---|---|---|---|---|---|
+| Greenland | 25° | 1200 and 1200 km | 48 | 44 up to 80.3°, 15 from there | 1.23 | 1.22 |
+| Greenland | 25° | 900 and 1200 km | 76 or 48 | 65 up to 78.8°, 17 from there | 1.21 | 1.20 |
+| Greenland | 25° | 1200 and 900 km | 48 or 76 | 45 up to 82.5°, 18 from there | 1.17 | 1.17 |
+| Nordic countries to the Pole | 25° | 1200 and 1200 km | 62 | 57 up to 83.1°, 13 from there | 1.13 | 1.12 |
+| Nordic countries to the Pole | 25° | 900 and 1200 km | 96 or 62 | 84 up to 80.2°, 15 from there | 1.12 | 1.11 |
+| Nordic countries to the Pole | 25° | 1200 and 900 km | 62 or 96 | 57 up to 83.1°, 17 from there | 1.10 | 1.09 |
+| New Zealand | 25° | 1200 and 1200 km | 59 | 46 up to 45.2°, 42 from there | 1.49 | 1.49 |
+| New Zealand | 25° | 900 and 1200 km | 88 or 59 | 63 up to 43.4°, 45 from there | 1.48 | 1.47 |
+| New Zealand | 25° | 1200 and 900 km | 59 or 88 | 46 up to 45.2°, 60 from there | 1.46 | 1.46 |
+| Denmark | 25° | 1200 and 1200 km | 38 | 37 up to 56.2°, 35 from there | 1.90 | 1.89 |
+| Denmark | 25° | 900 and 1200 km | 52 or 38 | 50 up to 56.2°, 35 from there | 1.88 | 1.88 |
+| Denmark | 25° | 1200 and 900 km | 38 or 52 | 36 up to 54.8°, 50 from there | 1.91 | 1.88 |
+| Greenland | 20° | 500 and 500 km | 137 | 125 up to 80.6°, 34 from there | 1.16 | 1.15 |
+| New Zealand | 20° | 500 and 500 km | 158 | 106 up to 43.5°, 106 from there | 1.34 | 1.29 |
+| Nordic countries to the Pole | 20° | 500 and 500 km | 168 | 168 up to 90.0°, 19 from there | 1.11 | 1.06 |
 
 - **Every pair costs more than one shell.** That is proven for every border (`synthesis/regional/split_band.py`),
   of shells that are Walker constellations of the families of the band's minimum (`band_minimum.py`).
@@ -80,18 +119,52 @@ below counts only time in view: with one inclination for all satellites, and wit
 (`synthesis/regional/mixture_bound.py`). It is proven, and it holds for the whole band and every constellation whose
 satellites pass all longitudes alike.
 
-@@MIXTURES@@
+| Band | 500 km, 20° | 500 km, 25° | 1200 km, 20° | 1200 km, 25° |
+|---|---|---|---|---|
+| Greenland | 94 → 74 (-21 %) | 138 → 103 (-25 %) | 23 → 22 (-0 %) | 32 → 30 (-4 %) |
+| Nordic countries to the Pole | 118 → 84 (-29 %) | 172 → 119 (-31 %) | 29 → 27 (-5 %) | 42 → 34 (-17 %) |
+| The paper's region | 113 → 84 (-26 %) | 164 → 119 (-28 %) | 28 → 26 (-6 %) | 40 → 34 (-14 %) |
+| New Zealand | 107 → 98 (-8 %) | 155 → 133 (-14 %) | 30 → 30 (-1 %) | 40 → 39 (-2 %) |
+| Denmark | 62 → 62 (-0 %) | 81 → 81 (-0 %) | 24 → 24 (-0 %) | 30 → 30 (-0 %) |
+| Uganda | 21 → 21 (-0 %) | 27 → 27 (-0 %) | 10 → 10 (-0 %) | 12 → 12 (-0 %) |
+| Indonesia | 46 → 46 (-0 %) | 61 → 61 (-0 %) | 13 → 13 (-0 %) | 16 → 16 (-0 %) |
 
-So there is room in principle, for wide bands low down. To use it, shells must overlap as evenly as one shell does, which
-takes locked shells, and those cannot choose their inclinations freely: what Greenland at 500 km would like is 67° and
-83°, and a shell that is locked to one of 83° and less steep by 16° would fly far above 2000 km.
+So there is room in principle, for wide bands low down. Overlapping as evenly as one shell does takes locked shells, and
+those cannot choose their inclinations freely.
 
-### Locked shells for New Zealand
+### Locked shells
 
-New Zealand is the region of `regional_designs.md` with most room for a mixture that is not wider than its tracks are
-apart.
+**What they could save at best.** For each pair of tracks the free inclination was tried in steps of 2°. The number is the
+lowest cost that the bounds allow, if a pair came as near to its bound as one shell does to its own. It is 2 to 4 %
+too high, because the bounds of the single shells are as much too low. Chile (17.5 to 55.9° south, 9° wide) is added
+because it is narrow and spans many latitudes, which is where two shells could help most.
 
-@@LOCKED@@
+| Band, 20° / 25° | 15 and 14 turns | 15 and 13 | 14 and 13 | 14 and 12 | 13 and 12 |
+|---|---|---|---|---|---|
+| Chile | 0.99 / 0.99 | 0.86 / 0.87 | 0.98 / 0.99 | 0.90 / 0.87 | 0.98 / 0.98 |
+| New Zealand | 0.93 / 0.94 | 0.98 / 0.96 | 0.98 / 0.96 | 1.00 / 0.99 | 1.01 / 0.99 |
+| Greenland | 1.05 / 1.02 | 1.02 / 1.01 | 1.02 / 1.02 | 1.00 / 1.01 | 1.00 / 1.01 |
+| Nordic countries to the Pole | 1.04 / 1.02 | 1.04 / 1.03 | 1.00 / 1.02 | 1.01 / 1.00 | 1.01 / 1.01 |
+| Denmark | 1.00 / 1.02 | 1.00 / 1.01 | 1.01 / 1.02 | 1.01 / 1.01 | 1.01 / 1.01 |
+
+**At high latitudes the lock takes all the room away.** Greenland at 500 km would like 67° and 83°. A shell of 67° whose
+planes turn as slowly as those of one at 83° would have to fly above 3000 km. What the lock allows there is two
+shells of nearly the same inclination, and they help no more than one. Further south there is room: for New Zealand up to
+7 % with 15 and 14 turns, for Chile 10 to 14 % with tracks two turns apart.
+
+**What was found** in the two cases with most room that are not too large for the search, for 20° of elevation, with 1000
+tries each:
+
+| Region | Tracks | Alone (band) | Both shells | Lower shell alone, same search | Higher shell alone, same search |
+|---|---|---|---|---|---|
+| New Zealand | 15 and 14 turns | 158, 73 | nothing below a cost of 1; the best try has a gap of 0.43° | **155** cover, cost 0.98 | nothing; gap of 0.13° with 72 |
+| Chile | 14 and 12 turns | 110, 42 | nothing below a cost of 1; the best try has a gap of 0.76° | **104** cover, cost 0.95 | nothing; gap of 1.15° with 40 |
+
+So **no pair was found that is worth it**, and the same search with the same effort does better with one shell. It is not proven
+that none exists: a pair has far more ways to be put together, so 1000 tries say less about it.
+
+The 104 satellites for Chile are 8 trains of 13 at 831 km and 53°, where the band needs 110. They were found on the side and
+are proven to cover, with a margin of 0.0046° only.
 
 ## Irregular constellations
 
@@ -138,15 +211,93 @@ inclinations or other tracks.
 
 ### Regions
 
-@@REGIONS@@
+| Region | Min. elevation | Track | Band's minimum | Best regular | Best irregular | Lower bound | Nearest miss below |
+|---|---|---|---|---|---|---|---|
+| One place at 55° north | 25° | 13/1, westward | 34 | 32 | none smaller | 27 | 31, 0.30° |
+| One place at 35° north | 25° | 13/1 | 38 | 38 | **37** (37 x 1, 1197 km) | 32 | 35, 0.03° |
+| Denmark | 25° | 13/1 | 37 | 35 | none smaller | 29 | 33, 0.52° |
+| New Zealand | 25° | 13/1 | 59 | 59 | none smaller | 40 | 58, 0.03° |
+| One place at 55° north | 20° | 12/1 | 22 | 22 | **20** (10 x 2, 1640 km) | 18 | 19, 1.00° |
+| One place at 35° north | 20° | 12/1 | 24 | 24 | **21** (21 x 1, 1625 km) | 19 | 20, 0.93° |
+| Denmark | 20° | 12/1 | 22 | 22 | none smaller | 18 | 21, 0.05° |
+| New Zealand | 20° | 12/1 | 30 | 30 | none smaller | 21 | 28, 0.54° |
+| One place at 55° north | 25° | 15/1 | 93 | 81 | none smaller | 74 | 78, 0.24° |
+| One place at 35° north | 25° | 15/1 | 103 | 96 | **95** (19 x 5, 487 km) | 82 | 92, 0.04° |
+| Denmark | 25° | 15/1 | 104 | 104 | none smaller | 79 | 98, 0.02° |
+| One place at 55° north | 20° | 13/1 | 29 | 29 | **27** (3 x 9, 1223 km) | 23 | 26, 0.53° |
+| One place at 35° north | 20° | 13/1 | 30 | 27 | none smaller | 25 | 26, 0.93° |
+| Denmark | 20° | 13/1 | 30 | 30 | none smaller | 24 | 28, 0.28° |
+| New Zealand | 20° | 13/1 | 43 | 43 | none smaller | 30 | 42, 1.06° |
+| One place at 55° north | 20° | 15/1, westward | 58 | 56 | none smaller | 48 | 55, 0.03° |
+| One place at 35° north | 20° | 15/1 | 78 | 74 | **72** (12 x 6, 485 km) | 63 | 69, 0.16° |
+| Denmark | 20° | 15/1 | 77 | 77 | **72** (6 x 12, 510 km) | 60 | 70, 0.67° |
+| Denmark | 25° | 13/1, westward | 35 | - | none smaller | 28 | 32, 0.04° |
+
+Each row is for the height of its design (`data/regional_more/irregular.csv`); "best regular" is the design of
+`regional_designs.md`, and the band's minimum is that at the height of the irregular design, or of the track where there
+is none. In brackets: how many trains of how many satellites. The last column is the size below the best design whose best try
+came nearest, and by what angle every footprint would have to grow for it. It is the result of a search and not a limit.
+
+- **A region: Denmark with 20° at 510 km needs 72 satellites and not 77** (6 %). No regular design for it is smaller than
+  the band's, and the trial search had 84. It was found from each of five seeds, and nothing smaller from any. Its margin is
+  only 0.014°, and with SGP4 it has gaps of up to 0.24° of elevation.
+- **Single places** save up to 13 % against the band: 21 satellites for 24 at 35° (1625 km), 72 for 78 at 35° (485 km, where the
+  best regular design has 74), 95 for 103 (regular: 96), 20 for 22 and 27 for 29 at 55°. At 35° with 25° on 13 turns, 37 for 38.
+- **For the best regular designs of these places nothing smaller was found**: 81 satellites at 55° on 15 turns (bound 74), 56 (bound 48), 32 (bound
+  27), and 27 at 35° on 13 turns, which is the lower bound at its height.
+- **New Zealand saved nothing** on 12 and 13 turns. On 15 turns, where its regular designs save, it was not searched: one size
+  takes some ten minutes there, and there are about 70 between the bound and the best design.
+- **Many misses are small.** Denmark comes within 0.02 to 0.05° with 98 satellites for 104, 21 for 22 and, flown westward, 32 for
+  35. A few kilometres more height, or a tenth of a degree less elevation, would close them.
+- **The certified gap stays wide**: 72 against a bound of 60 for Denmark, 21 against 19 and 20 against 18 for the places at 1630 km.
+  The bound asks that no two satellites are ever in view at once, which no design here comes near to.
+
+ᵇ Above 90 degrees of inclination, at about 1280 km, for which there is no regular design in the tables.
+
+![Ground tracks and satellites in view of the 21 satellites for one place at 35° north](../data/regional_more/figures/irregular_place.png)
+
+![Ground tracks and satellites in view of the 72 satellites for Denmark](../data/regional_more/figures/irregular_denmark.png)
+
+Left, the tracks of one day, with a dot for each satellite at the first moment; right, how many satellites stand high enough over
+the worst place in the first four hours, with the shares for the whole day above it. For the single place nearly all tracks run in one bundle that crosses it both ways, and there is one satellite in
+view for 88 % of the day and two for the rest.
 
 ### Does an irregular constellation serve the whole band with fewer satellites?
 
-@@BANDS@@
+The designs for places and regions above may owe their savings to the region, or just to being irregular. So the same search
+was made for whole bands. At one height the comparison is a matter of luck, because the smallest Walker constellation falls
+in steps. So for each number of satellites N the lowest height was taken from which a Walker constellation of N or fewer serves
+the band (proven, to 1 km), and N irregular satellites were looked for 5 to 6 km below it, where every Walker constellation
+needs more (`band_from_lower.csv`).
+
+**None was found**, in any of 28 cases: 18 to 28 satellites for the latitude of 55° and 20 to 29 for that of 35° (20°, heights from
+1230 to 1890 km), and 23 to 29 for Denmark's band (25°, from 1530 km).
+
+**The search would have seen them.** As a control it was asked for the same numbers 5 km *above* the Walker heights, without
+being told the Walker design: it found one in 20 of 21 cases for the two latitudes, mostly the Walker constellation itself, put
+together from two to nine parts. (The one miss, 19 satellites at 55°, is a number for which the smallest Walker has 18.) So within
+about 10 km it finds what there is for a single latitude, and below the Walker height there was nothing.
+
+This answers the question as far as a search can: **for a band, being irregular gave no satellite; for a place on a held track it
+gave up to three.** The same 21 satellites that serve the place at 35° from 1625 km are enough for its whole latitude only
+from 1754 km. So these savings are due to the place. It is not proven, and nothing is said of wide bands (Greenland, the Nordic
+countries), where more than one latitude matters and this was not searched.
+
+The band's minimum knows Walker Stars with one shift only (`band_minimum.py`). Stars with another one are smaller at a few heights
+(`docs/baseline.md`). They would have counted as irregular here; for these narrow bands none appeared.
 
 ## How long the designs keep covering
 
-@@SGP4@@
+Flown with SGP4 from the same places and never corrected (`sgp4_covers_to_day`; random moments of ten days up to the 30th):
+
+- **For all 30 days:** 21 satellites for the place at 35° (1625 km; 0.93° of elevation to spare on the first day), 72 for it at 485 km
+  (0.41°), 95 for it with 25° (0.25°), and the 155 for New Zealand (0.52°).
+- **Gaps from the first day:** 72 for Denmark (0.24° too low), 104 for Chile (0.01°), 20 and 27 for the place at 55° (0.04° and 0.06°),
+  37 for the place at 35° (0.05°).
+
+What decides is the margin of the design and not time: SGP4 lets satellites swing by some kilometres about the circle of the
+design, which takes about 0.1° of every footprint at once. A design that has more than that to spare keeps covering for the month.
+
 
 Holding a track takes the mean height right to 440 m for 1° in 30 days, and to 36 m for 1° in a year
 (`docs/real_constellations.md`, section 7). Locked shells need more: their planes must turn alike, which adds the
@@ -185,5 +336,6 @@ goes on where it was:
 ```bash
 uv run walkersim synthesize regional-more
 uv run walkersim synthesize regional-more --table splits
-uv run walkersim figure regional-more --output data/regional_more/figures
+uv run walkersim figure irregular-place --output data/regional_more/figures
+uv run walkersim figure irregular-denmark --output data/regional_more/figures
 ```

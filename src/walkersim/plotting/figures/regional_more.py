@@ -1,10 +1,11 @@
 """Figures of `docs/regional_beyond_walker.md`: what an irregular design for a region looks like.
 
-    walkersim figure regional-more
+    walkersim figure irregular-place
+    walkersim figure irregular-denmark
 
-For each design of `SHOWN`, left: the ground tracks of all satellites near the region over one repetition, in
+Left: the ground tracks of all satellites near the region over one repetition, in
 the longitudes and latitudes of a plain map. Right: how many satellites stand high enough over the worst
-place of the region, through one day. Drawn from the tables in `data/regional_more/`.
+place of the region in the first hours of a day, and for which share of the whole day. Drawn from the tables in `data/regional_more/`.
 """
 
 import math
@@ -31,13 +32,15 @@ from walkersim.synthesis.regional.cases import region_named
 
 TABLES = REPOSITORY / "data/regional_more"
 SHOWN = {
-    "place": ("One place at 55° north", 25.0, "13/1", "west"),
-    "denmark": ("Denmark", 25.0, "13/1", "east"),
+    "place": ("One place at 35° north", 20.0, "12/1", "east"),
+    "denmark": ("Denmark", 20.0, "15/1", "east"),
 }
 """Region, minimum elevation, track and direction of the rows that are drawn."""
 AROUND_deg = (45.0, 25.0)
 """How much is shown around the region, in longitude and in latitude."""
 STEPS_PER_TURN = 720
+HOURS_SHOWN = 4
+"""Of the day. With dozens of hand-overs a day, all 24 would be one block of colour."""
 
 
 def stored_orbits(region: str, min_elevation_deg: float, track: str, flies: str) -> list[CircularOrbit]:
@@ -62,7 +65,7 @@ def draw(name: str) -> Figure:
         RepeatingTrack(*map(int, track_name.split("/"))),
     )
     apply_style()
-    figure, (on_map, in_view) = plt.subplots(1, 2, figsize=(10, 4.2), width_ratios=(1, 1.2))
+    figure, (on_map, in_view) = plt.subplots(1, 2)
     _draw_tracks(on_map, orbits, track, region)
     _draw_in_view(in_view, orbits, track, region)
     height_km = (orbits[0].radius_m - EARTH_RADIUS_EQUATOR_m) / 1e3
@@ -90,7 +93,7 @@ def _draw_tracks(axes: Axes, orbits: list[CircularOrbit], track: RepeatingTrack,
         longitude[np.abs(np.diff(longitude, append=longitude[-1])) > 180] = np.nan  # not across the map
         axes.plot(longitude, latitude, color=BLUE, linewidth=0.5)
         longitude, latitude = _places_below(orbit, np.zeros(1), track, middle_deg)
-        axes.plot(longitude, latitude, "o", color=ORANGE, markersize=4)
+        axes.plot(longitude, latitude, "o", color=ORANGE, markersize=5, zorder=3)
     if region.width_deg == 0:
         axes.plot(west, south, "*", color="black", markersize=12)
     else:
@@ -103,7 +106,7 @@ def _draw_tracks(axes: Axes, orbits: list[CircularOrbit], track: RepeatingTrack,
         xlabel=axis_label("longitude", "deg"),
         ylabel=axis_label("latitude", "deg"),
     )
-    axes.set_title("Ground Tracks of One Day", fontsize=10)
+    axes.set_title("Ground Tracks\nof One Day", fontsize=10)
 
 
 def _places_below(
@@ -136,36 +139,42 @@ def _draw_in_view(axes: Axes, orbits: list[CircularOrbit], track: RepeatingTrack
     axes.step(24 * day, num_in_view, where="post", color=BLUE, linewidth=0.8)
     shares = [float((num_in_view == count).mean()) for count in (1, 2)]
     axes.set(
-        xlim=(0, 24),
+        xlim=(0, HOURS_SHOWN),
         ylim=(0, num_in_view.max() + 1),
         xlabel=axis_label("time", "h"),
         ylabel=axis_label("satellites in view", None),
     )
-    axes.set_xticks(range(0, 25, 4))
+    axes.set_xticks(range(HOURS_SHOWN + 1))
+    axes.set_yticks(range(num_in_view.max() + 2))
     axes.set_title(
-        f"At the Worst Place, {math.degrees(latitude):.1f}°, {math.degrees(longitude):.1f}°: "
-        f"One for {shares[0]:.0%} of the Day, Two for {shares[1]:.0%}",
+        f"At {math.degrees(latitude):.1f}°, {math.degrees(longitude):.1f}°:\n"
+        f"One {shares[0]:.0%}, Two {shares[1]:.0%} of the Day",
         fontsize=10,
     )
 
 
-def make(output_dir: Path) -> list[Path]:
-    """Write one figure for each design of `SHOWN`."""
-    paths = []
-    for name, shown in SHOWN.items():
-        figure = draw(name)
-        paths.append(
-            save_figure(
-                figure,
-                output_dir / f"irregular_{name}.png",
-                command=figure_command("regional-more"),
-                config={
-                    "table": (TABLES / "irregular_satellites.csv").relative_to(REPOSITORY).as_posix(),
-                    "row": shown,
-                },
-                notes="From stored results: walkersim synthesize regional-more. "
-                "docs/regional_beyond_walker.md explains them.",
-            )
-        )
-        plt.close(figure)
-    return paths
+def make_place(output_dir: Path) -> list[Path]:
+    """Write `irregular_place.png`."""
+    return _make("place", output_dir)
+
+
+def make_denmark(output_dir: Path) -> list[Path]:
+    """Write `irregular_denmark.png`."""
+    return _make("denmark", output_dir)
+
+
+def _make(name: str, output_dir: Path) -> list[Path]:
+    figure = draw(name)
+    path = save_figure(
+        figure,
+        output_dir / f"irregular_{name}.png",
+        command=figure_command(f"irregular-{name}"),
+        config={
+            "table": (TABLES / "irregular_satellites.csv").relative_to(REPOSITORY).as_posix(),
+            "row": SHOWN[name],
+        },
+        notes="From stored results: walkersim synthesize regional-more. "
+        "docs/regional_beyond_walker.md explains them.",
+    )
+    plt.close(figure)
+    return [path]

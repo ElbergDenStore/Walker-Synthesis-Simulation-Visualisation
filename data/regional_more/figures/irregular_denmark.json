@@ -1,0 +1,26 @@
+{
+  "command": "walkersim figure irregular-denmark",
+  "config": {
+    "table": "data/regional_more/irregular_satellites.csv",
+    "row": [
+      "Denmark",
+      20.0,
+      "15/1",
+      "east"
+    ]
+  },
+  "seed": null,
+  "notes": "From stored results: walkersim synthesize regional-more. docs/regional_beyond_walker.md explains them.",
+  "git": {
+    "commit": "66f70270c5adc66e14182ffca2913754d8ff9b9a",
+    "dirty": true
+  },
+  "versions": {
+    "python": "3.13.18",
+    "walkersim": "0.1.0",
+    "numpy": "2.6.0",
+    "scipy": "1.18.1",
+    "matplotlib": "3.11.2"
+  },
+  "created_utc": "2027-01-02T09:28:40+00:00"
+}

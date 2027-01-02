@@ -326,7 +326,7 @@ From `walkersim.synthesis.regional`.
 | `designs.RegionalWalker` | a Walker Delta at a place over the Earth; `worst_point(region)` checks it |
 | `walker_search.search_walkers(track, region, bound, band)` | for each cell of 2 degrees of inclination, a design for a region with fewer satellites than the band's minimum at its height, or the proof that there is none |
 | `share_bound.ShareBound(track, region)` | how few satellites could ever be enough |
-| `irregular.search_irregular(track, region, inclination_deg)` | a dense Walker pattern with the satellites taken away that the region does not need; proven to cover, not proven to be the smallest |
+| `irregular.search_irregular(track, region, inclination_deg)` | the older, weaker search for irregular designs: a dense Walker pattern with the satellites taken away that the region does not need; proven to cover, not proven to be the smallest |
 | `cases.answer_case(track, region, with_irregular)` | all of this for one region and track |
 
 Beyond one Walker shell (`docs/regional_beyond_walker.md`). On the command line: `walkersim synthesize regional-more`.

@@ -96,7 +96,8 @@ AVAILABLE_FIGURES = {
     "real-sun": "real_sun",
     "repeating-tracks": "repeating_tracks",
     "regional-designs": "regional_designs",
-    "regional-more": "irregular_place",
+    "irregular-place": "irregular_place",
+    "irregular-denmark": "irregular_denmark",
 }
 # The scale of Natural Earth's land that each map needs
 LAND_SCALES = {

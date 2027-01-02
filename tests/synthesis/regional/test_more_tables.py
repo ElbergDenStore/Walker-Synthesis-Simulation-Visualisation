@@ -3,14 +3,12 @@
 import math
 from pathlib import Path
 
-import numpy as np
 import pytest
 from walkersim._core import CircularOrbit
 
 from walkersim.constants import EARTH_RADIUS_EQUATOR_m
-from walkersim.exact_coverage.margin import margin_geometry
 from walkersim.exact_coverage.region_check import Region, worst_point_of_region
-from walkersim.exact_coverage.worst_point import Pattern, find_worst_point
+from walkersim.geometry.repeating_track import RepeatingTrack
 from walkersim.orbit_history.csv_table import read_rows
 from walkersim.synthesis.regional.band_minimum import BandSearch
 from walkersim.synthesis.regional.more_questions import TABLES as QUESTIONS
@@ -20,7 +18,7 @@ from walkersim.synthesis.regional.tables import track_of
 TABLES = Path("data/regional_more")
 FOUND = {
     "irregular": [row for row in read_rows(TABLES / "irregular.csv") if row["irregular_sats"]],
-    "band_from_lower": [row for row in read_rows(TABLES / "band_from_lower.csv") if row["irregular_from_km"]],
+    "locked": [row for row in read_rows(TABLES / "locked.csv") if row["covers"] == "yes"],
 }
 
 
@@ -55,27 +53,25 @@ def test_an_irregular_design_covers_its_region_as_stored(row):
         assert BandSearch(region).at(height_m).num_sats == int(row["band_sats"])
 
 
-@pytest.mark.parametrize(
-    "row", FOUND["band_from_lower"], ids=lambda row: f"{row['region']}, {row['num_sats']}"
-)
-def test_an_irregular_design_covers_its_whole_band_as_stored(row):
-    orbits = satellites_of("band_from_lower", row)
-    band = band_named(row["region"], float(row["min_elevation_deg"]))
-    assert len(orbits) == int(row["num_sats"]) < int(row["walker_sats_there"])
-    assert BandSearch(band).at(orbits[0].radius_m - EARTH_RADIUS_EQUATOR_m).num_sats == int(
-        row["walker_sats_there"]
-    )
-    # All longitudes and a whole turn: nothing is assumed about how the design repeats.
-    worst = find_worst_point(
-        Pattern(orbits, np.eye(3)),
-        margin_geometry(orbits[0].radius_m, band.min_elevation_deg, band.latitude_range_deg),
-        latitude_range=tuple(np.radians(band.latitude_range_deg).tolist()),
-        longitude_range=(0.0, 2 * math.pi),
-        phase_range=(0.0, 2 * math.pi),
-        tolerance=math.radians(1.0),
-        stop_at_gap=True,
+@pytest.mark.parametrize("row", FOUND["locked"], ids=lambda row: f"{row['region']}, {row['which']}")
+def test_a_design_found_beside_the_locked_pairs_covers_as_stored(row):
+    """Only designs of the lower shell alone were found, so the check for one shell decides them."""
+    assert row["which"] == "lower only"
+    orbits = satellites_of("locked", row)
+    assert len(orbits) == int(row["lower_sats"]) < int(row["lower_alone_sats"])
+    region = box_named(row["region"], float(row["min_elevation_deg"]))
+    track = RepeatingTrack(*map(int, row["lower_track"].split("/")))
+    worst = worst_point_of_region(
+        orbits, track, region, sats_per_track=1, tolerance_deg=1.0, stop_at_gap=True
     )
     assert worst.lower_bound >= 0
+
+
+def test_no_irregular_design_for_a_whole_band_was_found():
+    """If this changes, the document has to say so."""
+    rows = read_rows(TABLES / "band_from_lower.csv")
+    assert len(rows) == 28
+    assert not any(row["irregular_from_km"] for row in rows)
 
 
 def test_no_pair_that_shares_out_a_band_is_worth_it():
