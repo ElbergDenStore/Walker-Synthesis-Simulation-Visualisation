@@ -67,6 +67,8 @@ def cheapest_mixture(
             for height_m, inclination_deg, num_sats in zip(heights_m, inclinations_deg, whole, strict=True)
         ]
     ).T
+    if shares.max(axis=1).min() == 0:
+        return math.inf, np.zeros(len(shares))  # some latitude sees no shell
     weights = best_weights(shares)
     return float(1 / (weights @ shares).max()), weights
 

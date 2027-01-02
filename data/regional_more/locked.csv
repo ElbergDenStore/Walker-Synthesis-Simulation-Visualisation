@@ -1,0 +1,4 @@
+# One region and two tracks: the cheapest pair of locked shells found, or the best try.
+# Commit: 329db318282129dc66186579f765916db481ebeb, with uncommitted changes
+region,south_deg,north_deg,min_elevation_deg,lower_track,higher_track,which,tries,covers,cost,sats_per_train,lower_sats,higher_sats,lower_alone_sats,higher_alone_sats,lower_inclination_deg,higher_inclination_deg,lower_height_km,higher_height_km,margin_or_gap_deg,sgp4_spare_deg_day_0,sgp4_covers_to_day
+New Zealand,-52.6,-34.4,20.0,15/1,14/1,both,1000,no,0.9737,11,11,66,,,,,,,-0.4327,,

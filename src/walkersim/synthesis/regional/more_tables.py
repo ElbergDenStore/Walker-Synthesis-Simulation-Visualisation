@@ -10,6 +10,7 @@ from walkersim.orbit_history.csv_table import Row
 from walkersim.synthesis.regional.band_from_lower import FromLower, WalkerStep
 from walkersim.synthesis.regional.flown_check import flown_with_sgp4, uncovered_samples_of
 from walkersim.synthesis.regional.irregular_search import CopiesDesign
+from walkersim.synthesis.regional.locked_room import Room
 from walkersim.synthesis.regional.locked_search import LockedAnswer, LockedDesign
 from walkersim.synthesis.regional.mixture_bound import MixtureBound
 from walkersim.synthesis.regional.smallest_irregular import SmallestIrregular
@@ -22,6 +23,10 @@ ABOUT_MIXTURES = (
 ABOUT_SPLITS = (
     "Two shells that are not in step share out a band at a border: the cheapest pair, and the cost that none "
     "goes below. Below 1 a pair would be worth it."
+)
+ABOUT_LOCKED_ROOM = (
+    "One band and two tracks: the cost that two locked shells cannot go below, against one shell that comes "
+    "as near to its own bound."
 )
 ABOUT_IRREGULAR = (
     "One region on one track: the smallest irregular design found, beside the smallest regular one and the "
@@ -73,6 +78,19 @@ def split_row(name: str, region: Region, heights_m: tuple[float, float], whole: 
         "cost": round(pair.cost, 3),
         "cost_at_least": math.floor(pair.at_least * 1e3) / 1e3,
         "is_proven": pair.is_proven,
+    }
+
+
+def locked_room_row(name: str, region: Region, room: Room) -> Row:
+    """Return a row of `locked_room.csv`."""
+    lower, higher = room.shells
+    return {
+        **question_columns(name, region),
+        "lower_track": str(lower.track),
+        "higher_track": str(higher.track),
+        "cost_at_least": round(room.cost, 3),
+        "lower_inclination_deg": lower.inclination_deg,
+        "higher_inclination_deg": round(higher.inclination_deg, 1),
     }
 
 

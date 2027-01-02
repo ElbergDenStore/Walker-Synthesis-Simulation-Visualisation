@@ -2,6 +2,7 @@
 
 - `mixtures`: what several inclinations could save at best;
 - `splits`: two shells that are not in step share out a band;
+- `locked_room`: what two shells in step could save at best;
 - `irregular`: irregular designs for regions on repeating tracks;
 - `locked`: two shells in step with each other and with the Earth;
 - `band_from_lower`: irregular designs for whole bands.
@@ -20,6 +21,7 @@ from walkersim.orbit_history.csv_table import Row, read_rows
 from walkersim.synthesis.regional import more_tables as rows
 from walkersim.synthesis.regional.band_from_lower import WalkerStep, irregular_from_lower, walker_steps
 from walkersim.synthesis.regional.cases import region_named
+from walkersim.synthesis.regional.locked_room import best_room
 from walkersim.synthesis.regional.locked_search import LockedSearch, locked_pairs
 from walkersim.synthesis.regional.mixture_bound import mixture_bound
 from walkersim.synthesis.regional.savings import band_the_other_way_round
@@ -45,10 +47,15 @@ REGIONS_OF_IRREGULAR = {12: (P55, P35, DENMARK, NEW_ZEALAND), 13: (P55, P35, DEN
 FLOWN_WESTWARD = ((P55, 25.0, 13), (DENMARK, 25.0, 13))
 FROM_LOWER = ((P55, 20.0), (P35, 20.0), (DENMARK, 25.0))
 HEIGHTS_FROM_LOWER_m = (1200e3, 2000e3)
-LOCKED = ((NEW_ZEALAND, 15, 14), (NEW_ZEALAND, 13, 12))
-"""Region, and turns per day of the lower and of the higher shell. All for 20 degrees."""
+CHILE = "Chile"
+OTHER_REGIONS = {CHILE: ((-55.9, -17.5), (-75.8, -66.4))}
+"""Beside those of `cases.py`: the box of Chile without its islands in the Pacific (Natural Earth). It is
+narrow and spans many latitudes, which is where two shells could help most."""
+TURNS_OF_LOCKED = ((15, 14), (15, 13), (14, 13), (14, 12), (13, 12))
+LOCKED = ((CHILE, 14, 12), (NEW_ZEALAND, 15, 14))
+"""Region, and turns per day of the lower and of the higher shell. For 20 degrees."""
 INCLINATIONS_OF_LOCKED_deg = (50.0, 60.0)
-"""Of the lower shell, in whole degrees: around the best ones of a mixture for New Zealand."""
+"""Of the lower shell, in whole degrees: around the best ones of a mixture."""
 NUM_TRIES_LOCKED = 1000
 REGULAR_DESIGNS = Path("data/regional_designs/cases.csv")
 
@@ -71,11 +78,18 @@ class Question(NamedTuple):
     answer: Callable[[Report], Answer]
 
 
+def box_named(name: str, min_elevation_deg: float) -> Region:
+    """Return a region of `cases.py` or of `OTHER_REGIONS`."""
+    if name in OTHER_REGIONS:
+        return Region(*OTHER_REGIONS[name], min_elevation_deg)
+    return region_named(name, min_elevation_deg)
+
+
 def band_named(name: str, min_elevation_deg: float) -> Region:
     """Return all longitudes of the latitudes of a region. A band in the south or on both sides of the
     equator is given by its distance from the equator, which is all that matters for a Walker constellation.
     """
-    south_deg, north_deg = region_named(name, min_elevation_deg).latitude_range_deg
+    south_deg, north_deg = box_named(name, min_elevation_deg).latitude_range_deg
     edges = sorted((abs(south_deg), abs(north_deg)))
     latitudes_deg = (0.0, edges[1]) if south_deg < 0 < north_deg else (edges[0], edges[1])
     return Region(latitudes_deg, (0.0, 360.0), min_elevation_deg)
@@ -163,6 +177,31 @@ def _smallest_regular(name: str, min_elevation_deg: float, track: RepeatingTrack
     raise ValueError(f"{REGULAR_DESIGNS} has no row for {name}, {min_elevation_deg} degrees, {track}")
 
 
+def locked_room() -> Iterator[Question]:
+    """What two locked shells could save at best."""
+    for name in (CHILE, NEW_ZEALAND, GREENLAND, NORDIC, DENMARK):
+        for min_elevation_deg in MIN_ELEVATIONS_deg:
+            for lower, higher in TURNS_OF_LOCKED:
+                yield _locked_room(name, min_elevation_deg, RepeatingTrack(lower), RepeatingTrack(higher))
+
+
+def _locked_room(
+    name: str, min_elevation_deg: float, lower: RepeatingTrack, higher: RepeatingTrack
+) -> Question:
+    band = band_named(name, min_elevation_deg)
+
+    def answer(_: Report) -> Answer:
+        return Answer(rows.locked_room_row(name, band, best_room(band, lower, higher)))
+
+    key = {
+        "region": name,
+        "min_elevation_deg": min_elevation_deg,
+        "lower_track": str(lower),
+        "higher_track": str(higher),
+    }
+    return Question("locked_room", rows.ABOUT_LOCKED_ROOM, key, answer)
+
+
 def locked() -> Iterator[Question]:
     """Two shells in step with each other and with the Earth, and each of them alone with the same search."""
     for name, lower, higher in LOCKED:
@@ -173,7 +212,7 @@ def locked() -> Iterator[Question]:
 def _locked(
     name: str, min_elevation_deg: float, tracks: tuple[RepeatingTrack, RepeatingTrack], which: str
 ) -> Question:
-    region = region_named(name, min_elevation_deg)
+    region = box_named(name, min_elevation_deg)
     is_allowed = {
         "both": lambda shares: min(shares.num_trains) > 0,
         "lower only": lambda shares: shares.num_trains[1] == 0,
@@ -223,6 +262,7 @@ TABLES: dict[str, Callable[[], Iterator[Question]]] = {
     "mixtures": mixtures,
     "splits": splits,
     "irregular": irregular,
+    "locked_room": locked_room,
     "locked": locked,
     "band_from_lower": band_from_lower,
 }
