@@ -1,11 +1,11 @@
 """A second opinion on a regional design: the simulation of `walkersim simulate`, at random places and
 moments.
 
-It shares no formula with the exact check. The positions come from the two-body propagator, and the satellites
-in view are counted by the kernel of the simulation (`coverage.py`). Only the turning of the Earth is not that
-of a configuration: it is set so that the Earth turns D times under the planes during R turns of the
-satellites, which the flattening does on real orbits. The moments are drawn at random over one whole
-repetition, so that they cannot keep time with the constellation.
+It shares no formula of visibility with the exact check. The positions come from the two-body propagator, and
+the satellites in view are counted by the kernel of the simulation (`coverage.py`). Only the turning of the
+Earth is not that of a configuration: it is set so that the Earth turns D times under the planes during R
+turns of the satellites, which the flattening does on real orbits. The moments are drawn at random over one
+whole repetition, so that they cannot keep time with the constellation.
 """
 
 import math

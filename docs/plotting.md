@@ -112,6 +112,8 @@ The figures `real-storm`, `real-places`, `real-planes`, `real-zonal` and `repeat
 `data/regional_designs/`. `ellipses-against-walker`, `ellipses-by-width`, `ellipse-24h`, `ellipse-16h`, `ellipse-12h`, `held-ellipse-24h`, `circle-24h` and
 `circle-12h` belong to `docs/regional_ellipses.md`, with `data/regional_ellipses/`. The last six take `--region` and `--min-elevation-deg`, for the map of
 any constellation in the table.
+`real-24-hours`, `real-ellipses`, `real-bands`, `real-low-tracks`, `real-one-track`, `real-track-places`, `real-followers`, `real-oneweb` and `real-sun` belong to
+`docs/real_regional_constellations.md`, with `data/real_regional/`.
 
 ## The figures of a simulation run
 

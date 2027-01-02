@@ -25,7 +25,6 @@ import math
 from typing import NamedTuple
 
 import numpy as np
-from scipy import fft
 
 from walkersim._core import CircularOrbit
 from walkersim.constants import EARTH_RADIUS_EQUATOR_m
@@ -91,7 +90,7 @@ class TrainGrid:
             all_looks = [np.roll(in_view, -look, axis=1) for look in range(LOOKS_PER_STEP + 1)]
             new[track] = np.all(all_looks, axis=0)[:, ::LOOKS_PER_STEP]
         self._is_covered = np.concatenate([self._is_covered, new], axis=1)
-        self._spectrum = fft.rfft(self._is_covered.astype(np.float32), axis=2)
+        self._spectrum = np.fft.rfft(self._is_covered, axis=2)
 
     def orbits(self, trains: list[Train]) -> list[CircularOrbit]:
         """Return the orbit of every satellite, its node counted from Greenwich at phase 0."""
@@ -100,7 +99,8 @@ class TrainGrid:
             crossing = train.track * 2 * math.pi / self._track.turns / self.num_tracks
             for number in range(self._sats_per_train):
                 along_track = (train.position + number * self.num_steps) * self._step
-                # Who is further along the track flies in a plane further west, which the Earth reaches later.
+                # Who is further along the track was at the crossing earlier. Until then the Earth has turned
+                # east under its plane, so the plane now stands further west over it.
                 node = crossing - self._track.days_per_turn * along_track
                 orbits.append(
                     CircularOrbit(
@@ -171,9 +171,13 @@ class TrainGrid:
 
     def _worth(self, weights: np.ndarray) -> np.ndarray:
         """Return the sum of the weights `[place, step]` that each train covers, `[track, position]`. It is a
-        correlation in time, which the Fourier transform gives for all positions at once."""
-        spectrum = np.conj(fft.rfft(weights.astype(np.float32), axis=1))[None] * self._spectrum
-        return fft.irfft(spectrum.sum(axis=1), self.num_steps, axis=1)
+        correlation in time, which the Fourier transform gives for all positions at once. The weights are
+        whole numbers, so rounding takes out its errors, and the choice is the same on every machine.
+
+        The transform is NumPy's. SciPy's leaves threads running in the process, and a later `fork` of a
+        process with threads can hang."""
+        spectrum = np.conj(np.fft.rfft(weights, axis=1))[None] * self._spectrum
+        return np.rint(np.fft.irfft(spectrum.sum(axis=1), self.num_steps, axis=1))
 
 
 def _best(worth: np.ndarray) -> Train:

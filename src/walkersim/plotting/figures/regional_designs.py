@@ -40,7 +40,8 @@ def draw() -> Figure:
 
 
 def _draw_by_latitude(axes: Axes) -> None:
-    """Draw what the best design found saves for one place, and what the lower bound leaves possible."""
+    """Draw what the best design found saves for one place, and what the lower bound leaves possible. Circles
+    are filled where no regional Walker Delta on the track is proven to save more."""
     rows = read_rows(TABLES / "places.csv")
     for turns, color in TURNS_SHOWN:
         of_track = [row for row in rows if row["track"] == f"{turns}/1"]
@@ -51,17 +52,21 @@ def _draw_by_latitude(axes: Axes) -> None:
         ]
         at_most = [100 * (1 - int(row["lower_bound"]) / int(row["band_sats"])) for row in of_track]
         axes.plot(latitudes, at_most, ":", color=color)
-        axes.plot(latitudes, walker, "o-", color=color, label=f"{turns} turns per day")
+        axes.plot(latitudes, walker, "-", color=color, label=f"{turns} turns per day")
+        for row, latitude, saved in zip(of_track, latitudes, walker, strict=True):
+            is_most = row["saved_sats"] == row["walkers_save_at_most"] and row["num_undecided_layouts"] == "0"
+            axes.plot(latitude, saved, "o", color=color, fillstyle="full" if is_most else "none")
         shown = [(x, y) for x, y in zip(latitudes, irregular, strict=True) if y > 0]
         axes.plot(*zip(*shown, strict=True), "x", color=color, markersize=7)
-    axes.plot([], [], "o-", color="gray", label="Walker, proven best")
+    axes.plot([], [], "o", color="gray", label="Walker, most that is possible")
+    axes.plot([], [], "o", color="gray", fillstyle="none", label="Walker, most found")
     axes.plot([], [], "x", color="gray", markersize=7, label="Irregular, best found")
     axes.plot([], [], ":", color="gray", label="Limit at the same height")
     axes.set(
         xlabel=axis_label("latitude", "deg"),
         ylabel=axis_label("satellites saved", "%"),
         xticks=(0, 20, 40, 60, 80),
-        ylim=(-1, 45),
+        ylim=(-1, 50),
     )
     axes.set_title("One Single Place", fontsize=10)
     axes.legend(fontsize=SMALL_PT, loc="upper left")

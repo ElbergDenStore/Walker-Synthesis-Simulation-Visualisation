@@ -5,11 +5,20 @@ import math
 from walkersim.exact_coverage.region_check import Region
 from walkersim.geometry.repeating_track import RepeatingTrack
 from walkersim.orbit_history.csv_table import Row
-from walkersim.synthesis.regional.cases import CaseAnswer, IrregularAnswer
+from walkersim.synthesis.regional.cases import REGIONS, CaseAnswer, IrregularAnswer, PLACE_WEST_deg
+from walkersim.synthesis.regional.designs import RegionalWalker
 
 ABOUT_CASES = (
-    "One region on one repeating track: the smallest regional Walker Delta, the band's minimum at its "
-    "height, a lower bound, and the smallest irregular design found with the band's minimum at its own."
+    "One region on one repeating track: a Walker Delta that serves it, the band's minimum at its height, a "
+    "lower bound, and the smallest irregular design found with the band's minimum at its own."
+)
+ABOUT_SAVINGS = (
+    "One regional design that saves satellites: planes, how much higher the band needs as few, and how much "
+    "the worst elevation with SGP4 is above the limit."
+)
+ABOUT_OTHER_WAY = (
+    "One wide region on one track: a design above 90 degrees of inclination, higher up, with fewer "
+    "satellites."
 )
 ABOUT_SATELLITES = (
     "The satellites of each irregular design, as degrees at phase 0: ascending node counted from Greenwich, "
@@ -37,10 +46,12 @@ def case_row(name: str, region: Region, track: RepeatingTrack, answer: CaseAnswe
         "inclination_deg": design.inclination_deg,
         "first_node_deg": "" if answer.smallest is None else answer.smallest.first_node_deg,
         "margin_deg": "" if answer.margin_deg is None else math.floor(answer.margin_deg * 1e4) / 1e4,
+        "on_track": str(answer.on_track),
         "num_tracks": "" if answer.smallest is None else answer.smallest.num_tracks,
         "saved_sats": saved,
         "saved_pct": round(100 * saved / band.num_sats, 1),
         "lower_bound": math.ceil(answer.lower_bound),
+        "lower_bound_of_track": math.ceil(answer.lower_bound_of_track),
         "walkers_save_at_most": answer.walkers.saves_at_most,
         "band_is_proven": band.is_proven,
         "num_heights_undecided": answer.num_heights_undecided,
@@ -77,7 +88,8 @@ def _irregular_columns(irregular: IrregularAnswer | None) -> Row:
 
 
 def satellite_rows(name: str, region: Region, answer: CaseAnswer) -> list[Row]:
-    """Return the rows of `irregular_designs.csv` for one answer, one for each satellite."""
+    """Return the rows of `cases_irregular.csv` or `places_irregular.csv` for one answer, one for each
+    satellite."""
     if answer.irregular is None:
         return []
     design = answer.irregular.design
@@ -93,3 +105,31 @@ def satellite_rows(name: str, region: Region, answer: CaseAnswer) -> list[Row]:
         }
         for orbit in design.orbits
     ]
+
+
+def track_of(row: dict[str, str]) -> RepeatingTrack:
+    """Return the track of a stored row."""
+    return RepeatingTrack(*map(int, row["track"].split("/")))
+
+
+def region_of(row: dict[str, str]) -> Region:
+    """Return the region of a stored row. Single places and pieces of a parallel begin at `PLACE_WEST_deg`."""
+    west_deg = REGIONS[row["region"]][1][0] if row["region"] in REGIONS else PLACE_WEST_deg
+    return Region(
+        (float(row["south_deg"]), float(row["north_deg"])),
+        (west_deg, west_deg + float(row["width_deg"])),
+        float(row["min_elevation_deg"]),
+    )
+
+
+def design_of(row: dict[str, str]) -> RegionalWalker:
+    """Return the Walker Delta of a stored row that flies on the track."""
+    num_sats, num_planes, phasing = map(int, row["walker"].split("/"))
+    return RegionalWalker(
+        track_of(row),
+        num_planes,
+        num_sats // num_planes,
+        phasing,
+        float(row["inclination_deg"]),
+        float(row["first_node_deg"]),
+    )

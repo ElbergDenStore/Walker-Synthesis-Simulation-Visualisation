@@ -14,7 +14,7 @@ from walkersim.orbit_history.element_sets import day_number
 from walkersim.orbit_history.ground_tracks import first_crossing_of_day_deg, sgp4_from_midnight
 from walkersim.orbit_history.region_tables import BAND_COUNTS, region_rows
 from walkersim.orbit_history.repeating_tracks import (
-    RepeatingTrack,
+    RepeatingOrbit,
     longest_mean_over_width,
     longitudes_between_tracks_deg,
     time_in_view,
@@ -27,7 +27,7 @@ LATITUDES_deg = np.array([0.0, 30.0, 55.0, 70.0])
 
 def test_the_height_makes_the_track_repeat():
     for turns, days in ((15, 1), (29, 2), (41, 3)):
-        height_m = RepeatingTrack(turns, days, 53.0).orbit_height_m
+        height_m = RepeatingOrbit(turns, days, 53.0).orbit_height_m
         assert turns_per_day(height_m, 53.0) == pytest.approx(turns / days, abs=1e-9)
     # Measured: the shell at 489.95 km and 43 degrees made 15.00116 turns a day.
     assert turns_per_day(489.95e3, 43.0) == pytest.approx(15.00116, abs=1e-3)
@@ -36,7 +36,7 @@ def test_the_height_makes_the_track_repeat():
 @pytest.mark.parametrize(("turns", "days", "min_elevation_deg"), [(15, 1, 30), (14, 1, 10), (29, 2, 0)])
 def test_the_time_in_view_is_that_of_positions_followed_all_along_the_track(turns, days, min_elevation_deg):
     """Every moment of every turn, and the elevation from the line of sight itself."""
-    track = RepeatingTrack(turns, days, 62.0)
+    track = RepeatingOrbit(turns, days, 62.0)
     longitudes = longitudes_between_tracks_deg(track, 8)
     along = np.radians(np.arange(0, 360 * turns, 0.25))
     inclination = np.radians(track.inclination_deg)
@@ -67,7 +67,7 @@ def test_the_time_in_view_is_that_of_sgp4_and_the_coverage_simulation():
     """One satellite, 14 turns a day, 60 degrees, flown until its track closes. SGP4's satellite swings by
     some kilometres about its mean height, and is lower in the north, so the times differ by up to 3
     percent."""
-    track = RepeatingTrack(14, 1, 60.0)
+    track = RepeatingOrbit(14, 1, 60.0)
     orbit = (track.orbit_height_m, track.inclination_deg, 20.0, 0.0)
     daily = DailyElements(
         np.array([day_number("2024-05-01")]), np.array([1]), *(np.array([[number]]) for number in orbit)
@@ -90,7 +90,7 @@ def test_the_time_in_view_is_that_of_sgp4_and_the_coverage_simulation():
 
 
 def test_a_region_as_wide_as_the_distance_between_tracks_gains_nothing():
-    track = RepeatingTrack(15, 1, 53.0)
+    track = RepeatingOrbit(15, 1, 53.0)
     share = time_in_view(track, LATITUDES_deg, longitudes_between_tracks_deg(track), 20.0)
     place, half, whole = (longest_mean_over_width(share, width) for width in (0, 0.5, 1))
     assert (place >= half).all() and (half >= whole).all()

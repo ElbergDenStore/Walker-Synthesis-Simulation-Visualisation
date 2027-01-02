@@ -26,6 +26,7 @@ two cells of half the width.
 import math
 from collections import deque
 from dataclasses import dataclass, replace
+from typing import NamedTuple
 
 import numpy as np
 
@@ -33,6 +34,7 @@ from walkersim.constants import EARTH_RADIUS_EQUATOR_m
 from walkersim.exact_coverage.region_check import PatternOverEarth, Region, geometry_over_earth
 from walkersim.geometry.repeating_track import RepeatingTrack
 from walkersim.synthesis.regional.designs import RegionalWalker, delta_over_earth
+from walkersim.synthesis.regional.open_offsets import OpenOffsets
 
 PLACES_PER_LOOK, LOOKS = 256, 2
 """The random places with which each cell begins."""
@@ -65,6 +67,14 @@ class Inclinations:
         return [Inclinations(self.middle_deg - half, half), Inclinations(self.middle_deg + half, half)]
 
 
+class Numbers(NamedTuple):
+    """Walker's T/P/F as whole numbers."""
+
+    num_planes: int
+    sats_per_plane: int
+    phasing: int
+
+
 @dataclass(frozen=True)
 class Settled:
     """What is known of one T/P/F in one cell of inclinations."""
@@ -78,11 +88,10 @@ class Settled:
 def settle(
     track: RepeatingTrack,
     region: Region,
-    numbers: tuple[int, int, int],
+    numbers: Numbers,
     inclinations: Inclinations,
 ) -> Settled:
-    """Look for a design with these numbers (planes, satellites per plane, phasing) in a cell of inclinations,
-    or show that every one has a gap."""
+    """Look for a design with these numbers in a cell of inclinations, or show that every one has a gap."""
     every_offset = OpenOffsets(2 * math.pi / track.turns / track.num_distinct_tracks(*numbers))
     random = np.random.default_rng(0)
     inclinations = _without_rings_over_the_equator(track, region, numbers, inclinations, random)
@@ -114,7 +123,7 @@ def settle(
 def _without_rings_over_the_equator(
     track: RepeatingTrack,
     region: Region,
-    numbers: tuple[int, int, int],
+    numbers: Numbers,
     inclinations: Inclinations,
     random: np.random.Generator,
 ) -> Inclinations:
@@ -137,51 +146,6 @@ def _without_rings_over_the_equator(
     return Inclinations((first_deg + last_deg) / 2, (last_deg - first_deg) / 2)
 
 
-class OpenOffsets:
-    """The offsets, from 0 to a period, for which no gap is known yet. Angles in radians."""
-
-    def __init__(self, period: float, pieces: list[tuple[float, float]] | None = None) -> None:
-        self.period = period
-        self.pieces = [(0.0, period)] if pieces is None else pieces
-        """First and last offset of each piece."""
-
-    def without(self, first: np.ndarray, last: np.ndarray) -> "OpenOffsets":
-        """Return what is left without the ranges from `first` to `last`, `[range]`, and those a whole number
-        of periods away."""
-        if (last - first >= self.period).any():
-            return OpenOffsets(self.period, [])
-        first, last = first % self.period, last - (first // self.period) * self.period
-        ranges = sorted(
-            [*zip(first.tolist(), last.tolist(), strict=True)]
-            + [*zip((first - self.period).tolist(), (last - self.period).tolist(), strict=True)]
-        )
-        pieces = []
-        for start, end in self.pieces:
-            for from_here, to_here in ranges:
-                if to_here <= start:
-                    continue
-                if from_here >= end:
-                    break
-                if from_here > start:
-                    pieces.append((start, from_here))
-                start = to_here
-            if start < end:
-                pieces.append((start, end))
-        return OpenOffsets(self.period, pieces)
-
-    def random_ones(self, count: int, random: np.random.Generator) -> np.ndarray:
-        """Return open offsets, the same number from each piece, and more or less `count`."""
-        per_piece = max(count // len(self.pieces), 1)
-        first, last = np.array(self.pieces).T
-        return (first + random.random((per_piece, len(first))) * (last - first)).ravel()
-
-    @property
-    def middle_of_widest(self) -> float:
-        """The middle of the widest open piece."""
-        first, last = max(self.pieces, key=lambda piece: piece[1] - piece[0])
-        return (first + last) / 2
-
-
 class _Look:
     """The constellation in the middle of a cell of inclinations, for every offset."""
 
@@ -189,7 +153,7 @@ class _Look:
         self,
         track: RepeatingTrack,
         region: Region,
-        numbers: tuple[int, int, int],
+        numbers: Numbers,
         cell: Inclinations,
         random: np.random.Generator,
         greatest_height_m: float | None = None,
@@ -208,7 +172,9 @@ class _Look:
         ]
         self._ranges = np.radians(ranges_deg).T
         """First and last latitude, longitude and phase, `[2, 3]`."""
-        # Only the satellites move when the orbits tilt, so the rate is without the turning of the Earth.
+        # Only the satellites move when the orbits tilt. This rate also has the turning of the Earth in it, so
+        # it is up to 9 percent larger than needed: that rules out no more than is true, and takes a little
+        # longer.
         tilt = math.radians(cell.half_width_deg)
         self._lost_by_tilt = self._geometry.rate_per_orbit_angle * tilt
 

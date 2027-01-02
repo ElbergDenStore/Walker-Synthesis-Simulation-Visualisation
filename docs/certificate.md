@@ -28,8 +28,10 @@ time step". The second option can be done exactly, for all time.
   phase, and it repeats after one satellite spacing. The region that is simulated is a full latitude band, which looks
   the same however far the Earth has turned. Covering at all phases from 0 to 360°/S is covering for ever, from any
   start time. (Reviewer 1 makes the same point under "Zonal, not regional". The 73°W to 33°E box in the text has the
-  same answer in the long run, because the Earth's turn brings every gap of the band over it, unless the ground
-  track repeats.)
+  same answer in the long run, because the Earth's turn brings every gap of the band over it. If the ground track
+  repeats, that is so for every box at least as wide as the distance between neighbouring crossings of the equator, 24
+  to 30° of longitude on tracks of 12 to 15 turns a day, and this box is 107° wide. For a narrower one it is not:
+  `docs/regional_designs.md`.)
 - **The margin.** For a point and a phase: the footprint radius minus the angle to the nearest satellite. A negative
   margin is about the radius of the uncovered cap (exactly so on a sphere). Its sign is exact on the WGS84 ellipsoid too:
   it is the elevation rule of the simulation.
@@ -549,7 +551,11 @@ stored one has a gap in those axes, so the search would have to be made again. A
   (`docs/findings.md`, "Is it the global minimum?").
 - **More than the family of Stars.** Unequal distances between the planes, shifts that differ from plane to plane and inclinations below 80° are
   not part of the proof for the near-polar Star. (Below 80° two searches found nothing smaller: `docs/baseline.md`.)
-- **Longitude boxes.** The minimum is for the full band.
+- **Narrow regions on a repeating track.** The minimum is for the full band, all longitudes. It is also the minimum for a
+  box of latitudes and longitudes, for circular orbits of one height and inclination, if the track does not repeat, or if
+  it repeats and the box is at least as wide as the distance between its crossings of the equator. For a narrower box on a
+  repeating track fewer can do, and for a country that is wide only at some of its latitudes the question is open
+  (`docs/regional_designs.md`).
 - **A connection to the ground.** The check asks for a satellite in view of every user. With ground stations or
   inter-satellite links as a requirement (`[backhaul]`) it does not apply, and coverage can only be sampled (D45).
 - **Time.** "All time" is time in the model. The real Earth's axis moves by 0.006° a year against the orbits. About its own

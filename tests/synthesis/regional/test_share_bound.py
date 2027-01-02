@@ -8,7 +8,7 @@ from walkersim.constants import EARTH_RADIUS_EQUATOR_m
 from walkersim.exact_coverage.region_check import Region
 from walkersim.geometry.repeating_track import RepeatingTrack
 from walkersim.propagation import CircularOrbit
-from walkersim.synthesis.regional.share_bound import ShareBound
+from walkersim.synthesis.regional.share_bound import ShareBound, best_weights
 
 
 def test_no_satellite_is_in_view_for_a_larger_share_than_the_bound_allows():
@@ -44,3 +44,16 @@ def test_a_wide_region_has_the_bound_of_its_band():
 def test_a_place_that_no_satellite_ever_sees_cannot_be_served():
     bound = ShareBound(RepeatingTrack(14), Region((80.0, 80.0), (0.0, 0.0), 20.0))
     assert math.isinf(bound.between(0, 40))
+
+
+def test_no_other_weights_give_a_smaller_largest_share():
+    """If tracks are mixed instead of places, so that the smallest share of any place is largest, the same
+    number comes out (the minimax theorem). No weights of the places can be below it."""
+    random = np.random.default_rng(0)
+    for _ in range(50):
+        num_places, num_cells = (int(number) for number in random.integers([1, 1], [30, 200]))
+        shares = random.random((num_places, num_cells)) * (random.random((num_places, num_cells)) < 0.6)
+        shares[:, 0] += 0.01
+        weights, mixture = best_weights(shares), best_weights(1.1 - shares.T)
+        assert weights.sum() == pytest.approx(1)
+        assert (weights @ shares).max() == pytest.approx((shares @ mixture).min(), rel=1e-9)

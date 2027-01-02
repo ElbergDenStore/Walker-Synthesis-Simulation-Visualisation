@@ -310,10 +310,7 @@ From `walkersim.geometry.repeating_track`.
 
 | Name | What it does |
 |---|---|
-| `RepeatingTrack` | a track that closes after so many `turns` in so many `days`. `orbit_height_m(inclination_deg)` is the height that takes, `num_distinct_tracks(num_planes, sats_per_plane, phasing)` on how many different tracks a Walker Delta flies |
-
-This is not the class of the same name in `walkersim.orbit_history.repeating_tracks`, which has an inclination of its own and counts heights as
-published orbits do (up to 6.5 km apart).
+| `RepeatingTrack` | a track that closes after so many `turns` in so many `days`. `orbit_height_m(inclination_deg, mean_motion)` is the height that takes, by default that of a circle, which all designs have; with the mean motion of published orbits it is the mean height of a real satellite, up to 7 km away. `num_distinct_tracks(num_planes, sats_per_plane, phasing)` on how many different tracks a Walker Delta flies |
 
 From `walkersim.exact_coverage.region_check`.
 
@@ -327,10 +324,12 @@ From `walkersim.synthesis.regional`.
 | Name | What it does |
 |---|---|
 | `designs.RegionalWalker` | a Walker Delta at a place over the Earth; `worst_point(region)` checks it |
-| `walker_search.search_walkers(track, region, bound, band)` | the smallest ones for a region, where they have fewer satellites than the band's minimum, with proof |
+| `walker_search.search_walkers(track, region, bound, band)` | for each cell of 2 degrees of inclination, a design for a region with fewer satellites than the band's minimum at its height, or the proof that there is none |
 | `share_bound.ShareBound(track, region)` | how few satellites could ever be enough |
 | `irregular.search_irregular(track, region, inclination_deg)` | a dense Walker pattern with the satellites taken away that the region does not need; proven to cover, not proven to be the smallest |
 | `cases.answer_case(track, region, with_irregular)` | all of this for one region and track |
+| `savings.height_for_band_m(region, num_sats, from_height_m)` | how high the whole band can be served with so many satellites |
+| `savings.lowest_elevation_deg(design, region, day)` | the worst elevation over a region on a day, flown with SGP4 |
 
 One region from orbits that linger over it: ellipses, geosynchronous and medium orbits whose ground track repeats
 (`docs/regional_ellipses.md`). On the command line: `walkersim synthesize ellipses`.
@@ -527,9 +526,47 @@ From `walkersim.orbit_history.repeating_tracks`. What a place gains from satelli
 
 | Name | What it does |
 |---|---|
-| `RepeatingTrack` | a circular orbit whose track closes after so many `days` and `turns`, at an `inclination_deg`; `orbit_height_m` is the height that takes |
+| `RepeatingOrbit` | a circular orbit whose track closes after so many `days` and `turns`, at an `inclination_deg`; `orbit_height_m` is the mean height that takes, as published orbits count it |
 | `time_in_view(track, latitude_deg, longitude_deg, min_elevation_deg)` | the share of the time that one satellite is in view, `[latitude, longitude]` |
 | `longest_mean_over_width(share, width)` | the mean share of a region at the best longitude for it |
+
+Which real satellites keep a ground track, and what real regional systems serve: `docs/real_regional_constellations.md`. On the command line, `walkersim
+real-constellations DIR --only regional --output DIR`.
+
+From `walkersim.orbit_history.payloads`.
+
+| Name | What it does |
+|---|---|
+| `read_payloads(path)` | every `Payload` of the catalogue, by number |
+| `read_payload_series(folder, payloads)` | the element sets of all of them through the year |
+
+From `walkersim.orbit_history.track_hold`.
+
+| Name | What it does |
+|---|---|
+| `track_history(sets)` | `TrackHistory` of one satellite: `turns_per_day`, and the longitude of its track at every set for a cycle of so many turns and days |
+| `best_held_cycle(history, limits)` | the `HeldCycle` that it keeps best, with the `band_deg` it stayed in and the `chance` of that |
+| `Limits` | what a track must keep to count as held; `allow(cycle)` decides |
+
+From `walkersim.orbit_history.held_tracks`.
+
+| Name | What it does |
+|---|---|
+| `track_satellites(sets, payloads)` | a `TrackedSatellite` for each payload, with `is_held`, `is_flown` and `state` |
+
+From `walkersim.orbit_history.common_tracks`.
+
+| Name | What it does |
+|---|---|
+| `common_tracks(today, payloads)` | a `CommonTrack` for each low group whose satellites share one short repeating track, from one element set each |
+
+From `walkersim.orbit_history.service`. Ellipses and high orbits included.
+
+| Name | What it does |
+|---|---|
+| `positions_ecef(sets, days)` | SGP4 positions of real satellites, one element set each, `[time, satellite, xyz]` |
+| `service_over(positions_m, num_needed)` | `Service` on a grid of the whole Earth: lowest elevation over the time, mean number in view, distance |
+| `unevenness(mean_in_view)` | how much the longitudes of each latitude differ |
 
 ## Figures
 
