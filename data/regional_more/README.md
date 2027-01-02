@@ -31,3 +31,9 @@ regional-more`; the lines above each table name the version of the program that 
 - `sgp4_spare_deg_day_0`, `sgp4_covers_to_day`: flown with SGP4 from the same places and never corrected: how far the highest
   satellite stands above the minimum elevation at the worst of 10 000 random moments of the first day; and the last of the
   days 0, 1, 2, 3, 5, 7, 10, 14, 21 and 30 up to which no gap was met on any of these days.
+
+The rows of `irregular.csv` were made over ten hours while the search was still being improved, those for single places last
+and with more tries. Made again, a row can name another design or another nearest miss. In rows without a design that were
+made early (Denmark and New Zealand, but for Denmark with 20 degrees on 13 and 15 turns and New Zealand with 20 degrees on 13
+turns), the inclination was not yet kept on its side of 90 degrees, so a nearest miss there may belong to another height. Every
+design was checked as it is stored (`tests/synthesis/regional/test_more_tables.py`).
