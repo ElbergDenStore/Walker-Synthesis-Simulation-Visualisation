@@ -55,7 +55,7 @@ below 20 degrees during a whole repeat: the highest one, or for navigation the f
 | Zhihui Tianwang-1 (China) | 2 | 20 200 km, 53° | 2 in 1 | 0.4 and 1.0° | not calculated | each other |
 | O3b (SES) | 30 | 8070 km, equator | 4.98 turns a day | no track to hold | 68 %: 40° S to 40° N, all around | each other: one rate |
 | XMM-Newton (ESA) | 1 | 48 h ellipse, 63 to 68° | 1 in 2 | 4.7°, pushed | a telescope *(not sourced)* | Earth |
-| OneWeb | 637 in twelve planes | 1175 to 1219 km, 87.93 to 87.89° | no cycle | no | a band (`docs/real_constellations.md`) | each other: the planes |
+| OneWeb | 636 in twelve planes | 1175 to 1219 km, 87.93 to 87.89° | no cycle | no | a band (`docs/real_constellations.md`) | each other: the planes |
 | TeLEOS-2 (Singapore) | 1 | 584 km, 10° | 44 in 3 | 0.07° | passes over 10° S to 10° N | Earth |
 | 56 other low satellites of the year | | 460 to 1340 km | 1 to 27 days | mostly 0.003 to 0.4° | bands (section 5) | Earth, and mostly the Sun |
 
