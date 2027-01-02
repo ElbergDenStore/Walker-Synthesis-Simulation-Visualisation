@@ -110,6 +110,7 @@ AVAILABLE_FIGURES = {
 }
 MAP_ABOVE_CURVES_px = (1800, 1980)
 OTHER_SIZES_px = {
+    "regional-designs": (1800, 1500),
     "ellipses-against-walker": (2250, 1560),
     "ellipse-24h": MAP_ABOVE_CURVES_px,
     "ellipse-16h": MAP_ABOVE_CURVES_px,

@@ -1,9 +1,9 @@
 import math
 
 import numpy as np
-from walkersim._core import CircularOrbit, KeplerCpu, UniformRotation
+import pytest
+from walkersim._core import KeplerCpu, UniformRotation
 
-from walkersim.coverage import simulate_coverage
 from walkersim.exact_coverage.region_check import Region
 from walkersim.geometry.repeating_track import RepeatingTrack
 from walkersim.propagation import sgp4_propagator
@@ -24,20 +24,22 @@ def test_mirrored_orbits_are_at_the_opposite_latitude():
     np.testing.assert_allclose(there, here * (1, 1, -1), atol=1e-3)
 
 
-def test_no_sample_is_below_the_lowest_elevation():
-    """Against the kernel of the simulation, at other places and moments of the same day."""
-    lowest_deg = sgp4_flight.lowest_elevation_deg(DESIGN, REGION, day=0)
-    random = np.random.default_rng(3)
-    orbits = sgp4_flight._from_greenwich(DESIGN.orbits)
-    assert all(isinstance(orbit, CircularOrbit) for orbit in orbits)
-    propagator = sgp4_propagator(orbits, sgp4_flight.START)
-    latitude_deg, longitude_deg = random.uniform(40, 50, 60), random.uniform(0, 20, 60)
-    moments_s = np.sort(random.uniform(0, 86400, 4000))
-    for limit_deg, sees_gap in ((lowest_deg - 1e-3, False), (lowest_deg + 1.0, True)):
-        coverage = simulate_coverage(
-            propagator, latitude_deg, longitude_deg, moments_s, limit_deg, num_threads=1
-        )
-        assert bool(coverage.num_uncovered_steps.sum()) is sees_gap
+def test_a_dip_of_some_seconds_is_found_between_the_samples():
+    """198 satellites for New Zealand with 25 degrees: the highest one sinks to 0.085 degrees above the limit
+    at 38.600 degrees south and 174.447 east, 5324.3 s after the start. 5 s later it stands a degree higher.
+    Another program, with the package `sgp4`, gives 0.088 there."""
+    design = RegionalWalker(RepeatingTrack(15), 198, 1, 183, 51.951, 9.855)
+    strip = Region((-39.1, -38.6), (174.2, 177.8), 25.0)
+    moments_s = sgp4_flight.SECONDS_PER_DAY * np.random.default_rng(4).random(sgp4_flight.NUM_MOMENTS)
+    view = sgp4_flight._View(sgp4_propagator(sgp4_flight._from_greenwich(design.orbits), sgp4_flight.START))
+    at_the_dip, later = np.degrees(
+        np.arcsin(view._highest(np.array([[-38.6, 174.447]]), np.array([5324.3, 5329.3]))[:, 0])
+    )
+    assert at_the_dip == pytest.approx(25.085, abs=0.005)
+    assert later > 25.9
+    sampled, _ = view.lowest_of_each_place(sgp4_flight._places_of(strip)[0], moments_s)
+    assert math.degrees(math.asin(sampled.min())) > 25.15
+    assert sgp4_flight.lowest_elevation_deg(design, strip, day=0) == pytest.approx(25.085, abs=0.005)
 
 
 def test_the_south_has_more_to_spare_than_the_north():

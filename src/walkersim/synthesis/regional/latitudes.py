@@ -1,4 +1,4 @@
-"""Which latitudes, and which heights, decide how many satellites a region needs. Three tables, from the rows
+"""Which latitudes, and which heights, decide how many satellites a region needs. Four tables, from the rows
 of `outlines.csv`:
 
 - `edges.csv`: the band's minimum for fewer latitudes, at the height of the row. It shows what the narrow
@@ -6,6 +6,8 @@ of `outlines.csv`:
 - `gap_latitudes.csv`, for each design that saves satellites: its lowest margin in each strip of latitude,
   in the longitudes of the region and in all longitudes. Where the second one is negative, the strip is
   covered only because the tracks lie where they do. If they are moved, the gap comes over the region there.
+- `kinds.csv`, for each design of a box or an outline that saves satellites: where its gaps are
+  (`saving_kinds.py`).
 - `steps.csv`, for two such designs: the band's minimum at heights about that of the design.
 """
 
@@ -19,8 +21,8 @@ from walkersim.synthesis.regional.tables import design_of, is_saving, region_of,
 
 REGIONS_OF_EDGES = ("Greenland", "The paper's region")
 TRACKS_OF_EDGES = ("15/1", "13/1")
-FURTHER_NORTH_deg = (0, 1, 2, 4, 6, 8, 10)
-FURTHER_SOUTH_deg = (2, 4)
+SOUTHERN_EDGE_MOVED_NORTH_deg = (0, 1, 2, 4, 6, 8, 10)
+NORTHERN_EDGE_MOVED_SOUTH_deg = (2, 4)
 WITHOUT_FAR_ENDS_deg = {
     "Greenland": (60.3, 83.6),
     "New Zealand": (-47.3, -34.4),
@@ -30,7 +32,7 @@ WITHOUT_FAR_ENDS_deg = {
 Campbell Islands, Indonesia without Rote and Savu."""
 KM_OF_STEPS = {
     ("Greenland", "20.0", "15/1"): [number / 2 for number in range(-10, 41)],
-    ("New Zealand", "25.0", "14/1"): list(range(-15, 126, 5)),
+    ("New Zealand's main islands", "25.0", "13/1"): list(range(-20, 91)),
 }
 """For two designs, by how many km the heights of `steps.csv` are above that of the design."""
 TOLERANCE_deg = 1e-3
@@ -48,8 +50,8 @@ def edge_rows(table: str, row: dict[str, str]) -> Iterator[Row]:
     south_deg, north_deg = region_of(table, row).latitude_range_deg
     edges_deg = [(south_deg, north_deg)]
     if row["region"] in REGIONS_OF_EDGES and row["track"] in TRACKS_OF_EDGES:
-        edges_deg = [(south_deg + further, north_deg) for further in FURTHER_NORTH_deg]
-        edges_deg += [(south_deg, north_deg - further) for further in FURTHER_SOUTH_deg]
+        edges_deg = [(south_deg + further, north_deg) for further in SOUTHERN_EDGE_MOVED_NORTH_deg]
+        edges_deg += [(south_deg, north_deg - further) for further in NORTHERN_EDGE_MOVED_SOUTH_deg]
     if is_saving(row) and row["region"] in WITHOUT_FAR_ENDS_deg:
         edges_deg.append(WITHOUT_FAR_ENDS_deg[row["region"]])
     for latitudes_deg in edges_deg:

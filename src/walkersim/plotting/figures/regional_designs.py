@@ -23,12 +23,16 @@ TABLES = REPOSITORY / "data/regional_designs"
 TURNS_SHOWN = ((15, BLUE), (13, ORANGE))
 TURNS_OF_WIDTHS = 15
 SMALL_PT = 9
+BELOW = {"loc": "upper center", "bbox_to_anchor": (0.5, -0.22)}
+"""Where a legend hides no point."""
+SIZE_in = (6, 5)
+"""Higher than other figures, for the legends below the axes."""
 
 
 def draw() -> Figure:
     """Draw both parts."""
     apply_style()
-    figure, (by_latitude, by_width) = plt.subplots(1, 2, width_ratios=(1.2, 1))
+    figure, (by_latitude, by_width) = plt.subplots(1, 2, width_ratios=(1.2, 1), figsize=SIZE_in)
     _draw_by_latitude(by_latitude)
     _draw_by_width(by_width)
     figure.suptitle(
@@ -57,19 +61,19 @@ def _draw_by_latitude(axes: Axes) -> None:
             is_most = row["saved_sats"] == row["walkers_save_at_most"] and row["num_undecided_layouts"] == "0"
             axes.plot(latitude, saved, "o", color=color, fillstyle="full" if is_most else "none")
         shown = [(x, y) for x, y in zip(latitudes, irregular, strict=True) if y > 0]
-        axes.plot(*zip(*shown, strict=True), "x", color=color, markersize=7)
+        axes.plot(*zip(*shown, strict=True), "x", color="black", markersize=6, zorder=3)
     axes.plot([], [], "o", color="gray", label="Walker, most that is possible")
     axes.plot([], [], "o", color="gray", fillstyle="none", label="Walker, most found")
-    axes.plot([], [], "x", color="gray", markersize=7, label="Irregular, best found")
+    axes.plot([], [], "x", color="black", markersize=6, label="Irregular, best found")
     axes.plot([], [], ":", color="gray", label="Limit at the same height")
     axes.set(
         xlabel=axis_label("latitude", "deg"),
         ylabel=axis_label("satellites saved", "%"),
         xticks=(0, 20, 40, 60, 80),
-        ylim=(-1, 50),
+        ylim=(-1, 30),
     )
     axes.set_title("One Single Place", fontsize=10)
-    axes.legend(fontsize=SMALL_PT, loc="upper left")
+    axes.legend(fontsize=SMALL_PT, **BELOW)
 
 
 def _draw_by_width(axes: Axes) -> None:
@@ -90,7 +94,7 @@ def _draw_by_width(axes: Axes) -> None:
         ylim=(66, 80),
     )
     axes.set_title(f"At 30° Latitude, {TURNS_OF_WIDTHS} Turns per Day", fontsize=10)
-    axes.legend(fontsize=SMALL_PT, loc="upper left")
+    axes.legend(fontsize=SMALL_PT, **BELOW)
 
 
 def make(output_dir: Path) -> list[Path]:

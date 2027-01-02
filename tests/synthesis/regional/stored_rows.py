@@ -21,6 +21,10 @@ SAVINGS = {
     for row in read_rows(TABLES / "savings.csv")
 }
 EDGES = read_rows(TABLES / "edges.csv")
+KINDS = {
+    (row["table"], row["region"], row["min_elevation_deg"], row["track"]): row
+    for row in read_rows(TABLES / "kinds.csv")
+}
 
 
 def saved(row: dict[str, str], km_higher: int = 0) -> int:
