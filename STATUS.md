@@ -220,10 +220,10 @@ reproduce it.
   `docs/regional_designs.md`), refereed and being corrected. **Do not quote its new headlines yet.** The 14 outline designs cover, by the referee's own
   code. But New Zealand's "198 for 237" needs the small islands far in its south (a band for the main islands alone needs 192; the outline of the main
   islands alone gives 177 for 198), and Greenland's "105 for 111" is one satellite 0.6 km higher, where the band's minimum steps down to 106.
-- #75 What is possible for a region on ellipses and geosynchronous orbits, and what it costs (task 74): a first version is on the branch
-  (`docs/regional_ellipses.md`), refereed and being corrected. **Do not quote it yet.** The counts and both proofs held against the referee. The section on
-  orbits left alone for a year is partly wrong (61 of 179 low-perigee designs come below 100 km, not 19; SGP4 has no resonance for 12-hour circles), and
-  the column "Region only, 1200 km" compares two heights.
+- #75 What is possible for a region on ellipses and geosynchronous orbits, and what it costs (task 74): on the branch (`docs/regional_ellipses.md`), refereed,
+  corrected once and read again. The counts and both proofs held against the referee (D69). Orbits left alone are now integrated with the gravity field, the
+  Sun and the Moon (D70), and the first gaps agree with the referee's to five days. A last round of twelve smaller faults is with the worker (no test guards
+  the 12-hour resonance; the command to make the tables again makes nothing). **Not closed yet.**
 - #76 Several low shells held to the Earth, and irregular designs with a certified gap (task 75): under way
 - then one page that shows it all, checked by a referee (task 76)
 
