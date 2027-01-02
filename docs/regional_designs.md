@@ -30,8 +30,8 @@ and by its outline, as a stack of strips of half a degree of latitude, each from
   km), and 155 where it needs 158 (20°, 496 km). Denmark, 7° wide: 35 where it needs 37 (25°, 1217 km).
 - **24 of the 31 designs for boxes and places that save satellites also hold on more real orbits** (`savings.csv`):
   flown with SGP4, without any correction, they left no gap at ten thousand random moments of the first day, nor of a
-  day a month later. All those named above do, but for the strip of 4°, whose margin is smaller than what satellites 7
-  km lower would lose. The other 7 leave gaps of up to 0.39° of elevation: 55° north with 20° on 15/1 (56 satellites);
+  day a month later. The boxes and places named above do, but for the strip of 4°, whose margin is smaller than what
+  satellites 7 km lower would lose. The other 7 leave gaps of up to 0.39° of elevation: 55° north with 20° on 15/1 (56 satellites);
   55° north with 20° on 14/1 (36 satellites); 35° north with 20° on 13/1 (27 satellites); 20° north with 20° on 15/1 (45
   satellites); 40° north with 20° on 15/1 (75 satellites); 60° north with 20° on 15/1 (64 satellites); 70° north with
   20° on 13/1 (20 satellites).
