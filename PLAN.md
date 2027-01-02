@@ -366,7 +366,7 @@ run in parallel.
 | 73 | The real constellations that are regional, or held in step across heights and inclinations: a measured survey (D68; issue 74) | M10 | 68 | every system found by a stated rule from the catalogue; every claim of intent has a source or is marked |
 | 74 | What is possible for a region when the orbit may be an ellipse or geosynchronous, and what it costs (D68; issue 75) | M10 | 71 | one table of the fewest satellites per region and kind of orbit beside the Walker answers; three known systems found again |
 | 75 | Several low shells held to the Earth by repeating tracks, and irregular designs with a certified gap (D68; issue 76) | M10 | 71, 72 | every design proven to cover; every number marked as proven smallest, smallest found with its gap, or undecided |
-| 76 | One page that shows what is possible for a region, with pictures, checked by a referee (D68) | M10 | 72 to 75 | the owner can see every kind of design and its cost on one page |
+| 76 | One page that shows what is possible for a region, with pictures, checked by a referee (D68; issue 77) | M10 | 72 to 75 | the owner can see every kind of design and its cost on one page |
 | 24 | README, `docs/deviations.md`, remove MATLAB (reference data kept as fixtures, D30), final report | M6 | all, last (D31) | M6's pass line |
 
 ## Working unattended

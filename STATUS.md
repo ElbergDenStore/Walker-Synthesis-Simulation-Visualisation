@@ -225,7 +225,8 @@ reproduce it.
   Sun and the Moon (D70), and the first gaps agree with the referee's to five days. A last round of twelve smaller faults is with the worker (no test guards
   the 12-hour resonance; the command to make the tables again makes nothing). **Not closed yet.**
 - #76 Several low shells held to the Earth, and irregular designs with a certified gap (task 75): under way
-- then one page that shows it all, checked by a referee (task 76)
+- #77 One page that shows what is possible for a region, with pictures, checked by a referee (task 76): written as an issue; starts when #73, #75 and #76
+  are in
 
 New work starts as a GitHub issue; `python3 tools/tasks.py` lists the open ones.
 
