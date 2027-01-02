@@ -399,6 +399,12 @@ Nothing here blocks the work. The first three change what the paper can say.
   referee: the paper's region is 107 degrees wide, so among Walker constellations the band is enough for it even
   on a repeating track; only a single place or a narrow country can save satellites (13 % and 5 % at most), with one
   satellite per orbital plane. You then said that the regional designs stay out of the website and the paper (D68). Still yours: whether the paper should cite `docs/real_constellations.md` for its reason for one shell. The sentence on repeating tracks in the 101 (entry on why coverage is zonal) stays: "keep the sentence in the 101" (you, 1 January).
+- **A regional saving is stated against the band 5 km higher; the 5 km are a choice (D71).** The band's smallest
+  number falls in steps as the height grows, so a saving "at equal height" can be undone by a few hundred metres
+  (Greenland: 6 satellites at 573.7 km, 1 less than a kilometre higher). The study therefore gives every saving at
+  equal height, 1 km and 5 km higher, and its text uses 5 km, about as much as a satellite swings about its circle.
+  Say if you want another distance; the 1 km column is in `data/regional_designs/savings.csv` either way.
+
 - **The "7 km lower" of the website is the shift from J2 and J3 alone**, which is also all that SGP4 has of the
   Earth's field (with J4). An integration with the terms up to J9, whose values were typed from memory and not checked
   against a source, gives 6.4 to 6.7 km at 75 degrees, 9.0 to 9.5 km for polar orbits and a small or reversed shift
