@@ -6,7 +6,7 @@
   "seed": null,
   "notes": "Measured from public two-line elements (Figshare 29067764, CelesTrak); docs/real_regional_constellations.md says how and with what limits.",
   "git": {
-    "commit": "9fb9be6f82bc0999a7d8023af18c67175167263d",
+    "commit": "23e427ae9c958c469a5339cd45e20d5cda851358",
     "dirty": false
   },
   "versions": {
@@ -16,5 +16,5 @@
     "scipy": "1.18.1",
     "matplotlib": "3.11.2"
   },
-  "created_utc": "2027-01-01T23:28:45+00:00"
+  "created_utc": "2027-01-02T01:24:21+00:00"
 }
