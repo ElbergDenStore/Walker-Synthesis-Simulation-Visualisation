@@ -165,8 +165,8 @@
   "seed": null,
   "notes": "From stored results: data/regional_ellipses, data/regional_designs and data/real_regional. docs/regional.md explains them.",
   "git": {
-    "commit": "3a0061c07ebb6301f3cab5e140d72e586aad743c",
-    "dirty": true
+    "commit": "4c863058496c12e0152914707b225b7891a0328e",
+    "dirty": false
   },
   "versions": {
     "python": "3.13.18",
@@ -175,5 +175,5 @@
     "scipy": "1.18.1",
     "matplotlib": "3.11.2"
   },
-  "created_utc": "2027-01-02T14:34:54+00:00"
+  "created_utc": "2027-01-02T14:35:09+00:00"
 }
