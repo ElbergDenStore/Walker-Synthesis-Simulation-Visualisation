@@ -34,6 +34,10 @@ ABOUT_GAP_LATITUDES = (
     "One strip of latitude of a design of outlines.csv that saves satellites: its proven lowest margin in "
     "the longitudes of the region, and in all longitudes."
 )
+ABOUT_STEPS = (
+    "The band's minimum at heights about that of a design of outlines.csv that saves satellites, the "
+    "greatest height first."
+)
 ABOUT_SATELLITES = (
     "The satellites of each irregular design, as degrees at phase 0: ascending node counted from Greenwich, "
     "and place along the orbit counted from the node."
@@ -42,7 +46,7 @@ ABOUT_SATELLITES = (
 
 def case_row(name: str, region: Area, track: RepeatingTrack, answer: CaseAnswer) -> Row:
     """Return the row of `cases.csv` for one answer."""
-    band, design = answer.band, answer.smallest or answer.band.design
+    band, design = answer.band, answer.design or answer.band.design
     south_deg, north_deg = region.latitude_range_deg
     saved = band.num_sats - design.num_sats
     return {
@@ -55,13 +59,13 @@ def case_row(name: str, region: Area, track: RepeatingTrack, answer: CaseAnswer)
         "orbit_height_km": round(band.design.orbit_height_km, 1),
         "band_sats": band.num_sats,
         "regional_sats": design.num_sats,
-        "kind": band.design.kind if answer.smallest is None else "delta",
+        "kind": band.design.kind if answer.design is None else "delta",
         "walker": design.walker_notation,
         "inclination_deg": design.inclination_deg,
-        "first_node_deg": "" if answer.smallest is None else answer.smallest.first_node_deg,
-        "margin_deg": "" if answer.margin_deg is None else math.floor(answer.margin_deg * 1e4) / 1e4,
+        "first_node_deg": "" if answer.design is None else answer.design.first_node_deg,
+        "margin_deg": "" if answer.margin_deg is None else rounded_down(answer.margin_deg, 4),
         "on_track": str(answer.on_track),
-        "num_tracks": "" if answer.smallest is None else answer.smallest.num_tracks,
+        "num_tracks": "" if answer.design is None else answer.design.num_tracks,
         "saved_sats": saved,
         "saved_pct": round(100 * saved / band.num_sats, 1),
         "lower_bound": math.ceil(answer.lower_bound),
@@ -130,11 +134,16 @@ def _irregular_columns(irregular: IrregularAnswer | None) -> Row:
             round(design.orbit_height_m / 1e3, 1),
             design.inclination_deg,
             design.sats_per_train,
-            math.floor(design.margin_deg * 1e4) / 1e4,
+            rounded_down(design.margin_deg, 4),
             irregular.band_sats,
             irregular.band_sats - design.num_sats,
         ]
     return {f"irregular_{name}": value for name, value in zip(names, values, strict=True)}
+
+
+def rounded_down(angle_deg: float, decimals: int) -> float:
+    """Return an angle with so many decimals that is not greater, for a margin that must not be overstated."""
+    return math.floor(angle_deg * 10**decimals) / 10**decimals
 
 
 def satellite_rows(name: str, region: Area, answer: CaseAnswer) -> list[Row]:
@@ -157,15 +166,20 @@ def satellite_rows(name: str, region: Area, answer: CaseAnswer) -> list[Row]:
     ]
 
 
+def is_saving(row: dict[str, str]) -> bool:
+    """Return whether the design of a stored row has fewer satellites than the band's minimum."""
+    return int(row["saved_sats"]) > 0
+
+
 def track_of(row: dict[str, str]) -> RepeatingTrack:
     """Return the track of a stored row."""
     return RepeatingTrack(*map(int, row["track"].split("/")))
 
 
-def region_of(row: dict[str, str]) -> Area:
-    """Return the region of a stored row. Only the rows of `outlines.csv` say how wide the narrowest strip is.
+def region_of(table: str, row: dict[str, str]) -> Area:
+    """Return the region of a row of one of the tables of questions: `cases`, `places`, `widths`, `outlines`.
     Single places and pieces of a parallel begin at `PLACE_WEST_deg`."""
-    if "narrowest_deg" in row:
+    if table == "outlines":
         return outline(row["region"], float(row["min_elevation_deg"]))
     west_deg = REGIONS[row["region"]][1][0] if row["region"] in REGIONS else PLACE_WEST_deg
     return Region(

@@ -24,7 +24,7 @@ REGIONS = {
     "Greenland": ((59.8, 83.6), (-72.9, -11.3)),
     "Nordic countries to the Pole": ((54.6, 90.0), (-72.9, 33.7)),
     "The paper's region": ((54.583333333333336, 83.66666666666667), (-73.16666666666667, 33.5)),
-    "New Zealand": ((-52.6, -34.4), (165.9, 178.6)),
+    "New Zealand": ((-52.6, -34.4), (165.8, 178.6)),
     "Denmark": ((54.6, 57.8), (8.0, 15.2)),
     "Uganda": ((-1.5, 4.3), (29.5, 35.1)),
     "Indonesia": ((-11.0, 6.0), (95.1, 141.1)),
@@ -34,7 +34,8 @@ REGIONS = {
 """Latitudes and longitudes in degrees. The latitudes are those of the website's places
 (`web/data/places.csv`), the longitudes come from the same outlines (Natural Earth, 1:50 million) and are
 rounded outwards to 0.1 degrees in the same way. New Zealand is without the Chatham Islands, which would take
-it across the 180th meridian to 184. The Nordic countries reach from Greenland to Svalbard. The longitude of
+it across the 180th meridian to 184, and the 1:50 million data lacks its Snares, Bounty, Antipodes and Three
+Kings Islands. The Nordic countries reach from Greenland to Svalbard. The longitude of
 the single places does not matter."""
 
 TRACKS = (
@@ -78,7 +79,7 @@ class CaseAnswer:
     """What was found for one region on one track."""
 
     walkers: WalkerAnswer
-    smallest: RegionalWalker | None
+    design: RegionalWalker | None
     """The regional Walker Delta that saves most against the band's minimum at its own height, looked for at
     all inclinations from 0 to 180 degrees. If none saves anything, the band's own design for an inclination
     up to 90 degrees, flown on the track. None if that does not cover from the track (`on_track`); it
@@ -88,20 +89,20 @@ class CaseAnswer:
     minus the inclination, lies higher, and fewer satellites can do there (`smallest_of_track.py`)."""
     on_track: OnTrack
     band: BandMinimum
-    """At the height of `smallest`, or its own. Of every Walker Delta, and every polar Star whose planes are
+    """At the height of `design`, or its own. Of every Walker Delta, and every polar Star whose planes are
     shifted by half a satellite spacing (`band_minimum.py`)."""
     margin_deg: float | None
-    """Proven of `smallest`: by what angle every footprint could shrink, seen from the Earth's centre. None if
+    """Proven of `design`: by what angle every footprint could shrink, seen from the Earth's centre. None if
     the check has shown that it covers, but not with how much to spare."""
     num_heights_undecided: int
     """Of the heights at which the band's minimum was asked along the track: where a smaller layout was too
     close to call, so that the minimum may be smaller than the number used."""
     lower_bound: float
-    """No constellation on this track with one inclination, as high as `smallest` or lower, has fewer."""
+    """No constellation on this track with one inclination, as high as `design` or lower, has fewer."""
     lower_bound_of_track: float
     """The same at every height of the track, so for every inclination from 0 to 180 degrees."""
     can_spare_one: bool | None
-    """Whether the region can do without one satellite of `smallest`. None if that is not known. It is not
+    """Whether the region can do without one satellite of `design`. None if that is not known. It is not
     asked for a stack of strips."""
     irregular: IrregularAnswer | None
 
@@ -111,29 +112,29 @@ def answer_case(track: RepeatingTrack, region: Area, with_irregular: bool) -> Ca
     bound = ShareBound(track, region)
     band = BandOnTrack(track, region, bound)
     walkers = search_walkers(track, region, bound, band)
-    smallest, on_track, at_its_height = smallest_on_track(track, region, walkers, band)
+    design, on_track, at_its_height = design_on_track(track, region, walkers, band)
     irregular = _best_irregular(track, region, bound, band) if with_irregular else None
-    for design in (smallest, irregular and irregular.design):
-        if design is not None and uncovered_samples(design.orbits, track, region):
-            raise ArithmeticError(f"the simulation sees a gap in {design}")
+    for found in (design, irregular and irregular.design):
+        if found is not None and uncovered_samples(found.orbits, track, region):
+            raise ArithmeticError(f"the simulation sees a gap in {found}")
     return CaseAnswer(
         walkers,
-        smallest,
+        design,
         on_track,
         at_its_height,
-        None if smallest is None else _margin_deg(smallest, region, walkers.best is not None),
+        None if design is None else _margin_deg(design, region, walkers.best is not None),
         sum(not minimum.is_proven for minimum in band.minima.values()),
         bound.up_to_height(at_its_height.design.orbit_height_km * 1e3),
         bound.up_to_height(math.inf),
-        _can_spare_one(smallest, region),
+        _can_spare_one(design, region),
         irregular,
     )
 
 
-def smallest_on_track(
+def design_on_track(
     track: RepeatingTrack, region: Area, walkers: WalkerAnswer, band: BandOnTrack
 ) -> tuple[RegionalWalker | None, OnTrack, BandMinimum]:
-    """Return `smallest`, `on_track` and `band` of an answer.
+    """Return `design`, `on_track` and `band` of an answer.
 
     If nothing is saved, the band's design is moved to the height at which its own track repeats. That changes
     the height a little, and the band may need fewer satellites there. Then that design is tried instead."""

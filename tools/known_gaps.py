@@ -52,7 +52,7 @@ REGIONS = {
     "the paper's region": Region(1000, (54.6, 83.7), 20, 25, (50, 58), (71.875, 82)),
     "60 to 90 degrees": Region(1000, (60, 90), 20, 25, (41, 48), (71, 84.375)),
     "New Zealand's main islands": Region(1000, (34.4, 47.3), 25, 25, (59, 69), (38.75, 51)),
-    "New Zealand's main islands, lower": Region(800, (34.4, 47.3), 20, 25, (59, 69), (38.75, 50.875)),
+    "New Zealand's main islands, lower orbit": Region(800, (34.4, 47.3), 20, 25, (59, 69), (38.75, 50.875)),
     "Denmark": Region(1200, (54.6, 57.8), 10, 24, (17, 20), (63.375, 77.875)),
 }
 SHALLOW_deg = 0.35

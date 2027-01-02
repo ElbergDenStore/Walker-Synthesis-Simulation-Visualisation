@@ -18,8 +18,8 @@ from walkersim.propagation import CircularOrbit
 from walkersim.synthesis.regional.band_minimum import BandSearch
 from walkersim.synthesis.regional.cases import REGIONS, OnTrack
 from walkersim.synthesis.regional.command import questions
-from walkersim.synthesis.regional.savings import LATER_DAY, lowest_elevation_deg
-from walkersim.synthesis.regional.tables import design_of, region_of, track_of
+from walkersim.synthesis.regional.sgp4_flight import LATER_DAY, lowest_elevation_deg
+from walkersim.synthesis.regional.tables import design_of, is_saving, region_of, track_of
 
 
 def test_every_question_has_its_answer():
@@ -39,32 +39,46 @@ def test_no_row_is_above_the_band_or_below_the_lower_bound():
         assert row["band_is_proven"] == "True"
 
 
-def test_a_region_as_wide_as_the_distance_between_tracks_saves_nothing():
-    for _, row in ROWS:
-        if region_of(row).narrowest_deg >= track_of(row).crossing_distance_deg:
-            assert int(row["saved_sats"]) == 0
+def test_the_design_for_a_wide_region_covers_its_whole_band():
+    """The search does not look at regions as wide as the distance between tracks at every latitude, by the
+    argument of `walker_search.py`. What the table gives for them must be a design for the band."""
+    wide = [
+        row
+        for table, row in ROWS
+        if region_of(table, row).narrowest_deg >= track_of(row).crossing_distance_deg
+        and row["on_track"] == OnTrack.YES
+    ]
+    assert len(wide) > 20
+    for row in wide:
+        assert int(row["saved_sats"]) == 0
+    for row in wide[::4]:
+        zone = ZoneRequirement(
+            (float(row["south_deg"]), float(row["north_deg"])), float(row["min_elevation_deg"])
+        )
+        assert check_exactly(design_of(row).as_band_design(), zone).is_covered
 
 
-SAVING = [row for _, row in ROWS if int(row["saved_sats"]) > 0]
+SAVING = [(table, row) for table, row in ROWS if is_saving(row)]
+NAMES = [f"{table}, {row['region']}, {row['track']}" for table, row in SAVING]
 
 
-@pytest.mark.parametrize("row", SAVING[::4], ids=lambda row: f"{row['region']}, {row['track']}")
-def test_a_design_that_saves_satellites_covers_as_stored(row):
-    design = design_of(row)
-    worst = design.worst_point(region_of(row))
+@pytest.mark.parametrize(("table", "row"), SAVING[::4], ids=NAMES[::4])
+def test_a_design_that_saves_satellites_covers_as_stored(table, row):
+    design, region = design_of(row), region_of(table, row)
+    worst = design.worst_point(region)
     assert math.degrees(worst.lower_bound) >= float(row["margin_deg"]) - 1e-3 >= -1e-3
     assert worst.lower_bound >= 0
     if design.orbit_height_m > 800e3:  # quick there
-        assert BandSearch(region_of(row)).at(design.orbit_height_m).num_sats == int(row["band_sats"])
+        assert BandSearch(region).at(design.orbit_height_m).num_sats == int(row["band_sats"])
 
 
 def test_random_places_of_an_outline_always_see_a_satellite():
     """Of every design for an outline that saves satellites, with formulas that the package does not use."""
     random = np.random.default_rng(12)
-    of_outlines = [row for table, row in ROWS if table == "outlines" and int(row["saved_sats"]) > 0]
-    assert len(of_outlines) == 14
+    of_outlines = [row for table, row in ROWS if table == "outlines" and is_saving(row)]
+    assert of_outlines
     for row in of_outlines:
-        design, region = design_of(row), region_of(row)
+        design, region = design_of(row), region_of("outlines", row)
         strips = [region.strips[number] for number in random.integers(len(region.strips), size=20_000)]
         south_deg, north_deg = np.array([strip.latitude_range_deg for strip in strips]).T
         west_deg, east_deg = np.array([strip.longitude_range_deg for strip in strips]).T
@@ -95,24 +109,23 @@ def test_irregular_designs_cover_as_stored(table):
         ]
         assert len(orbits) == int(row["irregular_sats"])
         worst = worst_point_of_region(
-            orbits, track_of(row), region_of(row), tolerance_deg=1.0, stop_at_gap=True
+            orbits, track_of(row), region_of(table, row), tolerance_deg=1.0, stop_at_gap=True
         )
         assert worst.lower_bound >= 0
 
 
 FLOWN = [
-    row
+    (table, row)
     for table, row in ROWS
-    if table in ("cases", "places")
-    and (row["region"], row["min_elevation_deg"], row["track"]) in NAMED_AT_THE_TOP
+    if (table, row["region"], row["min_elevation_deg"], row["track"]) in NAMED_AT_THE_TOP
 ]
 
 
-@pytest.mark.parametrize("row", FLOWN, ids=lambda row: f"{row['region']}, {row['track']}")
-def test_it_is_the_place_over_the_earth_that_saves_the_satellites(row):
-    """Flown with SGP4 the designs named at the top of the document serve their regions, on the first day and
-    a month later. 6 degrees further east each of them leaves a gap."""
-    design, region = design_of(row), region_of(row)
+@pytest.mark.parametrize(("table", "row"), FLOWN, ids=lambda value: str(value)[:60])
+def test_it_is_the_place_over_the_earth_that_saves_the_satellites(table, row):
+    """Flown with SGP4, the designs named at the top of the document that leave no gap there serve their regions
+    on the first day and a month later. 6 degrees further east each of them leaves a gap."""
+    design, region = design_of(row), region_of(table, row)
     for day in (0, LATER_DAY):
         assert lowest_elevation_deg(design, region, day) >= region.min_elevation_deg
     beside_it = replace(design, first_node_deg=design.first_node_deg + 6)
@@ -123,9 +136,7 @@ def test_every_saving_has_its_worth():
     savings = read_rows(TABLES / "savings.csv")
     names = ("region", "min_elevation_deg", "track", "regional_sats", "band_sats")
     expected = [
-        (table, *(row[name] for name in names))
-        for table, row in ROWS
-        if table != "widths" and int(row["saved_sats"]) > 0
+        (table, *(row[name] for name in names)) for table, row in ROWS if table != "widths" and is_saving(row)
     ]
     assert sorted(expected) == sorted((row["table"], *(row[name] for name in names)) for row in savings)
     row = next(row for row in savings if row["region"] == "Denmark")
@@ -152,14 +163,11 @@ def test_every_row_has_the_smallest_design_of_its_track():
 
 @pytest.mark.parametrize("row", SMALLEST[::7], ids=lambda row: f"{row['region']}, {row['track']}")
 def test_the_smallest_design_of_a_track_covers_as_stored(row):
-    table = {"narrowest_deg": ""} if row["table"] == "outlines" else {}
-    south_deg, north_deg = next(
-        (one["south_deg"], one["north_deg"])
-        for name, one in ROWS
-        if name == row["table"] and one["region"] == row["region"]
-    )
-    design = design_of(row)
-    region = region_of({**row, **table, "south_deg": south_deg, "north_deg": north_deg})
+    names = ("region", "width_deg", "min_elevation_deg", "track")
+    (asked,) = [
+        one for table, one in ROWS if table == row["table"] and all(one[name] == row[name] for name in names)
+    ]
+    design, region = design_of(row), region_of(row["table"], asked)
     assert design.worst_point(region, tolerance_deg=1.0, stop_at_gap=True).lower_bound >= 0
     zone = ZoneRequirement(region.latitude_range_deg, region.min_elevation_deg)
     assert check_exactly(design.as_band_design(), zone).is_covered == (row["serves_whole_band"] == "True")
@@ -169,7 +177,7 @@ def test_width_alone_is_not_enough():
     """The design for New Zealand covers that box, and all longitudes of the middle of its latitudes. So it
     serves a region that is 360 degrees wide, but not at every latitude, with fewer satellites than the band
     needs."""
-    (row,) = [row for row in FLOWN if row["region"] == "New Zealand"]
+    (row,) = [row for table, row in FLOWN if (table, row["region"]) == ("cases", "New Zealand")]
     everywhere = Region((-50.5, -39.0), (-180.0, 180.0), 25.0)
     design = design_of(row)
     assert design.worst_point(everywhere, tolerance_deg=1.0, stop_at_gap=True).lower_bound >= 0

@@ -78,7 +78,7 @@ def test_no_answer_is_above_the_band_or_below_the_bound(track, region):
 
 
 def test_a_place_at_35_degrees_can_be_served_by_27_where_its_band_needs_30():
-    """The largest gain of the document. 27 is also the lower bound for orbits up to this height."""
+    """27 is also the lower bound for orbits up to this height."""
     track = RepeatingTrack(13)
     design = RegionalWalker(track, 27, 1, 14, inclination_deg=39.55, first_node_deg=10.0)
     height_m = design.orbit_height_m

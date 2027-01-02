@@ -14,10 +14,12 @@ In each part it goes to the place and the moment at which the highest satellite 
 around it in ever finer steps. It ends after the round in which it meets a gap.
 
 **If the region has not all longitudes**, each repeat of the pattern comes over another part of the Earth,
-and the region sees all of it within a day. The look goes on for so many repeats only if the region is
-narrower than `needed_deg` (`_what_shows_the_whole_pattern`), and takes up to three times as long then. A
-region that is narrower than the Earth turns in one repeat, which is 2 to 4 degrees with 14 to 7 satellites
-in a plane, does not see everything in a day, and part of the pattern stays unseen.
+and the region sees all of it within a day. If the region is narrower than what shows the whole pattern at
+once, the look goes on for so many repeats, and takes up to three times as long. For a Delta that is the
+distance between two planes and the Earth's turn in one repeat, otherwise all longitudes (`needed_deg` in
+`_what_shows_the_whole_pattern`). A region that is narrower than the Earth turns in one repeat, which is 2
+to 4 degrees with 14 to 7 satellites in a plane, does not see everything in a day, and part of the pattern
+stays unseen.
 
 **How good that is.** On perfect circles the exact check knows the answer.
 

@@ -6,11 +6,12 @@ from walkersim.plotting.figures.regional_designs import TABLES
 QUESTIONS = ("cases", "places", "widths", "outlines")
 """The tables with a row for each question that was searched."""
 NAMED_AT_THE_TOP = (
-    ("One place at 55° north", "25.0", "15/1"),
-    ("30° north", "20.0", "15/1"),
-    ("Denmark", "25.0", "13/1"),
-    ("New Zealand", "25.0", "15/1"),
+    ("cases", "One place at 55° north", "25.0", "15/1"),
+    ("places", "30° north", "20.0", "15/1"),
+    ("cases", "Denmark", "25.0", "13/1"),
+    ("cases", "New Zealand", "25.0", "15/1"),
+    ("outlines", "New Zealand", "25.0", "14/1"),
 )
-"""Designs of boxes and places that the document begins with."""
+"""Designs that the document begins with: table, region, elevation and track."""
 ROWS = [(table, row) for table in QUESTIONS for row in read_rows(TABLES / f"{table}.csv")]
 SMALLEST = read_rows(TABLES / "smallest_of_track.csv")

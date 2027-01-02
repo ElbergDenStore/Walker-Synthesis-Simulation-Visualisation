@@ -98,6 +98,7 @@ AVAILABLE_FIGURES = {
     "real-sun": "real_sun",
     "repeating-tracks": "repeating_tracks",
     "regional-designs": "regional_designs",
+    "regional-outlines": "regional_outlines",
     "ellipses-against-walker": "ellipses_against_walker",
     "ellipses-by-width": "ellipses_by_width",
     "ellipse-24h": "ellipse_24h",
