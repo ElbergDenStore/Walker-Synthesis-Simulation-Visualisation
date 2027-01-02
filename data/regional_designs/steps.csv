@@ -1,5 +1,5 @@
 # The band's minimum at heights about that of a design of outlines.csv that saves satellites, the greatest height first.
-# Commit: 1e0f3c4aaac2353fc93562e7d4b95186c7593392, with uncommitted changes
+# Commit: f6db681a01d4f336a49450d2422f16b673334b62
 region,min_elevation_deg,track,regional_sats,km_higher,orbit_height_km,band_sats
 Greenland,20.0,15/1,105,20.0,593.65,105
 Greenland,20.0,15/1,105,19.5,593.15,105

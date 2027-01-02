@@ -1,5 +1,5 @@
 # One design of cases.csv or outlines.csv that saves satellites: the latitudes at which it has a gap at some longitude, the longest range without, and the band's minimum for just that range at its height.
-# Commit: 1e0f3c4aaac2353fc93562e7d4b95186c7593392, with uncommitted changes
+# Commit: f6db681a01d4f336a49450d2422f16b673334b62
 table,region,width_deg,min_elevation_deg,track,regional_sats,band_sats,gaps,gap_latitudes_deg,covered_from_deg,covered_to_deg,band_sats_of_covered,is_proven
 cases,New Zealand,12.8,20.0,15/1,155,158,at an end,-52.6:-50.2 -36.5:-34.4,-50.2,-36.5,135,True
 cases,New Zealand,12.8,25.0,15/1,226,237,in the middle,-52.6:-51.4 -38.7:-38.4,-51.4,-38.7,188,True

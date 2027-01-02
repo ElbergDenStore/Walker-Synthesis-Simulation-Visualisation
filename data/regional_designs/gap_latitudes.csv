@@ -1,5 +1,5 @@
 # One strip of latitude of a design of outlines.csv that saves satellites: its proven lowest margin in the longitudes of the region, and in all longitudes.
-# Commit: 1f9337bbf2e2e13574190769c4bea3c310570231, with uncommitted changes
+# Commit: f6db681a01d4f336a49450d2422f16b673334b62
 region,min_elevation_deg,track,walker,south_deg,north_deg,width_deg,margin_deg,margin_at_all_longitudes_deg
 Greenland,20.0,15/1,105/35/25,59.8,60.3,2.3,0.019,-0.29
 Greenland,20.0,15/1,105/35/25,60.3,60.8,5.6,0.034,0.034
