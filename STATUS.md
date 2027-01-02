@@ -155,7 +155,7 @@ request. Until it is merged the default branch `dev` holds the MATLAB toolkit, s
 
 Commands: `walkersim simulate`, `walkersim synthesize analytical | numerical | best-elevation | grid | table |
 explain | designs | nearest-miss`, `walkersim figure`, `walkersim view`, `walkersim atmosphere`,
-`walkersim certify`, `walkersim serve`. `make check` runs lint, the build and about 3150 tests in twenty to thirty minutes on this machine while other work runs (51 skip:
+`walkersim certify`, `walkersim serve`. `make check` runs lint, the build and about 3180 tests in thirty minutes or more on this machine while other work runs (51 skip:
 47 need the GPU build, 4 lack inputs; 6 are expected failures that document decisions D27 and D28). CI runs the
 same on every push, and the GPU build as a second job.
 
@@ -207,7 +207,7 @@ reproduce it.
 ## Next tasks
 
 - #73 Regional designs for the outline of a country, and on orbits above 90 degrees of inclination (task 72): under way
-- #74 The real constellations that are regional or held in step across heights and inclinations, measured (task 73): built and merged (`docs/real_regional_constellations.md`, `data/real_regional/`, `walkersim real-constellations DIR --only regional`); its referee confirmed nearly all numbers with own code, but the referee and the cold read found sentences that are wrong (OneWeb's twelve planes ARE in step across heights and inclinations; 12-hour ellipses also leave longitudes out; the price of distance is 26 to 29 dB, not 33; navigation satellites do make small steps); corrections are under way, so do not quote the document before they are merged
+- #74 The real constellations that are regional or held in step across heights and inclinations, measured (task 73): built, corrected after its referee and first cold read, and merged (`docs/real_regional_constellations.md`, `data/real_regional/`, `walkersim real-constellations DIR --only regional`). The referee confirmed the numbers with code of its own. Headlines: two ASBM satellites on 16-hour ellipses serve 65 N to the pole where a Walker constellation at 1000 km needs 36, for 27 to 29 dB more loss; OneWeb keeps twelve planes at twelve heights in step by matched inclinations (planes, not satellites); 57 of 8401 flown low satellites held a repeating track, none of a large constellation; no low shell serves a range of longitudes. A second cold read of the rewritten text is running; the issue closes after it
 - #75 What is possible for a region on ellipses and geosynchronous orbits, and what it costs (task 74): under way
 - #76 Several low shells held to the Earth, and irregular designs with a certified gap (task 75): under way
 - then one page that shows it all, checked by a referee (task 76)
