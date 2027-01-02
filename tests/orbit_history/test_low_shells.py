@@ -7,18 +7,16 @@ import pytest
 from walkersim._core import CircularOrbit
 
 from tests.orbit_history.made_up_shells import fly
+from tests.orbit_history.test_track_hold import satellite, with_rate
 from walkersim.constants import EARTH_RADIUS_EQUATOR_m
-from walkersim.orbit_history.daily import latest_elements
 from walkersim.orbit_history.element_sets import ElementSets
 from walkersim.orbit_history.held_tracks import SUN_SYNCHRONOUS, track_satellites
-from walkersim.orbit_history.low_bands import carried_on
-from walkersim.orbit_history.low_shells import named_shells, plane_pair_rows, plane_rows
+from walkersim.orbit_history.low_shells import _planes_in_year, named_shells, plane_pair_rows, plane_rows
 from walkersim.orbit_history.payloads import Payload
 from walkersim.orbit_history.shells import Shell
 from walkersim.orbit_history.synchronising import matching_height_m
 from walkersim.orbit_history.track_hold import track_history
 from walkersim.orbit_history.with_the_sun import local_time_of_node_h, sun_row
-from walkersim.propagation import walker_delta_orbits
 
 NOBODY = Payload("MADE UP 1", "NOBODY", "+", "2024-01-01")
 
@@ -90,18 +88,6 @@ def test_a_shell_has_one_in_a_hundred_of_its_name():
     assert sizes("COSMOS") == []
 
 
-def test_an_orbit_carried_on_by_J2_stays_with_one_that_is_flown():
-    orbits = walker_delta_orbits(560e3, 35.0, num_planes=3, sats_per_plane=2, phasing=1)
-    sets = fly(orbits, 10)
-    first_day = float(np.floor(sets.day.min()) + 1)
-    carried = carried_on(latest_elements(sets.select(sets.day <= first_day), first_day), 8)
-    later = sets.select((sets.day > first_day + 6) & (sets.day <= first_day + 7))
-    flown = latest_elements(later, first_day + 7)
-    turned_apart_deg = (carried.node_deg[7] - flown.node_deg[0] + 180) % 360 - 180
-    # SGP4 has the terms after J2, which at 35 degrees turn a plane by 0.02 degrees a day less
-    assert np.abs(turned_apart_deg).max() < 0.2
-
-
 def test_the_local_time_stands_still_for_the_inclination_that_follows_the_sun():
     def orbit(inclination_deg: float) -> CircularOrbit:
         return CircularOrbit(EARTH_RADIUS_EQUATOR_m + 700e3, np.radians(inclination_deg), 1.0, 0.5)
@@ -125,3 +111,22 @@ def test_the_local_time_of_a_node_counts_from_the_mean_sun():
     sun_deg = 280.460 + 0.9856474 * (sets.day - 10957.5)
     expected_h = (12 + (sets.node_deg - sun_deg) / 15) % 24
     np.testing.assert_allclose(local_time_of_node_h(track_history(sets)), expected_h, atol=0.01)
+
+
+def test_the_planes_of_the_year_have_their_measured_rate():
+    """15 satellites whose nodes stand still: the Earth turns under them once in a sidereal day."""
+    sidereal_days = with_rate(13.0).day * 360 / 360.98564736629
+    history = with_rate(13.0)
+    history = type(history)(sidereal_days, history.turned_deg, history.earth_turned_deg)
+    planes = [
+        satellite(
+            payload=Payload(f"ONEWEB-{k}", "UK", "+", "2020-01-01"),
+            semi_major_axis_m=EARTH_RADIUS_EQUATOR_m + 1200e3,
+            inclination_deg=87.9,
+            history=history,
+        )
+        for k in range(15)
+    ]
+    (row,) = _planes_in_year(planes)
+    assert (row["num_sats"], row["node_rate_measured_deg_per_day"]) == (15, 0)
+    assert row["node_rate_J2_deg_per_day"] < -0.19

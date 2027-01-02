@@ -18,7 +18,7 @@ Sources: CelesTrak's catalogue and its element sets of all active satellites, re
 | `sun_synchronous.csv` | a payload whose plane turns with the Sun |
 | `planes_in_step.csv` | two low shells of today with one name, and how fast their planes turn against each other |
 | `planes_by_height.csv` | the planes of OneWeb at one height, with the inclination that J2 asks for, and how it lies to the plane beside it in space |
-| `low_bands.csv` | a low shell of today below 50 degrees of inclination, and how alike it serves the longitudes |
+| `low_bands.csv` | a low shell of today that stays within 50 degrees of the equator, and how alike it serves the longitudes |
 | `common_tracks.csv` | a satellite of a low group that shares one repeating track today |
 | `common_tracks_seen.csv`, `common_tracks_lines.csv` | a place, and how long it sees such a group each day; a place below its first satellite |
 | `large_shells.csv` | a low shell of 100 satellites or more today, and the cycle nearest to its turns per day |
@@ -45,6 +45,7 @@ Sources: CelesTrak's catalogue and its element sets of all active satellites, re
 - `days_behind_first`: turns of the Earth until the satellite passes the same places as the first; negative if it is sooner ahead.
 - `crossing_deg`: where the satellite crosses the equator northward, from 0 to 360 / `turns`. `moved_deg`: how far that ranges in 15 days.
 - `num_days`: how long a shell was flown. What a short time makes unlike between longitudes goes away with more days.
+- `orbit_height_km`: of the semi-major axis, so for an ellipse the middle between perigee and apogee.
 - `num_needed`: satellites needed at once. "The satellite that counts" is the highest, or the one that makes up this number.
 - `south_deg`, `north_deg`, `west_deg`, `east_deg` in `service.csv` are the outermost places served and not a box;
   `all_around_...` is where every longitude is served.

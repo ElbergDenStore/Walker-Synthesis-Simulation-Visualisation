@@ -224,6 +224,7 @@ def _member_rows(title: str, sets: ElementSets, names: list[str]) -> list[Row]:
             "turns_per_day": round(float(turns[index]), 5),
             "perigee_km": round(float(perigee_km[index])),
             "apogee_km": round(float(apogee_km[index])),
+            "orbit_height_km": round(float(sets.orbit_height_m()[index]) / 1000, 1),
             "inclination_deg": round(float(sets.inclination_deg[index]), 1),
         }
         for index, name in enumerate(names)

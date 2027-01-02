@@ -22,7 +22,7 @@ days, and it is **held** if it then stays where it is for months. A satellite is
    highest, and the lower planes are on the whole steeper. By J2 that is what makes them turn alike: to 0.0009 degrees a day today, a third of a degree in a year. Only the *planes* are in step.
    The satellites of planes beside each other slip past each other, mostly by 19 to 23 degrees a day.
 3. **One low group flies as regional designs do: five satellites in five planes on one ground track that repeats every day.** They are China's Yaogan-50 of 2026, at 955 km and 142 degrees, 14 turns a day. Such a track favours
-   14 longitudes, 25.7 degrees apart, and not one region: at 40 degrees of elevation or higher the worst longitude sees them for 64 to 93 % as long as the best. With one orbit for each satellite we cannot say that the track is *held*, and we found no
+   14 longitudes, 25.7 degrees apart, and not one region: at 40 degrees of elevation or higher, between the equator and 40° N, the worst longitude sees them for 64 to 93 % as long as the best. With one orbit for each satellite we cannot say that the track is *held*, and we found no
    source that says why it was chosen (section 5).
 4. **Of 8401 low satellites flown in the year to March 2025, 57 held their ground track by our rule, and none of them belongs to a large constellation.**
    Most of them watch the Earth, and half kept their track within 3.3 km. So a repeating track in a low orbit is routine for taking the same picture again.
@@ -129,7 +129,7 @@ What each limit decides is in `held_limits.csv`, and below.
 - **With the Sun**: the plane turns as the Sun seems to, within 0.02 degrees a day.
 - **On one track**, for low satellites: closer than a twentieth of the distance to the next pass.
 - **On a common track today** (`common_tracks.py`): this asks nothing about the year, and so finds what was launched since. All low groups of three satellites or more with one name are tried, except COSMOS and OBJECT, with cycles of up to 5 days. Each satellite is flown with SGP4 for 15 days. Its
-  crossing of the equator must stay within a twentieth of the distance between passes, and at least half of the group must lie within as much of each other. By chance a satellite is still enough in about 2 % of cases, and three then lie together in about 1 %. Of 316 groups 45 came near to such a cycle, and 3 passed.
+  crossing of the equator must stay within a twentieth of the distance between passes, and at least half of the group must lie within as much of each other. By chance a satellite is still enough in about 2 % of cases, and then enough of the group lie together in about 1 % of groups of three, 3 % of four, 7 % of five and 12 % of six. In the groups found *all* satellites are on the track, which for five is 3 in 100 000. Of 316 groups 45 came near to such a cycle, and 3 passed.
 
 What the rules cannot find: **formations**, such as the Yaogan triplets, GRACE-FO or the four MMS satellites. They keep a distance to each other, and these rules look only at planes and tracks.
 
@@ -240,7 +240,7 @@ The figure shows the tracks that are passed on three days or more of a cycle. CS
 
 ### One track every day: Yaogan-50
 
-![The track that the five Yaogan-50 share, how long each place has them in view, and when each of them passes](../data/real_regional/figures/real_one_track.png)
+![The track that the five Yaogan-50 share, how long each place has them in view at 40 degrees or higher, and when each of them passes](../data/real_regional/figures/real_one_track.png)
 
 **This is the kind of constellation that `docs/regional_designs.md` searches for: every satellite in a plane of its own, and all on one track that repeats every day.** That page also says that the same track lies higher up, and so needs fewer satellites, at inclinations above 90 degrees, which it hardly searched for wide regions. This one is at 142, against the turning of the Earth.
 
@@ -248,9 +248,9 @@ What is measured, from one orbit each on 1 January 2027 (`common_tracks.csv`, `c
 
 - **One track.** Yaogan-50 01 to 05 were launched in January, March, October, November and December 2026. All five make 14 turns while the Earth turns once under their planes. Northward they cross the equator at 10.41 to 10.43 degrees east, and every 25.71 degrees from there. Flown for 15 days without drag, none moves by more than 0.02 degrees. Chance does not
   put five satellites of five launches so close.
-- **How they are spaced.** Five planes, with nodes at 24, 93, 204, 272 and 292 degrees. After 01 the same places are passed by 02 after 0.31 days, 05 after 0.50, 04 after 0.55 and 03 after 0.81. That is not even; more may follow.
-- **Which longitudes.** The track favours 14 longitudes alike, and which ones depends on the latitude and on how high the satellite must stand. From the equator to 40° N the longitude that sees them for the shortest time has this much of what the best has: 87 to 97 % at 10 degrees of elevation or higher, 84 to 95 % at 20, 64 to 93 % at 40. At 25° N and 40 degrees that
-  is 42 minutes a day against 65. This does not go away with time: over 70 days the shortest is still 92 % of the longest at the equator, at 10 degrees or higher, where the sixteen other shells come to 98 % or more (`low_bands.csv`).
+- **How they are spaced.** Five planes, with nodes at 24, 93, 204, 272 and 292 degrees. After 01 the same places are passed by 02 after 0.31 days, 05 after 0.50, 04 after 0.55 and 03 after 0.81. That is not even.
+- **Which longitudes.** The track favours 14 longitudes alike, and which ones depends on the latitude and on how high the satellite must stand. From the equator to 40° N the longitude that sees them for the shortest time has this much of what the best has: 85 to 97 % at 10 degrees of elevation or higher, 83 to 95 % at 20, 64 to 93 % at 40. At 25° N and 40 degrees that
+  is 42 minutes a day against 65. This does not go away with time: over 70 days the shortest is still 92 % of the longest at the equator, at 10 degrees or higher, where the sixteen other shells come to 98 % or more, two large Starlink shells among them after 14 days already (`low_bands.csv`).
 - **Which latitudes.** These differ much more. At 40 degrees or higher they are in view for 36 to 41 minutes a day at the equator, 82 to 90 at 35° N, and at 50° N never. North and south are alike.
 
 What cannot be said:
@@ -262,8 +262,8 @@ What cannot be said:
 
 **Others of the kind.** Two more groups pass the rule for a common track:
 
-- **Korsat-1, 2 and 4**, at 572 km and 45 degrees, in three planes on one track of 59 turns in 4 days, within 0.2 degrees. Korsat-3 flies 10 km higher and is not on it. By their launch dates these are the four radar satellites of South Korea's "425" project, and here a purpose is reported: [inclined orbits chosen to pass often over one region](https://view.asiae.co.kr/en/article/2024111509242905429), four to six times a day over Korea. So this
-  is **a low constellation made for a region, by its inclination**. Its track adds next to nothing: with passes only 6.1 degrees apart, all longitudes at 35 to 40° N see it alike to 98 to 99 % at 20 degrees or higher.
+- **Korsat-1, 2 and 4**, at 572 km and 45 degrees, in three planes on one track of 59 turns in 4 days, within 0.2 degrees. Korsat-3 flies 3.4 km lower and is not on it (`members_today.csv`). By their launch dates these are the four radar satellites of South Korea's "425" project, and here a purpose is reported: [inclined orbits chosen to pass often over one region](https://view.asiae.co.kr/en/article/2024111509242905429), four to six times a day over Korea. So this
+  is **a low constellation reported to be made for a region, by its inclination** (one news page, read through a search engine). Its track adds little: passes are only 6.1 degrees apart. At 35 to 40° N the worst longitude has 98 to 99 % of the best at 20 degrees or higher and 89 to 96 % at 40; for Yaogan-50 it is 87 to 95 % and 82 to 91 %.
 - **Tianping-3**, three satellites at 561 km on 15 turns in 1 day, were launched together, are in one plane and still fly side by side. That is no constellation on a track.
 
 ### Is any low constellation made for a region?
@@ -285,7 +285,7 @@ The 1 % leaves out 73 Starlinks at 30.5 degrees, 50 at 350 km and 23 at 320 km. 
 - **The inclinations follow the heights.** From the lowest plane to the highest J2 asks for 0.043 degrees less. Flown are 0.045 less. Measured from the seventh plane, every other one is within 0.006 degrees of what is asked (within 0.01 in the year). It is a trend and not a rule for each step: one of the eleven goes the other way today, and four did in the year.
   It is no accident: of 20 000 random orders of the twelve inclinations none turned as alike (a reader's test, not in a table). Whether the operator chose it for this reason: *not sourced*; a search found
   only the heights and the inclination.
-- **What is not in step.** The satellites. Planes beside each other in space, 15 degrees apart, fly 20 or 24 km apart in height, and their satellites slip by 18.7 to 22.6 degrees a day. So a satellite passes the whole of the plane beside it in 16 to 20 days. Only one pair of neighbours is 4 km apart and slips by 3.7. (From one height to the next it is 3.7 to 3.8,
+- **What is not in step.** The satellites. Planes beside each other in space, 15 degrees apart, fly 20 or 24 km apart in height, and their satellites slip by 18.7 to 22.6 degrees a day. So a satellite passes the whole of the plane beside it in 16 to 19 days. Only one pair of neighbours is 4 km apart and slips by 3.7. (From one height to the next it is 3.7 to 3.8,
   but those planes are mostly 30 degrees apart.) Coverage has to hold for every position of the one against the other, as `docs/real_constellations.md` says of the Starlink pair.
 - **Why it is cheap here.** Near the pole cos(i) is small, and a small change of i changes it by a large share. 44 km of height cost 0.04 degrees of inclination. At 53 degrees the pair of Starlink shells of 2024 paid 0.16 degrees for 7.5 km, more than twenty times as much for each kilometre. And there is less to gain: the planes turn by 73 degrees a year, but with one inclination for all they would part by only 1.5.
 - **One smaller case at the same kind of inclination** (`planes_in_step.csv`): five Iridium satellites 30 km below the main shell and 0.05 degrees steeper turn with it to 0.0001 degrees a day; with one inclination it would be 0.006. Nine Qianfan satellites 10 km above theirs also pass the limit, with 0.0015, but not by matching: with the same inclination

@@ -178,12 +178,19 @@ def test_five_yaogan_50_in_five_planes_share_one_daily_track():
     assert column(yaogan, "moved_deg").max() < 0.03
 
 
+def test_korsat_3_flies_below_the_three_that_share_a_track():
+    height_km = {row["name"]: float(row["orbit_height_km"]) for row in rows("members_today")}
+    on_track = [height_km[f"KORSAT-{number}"] for number in (1, 2, 4)]
+    assert np.ptp(on_track) < 0.2
+    assert np.mean(on_track) - height_km["KORSAT-3"] == pytest.approx(3.4, abs=0.1)
+
+
 def test_the_daily_track_favours_longitudes_more_the_higher_a_satellite_must_stand():
     seen = [row for row in rows("common_tracks_seen") if row["group"] == "YAOGAN"]
     worst = {}
     for elevation in ("10.0", "20.0", "40.0"):
         ratios = []
-        for latitude in range(0, 41, 5):
+        for latitude in np.arange(0, 40.1, 2.5):
             minutes = [
                 float(row["minutes_per_day"])
                 for row in seen
@@ -191,7 +198,7 @@ def test_the_daily_track_favours_longitudes_more_the_higher_a_satellite_must_sta
             ]
             ratios.append(min(minutes) / max(minutes))
         worst[elevation] = round(min(ratios), 2)
-    assert worst == {"10.0": 0.87, "20.0": 0.84, "40.0": 0.64}
+    assert worst == {"10.0": 0.85, "20.0": 0.83, "40.0": 0.64}
 
 
 def test_planes_of_oneweb_beside_each_other_slip_fast():

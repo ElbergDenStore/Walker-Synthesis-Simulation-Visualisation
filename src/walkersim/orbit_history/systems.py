@@ -75,6 +75,10 @@ SINGLES = (
     "YAOGAN-46",
     "XMM-NEWTON",
     "TELEOS-2",
+    "KORSAT-1",
+    "KORSAT-2",
+    "KORSAT-3",
+    "KORSAT-4",
 )
 """Satellites that the document names beside the systems."""
 

@@ -10,9 +10,12 @@ Each satellite is flown with SGP4 for `DAYS_FLOWN` days, without drag. Its track
 `SHARE_OF_PASS` of the distance between passes, and at least half of the group must lie within as much of each
 other.
 
-A satellite with any turns per day is still enough in about 2 % of cases, and then three of them lie so close
-by chance in about 1 %. Satellites that were released together can share a track because they are still side
-by side; `num_planes` and `days_behind_first` tell them apart.
+A satellite with any turns per day is still enough in about 2 % of cases. That enough of a group then lie so
+close by chance depends on its size: about 1 % for three satellites, 3 % for four, 7 % for five and 12 % for
+six. If all of five do, as in the largest group found, it is 3 in 100 000.
+
+Satellites that were released together can share a track because they are still side by side; `num_planes` and
+`days_behind_first` tell them apart.
 
 `common_tracks.csv` has the groups. For those in several planes, `common_tracks_seen.csv` says how long each
 place sees their satellites, and `common_tracks_lines.csv` where the track runs.
