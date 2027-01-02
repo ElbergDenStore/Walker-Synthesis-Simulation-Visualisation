@@ -51,8 +51,8 @@ def test_the_same_track_has_smaller_designs_above_90_degrees():
 
 
 def test_a_region_can_have_a_smaller_design_than_its_band():
-    """The place at 35 degrees with 20 degrees of elevation: 27 satellites, and its band needs 28 on this track.
-    Nothing is told to the search."""
+    """The place at 35 degrees with 20 degrees of elevation: 27 satellites, and its band needs 28 on this
+    track. Nothing is told to the search."""
     track, place = RepeatingTrack(13), Region((35.0, 35.0), (10.0, 10.0), 20.0)
     smallest = smallest_of_track(track, place, ShareBound(track, place), [], lambda first_deg: 0)
     assert smallest.at_least == smallest.design.num_sats < smallest_for_band(track, place).design.num_sats

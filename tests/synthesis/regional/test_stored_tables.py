@@ -123,8 +123,8 @@ FLOWN = [
 
 @pytest.mark.parametrize(("table", "row"), FLOWN, ids=lambda value: str(value)[:60])
 def test_it_is_the_place_over_the_earth_that_saves_the_satellites(table, row):
-    """Flown with SGP4, the designs named at the top of the document that leave no gap there serve their regions
-    on the first day and a month later. 6 degrees further east each of them leaves a gap."""
+    """Flown with SGP4, the designs named at the top of the document that leave no gap there serve their
+    regions on the first day and a month later. 6 degrees further east each of them leaves a gap."""
     design, region = design_of(row), region_of(table, row)
     for day in (0, LATER_DAY):
         assert lowest_elevation_deg(design, region, day) >= region.min_elevation_deg
