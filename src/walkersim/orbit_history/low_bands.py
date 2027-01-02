@@ -2,8 +2,8 @@
 how near the large shells are to a cycle.
 
 `low_bands.csv`: every shell whose satellites stay within 50 degrees of the equator
-(`low_shells.named_shells`). What differs between longitudes because the time is short goes
-away with more days; what a repeating track makes does not.
+(`low_shells.named_shells`). What differs between longitudes because the time is short goes away with more
+days; what a repeating track makes does not.
 `large_shells.csv`: the cycle nearest to the turns per day of each shell of 100 satellites or more.
 """
 
@@ -49,8 +49,8 @@ def write_low_bands(today: ElementSets, payloads: dict[int, Payload], output: Pa
                 for name, shell, members in shells
                 if min(shell.inclination_deg, 180 - shell.inclination_deg) < HIGHEST_INCLINATION_OF_BAND_deg
             ],
-            "A low shell of today that stays within 50 degrees of the equator: mean satellites at 10 degrees or "
-            "higher over num_days, at the longitude that sees fewest and the one that sees most.",
+            "A low shell of today that stays within 50 degrees of the equator: mean satellites at 10 degrees "
+            "or higher over num_days, at the longitude that sees fewest and the one that sees most.",
         ),
         write_rows(
             output / "large_shells.csv",
