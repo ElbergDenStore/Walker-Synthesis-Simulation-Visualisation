@@ -116,12 +116,14 @@ def _is(row: Row, **wanted: str) -> bool:
 
 
 def _number(row: Row) -> str:
-    """A number, with a dagger if it is that of an irregular arrangement and a star if smaller layouts are
-    open, or how far the search went."""
+    """A number, or how far the search went. With a star if smaller layouts are open, and with a dagger if it
+    is that of an irregular arrangement: a double one where it is 2 and one satellite is proven not to be
+    enough."""
     same = {name: row[name] for name in ("region", "min_elevation_deg", "orbit")}
     fewer = [int(other["num_sats"]) for other in rows_of("irregular") if _is(other, serves="True", **same)]
     if fewer:
-        return f"{min(fewer)}†"
+        one_is_open = "1/1/0" in row["undecided"]
+        return f"{min(fewer)}{'‡' if min(fewer) == 2 and not one_is_open else '†'}"
     if row["num_sats"]:
         is_geostationary = row["orbit"].startswith("24 h") and float(row["inclination_deg"]) == 0
         return row["num_sats"] + ("ᴳ" if is_geostationary else "") + ("*" if row["undecided"] else "")
@@ -155,13 +157,14 @@ def costs() -> str:
                 f"{float(row['fastest_deg_per_min']):.2f}",
                 f"{float(row['serving_pct']):.0f} %",
                 f"{float(row['in_view_pct']):.0f} %",
-                f"{row['sgp4_first_gap_day']} days" if row["sgp4_first_gap_day"] else "none in a year",
+                *_first_gaps(table, row),
             )
         )
     header = (
         *("Region, elevation", "Orbit", "Satellites", "Heights (km)", "Always above"),
         *("Distance up to (km)", "There and back (ms)", "More loss than from 1000 km (dB)"),
-        *("Across the sky up to (°/min)", "In use", "In view", "Left alone, first gap after"),
+        *("Across the sky up to (°/min)", "In use", "In view", "Left alone: first gap"),
+        "the same with SGP4",
     )
     return markdown(header, lines)
 
@@ -224,20 +227,35 @@ def widths() -> str:
     return markdown(("Latitudes", "Width", *orbits), lines)
 
 
+def _first_gaps(table: str, design: Row) -> tuple[str, str]:
+    """Return the first gap by integration and by SGP4, of a row of `fewest.csv` or `gentlest.csv`."""
+    same = {name: design[name] for name in ("region", "min_elevation_deg", "orbit")}
+    (row,) = [row for row in rows_of("left_alone") if _is(row, table=table, **same)]
+
+    def in_words(prefix: str) -> str:
+        if row[f"{prefix}lost_day"] and row[f"{prefix}lost_day"] == row[f"{prefix}first_gap_day"]:
+            return f"day {row[f'{prefix}lost_day']}, a satellite is lost"
+        if row[f"{prefix}lost_day"]:
+            return f"day {row[f'{prefix}first_gap_day']}; lost on day {row[f'{prefix}lost_day']}"
+        return f"day {row[f'{prefix}first_gap_day']}" if row[f"{prefix}first_gap_day"] else "none in a year"
+
+    return in_words(""), in_words("sgp4_") if row["sgp4_has_the_resonance"] == "True" else "not tested"
+
+
 def left_alone() -> str:
-    """Every kind of orbit in `fewest.csv`: how many designs, how sure, and what becomes of them in a year."""
-    rows = [row for row in rows_of("fewest") if row["num_sats"]]
+    """Every kind of orbit in `fewest.csv`: what becomes of the designs in a year."""
+    flown = [row for row in rows_of("left_alone") if row["table"] == "fewest"]
     lines = [
-        _left_alone(name, [row for row in rows if row["orbit"] == orbit]) for orbit, name in NAMES.items()
+        _left_alone(name, [row for row in flown if row["orbit"] == orbit]) for orbit, name in NAMES.items()
     ]
     lines = [line for line in lines if line[1]]
-    total = ["**Together**", *(sum(line[column] for line in lines) for column in range(1, 6)), "", ""]
-    total[-1] = sum(line[-1] for line in lines)
+    total = ["**Together**", *(sum(line[column] for line in lines) for column in range(1, 5)), "", "", "", ""]
+    total[6] = sum(line[6] for line in lines)
     return markdown(
         (
-            *("Orbit", "Designs", "A smaller pattern is open", "With 0.3° to spare"),
-            *("Of these, serve after a month", "No gap in a year", "First gap after (days)"),
-            "Of all designs, lost in a year",
+            *("Orbit", "Cases", "With 0.3° to spare", "Of these, serve after a month", "No gap in a year"),
+            *("First gap after (days)", "Of all cases, a satellite lost in a year"),
+            *("SGP4: no gap in a year", "SGP4: lost"),
         ),
         [*lines, total],
     )
@@ -245,22 +263,49 @@ def left_alone() -> str:
 
 def _left_alone(name: str, rows: list[Row]) -> list[str | int]:
     spare = [row for row in rows if _to_spare_deg(row) >= LEAST_TO_SPARE_deg]
-    gaps = sorted(int(row["sgp4_first_gap_day"]) for row in spare if row["sgp4_first_gap_day"])
-    after_month = [row for row in spare if float(row["sgp4_month_deg"]) >= float(row["min_elevation_deg"])]
+    gaps = sorted(int(row["first_gap_day"]) for row in spare if row["first_gap_day"])
+    after_month = [row for row in spare if float(row["month_deg"]) >= float(row["min_elevation_deg"])]
+    with_resonance = [row for row in rows if row["sgp4_has_the_resonance"] == "True"]
+    spare_by_sgp4 = [row for row in spare if row["sgp4_has_the_resonance"] == "True"]
+    if with_resonance:
+        no_gap = sum(not row["sgp4_first_gap_day"] for row in spare_by_sgp4)
+        by_sgp4 = [
+            f"{no_gap} of {len(spare_by_sgp4)}",
+            sum(bool(row["sgp4_lost_day"]) for row in with_resonance),
+        ]
+    else:
+        by_sgp4 = ["not tested", "not tested"]
     return [
         name,
         len(rows),
-        sum(bool(row["undecided"]) for row in rows),
         len(spare),
         len(after_month),
         len(spare) - len(gaps),
         f"{gaps[0]} to {gaps[-1]}" if len(gaps) > 1 else str(*gaps) or "–",
-        sum(bool(row["sgp4_lost_day"]) for row in rows),
+        sum(bool(row["lost_day"]) for row in rows),
+        *by_sgp4,
     ]
 
 
 def _to_spare_deg(row: Row) -> float:
     return float(row["always_above_deg"]) - float(row["min_elevation_deg"])
+
+
+def searched() -> str:
+    """Every kind of orbit in `fewest.csv`: how many designs there are, and how many smaller patterns stayed
+    open."""
+    lines = []
+    for orbit, name in NAMES.items():
+        rows = [row for row in rows_of("fewest") if row["orbit"] == orbit and row["num_sats"]]
+        different = {
+            (row["region"], row["nodes_deg"], row["eccentricity"], row["inclination_deg"]) for row in rows
+        }
+        if rows:
+            lines.append((name, len(rows), len(different), sum(bool(row["undecided"]) for row in rows)))
+    total = ("**Together**", *(sum(line[column] for line in lines) for column in (1, 2, 3)))
+    return markdown(
+        ("Orbit", "Cases with a design", "Different designs", "A smaller pattern is open"), [*lines, total]
+    )
 
 
 def irregular() -> str:
@@ -305,7 +350,7 @@ def _orbit(row: Row) -> str:
 
 
 DOCUMENT_TABLES: tuple[Callable[[], str], ...] = (
-    *(regions, fewest, costs, in_use, widths, left_alone, irregular, known),
+    *(regions, fewest, costs, in_use, widths, left_alone, searched, irregular, known),
 )
 
 if __name__ == "__main__":

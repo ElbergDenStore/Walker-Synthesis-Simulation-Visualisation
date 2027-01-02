@@ -6,11 +6,14 @@ from collections.abc import Callable
 import pytest
 
 from tests.synthesis.regional_ellipses.document_tables import DOCUMENT_TABLES
-from walkersim.exact_coverage.ellipse_check import lowest_elevation
+from walkersim.exact_coverage.ellipse_check import lowest_elevation, regular_constellation
+from walkersim.exact_coverage.ellipse_pattern import Layout
+from walkersim.geometry.repeating_ellipse import RepeatingEllipse
+from walkersim.geometry.repeating_track import RepeatingTrack
 from walkersim.orbit_history.csv_table import read_rows
 from walkersim.plotting.figures.lingering_orbits import TABLES
 from walkersim.plotting.figures.stored_sweeps import REPOSITORY
-from walkersim.synthesis.regional_ellipses.questions import MIN_ELEVATIONS_deg, questions
+from walkersim.synthesis.regional_ellipses.questions import REGIONS, MIN_ELEVATIONS_deg, questions
 from walkersim.synthesis.regional_ellipses.tables import constellation_of, region_of
 
 ROWS = {table: read_rows(TABLES / f"{table}.csv") for table in ("fewest", "widths", "gentlest", "irregular")}
@@ -73,3 +76,21 @@ def test_a_higher_elevation_never_needs_fewer_satellites() -> None:
 def test_a_table_of_the_document_is_what_the_files_say(table: Callable[[], str]) -> None:
     text = (REPOSITORY / "docs/regional_ellipses.md").read_text(encoding="utf-8")
     assert table() in text, "make it again: python -m tests.synthesis.regional_ellipses.document_tables"
+
+
+@pytest.mark.parametrize(
+    ("name", "min_elevation_deg", "layout", "orbit", "reached_deg"),
+    [
+        ("One place at 35° north", 25.0, Layout(1, 2, 0), (0.741, 91.24, 270.1, 12.5), 24.55),
+        ("Greenland", 60.0, Layout(3, 1, 1), (0.741, 78.81, 269.5, 138.6), 58.9),
+    ],
+)
+def test_two_open_cases_are_closer_than_the_table_found(
+    name, min_elevation_deg, layout, orbit, reached_deg
+) -> None:
+    """Orbits that a referee found for patterns with a star. They come closer than those in `undecided`, and
+    still fall short: the document says that these cases may be decided either way."""
+    eccentricity, inclination_deg, perigee_deg, node_deg = orbit
+    ellipse = RepeatingEllipse(RepeatingTrack(2), eccentricity, inclination_deg, perigee_deg)
+    lowest = lowest_elevation(regular_constellation(ellipse, layout, node_deg), REGIONS[name])
+    assert reached_deg < lowest.proven_deg < min_elevation_deg

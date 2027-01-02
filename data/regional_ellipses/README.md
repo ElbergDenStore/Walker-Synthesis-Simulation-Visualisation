@@ -12,6 +12,7 @@ other tables were made again from the commit that they name.
 | `walker.csv` | the smallest Walker constellation at one low height for the whole band of latitudes of a region |
 | `gentlest.csv` | for a row of `fewest.csv` on ellipses of 12, 16 and 24 hours whose apogee stays: the roundest ellipse found with as many satellites. Empty where the known one is within 0.01 of it in eccentricity |
 | `irregular.csv` | fewer satellites than in a row of `fewest.csv`, in any places on ellipses of one shape: the best arrangement found |
+| `left_alone.csv` | a design of `fewest.csv` or `gentlest.csv` after a year without corrections, by integration and by SGP4 |
 | `known.csv` | a real system as it flies, and the smallest that the search finds to keep a satellite as high |
 | `in_use.csv` | a Walker constellation of `walker.csv` at 1000 km and 20 degrees: how much of its time a satellite serves the region |
 | `figures/` | the figures, each with a JSON file that says how it was made |
@@ -23,18 +24,19 @@ other tables were made again from the commit that they name.
 - `orbit`: the time of one turn and what is open. `circle`: the inclination. `still apogee`: eccentricity and argument of perigee, at 63.43 or 116.57
   degrees, where the apogee stays over its latitude. `held apogee`: every inclination as well; the satellites have to hold the apogee.
 - The document calls them "ellipse, apogee stays" and "ellipse, held".
-- `num_sats`: empty if nothing was found. `at_least`: fewer were shown not to serve, but for what is in `undecided`: smaller layouts that were too close to
+- `num_sats`: empty if nothing was found. `at_least`: fewer were shown not to serve, among regular patterns (evenly spread, all with one shape, one inclination and one direction of the perigee), but for what is in `undecided`: smaller layouts that were too close to
   call, each with the elevation that the best orbit found always keeps. For geostationary satellites `at_least` is 0 where no number is enough.
 - `walker`: satellites / planes / phasing of a Walker pattern. `num_tracks`: on how many different ground tracks they fly.
 
 - `serves` (`irregular.csv`): whether the arrangement is proven to serve.
 - `system`, `what`, `source` (`known.csv`): the system; "as it flies" or "the smallest found"; the table in `data/real_regional/` or the publication that the orbit is from.
 
-**The design.** Everything is given over the turning Earth, at one moment. Any moment will do: start the satellites like this whenever you like, and the picture over the Earth is the same from then on.
+**The design.** Everything is given over the turning Earth, at one moment. This is phase 0. Any moment will do: start the satellites like this whenever you like, and the picture over the
+Earth is the same from then on. Where the designs were flown, phase 0 is 1 January 2027, 00:00 UTC.
 
 - `turns`, `days`: the track repeats after so many turns of the satellite, which take so many turns of the Earth under the orbital plane.
 - `eccentricity`, `inclination_deg`, `argument_of_perigee_deg`: of every satellite. At 270 degrees the apogee is the northernmost point.
-- `nodes_deg`: for each satellite, where its orbital plane crosses the equator northward at that moment, in degrees east of Greenwich. Values above 360 are not reduced: 411.18 is 51.18.
+- `nodes_deg`: for each satellite, where its orbital plane crosses the equator northward at that moment, in degrees east of Greenwich. A longitude over the Earth, not an angle against the stars. It moves west by `days` / `turns` degrees for each degree of mean anomaly. Values above 360 are not reduced: 411.18 is 51.18.
 - `mean_anomalies_deg`: for each satellite, in the same order.
 - `repeats_after_deg`: after so many degrees of mean anomaly, the satellites have taken each other's places.
 - There is no column for the semi-major axis, because it follows from the track, the eccentricity and the inclination: `RepeatingEllipse(...).semi_major_axis_m` in `src/walkersim/geometry/repeating_ellipse.py`, which has the formula. `constellation_of(row)` in
@@ -51,12 +53,16 @@ other tables were made again from the commit that they name.
 - `fastest_deg_per_min`: of a serving satellite across the sky. `serving_pct`: of the time of one satellite, while it stands highest over some place of
   the region. `in_view_pct`: while it is above the minimum elevation at the place that sees it least.
 
-**Left alone** (SGP4 from 1 January 2027, no corrections, no drag; random places and moments)
+- This is enough to check one repetition of the track, but not to hold it for weeks: the Sun, the Moon and the uneven gravity of the Earth are not in it.
 
-- `sgp4_first_deg`, `sgp4_month_deg`, `sgp4_year_deg`: lowest elevation of the highest satellite during one repetition on the first day, after 30 days and
-  after 365. -90 if a satellite is lost.
-- `sgp4_lowest_height_km`: the lowest height seen. `sgp4_lost_day`: when a satellite has hit the ground. `sgp4_first_gap_day`: the first look, every 5 days,
-  with a place below the minimum elevation. Empty if there was none in a year.
+**Left alone** (`left_alone.csv`; from 1 January 2027, no corrections, no drag; random places and moments of one repetition of the track, every 5 days)
+
+- `table`: where the design is from.
+- `first_deg`, `month_deg`, `year_deg`: lowest elevation of the highest satellite on the first day, after 30 days and after 365. -90 if a satellite is lost.
+- `lowest_height_km`: the lowest height above the equatorial radius in these looks, until a satellite is lost. `lost_day`: when one is below 120 km. `first_gap_day`: when a place is first below the minimum elevation. Empty if that did not happen in the year.
+- These are from an integration with the gravity of the Earth to degree and order 4, the Sun and the Moon. The same with `sgp4_` in front are from SGP4. `sgp4_has_the_resonance`: whether SGP4 knows the resonance of this orbit with the uneven gravity. Where not, its later days mean
+  little.
+- `fewest.csv` and `widths.csv` have `sgp4_` columns of their own, made earlier. There, a satellite counted as lost only if SGP4 gave up on it, which is too late: for the year, use `left_alone.csv`. In the other tables the rule is that of 120 km.
 
 In `walker.csv`, `orbit_height_km` is the height, `kind` a Walker Delta or Star, and `walker` satellites / planes / phasing (without phasing where the constellation is a limit and not the result of the search; that of a Star is half its number of planes). `num_sats` is proven to cover, and `at_least` is a number below which nothing does. Where they are equal, it is the smallest.
 
