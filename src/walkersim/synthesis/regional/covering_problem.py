@@ -310,7 +310,11 @@ def track_problem(
         arguments = {"sats_per_track": sats_per_train, "tolerance_deg": PROOF_TOLERANCE_deg}
         if len(shells) == 1:
             return worst_point_of_region(orbits, first, region, **arguments)
-        return worst_point_of_shells(orbits, shells, region, **arguments)
+        members = [
+            (shell, [orbit for orbit in orbits if orbit.radius_m == shell.orbit_radius_m]) for shell in shells
+        ]
+        flown = [(shell, its_orbits) for shell, its_orbits in members if its_orbits]
+        return worst_point_of_shells(flown, region, **arguments)
 
     kinds = []
     for number, shell in enumerate(shells):

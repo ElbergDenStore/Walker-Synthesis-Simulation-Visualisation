@@ -49,36 +49,51 @@ def flown_with_sgp4(orbits: Sequence[CircularOrbit], region: Region) -> Flown:
 
 
 def uncovered_samples_of(
-    orbits: Sequence[CircularOrbit], days_per_turn: Sequence[float], turns: int, region: Region, seed: int = 1
+    orbits: Sequence[CircularOrbit], days_per_turn: Sequence[float], turns: int, region: Region
 ) -> int:
-    """Return how many of `NUM_PLACES` x `NUM_MOMENTS` samples see no satellite while the first one makes so
-    many turns. `days_per_turn` says for each satellite how far the Earth turns under its plane for each
-    degree that it moves, which is how locked shells are held together.
+    """Return how many of `NUM_PLACES` x `NUM_MOMENTS` samples see no satellite. The arguments are those of
+    `elevations_of_highest`."""
+    elevations = elevations_of_highest(orbits, days_per_turn, turns, region, NUM_PLACES, NUM_MOMENTS)
+    return int((elevations < np.radians(region.min_elevation_deg)).sum())
 
-    The positions are those of the two-body propagator, and the elevation is calculated here from the vertical
-    of the place, so no formula is shared with the exact check."""
-    random = np.random.default_rng(seed)
-    latitude_deg = random.uniform(*region.latitude_range_deg, NUM_PLACES)
+
+def elevations_of_highest(
+    orbits: Sequence[CircularOrbit],
+    days_per_turn: Sequence[float],
+    turns: int,
+    region: Region,
+    num_places: int,
+    num_moments: int,
+) -> np.ndarray:
+    """Return how high the highest satellite stands, in radians, `[moment, place]`, at random places and at
+    random moments while the first satellite makes so many turns. Half of the places lie on the northern or
+    southern edge.
+
+    `days_per_turn` says for each satellite how far the Earth turns under its plane for each degree that it
+    moves, which is how locked shells are held together. The positions are those of the two-body propagator,
+    and the elevation is counted from the vertical of the place, so no formula is shared with the exact
+    check."""
+    random = np.random.default_rng(1)
+    latitude_deg = random.uniform(*region.latitude_range_deg, num_places)
     latitude_deg[0::4], latitude_deg[1::4] = region.latitude_range_deg
-    longitude_deg = random.uniform(*region.longitude_range_deg, NUM_PLACES)
+    longitude_deg = random.uniform(*region.longitude_range_deg, num_places)
     places_m = geodetic_to_ecef(latitude_deg, longitude_deg)
     latitude, longitude = np.radians(latitude_deg), np.radians(longitude_deg)
     up = np.stack(
         [np.cos(latitude) * np.cos(longitude), np.cos(latitude) * np.sin(longitude), np.sin(latitude)], axis=1
     )
-    earth_turned = np.sort(random.uniform(0, 2 * np.pi * turns * days_per_turn[0], NUM_MOMENTS))
-    groups = {}
+    earth_turned = np.sort(random.uniform(0, 2 * np.pi * turns * days_per_turn[0], num_moments))
+    shells: dict[tuple[float, float], list[CircularOrbit]] = {}
     for orbit, rate in zip(orbits, days_per_turn, strict=True):
-        groups.setdefault((orbit.radius_m, rate), []).append(orbit)
-    num_uncovered = 0
-    for first in range(0, NUM_MOMENTS, MOMENTS_AT_ONCE):
-        highest = np.full((len(earth_turned[first : first + MOMENTS_AT_ONCE]), NUM_PLACES), -1.0)
-        for (radius_m, rate), members in groups.items():
-            turning_rad_s = rate * mean_motion_rad_s(radius_m)
-            moments_s = earth_turned[first : first + MOMENTS_AT_ONCE] / turning_rad_s
-            satellites_m = KeplerCpu(members, UniformRotation(0.0, turning_rad_s)).positions_ecef(moments_s)
+        shells.setdefault((orbit.radius_m, rate), []).append(orbit)
+    highest = np.full((num_moments, num_places), -1.0)
+    for (radius_m, rate), members in shells.items():
+        turning_rad_s = rate * mean_motion_rad_s(radius_m)
+        propagator = KeplerCpu(members, UniformRotation(0.0, turning_rad_s))
+        for first in range(0, num_moments, MOMENTS_AT_ONCE):
+            some = slice(first, first + MOMENTS_AT_ONCE)
+            satellites_m = propagator.positions_ecef(earth_turned[some] / turning_rad_s)
             sight_m = satellites_m[:, :, None] - places_m  # [time, satellite, place, xyz]
             sine = (sight_m * up).sum(axis=-1) / np.linalg.norm(sight_m, axis=-1)
-            highest = np.maximum(highest, sine.max(axis=1))
-        num_uncovered += int((highest < np.sin(np.radians(region.min_elevation_deg))).sum())
-    return num_uncovered
+            highest[some] = np.maximum(highest[some], sine.max(axis=1))
+    return np.arcsin(highest)

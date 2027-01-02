@@ -65,7 +65,7 @@ class Effort(NamedTuple):
     num_moves: int = 60
     num_pushed: int = 20
     """The best of them, which are improved by more moves and then pushed apart."""
-    num_more_moves: int = 600
+    num_more_moves: int = 250
     num_kicked: int = 4
     """The best of those, which get kicks."""
     num_kicks: int = 12

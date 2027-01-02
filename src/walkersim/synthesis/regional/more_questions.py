@@ -37,7 +37,8 @@ SPLITS = (
     (20.0, (GREENLAND, NEW_ZEALAND, NORDIC), ((500e3, 500e3),)),
 )
 """Minimum elevation, bands, and heights of the shell nearer to the equator and of the other one."""
-TURNS_OF_IRREGULAR = (12, 13, 14, 15)
+IRREGULAR = ((13, 25.0), (13, 20.0), (12, 20.0), (14, 20.0), (15, 25.0), (15, 20.0))
+"""Turns per day and minimum elevation, for each of four regions."""
 FLOWN_WESTWARD = ((P55, 25.0, 13), (DENMARK, 25.0, 13))
 FROM_LOWER = ((P55, 20.0), (P35, 20.0), (DENMARK, 25.0), (NEW_ZEALAND, 20.0), (GREENLAND, 20.0))
 HEIGHTS_FROM_LOWER_m = (1200e3, 2000e3)
@@ -125,10 +126,9 @@ def irregular() -> Iterator[Question]:
     """Irregular designs for regions on repeating tracks."""
     for name, min_elevation_deg, turns in FLOWN_WESTWARD:
         yield _irregular(name, min_elevation_deg, RepeatingTrack(turns), flies_west=True)
-    for turns in TURNS_OF_IRREGULAR:
-        for min_elevation_deg in MIN_ELEVATIONS_deg:
-            for name in (P55, P35, DENMARK, NEW_ZEALAND):
-                yield _irregular(name, min_elevation_deg, RepeatingTrack(turns), flies_west=False)
+    for turns, min_elevation_deg in IRREGULAR:
+        for name in (P55, P35, DENMARK, NEW_ZEALAND):
+            yield _irregular(name, min_elevation_deg, RepeatingTrack(turns), flies_west=False)
 
 
 def _irregular(name: str, min_elevation_deg: float, track: RepeatingTrack, flies_west: bool) -> Question:

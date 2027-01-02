@@ -1,8 +1,9 @@
 """Is a region covered at all times by several shells that are locked to each other and to the Earth? Decided
 with the proof of `worst_point.py`.
 
-    shells = (TrackShell(RepeatingTrack(15), 56.0), TrackShell(RepeatingTrack(14), 48.67))
-    worst = worst_point_of_shells(orbits, shells, region)
+    lower = TrackShell(RepeatingTrack(15), 56.0)
+    higher = TrackShell(RepeatingTrack(14), locked_partner_deg(lower, RepeatingTrack(14)))
+    worst = worst_point_of_shells([(lower, its_orbits), (higher, other_orbits)], region)
     worst.lower_bound >= 0          # covered at every place of the region, for ever
 
 **When shells are locked.** A track that repeats does so after D turns of the Earth *under the orbital plane*.
@@ -116,8 +117,7 @@ class _SeveralGeometries(MarginGeometry):
 
 
 def worst_point_of_shells(
-    orbits: Sequence[CircularOrbit],
-    shells: Sequence[TrackShell],
+    shells: Sequence[tuple[TrackShell, Sequence[CircularOrbit]]],
     region: Region,
     *,
     sats_per_track: int = 1,
@@ -125,28 +125,25 @@ def worst_point_of_shells(
     stop_at_gap: bool = False,
 ) -> WorstPoint:
     """Return the place and the phase of the first shell with the lowest margin in the region, over one whole
-    repetition. Arguments and result are those of `worst_point_of_region`.
+    repetition. `shells` are given with their satellites, at least one each, whose nodes are counted from
+    Greenwich at phase 0. Other arguments and the result are those of `worst_point_of_region`.
 
-    A shell without satellites is allowed. A ValueError says that the shells are not locked, or that an orbit
-    is in none of them. `sats_per_track` may be above 1 only if in every shell the satellites on each track
-    come in groups of so many at equal distances.
+    A ValueError says that the shells are not locked, or that an orbit is not in its shell. `sats_per_track`
+    may be above 1 only if in every shell the satellites on each track come in groups of so many at equal
+    distances.
     """
-    _check_locked(shells)
-    parts = [_orbits_in(shell, orbits) for shell in shells]
-    if sum(map(len, parts)) != len(orbits):
-        raise ValueError("an orbit has not the height and the inclination of exactly one of the shells")
-    flown = [(shell, part) for shell, part in zip(shells, parts, strict=True) if part]
-    first = flown[0][0].track
-    turns = [shell.track.turns / first.turns for shell, _ in flown]
-    # For each shell the phase is its own here; the longitudes come out alike, as all see the Earth turn alike.
-    patterns = [PatternOverEarth(part, shell.track) for shell, part in flown]
+    _check_locked([shell for shell, _ in shells])
+    for shell, orbits in shells:
+        _check_orbits(shell, orbits)
+    first = shells[0][0].track
+    turns = [shell.track.turns / first.turns for shell, _ in shells]
+    patterns = [PatternOverEarth(orbits, shell.track) for shell, orbits in shells]
     geometries = [
         geometry_over_earth(pattern.orbit_radius_m, region, shell.track)
-        for pattern, (shell, _) in zip(patterns, flown, strict=True)
+        for pattern, (shell, _) in zip(patterns, shells, strict=True)
     ]
-    pattern = _SeveralPatterns(patterns, geometries, turns)
     worst = find_worst_point(
-        pattern,
+        _SeveralPatterns(patterns, geometries, turns),
         _SeveralGeometries(geometries, turns),
         latitude_range=tuple(np.radians(region.latitude_range_deg).tolist()),
         longitude_range=tuple(np.radians(region.longitude_range_deg).tolist()),
@@ -177,10 +174,10 @@ def _check_locked(shells: Sequence[TrackShell]) -> None:
         )
 
 
-def _orbits_in(shell: TrackShell, orbits: Sequence[CircularOrbit]) -> list[CircularOrbit]:
-    return [
-        orbit
-        for orbit in orbits
-        if abs(orbit.radius_m - shell.orbit_radius_m) <= HEIGHT_TOLERANCE_m
-        and abs(orbit.inclination_rad - math.radians(shell.inclination_deg)) < 1e-9
-    ]
+def _check_orbits(shell: TrackShell, orbits: Sequence[CircularOrbit]) -> None:
+    for orbit in orbits:
+        if (
+            abs(orbit.radius_m - shell.orbit_radius_m) > HEIGHT_TOLERANCE_m
+            or abs(orbit.inclination_rad - math.radians(shell.inclination_deg)) > 1e-9
+        ):
+            raise ValueError(f"an orbit has not the height and the inclination of its shell, {shell}")

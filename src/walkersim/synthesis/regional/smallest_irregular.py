@@ -19,9 +19,9 @@ from walkersim.synthesis.regional.share_bound import ShareBound
 
 CLOSE_deg = -0.3
 """A number of satellites whose best try has no deeper gap than this is tried again with other seeds."""
-MORE_SEEDS = 4
+MORE_SEEDS = 2
 HOPELESS_deg = -0.6
-MOST_HOPELESS = 4
+MOST_HOPELESS = 3
 """The search ends after so many numbers of satellites in a row whose best tries all had gaps deeper than
 `HOPELESS_deg`."""
 
