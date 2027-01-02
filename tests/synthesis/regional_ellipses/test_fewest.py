@@ -5,6 +5,7 @@ from walkersim.exact_coverage.region_check import Region
 from walkersim.geometry.orbit_drift import CRITICAL_INCLINATION_deg, geostationary_elevation_deg
 from walkersim.geometry.repeating_track import RepeatingTrack
 from walkersim.synthesis.regional.cases import answer_case
+from walkersim.synthesis.regional_ellipses.best_design import trial_design
 from walkersim.synthesis.regional_ellipses.fewest import fewest_satellites, never_enough
 from walkersim.synthesis.regional_ellipses.gentlest import STEP, gentlest_design
 from walkersim.synthesis.regional_ellipses.geostationary import (
@@ -48,7 +49,9 @@ def test_the_gentlest_ellipse_is_rounder_and_serves() -> None:
     gentlest = gentlest_design(kind, GREENLAND, 2, 0.8)
     assert gentlest.lowest.proven_deg >= 20
     assert gentlest.ellipse.eccentricity < 0.5
-    assert gentlest_design(kind, GREENLAND, 2, gentlest.ellipse.eccentricity) is None or STEP > 0
+    _, limits = kind.limits(gentlest.layout)
+    limits[0, 1] = gentlest.ellipse.eccentricity - 2 * STEP
+    assert trial_design(kind, gentlest.layout, GREENLAND, limits).lowest.proven_deg < 20
 
 
 def test_geostationary_satellites_in_closed_form() -> None:
@@ -65,7 +68,7 @@ def test_geostationary_satellites_in_closed_form() -> None:
 
 
 def test_irregular_places_are_at_least_as_good_as_regular_ones() -> None:
-    """Three satellites on 24-hour ellipses. The trial should come near the best regular constellation, which
+    """Two satellites on 24-hour ellipses. The trial should come near the best regular constellation, which
     is one of its arrangements, and what it says is proven."""
     region = Region((60.0, 70.0), (0.0, 30.0), 20.0)
     constellation, lowest = best_arrangement(RepeatingTrack(1), CRITICAL_INCLINATION_deg, 2, region)

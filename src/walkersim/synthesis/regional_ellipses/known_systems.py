@@ -87,19 +87,34 @@ def _sirius(_: Path) -> RealOrbit:
 
 SYSTEMS = (
     RealSystem(
-        *("ASBM", "16 h", Layout(1, 2, 0), "still apogee"),
-        *("North of 65° north", (65.0, 90.0), (-180.0, 180.0)),
-        _asbm,
+        name="ASBM",
+        period="16 h",
+        layout=Layout(num_planes=1, sats_per_plane=2, phasing=0),
+        searched="still apogee",
+        region_name="North of 65° north",
+        latitude_range_deg=(65.0, 90.0),
+        longitude_range_deg=(-180.0, 180.0),
+        orbit=_asbm,
     ),
     RealSystem(
-        *("Michibiki", "24 h", Layout(3, 1, 2), "held apogee"),
-        *("Tokyo", (35.7, 35.7), (139.7, 139.7)),
-        _michibiki,
+        name="Michibiki",
+        period="24 h",
+        layout=Layout(num_planes=3, sats_per_plane=1, phasing=2),
+        searched="held apogee",
+        region_name="Tokyo",
+        latitude_range_deg=(35.7, 35.7),
+        longitude_range_deg=(139.7, 139.7),
+        orbit=_michibiki,
     ),
     RealSystem(
-        *("Sirius", "24 h", Layout(3, 1, 2), "still apogee"),
-        *("The 48 states of the US", (24.5, 49.4), (-124.8, -66.9)),
-        _sirius,
+        name="Sirius",
+        period="24 h",
+        layout=Layout(num_planes=3, sats_per_plane=1, phasing=2),
+        searched="still apogee",
+        region_name="The 48 states of the US",
+        latitude_range_deg=(24.5, 49.4),
+        longitude_range_deg=(-124.8, -66.9),
+        orbit=_sirius,
     ),
 )
 
@@ -109,9 +124,8 @@ def known_rows(system: RealSystem, tables: Path) -> list[Row]:
     region = Region(system.latitude_range_deg, system.longitude_range_deg, 0.0)
     track, real = PERIODS[system.period], system.orbit(tables)
     ellipse = RepeatingEllipse(track, real.eccentricity, real.inclination_deg, NORTHERNMOST_deg)
-    # The apogee is a quarter turn east of the node, and until then the Earth has turned for half a turn of
-    # the
-    # satellite.
+    # The apogee is a quarter turn east of the node. While the satellite goes there from the perigee, half a
+    # turn, the Earth turns under it.
     first_node_deg = real.apogee_longitude_deg - 90 + 180 * track.days_per_turn
     constellation = regular_constellation(ellipse, system.layout, first_node_deg)
     lowest = lowest_elevation(constellation, region)

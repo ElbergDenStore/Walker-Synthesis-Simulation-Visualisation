@@ -12,7 +12,7 @@ import numpy as np
 
 from walkersim.constants import SPEED_OF_LIGHT_m_s
 from walkersim.exact_coverage.ellipse_check import EllipseConstellation
-from walkersim.exact_coverage.ellipse_pattern import places_in
+from walkersim.exact_coverage.ellipse_pattern import places_in, sin_elevation_and_range
 from walkersim.exact_coverage.region_check import Region
 from walkersim.geometry.repeating_ellipse import mean_motion_rad_s
 from walkersim.geometry.satellite_view import slant_range_m
@@ -51,8 +51,7 @@ def cost_of(constellation: EllipseConstellation, region: Region) -> Cost:
     steps = max(1, round(constellation.repeats_after_deg / PHASE_STEP_deg))
     phase = np.linspace(0, np.radians(constellation.repeats_after_deg), steps, endpoint=False)
     line_m = constellation.positions_m(phase)[:, np.newaxis] - places.positions_m.T[:, np.newaxis]
-    range_m = np.linalg.norm(line_m, axis=-1)  # [phase, place, satellite]
-    sine = (line_m * places.up.T[:, np.newaxis]).sum(axis=-1) / range_m
+    sine, range_m = sin_elevation_and_range(line_m, places.up.T[:, np.newaxis])  # [phase, place, satellite]
     highest = sine.argmax(axis=-1)[..., np.newaxis]
     serves = np.zeros(sine.shape, dtype=bool)
     np.put_along_axis(serves, highest, True, axis=-1)
@@ -84,7 +83,7 @@ def satellites_that_serve(positions_m: np.ndarray, region: Region) -> np.ndarray
     elevation there, `[moment, satellite]`, for positions `[moment, satellite, xyz]`."""
     places = places_in(region, NUM_LATITUDES, NUM_LONGITUDES)
     line_m = positions_m[:, np.newaxis] - places.positions_m.T[:, np.newaxis]
-    sine = (line_m * places.up.T[:, np.newaxis]).sum(axis=-1) / np.linalg.norm(line_m, axis=-1)
+    sine, _ = sin_elevation_and_range(line_m, places.up.T[:, np.newaxis])
     is_highest = sine == sine.max(axis=-1, keepdims=True)
     return (is_highest & (sine >= np.sin(np.radians(region.min_elevation_deg)))).any(axis=1)
 

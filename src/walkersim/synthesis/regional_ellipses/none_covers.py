@@ -27,7 +27,9 @@ hw and hg from the middle:
   the other without turning back (dE/de = sin E / k never changes its sign at a fixed mean anomaly), so its
   values at the two ends bound sin E and k.
 - The semi-major axis follows from eccentricity and inclination. Only the flattening makes it change
-  (`largest_change_of_axis`).
+  (`largest_change_of_axis`). At eccentricity 0 it also makes a step of up to some kilometres, because the
+  turns of a circle are counted from the equator and those of an ellipse from the perigee. A box that reaches
+  from an ellipse to the circle is given this step as well (`step_to_a_circle_m`).
 
 **From there to the elevation.** If a satellite at the distance d from a place moves by at most s, the
 direction to it turns by at most arcsin(s / d). The elevation is 90 degrees less the angle between that
@@ -48,8 +50,10 @@ from walkersim.exact_coverage.ellipse_pattern import (
     places_at,
     places_in,
     satellites_m,
+    sin_elevation_and_range,
 )
 from walkersim.exact_coverage.region_check import Region
+from walkersim.exact_coverage.worst_point import halve
 from walkersim.geometry.orbit_drift import EARTH_J2
 from walkersim.geometry.repeating_ellipse import (
     RepeatingEllipse,
@@ -61,6 +65,9 @@ from walkersim.geometry.repeating_track import RepeatingTrack
 ROUNDING_deg = 1e-9
 """Far above the rounding of double precision in an elevation."""
 FIRST_WITNESSES, TRIED_FIRST = 48, 12
+REACH_OF_A_CHANGE = np.array([2.0, 1.0, 1.0, 1.0])
+"""How far eccentricity, inclination, perigee and node move a satellite near the apogee, in semi-major axes
+for each unit of change. A box is cut across the number that can move it most; affects only the speed."""
 ELEMENTS_PER_BATCH = 200_000
 """Elevations calculated at once; affects only the speed."""
 MOST_BOXES = 8_000
@@ -111,7 +118,7 @@ def settle(
                 half_widths = np.concatenate([half_widths, taken_widths[is_open]])
                 continue
             return Settled(orbit, True, num_boxes)
-        halves = _halve(taken[is_open], taken_widths[is_open])
+        halves = halve(taken[is_open], taken_widths[is_open], taken_widths[is_open] * REACH_OF_A_CHANGE)
         middles = np.concatenate([middles, halves[0]])
         half_widths = np.concatenate([half_widths, halves[1]])
     return Settled(None, True, num_boxes)
@@ -122,7 +129,7 @@ class _Witnesses:
 
     def __init__(self, track: RepeatingTrack, layout: Layout, region: Region) -> None:
         self._track, self._layout, self._region = track, layout, region
-        self._whole = layout.phases_rad(track)
+        self._whole = layout.picture_repeats_after_rad(track)
         random = np.random.default_rng(0)
         corners = places_in(region, 3, 3)
         places = random.integers(corners.up.shape[1], size=FIRST_WITNESSES)
@@ -160,17 +167,23 @@ class _Witnesses:
         phase, up = self._phase[some], self._places.up[:, some].T
         satellites = satellites_m(self._track, self._layout, Orbits(*middles.T), phase)
         line_m = satellites - self._places.positions_m[:, some].T
-        range_m = np.linalg.norm(line_m, axis=-1)
-        elevation = np.arcsin(np.clip((line_m * up).sum(axis=-1) / range_m, -1, 1))
+        sine, range_m = sin_elevation_and_range(line_m, up)
+        elevation = np.arcsin(sine)
         distance_m = np.linalg.norm(satellites, axis=-1)
-        moves_m = largest_moves_m(self._track, self._layout, phase, middles, half_widths, distance_m)
+        moves_m = largest_moves_between_orbits_m(
+            self._track, self._layout, phase, middles, half_widths, distance_m
+        )
         share = moves_m / range_m
         turn = np.where(share < 1, np.arcsin(np.minimum(share, 1)), np.pi)
         return np.degrees(elevation.max(axis=1)), np.degrees((elevation + turn).max(axis=1))
 
     def add_gap_of(self, orbit: np.ndarray) -> bool:
-        """Add the worst place and phase of an orbit to the witnesses if it is a gap. False if the orbit is
-        proven to have none."""
+        """Look for a gap of an orbit, and add the place and phase where it stands lowest to the witnesses.
+        False, with nothing added, if the orbit is proven to have no gap.
+
+        If the lowest elevation is within `FINEST_TOLERANCE_deg` of the limit, neither is shown. The point is
+        then added although it is no gap, and the box comes back until the limit of boxes ends the search
+        undecided."""
         eccentricity, *angles = orbit.tolist()
         ellipse = RepeatingEllipse(self._track, eccentricity, *np.degrees(angles[:2]).tolist())
         constellation = regular_constellation(ellipse, self._layout, math.degrees(angles[2]))
@@ -189,7 +202,7 @@ class _Witnesses:
         return True
 
 
-def largest_moves_m(
+def largest_moves_between_orbits_m(
     track: RepeatingTrack,
     layout: Layout,
     phase: np.ndarray,
@@ -210,6 +223,9 @@ def largest_moves_m(
     axis_change_m = largest_change_of_axis(
         track, axis_m, highest, change, half_widths[:, 1, np.newaxis, np.newaxis]
     )
+    # A circle counts its turns by another rule than an ellipse however round (`repeating_semi_major_axis_m`).
+    holds_circle = (change > 0) & (lowest == 0)
+    axis_change_m = axis_change_m + np.where(holds_circle, step_to_a_circle_m(axis_m, highest), 0.0)
 
     shape_rate = 0.0
     if half_widths[:, 0].any():
@@ -249,12 +265,12 @@ def largest_change_of_axis(
     return FEEDBACK * 2 / 3 * axis_m * (of_node + of_equator)
 
 
-def _halve(middles: np.ndarray, half_widths: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
-    """Cut each box in two across the number that can move a satellite most."""
-    weights = np.array([2.0, 1.0, 1.0, 1.0])  # near the apogee, eccentricity moves it 1 to 2 semi-major axes
-    boxes, widest = np.arange(len(middles)), (half_widths * weights).argmax(axis=1)
-    half_widths = half_widths.copy()
-    half_widths[boxes, widest] /= 2
-    shift = np.zeros_like(middles)
-    shift[boxes, widest] = half_widths[boxes, widest]
-    return np.concatenate([middles - shift, middles + shift]), np.concatenate([half_widths, half_widths])
+def step_to_a_circle_m(axis_m: np.ndarray, highest_eccentricity: np.ndarray) -> np.ndarray:
+    """Return at most how far the semi-major axis of a circle is from that of the roundest ellipse on one
+    track.
+
+    The flattening moves the crossing of the equator by 3/4 K n (5 cos^2 i - 1) and so at most by 3 K n, with
+    K and n as in `largest_change_of_axis`; a falls by 2/3 of the relative change of n.
+    """
+    flattening = EARTH_J2 * (EARTH_RADIUS_EQUATOR_m / (axis_m * (1 - highest_eccentricity**2))) ** 2
+    return FEEDBACK * 2 * axis_m * flattening

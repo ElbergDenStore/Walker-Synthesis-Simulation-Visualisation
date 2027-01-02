@@ -4,6 +4,9 @@ The search for the fewest satellites shows the design that keeps them highest in
 very long ellipse: far away at the apogee, and through the radiation belts and close to the air at the
 perigee. This asks how round the ellipse may be with the same number of satellites. The roundest one has the
 nearest apogee and the highest perigee, and just fulfils the requirement.
+
+"Roundest" is the smallest eccentricity found. That a rounder one never serves is mostly proven on the way,
+but where a layout stays open it only was not found.
 """
 
 import numpy as np

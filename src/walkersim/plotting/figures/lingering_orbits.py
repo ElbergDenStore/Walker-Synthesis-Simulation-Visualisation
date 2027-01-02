@@ -21,7 +21,7 @@ from matplotlib import pyplot as plt
 from matplotlib.axes import Axes
 from matplotlib.figure import Figure
 
-from walkersim.angle_text import full_angle
+from walkersim.angle_text import angle_in_title
 from walkersim.exact_coverage.ellipse_check import EllipseConstellation, lowest_elevation
 from walkersim.exact_coverage.region_check import Region
 from walkersim.geodesy import ecef_to_geodetic
@@ -34,6 +34,7 @@ from walkersim.plotting.save import save_figure
 from walkersim.plotting.style import BLUE, ORANGE, apply_style, axis_label, figure_title
 from walkersim.reference.visibility import look_angles
 from walkersim.synthesis.regional_ellipses.cost import satellites_that_serve
+from walkersim.synthesis.regional_ellipses.orbit_kinds import in_words
 from walkersim.synthesis.regional_ellipses.tables import constellation_of, region_of
 
 TABLES = REPOSITORY / "data/regional_ellipses"
@@ -59,24 +60,34 @@ def draw(row: dict[str, str]) -> Figure:
     apply_style()
     figure = plt.figure(figsize=FIGURE_SIZE_IN)
     upper, lower = figure.add_gridspec(2, 1, height_ratios=(1.45, 1))
-    west_deg, east_deg = region.longitude_range_deg
-    projection = ccrs.EqualEarth(central_longitude=(west_deg + east_deg) / 2)
+    projection = ccrs.EqualEarth(central_longitude=_middle_of_map_deg(constellation, region))
     _draw_map(figure.add_subplot(upper, projection=projection), constellation, region)
     _draw_elevations(figure.add_subplot(lower), constellation, region)
     ellipse = constellation.ellipse
     parameters = {
         "satellites": str(constellation.num_sats),
-        "orbit": row["orbit"],
+        "orbit": in_words(row["orbit"]),
         "min. elevation": f"{region.min_elevation_deg:g}°",
-        "inclination": f"{full_angle(ellipse.inclination_deg)}°",
+        "inclination": f"{angle_in_title(ellipse.inclination_deg)}°",
         "eccentricity": f"{ellipse.eccentricity:.4g}",
+        "argument of perigee": f"{angle_in_title(ellipse.argument_of_perigee_deg)}°",
         "height": f"{ellipse.perigee_height_m / 1e3:,.0f} to {ellipse.apogee_height_m / 1e3:,.0f} km",
     }
     if ellipse.perigee_height_m == ellipse.apogee_height_m:
         parameters["height"] = f"{ellipse.apogee_height_m / 1e3:,.0f} km"
-        del parameters["eccentricity"]
+        del parameters["eccentricity"], parameters["argument of perigee"]
     figure.suptitle(figure_title(row["region"], parameters), fontsize=11, fontweight="bold")
     return figure
+
+
+def _middle_of_map_deg(constellation: EllipseConstellation, region: Region) -> float:
+    """Return the longitude in the middle of the map: that of the region. An ellipse with two turns a day has
+    a second apogee on the other side of the Earth, which the edge of the map would cut in two; there, the
+    middle is half way between the two."""
+    west_deg, east_deg = region.longitude_range_deg
+    middle_deg = (west_deg + east_deg) / 2
+    has_two_apogees = constellation.ellipse.eccentricity > 0 and constellation.ellipse.track.turns == 2
+    return middle_deg + (90 if has_two_apogees else 0)
 
 
 def _draw_map(axes: GeoAxes, constellation: EllipseConstellation, region: Region) -> None:
@@ -104,10 +115,10 @@ def _draw_map(axes: GeoAxes, constellation: EllipseConstellation, region: Region
     else:
         axes.plot(longitudes_deg[0], latitudes_deg[0], "s", color=BLUE, **on_map, zorder=5)
     axes.plot([], [], color=BLUE, label="Region")
-    axes.plot([], [], color=ORANGE, linewidth=3.0, label="Serves")
+    axes.plot([], [], color=ORANGE, linewidth=3.0, label="Serves: highest somewhere in the region")
     axes.plot([], [], color=GRAY, linewidth=0.8, label="Ground track")
     axes.plot([], [], "o", color="black", markersize=5, label="Satellites at one moment")
-    axes.legend(loc="upper center", bbox_to_anchor=(0.5, 0.0), ncols=4, fontsize=SMALL_PT, frameon=False)
+    axes.legend(loc="upper center", bbox_to_anchor=(0.5, 0.0), ncols=2, fontsize=SMALL_PT, frameon=False)
 
 
 def _pieces(longitude_deg: np.ndarray, is_drawn: np.ndarray) -> list[np.ndarray]:

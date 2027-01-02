@@ -9,7 +9,8 @@ It makes the tables in `data/regional_ellipses/`, which docs/regional_ellipses.m
 - `gentlest.csv`: for the ellipses of 12, 16 and 24 hours in `fewest.csv`, the roundest one with as many
   satellites;
 - `irregular.csv`: whether fewer satellites in irregular places would do;
-- `known.csv`: three real systems, and what the search says of their regions.
+- `known.csv`: three real systems, and what the search says of their regions;
+- `in_use.csv`: how much of its time a satellite of a Walker constellation serves each region.
 
 `gentlest` and `irregular` begin from `fewest.csv`, and `known` takes the real orbits from
 `data/real_regional/`. A table is written after each answer, and answers that are in it already are not
@@ -30,7 +31,7 @@ from walkersim.synthesis.regional_ellipses.follow_up import gentlest_rows, irreg
 from walkersim.synthesis.regional_ellipses.known_systems import SYSTEMS, known_rows
 from walkersim.synthesis.regional_ellipses.questions import Question, questions
 from walkersim.synthesis.regional_ellipses.tables import design_columns, region_columns
-from walkersim.synthesis.regional_ellipses.walker_band import band_questions, band_rows
+from walkersim.synthesis.regional_ellipses.walker_band import band_questions, band_rows, in_use_row
 
 ABOUT = {
     "fewest": "The fewest satellites of one kind of orbit that always keep one above the minimum elevation "
@@ -46,7 +47,11 @@ MOST_SATS_IRREGULAR = 5
 """Of the constellations that are asked whether one satellite fewer would do. One of 2 needs no trial: a
 single satellite has no arrangement, so the proof for regular constellations is for all. More have too many
 open numbers."""
-KNOWN = "known"
+KNOWN, IN_USE = "known", "in_use"
+ABOUT_IN_USE = (
+    "How much of its time a satellite of the smallest Walker constellation at 1000 km stands highest over "
+    "some place of a region, for 20 degrees of minimum elevation."
+)
 ABOUT_KNOWN = (
     "A real system over a region: how high it always keeps a satellite, and the smallest that the search "
     "finds on a track of the same period to keep one above the same whole degree."
@@ -56,12 +61,24 @@ ABOUT_KNOWN = (
 def main(arguments: Sequence[str] | None = None) -> int:
     """Run `walkersim synthesize ellipses` with the arguments after those words."""
     options = _parser().parse_args(arguments)
-    for table in options.table or [*ABOUT, KNOWN]:
+    for table in options.table or [*ABOUT, KNOWN, IN_USE]:
         if table == KNOWN:
             _make_known(options.output, options.real_systems)
+        elif table == IN_USE:
+            _make_in_use(options.output)
         else:
             _make(table, options.output, options.region, options.processes)
     return 0
+
+
+def _make_in_use(folder: Path) -> None:
+    """Make `in_use.csv` from the Walker Deltas at 1000 km and 20 degrees in `walker.csv`."""
+    walkers = [
+        row
+        for row in read_rows(folder / "walker.csv")
+        if (row["orbit_height_km"], row["min_elevation_deg"], row["kind"]) == ("1000.0", "20.0", "delta")
+    ]
+    write_rows(folder / f"{IN_USE}.csv", [in_use_row(walker) for walker in walkers], ABOUT_IN_USE)
 
 
 def _make_known(folder: Path, real_tables: Path) -> None:
@@ -178,7 +195,9 @@ def _parser() -> argparse.ArgumentParser:
         metavar="DIR",
         help="folder of the tables",
     )
-    parser.add_argument("--table", choices=[*ABOUT, KNOWN], action="append", help="make only this table")
+    parser.add_argument(
+        "--table", choices=[*ABOUT, KNOWN, IN_USE], action="append", help="make only this table"
+    )
     parser.add_argument(
         "--real-systems",
         type=Path,

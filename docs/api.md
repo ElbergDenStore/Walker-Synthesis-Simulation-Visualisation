@@ -357,7 +357,7 @@ From `walkersim.synthesis.regional_ellipses`.
 | `orbit_kinds.OrbitKind` | a track and what is open: `circle`, `still apogee` (63.43 or 116.57 degrees), `held apogee` (any inclination) |
 | `fewest.fewest_satellites(kind, region, first_size, most_sats, still_open)` | the smallest regular constellation, and the smaller layouts that could not be decided |
 | `none_covers.settle(track, layout, region, limits, most_boxes)` | an orbit that lets one layout serve, or the proof that there is none |
-| `geostationary.fewest_geostationary(region)` | the same for geostationary satellites, in closed form |
+| `geostationary.fewest_geostationary(region)` | the smallest constellation of geostationary satellites, in closed form, or None if the region reaches too far from the equator |
 | `cost.cost_of(constellation, region)` | distance, delay, loss, motion across the sky, and the share of the time a satellite serves |
 | `flown.fly_alone(constellation, region)` | a year with SGP4 without corrections: when the first gap comes |
 

@@ -5,7 +5,7 @@ import pytest
 
 from walkersim.exact_coverage.ellipse_check import (
     EllipseConstellation,
-    largest_moves_m,
+    largest_moves_over_time_m,
     lowest_elevation,
     regular_constellation,
 )
@@ -13,8 +13,10 @@ from walkersim.exact_coverage.ellipse_pattern import (
     Layout,
     Orbits,
     layouts_of,
-    lowest_elevation_deg,
+    phases_of_one_picture,
     places_in,
+    sampled_lowest_elevation_deg,
+    satellites_m,
 )
 from walkersim.exact_coverage.region_check import Region, worst_point_of_region
 from walkersim.geometry.repeating_ellipse import RepeatingEllipse, highest_eccentricity
@@ -85,7 +87,7 @@ def test_a_satellite_never_moves_farther_than_the_bound() -> None:
     for _ in range(100):
         constellation = random_constellation(random)
         phase, half = random.uniform(0, 20, 1), random.uniform(0, 1.5, 1)
-        allowed_m = largest_moves_m(constellation, phase, half)[0]
+        allowed_m = largest_moves_over_time_m(constellation, phase, half)[0]
         around = constellation.positions_m(phase + np.linspace(-1, 1, 201) * half)
         moved_m = np.linalg.norm(around - constellation.positions_m(phase), axis=-1).max(axis=0)
         assert (moved_m <= allowed_m * (1 + 1e-12)).all()
@@ -126,7 +128,8 @@ def test_the_samples_of_many_orbits_are_those_of_each_constellation() -> None:
     region, track, layout = Region((30.0, 50.0), (0.0, 30.0), 0.0), RepeatingTrack(2), Layout(3, 1, 1)
     numbers = np.array([[0.2, 1.0, 4.0, 0.5], [0.7, 2.0, 1.0, 3.0]])
     places = places_in(region, 3, 3)
-    sampled = lowest_elevation_deg(track, layout, Orbits(*numbers.T), places, 3.0)
+    satellites = satellites_m(track, layout, Orbits(*numbers.T), phases_of_one_picture(track, layout, 3.0))
+    sampled = sampled_lowest_elevation_deg(satellites, places)
     for (eccentricity, *angles), lowest_sampled in zip(numbers.tolist(), sampled, strict=True):
         inclination, perigee, node = np.degrees(angles).tolist()
         ellipse = RepeatingEllipse(track, eccentricity, inclination, perigee)

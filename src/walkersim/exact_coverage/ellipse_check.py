@@ -42,8 +42,9 @@ from typing import NamedTuple
 import numpy as np
 
 from walkersim.constants import EARTH_FLATTENING, EARTH_RADIUS_EQUATOR_m
-from walkersim.exact_coverage.ellipse_pattern import Layout, places_at
+from walkersim.exact_coverage.ellipse_pattern import Layout, places_at, sin_elevation_and_range
 from walkersim.exact_coverage.region_check import Region
+from walkersim.exact_coverage.worst_point import halve
 from walkersim.geometry.repeating_ellipse import (
     RepeatingEllipse,
     eccentric_anomaly_rad,
@@ -58,8 +59,6 @@ FIRST_BOX_WIDTH_deg = (6.0, 6.0, 5.0)
 POINTS_PER_BATCH = 20_000
 MAX_POINTS = 20_000_000
 """Where the search gives up. What it has proven until then is returned."""
-
-
 FINEST_TOLERANCE_deg = 1e-5
 """With a limit asked for: how near the lowest elevation may be to it before the answer stays open."""
 
@@ -112,7 +111,7 @@ def regular_constellation(
         ellipse,
         tuple((first_node_deg + np.degrees(nodes)).tolist()),
         tuple(np.degrees(anomalies).tolist()),
-        math.degrees(layout.phases_rad(ellipse.track)),
+        math.degrees(layout.picture_repeats_after_rad(ellipse.track)),
     )
 
 
@@ -167,7 +166,7 @@ def lowest_elevation(
             if num_points > MAX_POINTS:
                 is_open[:] = False
             proven_deg = min(proven_deg, bound_deg[~is_open].min(initial=np.inf))
-            halves = _halve(middles[batch][is_open], half_widths[batch][is_open], change_deg[is_open])
+            halves = halve(middles[batch][is_open], half_widths[batch][is_open], change_deg[is_open])
             next_middles.append(halves[0])
             next_widths.append(halves[1])
         middles, half_widths = np.concatenate(next_middles), np.concatenate(next_widths)
@@ -183,16 +182,14 @@ def _bounds(
     latitude, longitude, phase = np.radians(middles_deg).T
     half_latitude, half_longitude, half_phase = np.radians(half_widths_deg).T
     places = places_at(latitude, longitude)
-    satellites = constellation.positions_m(phase)
-    line = satellites - places.positions_m.T[:, np.newaxis]
-    range_m = np.linalg.norm(line, axis=-1)
-    sine = (line * places.up.T[:, np.newaxis]).sum(axis=-1) / range_m
-    elevation = np.arcsin(np.clip(sine, -1, 1))
+    line_m = constellation.positions_m(phase) - places.positions_m.T[:, np.newaxis]
+    sine, range_m = sin_elevation_and_range(line_m, places.up.T[:, np.newaxis])
+    elevation = np.arcsin(sine)
 
     nearest_equator = np.maximum(np.abs(latitude) - half_latitude, 0)
     half_longitude = half_longitude * np.cos(nearest_equator)
     turn = (half_latitude + half_longitude)[:, np.newaxis]
-    moves_m = largest_moves_m(constellation, phase, half_phase)
+    moves_m = largest_moves_over_time_m(constellation, phase, half_phase)
     share = (LARGEST_CURVATURE_m * turn + moves_m) / range_m
     change = np.where(share < 1, np.arcsin(np.minimum(share, 1)), np.pi) + turn
     bound = elevation - change
@@ -207,7 +204,7 @@ def _bounds(
     return np.degrees(elevation.max(axis=1)), np.degrees(bound[boxes, best]), parts
 
 
-def largest_moves_m(
+def largest_moves_over_time_m(
     constellation: EllipseConstellation, phase: np.ndarray, half_phase: np.ndarray
 ) -> np.ndarray:
     """Return how far over the Earth each satellite can get from where it is at `phase` while the phase
@@ -241,13 +238,3 @@ def _first_boxes(ranges_deg: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
     ]
     middles = np.stack([axis.ravel() for axis in np.meshgrid(*axes, indexing="ij")], axis=1)
     return middles, np.tile(half_width, (len(middles), 1))
-
-
-def _halve(middles: np.ndarray, half_widths: np.ndarray, change: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
-    """Cut each box in two across the direction that adds most to its bound."""
-    boxes, direction = np.arange(len(middles)), change.argmax(axis=1)
-    half_widths = half_widths.copy()
-    half_widths[boxes, direction] /= 2
-    shift = np.zeros_like(middles)
-    shift[boxes, direction] = half_widths[boxes, direction]
-    return np.concatenate([middles - shift, middles + shift]), np.concatenate([half_widths, half_widths])

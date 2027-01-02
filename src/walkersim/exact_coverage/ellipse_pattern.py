@@ -51,7 +51,7 @@ class Layout(NamedTuple):
         anomaly = slot / self.sats_per_plane + plane * self.phasing / self.num_sats
         return 2 * np.pi * plane / self.num_planes, 2 * np.pi * (anomaly % 1)
 
-    def phases_rad(self, track: RepeatingTrack) -> float:
+    def picture_repeats_after_rad(self, track: RepeatingTrack) -> float:
         """Return the phase after which the picture over the Earth is the same again."""
         return 2 * math.pi * track.turns * self.num_tracks(track) / self.num_sats
 
@@ -122,29 +122,30 @@ def satellites_m(track: RepeatingTrack, layout: Layout, orbits: Orbits, phase: n
     )
 
 
-def sin_elevation_and_range(satellites: np.ndarray, places: Places) -> tuple[np.ndarray, np.ndarray]:
-    """Return the sine of the elevation and the distance (m), `[orbit, place, satellite, phase]`, for
-    satellites `[orbit, satellite, phase, xyz]`.
+def sin_elevation_and_range(line_m: np.ndarray, up: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    """Return the sine of the elevation of a satellite and its distance (m), `[...]`.
 
-    With the place x and its upward direction u: sin(elevation) = u . (s - x) / |s - x|.
+    `line_m` is the line s - x from the place to the satellite and `up` the vertical u of the place, both
+    `[..., xyz]`: sin(elevation) = u . (s - x) / |s - x|.
     """
-    along_place = np.moveaxis(satellites @ places.positions_m, -1, 1)
-    along_up = np.moveaxis(satellites @ places.up, -1, 1)
-    place_squared = (places.positions_m**2).sum(axis=0)[:, np.newaxis, np.newaxis]
-    place_up = (places.positions_m * places.up).sum(axis=0)[:, np.newaxis, np.newaxis]
-    sat_squared = (satellites**2).sum(axis=-1)[:, np.newaxis]
-    range_m = np.sqrt(sat_squared + place_squared - 2 * along_place)
-    return (along_up - place_up) / range_m, range_m
+    range_m = np.linalg.norm(line_m, axis=-1)
+    return np.clip((line_m * up).sum(axis=-1) / range_m, -1, 1), range_m
 
 
-def lowest_elevation_deg(
-    track: RepeatingTrack, layout: Layout, orbits: Orbits, places: Places, phase_step_deg: float
-) -> np.ndarray:
+def sampled_lowest_elevation_deg(satellites: np.ndarray, places: Places) -> np.ndarray:
     """Return for each orbit how high the highest satellite stands at the worst of these places and phases,
-    `[orbit]`. A sample: between them it can stand lower."""
-    whole = layout.phases_rad(track)
-    num_phases = math.ceil(whole / math.radians(phase_step_deg))
-    phase = np.arange(num_phases) * whole / num_phases
-    sine, _ = sin_elevation_and_range(satellites_m(track, layout, orbits, phase), places)
-    lowest = sine.max(axis=2).min(axis=(1, 2))
-    return np.degrees(np.arcsin(np.clip(lowest, -1, 1)))
+    `[orbit]`, for satellites `[orbit, satellite, phase, xyz]`.
+
+    A sample, which proves nothing: between the places and phases it can stand lower. The proof is
+    `lowest_elevation` in `ellipse_check.py`.
+    """
+    line_m = satellites[:, np.newaxis] - places.positions_m.T[:, np.newaxis, np.newaxis]
+    sine, _ = sin_elevation_and_range(line_m, places.up.T[:, np.newaxis, np.newaxis])
+    return np.degrees(np.arcsin(sine.max(axis=2).min(axis=(1, 2))))
+
+
+def phases_of_one_picture(track: RepeatingTrack, layout: Layout, step_deg: float) -> np.ndarray:
+    """Return phases in radians, at most `step_deg` apart, until the picture over the Earth repeats."""
+    whole = layout.picture_repeats_after_rad(track)
+    num_phases = math.ceil(whole / math.radians(step_deg))
+    return np.arange(num_phases) * whole / num_phases
