@@ -191,7 +191,7 @@ def test_the_daily_track_favours_longitudes_more_the_higher_a_satellite_must_sta
             ]
             ratios.append(min(minutes) / max(minutes))
         worst[elevation] = round(min(ratios), 2)
-    assert worst == {"10.0": 0.86, "20.0": 0.83, "40.0": 0.63}
+    assert worst == {"10.0": 0.87, "20.0": 0.84, "40.0": 0.64}
 
 
 def test_planes_of_oneweb_beside_each_other_slip_fast():

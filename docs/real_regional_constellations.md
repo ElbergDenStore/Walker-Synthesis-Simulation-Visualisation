@@ -22,7 +22,7 @@ days, and it is **held** if it then stays where it is for months. A satellite is
    highest, and the lower planes are on the whole steeper. By J2 that is what makes them turn alike: to 0.0009 degrees a day today, a third of a degree in a year. Only the *planes* are in step.
    The satellites of planes beside each other slip past each other, mostly by 19 to 23 degrees a day.
 3. **One low group flies as regional designs do: five satellites in five planes on one ground track that repeats every day.** They are China's Yaogan-50 of 2026, at 955 km and 142 degrees, 14 turns a day. Such a track favours
-   14 longitudes, 25.7 degrees apart, and not one region: at 40 degrees of elevation or higher the worst longitude sees them for 63 to 91 % as long as the best. With one orbit for each satellite we cannot say that the track is *held*, and we found no
+   14 longitudes, 25.7 degrees apart, and not one region: at 40 degrees of elevation or higher the worst longitude sees them for 64 to 93 % as long as the best. With one orbit for each satellite we cannot say that the track is *held*, and we found no
    source that says why it was chosen (section 5).
 4. **Of 8401 low satellites flown in the year to March 2025, 57 held their ground track by our rule, and none of them belongs to a large constellation.**
    Most of them watch the Earth, and half kept their track within 3.3 km. So a repeating track in a low orbit is routine for taking the same picture again.
@@ -246,12 +246,12 @@ The figure shows the tracks that are passed on three days or more of a cycle. CS
 
 What is measured, from one orbit each on 1 January 2027 (`common_tracks.csv`, `common_tracks_seen.csv`):
 
-- **One track.** Yaogan-50 01 to 05 were launched in January, March, October, November and December 2026. All five make 14 turns while the Earth turns once under their planes. Northward they cross the equator at 10.41 to 10.43° E, and every 25.71 degrees from there. Flown for 15 days without drag, none moves by more than 0.02 degrees. Chance does not
+- **One track.** Yaogan-50 01 to 05 were launched in January, March, October, November and December 2026. All five make 14 turns while the Earth turns once under their planes. Northward they cross the equator at 10.41 to 10.43 degrees east, and every 25.71 degrees from there. Flown for 15 days without drag, none moves by more than 0.02 degrees. Chance does not
   put five satellites of five launches so close.
 - **How they are spaced.** Five planes, with nodes at 24, 93, 204, 272 and 292 degrees. After 01 the same places are passed by 02 after 0.31 days, 05 after 0.50, 04 after 0.55 and 03 after 0.81. That is not even; more may follow.
-- **Which longitudes.** The track favours 14 longitudes alike, and which ones depends on the latitude and on how high the satellite must stand. From the equator to 40° N the longitude that sees them for the shortest time has this much of what the best has: 86 to 96 % at 10 degrees of elevation or higher, 83 to 96 % at 20, 63 to 91 % at 40. At 25° N and 40 degrees that
-  is 42 minutes a day against 67. This does not go away with time: over 70 days 92 % are left at the equator at 20 degrees, where the sixteen other shells come to 98 % or more (`low_bands.csv`).
-- **Which latitudes.** These differ much more. At 40 degrees or higher they are in view for 35 to 41 minutes a day at the equator, 83 to 92 at 35° N, and at 50° N never. North and south are alike.
+- **Which longitudes.** The track favours 14 longitudes alike, and which ones depends on the latitude and on how high the satellite must stand. From the equator to 40° N the longitude that sees them for the shortest time has this much of what the best has: 87 to 97 % at 10 degrees of elevation or higher, 84 to 95 % at 20, 64 to 93 % at 40. At 25° N and 40 degrees that
+  is 42 minutes a day against 65. This does not go away with time: over 70 days the shortest is still 92 % of the longest at the equator, at 10 degrees or higher, where the sixteen other shells come to 98 % or more (`low_bands.csv`).
+- **Which latitudes.** These differ much more. At 40 degrees or higher they are in view for 36 to 41 minutes a day at the equator, 82 to 90 at 35° N, and at 50° N never. North and south are alike.
 
 What cannot be said:
 
@@ -263,7 +263,7 @@ What cannot be said:
 **Others of the kind.** Two more groups pass the rule for a common track:
 
 - **Korsat-1, 2 and 4**, at 572 km and 45 degrees, in three planes on one track of 59 turns in 4 days, within 0.2 degrees. Korsat-3 flies 10 km higher and is not on it. By their launch dates these are the four radar satellites of South Korea's "425" project, and here a purpose is reported: [inclined orbits chosen to pass often over one region](https://view.asiae.co.kr/en/article/2024111509242905429), four to six times a day over Korea. So this
-  is **a low constellation made for a region, by its inclination**. Its track adds next to nothing: with passes only 6.1 degrees apart, all longitudes at 35 to 40° N see it alike to 97 to 98 % at 20 degrees or higher.
+  is **a low constellation made for a region, by its inclination**. Its track adds next to nothing: with passes only 6.1 degrees apart, all longitudes at 35 to 40° N see it alike to 98 to 99 % at 20 degrees or higher.
 - **Tianping-3**, three satellites at 561 km on 15 turns in 1 day, were launched together, are in one plane and still fly side by side. That is no constellation on a track.
 
 ### Is any low constellation made for a region?

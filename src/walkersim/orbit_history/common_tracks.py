@@ -51,6 +51,9 @@ SEEN_AT_LATITUDES_deg = np.arange(-50, 50.1, 2.5)
 SEEN_FROM_ELEVATIONS_deg = (10.0, 20.0, 40.0)
 LONGITUDES_PER_PASS = 24
 LINE_STEP_s = 60.0
+CYCLES_SEEN = 10
+"""The Earth turns once under a plane in a little more or less than a day, so one cycle counted in days leaves
+out a pass or counts one twice. Over ten cycles that hardly matters."""
 MINUTES_PER_DAY = 1440
 
 
@@ -223,9 +226,10 @@ def _member_rows(track: CommonTrack, payloads: dict[int, Payload]) -> list[Row]:
 
 
 def _seen_rows(track: CommonTrack) -> list[Row]:
-    """Return a row per elevation, latitude and longitude, over one cycle of days."""
+    """Return a row per elevation, latitude and longitude."""
     daily = carried_on(
-        latest_elements(track.members.in_order(), float(np.median(track.members.day))), track.days
+        latest_elements(track.members.in_order(), float(np.median(track.members.day))),
+        CYCLES_SEEN * track.days,
     )
     longitudes_deg = np.arange(LONGITUDES_PER_PASS) * 360 / track.turns / LONGITUDES_PER_PASS
     rows = []
@@ -249,7 +253,8 @@ def _seen_rows(track: CommonTrack) -> list[Row]:
 
 def _line_rows(track: CommonTrack, payloads: dict[int, Payload]) -> list[Row]:
     first = track.members.select(np.array([0]))
-    moments = float(first.day[0]) + np.arange(0, track.days, LINE_STEP_s / 86400)
+    cycle_days = track.days * 360 / (SIDEREAL_RATE_deg_per_day - float(first.node_rate_deg_per_day()[0]))
+    moments = float(first.day[0]) + np.arange(0, cycle_days + LINE_STEP_s / 86400, LINE_STEP_s / 86400)
     latitude_deg, longitude_deg, _ = ecef_to_geodetic(positions_ecef(first, moments)[:, 0])
     return [
         {
