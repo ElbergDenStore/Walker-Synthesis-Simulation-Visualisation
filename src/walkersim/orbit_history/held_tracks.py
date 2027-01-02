@@ -2,10 +2,10 @@
 
 **The rule.** A track counts as held if, over all the time that the satellite was seen (150 days at least),
 
-- it stayed within a band of `WIDEST_BAND_deg` of longitude and within a quarter of the distance to the next
-  pass of the same track, and
-- a satellite with any odd number of turns per day would do so by chance in less than 1 % of cases
-  (`track_hold.HeldCycle.chance`).
+- it stayed within a band of 10 degrees of longitude and within a quarter of the distance to the next pass of
+  the same track (`track_hold.Limits`), and
+- a satellite with any number of turns per day would hold some track as well by chance in less than 1 % of
+  cases (`track_hold.HeldCycle.chance`).
 
 **Left alone or not.** A dead satellite can keep its track too, if nothing much disturbs its orbit. So each
 one is called *flown* if the catalogue says that it works, or if its orbit made a step in the year that only
@@ -25,19 +25,20 @@ import numpy as np
 from walkersim.orbit_history.element_sets import ElementSets
 from walkersim.orbit_history.payloads import Payload
 from walkersim.orbit_history.track_hold import (
+    LIMITS,
+    PERCENT_IN_BAND,
     HeldCycle,
     TrackHistory,
     best_held_cycle,
     largest_rise_m,
     largest_step_m,
     longitude_of_apogee_deg,
+    num_steps,
     track_history,
 )
 
 LEAST_SETS = 30
 LEAST_DAYS = 150
-WIDEST_BAND_deg = 10.0
-MOST_CHANCE = 0.01
 
 GEOSTATIONARY = "over the equator, 24 hours"
 INCLINED_24_HOURS = "inclined, 24 hours"
@@ -45,6 +46,14 @@ LONG_ELLIPSE = "long ellipse"
 MEDIUM = "medium height, round"
 SUN_SYNCHRONOUS = "low, Sun-synchronous"
 LOW = "low, other"
+
+SMALL_STEP_m = 100.0
+"""In medium orbits. Navigation satellites on station make steps of more than 130 m, or none above 91 m."""
+WORKING = "working"
+WORKED_THEN = "flown in the year, not working today"
+LEFT_ALONE = "left alone"
+MOST_SPREAD_ON_STATION_m = 50e3
+"""A satellite on its way to its place crosses hundreds of kilometres; one that holds it, tens at most."""
 
 LEAST_STEP_BY_ENGINE_m = {
     GEOSTATIONARY: 5000.0,
@@ -84,6 +93,10 @@ class TrackedSatellite:
     inclination_deg: float
     largest_step_m: float
     largest_rise_m: float
+    num_steps: int
+    """How many steps of more than `SMALL_STEP_m` the semi-major axis made."""
+    axis_spread_m: float
+    """How far the semi-major axis ranged in the year, 2 % of the sets on either side left out."""
     longitude_of_apogee_deg: float
     """Where the highest point of the orbit is, the middle of the year. Means something for ellipses only."""
     cycle: HeldCycle
@@ -92,8 +105,7 @@ class TrackedSatellite:
     @property
     def is_held(self) -> bool:
         """Return whether the track counts as held, by the rule above."""
-        quarter_deg = self.cycle.distance_between_tracks_deg / 4
-        return self.cycle.band_deg <= min(WIDEST_BAND_deg, quarter_deg) and self.cycle.chance < MOST_CHANCE
+        return LIMITS.allow(self.cycle)
 
     @property
     def is_flown(self) -> bool:
@@ -101,6 +113,18 @@ class TrackedSatellite:
         step_m = self.largest_rise_m if self.kind in LOWERED_BY_DRAG else self.largest_step_m
         made_a_step = step_m > LEAST_STEP_BY_ENGINE_m[self.kind]
         return self.payload.is_working or made_a_step or self._stands_where_nothing_holds_it
+
+    @property
+    def state(self) -> str:
+        """Return who flies it: `WORKING`, `WORKED_THEN`, or `LEFT_ALONE`."""
+        if self.payload.is_working:
+            return WORKING
+        return WORKED_THEN if self.is_flown else LEFT_ALONE
+
+    @property
+    def is_on_station(self) -> bool:
+        """Return whether it was at one height all year. For satellites that no air slows down."""
+        return self.axis_spread_m < MOST_SPREAD_ON_STATION_m
 
     @property
     def _stands_where_nothing_holds_it(self) -> bool:
@@ -157,6 +181,8 @@ def _track(sets: ElementSets, payload: Payload) -> TrackedSatellite:
         inclination_deg=inclination_deg,
         largest_step_m=largest_step_m(sets),
         largest_rise_m=largest_rise_m(sets),
+        num_steps=num_steps(sets, SMALL_STEP_m),
+        axis_spread_m=float(np.ptp(np.percentile(sets.semi_major_axis_m(), PERCENT_IN_BAND))),
         longitude_of_apogee_deg=middle_longitude_deg(longitude_of_apogee_deg(sets)),
         cycle=best_held_cycle(history),
         history=history,

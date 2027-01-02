@@ -18,7 +18,6 @@ from walkersim.constants import EARTH_RADIUS_EQUATOR_m
 from walkersim.geometry.orbit_drift import apogee_drift_deg_per_day
 from walkersim.orbit_history.csv_table import Row, write_rows
 from walkersim.orbit_history.element_sets import ElementSets
-from walkersim.orbit_history.ground_tracks import SIDEREAL_RATE_deg_per_day
 from walkersim.orbit_history.held_tracks import (
     LEAST_LONG_ECCENTRICITY,
     LEAST_LOW_TURNS_PER_DAY,
@@ -26,6 +25,7 @@ from walkersim.orbit_history.held_tracks import (
 )
 from walkersim.orbit_history.payloads import Payload
 from walkersim.orbit_history.service import positions_ecef
+from walkersim.orbit_history.systems import turns_per_day
 from walkersim.orbit_history.track_hold import longitude_of_apogee_deg
 
 CHECKED = (
@@ -40,6 +40,7 @@ CHECKED = (
     "XMM-NEWTON",
     "LANDSAT 8",
 )
+"""One of each system or kind, among those that the year has many sets of; XMM-Newton has 31 only."""
 CHECKED_AFTER_DAYS = (1.0, 7.0)
 
 
@@ -77,14 +78,13 @@ def ellipse_rows(
     today: ElementSets, payloads: dict[int, Payload], of_year: dict[int, TrackedSatellite]
 ) -> list[Row]:
     """Return a row per satellite, in the order of their turns per day."""
-    earth_rate = SIDEREAL_RATE_deg_per_day - today.node_rate_deg_per_day()
-    turns_per_day = today.argument_rate_deg_per_day() / earth_rate
+    turns = turns_per_day(today)
     apogee_longitude = longitude_of_apogee_deg(today)
     axis_m = today.semi_major_axis_m()
-    perigee_rate = apogee_drift_deg_per_day(axis_m, today.eccentricity, today.inclination_deg)
-    is_long = (today.eccentricity >= LEAST_LONG_ECCENTRICITY) & (turns_per_day < LEAST_LOW_TURNS_PER_DAY)
+    perigee_rate_deg_per_day = apogee_drift_deg_per_day(axis_m, today.eccentricity, today.inclination_deg)
+    is_long = (today.eccentricity >= LEAST_LONG_ECCENTRICITY) & (turns < LEAST_LOW_TURNS_PER_DAY)
     rows = []
-    for index in np.flatnonzero(is_long)[np.argsort(turns_per_day[is_long])]:
+    for index in np.flatnonzero(is_long)[np.argsort(turns[is_long])]:
         number = int(today.satellite[index])
         if number not in payloads or not payloads[number].is_working:
             continue
@@ -98,12 +98,12 @@ def ellipse_rows(
                 "name": payload.name,
                 "owner": payload.owner,
                 "launched": payload.launch_date[:4],
-                "turns_per_day": round(float(turns_per_day[index]), 4),
+                "turns_per_day": round(float(turns[index]), 4),
                 "perigee_km": round(float(perigee_km)),
                 "apogee_km": round(float(apogee_km)),
                 "inclination_deg": round(float(today.inclination_deg[index]), 1),
                 "argument_of_perigee_deg": round(float(today.argument_of_perigee_deg[index])),
-                "perigee_turns_deg_per_year": round(float(perigee_rate[index]) * 365.25, 1),
+                "perigee_turns_deg_per_year": round(float(perigee_rate_deg_per_day[index]) * 365.25, 1),
                 "apogee_longitude_deg": round(float(apogee_longitude[index])),
                 "apogee_longitude_in_year_deg": round(before.longitude_of_apogee_deg) if before else "",
                 "track_held_in_year": before.is_held if before else "",

@@ -144,6 +144,16 @@ The documents were audited against the stored files on 1 January and corrected (
   way:** real outlines (Greenland is 1.2 degrees wide at 60 north; issue 73), several shells and irregular designs
   searched properly (issue 76).
 
+- **The real constellations that are regional or held in step** (D68, task 73; `docs/real_regional_constellations.md`,
+  `data/real_regional/`, `walkersim real-constellations DIR --only regional`), measured from a year of orbits of 12 732
+  payloads and today's 17 019 active satellites, checked by a referee with code of its own and three cold reads:
+  two ASBM satellites on 16-hour ellipses serve 65 north to the pole where a Walker constellation at 1000 km needs 36,
+  for 27 to 29 dB more loss; OneWeb keeps twelve planes at twelve heights in step by matched inclinations (the planes,
+  not the satellites); one low group flies one daily track in five planes (Yaogan-50, 955 km, 142 degrees; held or
+  not, and what for, is not known); 57 of 8401 flown low satellites held a repeating track in the year to March 2025,
+  none of a large constellation. Web sources were read through search summaries only, and the limits of the rules
+  were chosen after a first look at the data; the document says both.
+
 A last read of the newest code by fresh eyes found sentences on the website
 that said more than was proven (a range of plane numbers that included one never shown to fail; "the best" where a
 question stayed open). They are corrected, and each decision about a result is now written once and asked by both the
@@ -155,7 +165,7 @@ request. Until it is merged the default branch `dev` holds the MATLAB toolkit, s
 
 Commands: `walkersim simulate`, `walkersim synthesize analytical | numerical | best-elevation | grid | table |
 explain | designs | nearest-miss`, `walkersim figure`, `walkersim view`, `walkersim atmosphere`,
-`walkersim certify`, `walkersim serve`. `make check` runs lint, the build and about 3150 tests in twenty to thirty minutes on this machine while other work runs (51 skip:
+`walkersim certify`, `walkersim serve`. `make check` runs lint, the build and about 3300 tests in thirty-five to forty-five minutes on this machine while other work runs (51 skip:
 47 need the GPU build, 4 lack inputs; 6 are expected failures that document decisions D27 and D28). CI runs the
 same on every push, and the GPU build as a second job.
 
@@ -207,8 +217,10 @@ reproduce it.
 ## Next tasks
 
 - #73 Regional designs for the outline of a country, and on orbits above 90 degrees of inclination (task 72): under way
-- #74 The real constellations that are regional or held in step across heights and inclinations, measured (task 73): built and merged (`docs/real_regional_constellations.md`, `data/real_regional/`, `walkersim real-constellations DIR --only regional`); its referee confirmed nearly all numbers with own code, but the referee and the cold read found sentences that are wrong (OneWeb's twelve planes ARE in step across heights and inclinations; 12-hour ellipses also leave longitudes out; the price of distance is 26 to 29 dB, not 33; navigation satellites do make small steps); corrections are under way, so do not quote the document before they are merged
-- #75 What is possible for a region on ellipses and geosynchronous orbits, and what it costs (task 74): under way
+- #75 What is possible for a region on ellipses and geosynchronous orbits, and what it costs (task 74): a first version is on the branch
+  (`docs/regional_ellipses.md`), refereed and being corrected. **Do not quote it yet.** The counts and both proofs held against the referee. The section on
+  orbits left alone for a year is partly wrong (61 of 179 low-perigee designs come below 100 km, not 19; SGP4 has no resonance for 12-hour circles), and
+  the column "Region only, 1200 km" compares two heights.
 - #76 Several low shells held to the Earth, and irregular designs with a certified gap (task 75): under way
 - then one page that shows it all, checked by a referee (task 76)
 

@@ -17,11 +17,15 @@ from walkersim.orbit_history.element_sets import (
     day_number,
     published_mean_motion_turns_per_day,
 )
+from walkersim.orbit_history.payloads import Payload
+from walkersim.orbit_history.repeating_tracks import RepeatingOrbit
 
 FIRST_DAY = day_number("2024-05-01")
 DAYS_1949_TO_1970 = 7306
 """SGP4 counts days from 1949-12-31."""
 SGP4_RADIUS_m = 6_378_135.0
+DAILY_CYCLE = RepeatingOrbit(14, 1, 142.0)
+BEHIND_days = np.array([0.0, 0.3, 0.55, 0.6, 0.8])
 
 
 def fly(
@@ -91,3 +95,20 @@ def _published(radius_m: float, inclination_rad: float) -> float:
 
 def height_m(orbit: CircularOrbit) -> float:
     return orbit.radius_m - EARTH_RADIUS_EQUATOR_m
+
+
+def on_one_track(beside_deg: float = 0.0, higher_m: float = 0.0) -> ElementSets:
+    """Five satellites in five planes, each `BEHIND_days` after the first on its track, or each further east
+    than the one before. One set each."""
+    nodes_rad = 1.0 + 2 * np.pi * BEHIND_days + np.radians(beside_deg) * np.arange(5)
+    places_rad = 0.5 - 2 * np.pi * 14 * BEHIND_days
+    radius_m = EARTH_RADIUS_EQUATOR_m + DAILY_CYCLE.orbit_height_m + higher_m
+    sets = fly(
+        [CircularOrbit(radius_m, np.radians(142), *each) for each in zip(nodes_rad, places_rad, strict=True)],
+        0,
+    )
+    return sets.select(np.append(np.diff(sets.satellite) != 0, True))
+
+
+def five_payloads(name: str = "GROUP") -> dict[int, Payload]:
+    return {k: Payload(f"{name}-{k}", "NOBODY", "+", "2026-01-01") for k in range(5)}

@@ -91,14 +91,41 @@ AVAILABLE_FIGURES = {
     "real-ellipses": "real_ellipses",
     "real-bands": "real_bands",
     "real-low-tracks": "real_low_tracks",
+    "real-one-track": "real_one_track",
     "real-track-places": "real_track_places",
     "real-followers": "real_followers",
+    "real-oneweb": "real_oneweb",
     "real-sun": "real_sun",
     "repeating-tracks": "repeating_tracks",
     "regional-designs": "regional_designs",
+    "ellipses-against-walker": "ellipses_against_walker",
+    "ellipses-by-width": "ellipses_by_width",
+    "ellipse-24h": "ellipse_24h",
+    "ellipse-16h": "ellipse_16h",
+    "ellipse-12h": "ellipse_12h",
+    "held-ellipse-24h": "held_ellipse_24h",
+    "circle-24h": "circle_24h",
+    "circle-12h": "circle_12h",
 }
+MAP_ABOVE_CURVES_px = (1800, 1980)
+OTHER_SIZES_px = {
+    "ellipses-against-walker": (2250, 1560),
+    "ellipse-24h": MAP_ABOVE_CURVES_px,
+    "ellipse-16h": MAP_ABOVE_CURVES_px,
+    "ellipse-12h": MAP_ABOVE_CURVES_px,
+    "held-ellipse-24h": MAP_ABOVE_CURVES_px,
+    "circle-24h": MAP_ABOVE_CURVES_px,
+    "circle-12h": MAP_ABOVE_CURVES_px,
+}
+"""Of the figures that are not 6 x 4 inches, because they hold two parts or long names."""
 # The scale of Natural Earth's land that each map needs
 LAND_SCALES = {
+    "ellipse-24h": "50m",
+    "ellipse-16h": "50m",
+    "ellipse-12h": "50m",
+    "held-ellipse-24h": "50m",
+    "circle-24h": "50m",
+    "circle-12h": "50m",
     "region-map": "50m",
     "rain-map": "50m",
     "beams-on-earth": "50m",
@@ -182,7 +209,7 @@ def test_command_writes_a_png_and_its_sidecar(
     output = tmp_path / "figures"
     assert main(["figure", name, "--output", str(output)]) == 0
     assert sorted(path.name for path in output.iterdir()) == [f"{file_name}.json", f"{file_name}.png"]
-    assert png_size_px(output / f"{file_name}.png") == (1800, 1200)
+    assert png_size_px(output / f"{file_name}.png") == OTHER_SIZES_px.get(name, (1800, 1200))
     sidecar = json.loads((output / f"{file_name}.json").read_text(encoding="utf-8"))
     assert sidecar["command"].startswith(f"walkersim figure {name}")
 

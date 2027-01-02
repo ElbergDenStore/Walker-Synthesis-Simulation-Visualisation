@@ -85,7 +85,14 @@ def test_a_geostationary_satellite_serves_one_side_of_the_earth(over_the_equator
     assert (west_deg, east_deg) == (-40, 100)
     # A cap of 71.4 degrees around the place below the satellite
     assert share_of_earth(served, service.latitude_deg) == pytest.approx(0.34, abs=0.01)
-    assert unevenness(service) == 0
+    uneven = unevenness(service.mean_in_view)
+    assert uneven[north] == 0
+    assert np.isnan(uneven[0])  # nobody at the pole sees it
+
+
+def test_unevenness_is_the_fewest_by_the_most_of_each_latitude():
+    mean_in_view = np.array([[1.0, 2.0, 4.0], [3.0, 3.0, 3.0], [0.0, 1.0, 2.0], [0.0, 0.0, 0.0]])
+    np.testing.assert_allclose(unevenness(mean_in_view), [0.25, 1, 0, np.nan])
 
 
 def test_the_number_needed_picks_the_satellite_that_counts(over_the_equator):
@@ -99,6 +106,13 @@ def test_the_number_needed_picks_the_satellite_that_counts(over_the_equator):
         second.lowest_elevation_deg[:, west], alone_further_east.lowest_elevation_deg[:, west], atol=1e-6
     )
     assert second.lowest_elevation_deg[18, west] < over_the_equator.lowest_elevation_deg[18, west]
+
+
+def test_the_farthest_moment_is_no_nearer_than_the_middle_one():
+    sets = one_set(*ORBITS["twelve hours, long ellipse"])
+    service = service_over(positions_ecef(sets, DAY + np.arange(0, 1, 0.02)), num_needed=1)
+    assert (service.farthest_range_m >= service.middle_range_m).all()
+    assert service.farthest_range_m.max() > 40e6
 
 
 def test_edges_of_longitudes_go_around():

@@ -1,13 +1,10 @@
-"""What the systems with held tracks serve, calculated from their orbits of today.
+"""What the systems of `systems.py` serve, calculated from their orbits of today.
 
 `service.csv`: for each system, where the satellite that counts never stands below 10, 20 or 30 degrees.
-`service_map.csv`: the same for every place of a grid. `service_tracks.csv`: the tracks over the ground.
-`low_tracks.csv`: the tracks of two low satellites, one of them over a part of the Earth only.
-
-The systems are those that the other tables show: `held_systems.csv` in the year, and `ellipses_today.csv`
-for those launched since. They are named here so that their satellites of today can be put together. A
-satellite belongs if the catalogue calls it operational, its owner and name are those of the system, and its
-turns per day are those of the cycle today.
+`service_by_latitude.csv`: how unlike the longitudes of a latitude are, and which of them are served.
+`service_map.csv`: the same for every place of a grid. `service_tracks.csv`: the tracks over the ground, of a
+large system only that of its first satellite. `low_tracks.csv`: the tracks of two low satellites.
+`members_today.csv`: the satellites of each system, and the orbits that the document names beside them.
 """
 
 from dataclasses import dataclass
@@ -15,167 +12,147 @@ from pathlib import Path
 
 import numpy as np
 
-from walkersim.constants import EARTH_EXTRA_TURNS_PER_DAY
+from walkersim.constants import EARTH_EXTRA_TURNS_PER_DAY, EARTH_RADIUS_EQUATOR_m
 from walkersim.geodesy import ecef_to_geodetic
 from walkersim.orbit_history.csv_table import Row, write_rows
 from walkersim.orbit_history.daily import wrapped_deg
 from walkersim.orbit_history.element_sets import ElementSets, date_text
-from walkersim.orbit_history.ground_tracks import SIDEREAL_RATE_deg_per_day
-from walkersim.orbit_history.held_tables import system_name
 from walkersim.orbit_history.payloads import Payload
 from walkersim.orbit_history.service import (
     GRID_STEP_deg,
     Service,
     delay_ms,
-    loss_against_1000_km_dB,
     places_served,
     positions_ecef,
     service_over,
     share_of_earth,
     unevenness,
 )
+from walkersim.orbit_history.systems import SINGLES, SYSTEMS, System, members_today, turns_per_day
 
 MIN_ELEVATIONS_deg = (10.0, 20.0, 30.0)
-TURNS_TOLERANCE = 1e-3
-"""Share by which the turns per day may differ from the cycle's. At twice a day that is a drift of a third of
-a degree a day; satellites that have been given up drift faster."""
+SHOWN_LATITUDES_deg = (-60, -40, -20, 0, 20, 40, 60, 70, 80)
+SHOWN_MIN_ELEVATION_deg = 20.0
 TRACK_STEPS_PER_DAY = 144
 MOST_TRACKS = 10
-LOW_TRACKS = (("TELEOS-2", 3, 60.0, None), ("CSG-1", 16, 20.0, (35.0, 48.0, 5.0, 20.0)))
-"""Name, days until the track closes, seconds between two places, and the south, north, west and east edge of
-what is kept of it: Italy. A whole track of 16 days would fill the map."""
 
 
 @dataclass(frozen=True)
-class System:
-    """Satellites that work together: whose, called what, and after how many turns and days they return."""
+class LowTrack:
+    """A low satellite whose track is drawn, and the part of the Earth over which it is kept."""
 
-    title: str
-    owners: tuple[str, ...]
-    names: tuple[str, ...]
-    """As `system_name` gives them."""
-    cycles: tuple[tuple[int, int], ...]
-    """Turns and days; with several, the time to look at is that of the longest."""
-    num_needed: int = 1
-    statuses: str = "+"
-    """The catalogue's codes of the satellites that count."""
-    is_drawn: bool = True
-    """Whether its map and its tracks are stored. One map without features stands for all global systems."""
-
-    @property
-    def days(self) -> int:
-        return max(days for _, days in self.cycles)
+    name: str
+    days: int
+    step_s: float
+    latitudes_deg: tuple[float, float] = (-90.0, 90.0)
+    longitudes_deg: tuple[float, float] = (-180.0, 180.0)
 
 
-BEIDOU = (("PRC",), ("BEIDOU",))
-SYSTEMS = (
-    System("Michibiki", ("JPN",), ("QZS",), ((1, 1),)),
-    System("Michibiki, four at once", ("JPN",), ("QZS",), ((1, 1),), num_needed=4, is_drawn=False),
-    System("NavIC, four at once", ("IND",), ("IRNSS", "NVS"), ((1, 1),), num_needed=4),
-    System("BeiDou, 24 hours only, four at once", *BEIDOU, ((1, 1),), num_needed=4),
-    System("BeiDou, medium only, four at once", *BEIDOU, ((13, 7),), num_needed=4, is_drawn=False),
-    System("BeiDou, all, four at once", *BEIDOU, ((1, 1), (13, 7)), num_needed=4),
-    System("GPS, four at once", ("US",), ("NAVSTAR",), ((2, 1),), num_needed=4, is_drawn=False),
-    System("GLONASS, four at once", ("CIS",), ("GLONASS",), ((17, 8),), num_needed=4),
-    System("Galileo, four at once", ("ESA",), ("GSAT",), ((17, 10),), num_needed=4, is_drawn=False),
-    System("ASBM", ("NOR",), ("ASBM",), ((3, 2),)),
-    System("Arktika-M", ("CIS",), ("ARKTIKA-M",), ((2, 1),)),
-    System("Meridian", ("CIS",), ("MERIDIAN", "MERIDIAN-M"), ((2, 1),), statuses="+P"),
-    System("EKS", ("CIS",), ("EKS",), ((2, 1),)),
-    System("Shiyan-10 and TJS", ("PRC",), ("SHIYAN", "TJS"), ((2, 1),)),
-    System("O3b", ("O3B",), ("O",), ((5, 1),), statuses="+P"),
+LOW_TRACKS = (
+    LowTrack("TELEOS-2", days=3, step_s=60.0),
+    # Around Italy, wider than the map. The whole track of 16 days would fill it.
+    LowTrack("CSG-1", days=16, step_s=20.0, latitudes_deg=(32.0, 51.0), longitudes_deg=(0.0, 25.0)),
 )
-O3B_TURNS_PER_DAY = 4.9828
-"""O3b has no track that repeats: over the equator there is only one track. Its satellites are found by the
-rate that all of them share."""
 
 
 def write_service(today: ElementSets, payloads: dict[int, Payload], output: Path) -> list[Path]:
-    """Write the three tables. `today` has the latest element set of every satellite."""
-    service_rows, map_rows, track_rows = [], [], []
+    """Write the tables. `today` has the latest element set of every satellite."""
+    service_rows, latitudes, map_rows, track_rows, members = [], [], [], [], []
     day = float(np.median(today.day))
     for system in SYSTEMS:
         sets = members_today(system, today, payloads)
-        duration = system.days / (1 + EARTH_EXTRA_TURNS_PER_DAY)
-        steps_per_day = 288 if system.days < 7 else 144
-        days = day + np.arange(0, duration, 1 / steps_per_day)
-        service = service_over(positions_ecef(sets, days), system.num_needed)
+        service = service_of(system, sets, day)
         names = [payloads[int(number)].name for number in sets.satellite]
-        service_rows += _service_rows(system, names, service, date_text(day))
+        service_rows += _service_rows(system, len(sets), service, date_text(day))
+        latitudes += latitude_rows(system.title, service)
+        members += _member_rows(system.title, sets, names)
         if system.is_drawn:
             map_rows += _map_rows(system, service)
-            track_rows += _track_rows(system, sets, names, day, duration)
-    return [
-        write_rows(
-            output / "service.csv",
+            track_rows += _track_rows(system, sets, names, day)
+    singles = today.select(
+        np.array([int(n) in payloads and payloads[int(n)].name in SINGLES for n in today.satellite])
+    )
+    members += _member_rows("", singles, [payloads[int(number)].name for number in singles.satellite])
+    tables = {
+        "service": (
             service_rows,
             "Calculated with SGP4 from the orbits of the day: where the satellite that counts (the highest, "
-            "or the one that makes up the number needed at once) never stands lower than "
-            "min_elevation_deg, over a whole repeat of the tracks.",
+            "or the one that makes up the number needed at once) never stands lower than min_elevation_deg, "
+            "over a repeat. South, north, west and east are the outermost places served, not a box.",
         ),
-        write_rows(
-            output / "service_map.csv",
+        "service_by_latitude": (
+            latitudes,
+            "One system at one latitude: mean number of satellites at 10 degrees or higher where fewest and "
+            "where most are seen, and how many of the 72 longitudes always have the satellite that counts at "
+            "20 degrees or higher. From and to leave out the widest gap between these longitudes only.",
+        ),
+        "service_map": (
             map_rows,
             "One place and one system: the lowest elevation over a repeat of the satellite that counts, and "
             "the mean number of satellites at 10 degrees or higher.",
         ),
-        write_rows(
-            output / "service_tracks.csv",
+        "service_tracks": (
             track_rows,
             "Places below a satellite every ten minutes, over a repeat of its track.",
         ),
-        write_rows(
-            output / "low_tracks.csv",
+        "low_tracks": (
             _low_track_rows(today, payloads, day),
             "Places below a low satellite over a repeat of its track; of CSG-1 only those around Italy.",
         ),
-    ]
+        "members_today": (
+            members,
+            "One satellite of a system whose service is calculated, or one named beside them, on that day.",
+        ),
+    }
+    return [write_rows(output / f"{name}.csv", rows, about) for name, (rows, about) in tables.items()]
 
 
-def members_today(system: System, today: ElementSets, payloads: dict[int, Payload]) -> ElementSets:
-    """Return the element sets of the satellites of a system."""
-    earth_rate = SIDEREAL_RATE_deg_per_day - today.node_rate_deg_per_day()
-    turns_per_day = today.argument_rate_deg_per_day() / earth_rate
-    wanted = [turns / days for turns, days in system.cycles]
-    if system.title == "O3b":
-        wanted = [O3B_TURNS_PER_DAY]
-    is_member = np.array(
-        [
-            (payload := payloads.get(int(number))) is not None
-            and payload.owner in system.owners
-            and system_name(payload.name) in system.names
-            and payload.status in system.statuses
-            and any(abs(rate / turns - 1) < TURNS_TOLERANCE for turns in wanted)
-            for number, rate in zip(today.satellite, turns_per_day, strict=True)
-        ]
-    )
-    return today.select(is_member)
+def service_of(system: System, sets: ElementSets, day: float) -> Service:
+    """Return what the satellites of a system give from a day on, over a whole repeat."""
+    steps_per_day = 288 if system.days < 7 else 144
+    days = day + np.arange(0, _repeat_days(system), 1 / steps_per_day)
+    return service_over(positions_ecef(sets, days), system.num_needed)
 
 
-def _service_rows(system: System, names: list[str], service: Service, date: str) -> list[Row]:
+def _repeat_days(system: System) -> float:
+    """Return the length of a repeat in days of 24 hours."""
+    return system.days / (1 + EARTH_EXTRA_TURNS_PER_DAY)
+
+
+_REGION_COLUMNS = (
+    "served_pct_of_earth",
+    "south_deg",
+    "north_deg",
+    "west_deg",
+    "east_deg",
+    "all_around_south_deg",
+    "all_around_north_deg",
+    "range_km",
+    "delay_ms",
+)
+
+
+def _service_rows(system: System, num_sats: int, service: Service, date: str) -> list[Row]:
     best = np.unravel_index(service.lowest_elevation_deg.argmax(), service.lowest_elevation_deg.shape)
     common = {
         "system": system.title,
         "date": date,
-        "num_sats": len(names),
+        "num_sats": num_sats,
         "num_needed": system.num_needed,
         "repeat_days": system.days,
-        "fewest_over_most_by_longitude": round(unevenness(service), 2),
         "best_lowest_elevation_deg": round(float(service.lowest_elevation_deg[best]), 1),
         "best_latitude_deg": service.latitude_deg[best[0]],
         "best_longitude_deg": service.longitude_deg[best[1]],
     }
     return [
-        common
-        | {"min_elevation_deg": elevation}
-        | _region_columns(service, places_served(service, elevation))
-        | {"satellites": "; ".join(names)}
+        common | {"min_elevation_deg": elevation} | _region_columns(service, elevation)
         for elevation in MIN_ELEVATIONS_deg
     ]
 
 
-def _region_columns(service: Service, is_served: np.ndarray) -> Row:
-    """Return how large the region is, its edges, and how far the satellites are."""
+def _region_columns(service: Service, min_elevation_deg: float) -> Row:
+    """Return how large the region is, its outermost places, and how far the satellites are."""
+    is_served = places_served(service, min_elevation_deg)
     if not is_served.any():
         return dict.fromkeys(_REGION_COLUMNS, "")
     latitudes = service.latitude_deg[is_served.any(axis=1)]
@@ -192,23 +169,8 @@ def _region_columns(service: Service, is_served: np.ndarray) -> Row:
         all_around.max() if len(all_around) else "",
         round(range_m / 1000, -2),
         round(delay_ms(range_m), 1),
-        round(loss_against_1000_km_dB(range_m), 1),
     )
     return dict(zip(_REGION_COLUMNS, values, strict=True))
-
-
-_REGION_COLUMNS = (
-    "served_pct_of_earth",
-    "south_deg",
-    "north_deg",
-    "west_deg",
-    "east_deg",
-    "all_around_south_deg",
-    "all_around_north_deg",
-    "range_km",
-    "delay_ms",
-    "loss_against_1000_km_dB",
-)
 
 
 def longitude_edges_deg(longitudes_deg: np.ndarray) -> tuple[float, float]:
@@ -220,6 +182,53 @@ def longitude_edges_deg(longitudes_deg: np.ndarray) -> tuple[float, float]:
     if gaps[widest] <= GRID_STEP_deg:
         return -180.0, 180.0
     return float(in_order[(widest + 1) % len(in_order)]), float(in_order[widest])
+
+
+def latitude_rows(title: str, service: Service) -> list[Row]:
+    """Return a row for each shown latitude at which a satellite is ever in view."""
+    is_served = places_served(service, SHOWN_MIN_ELEVATION_deg)
+    uneven = unevenness(service.mean_in_view)
+    rows = []
+    for latitude_deg in SHOWN_LATITUDES_deg:
+        index = service.latitude_deg.tolist().index(latitude_deg)
+        in_view = service.mean_in_view[index]
+        if in_view.max() == 0:
+            continue
+        served_deg = service.longitude_deg[is_served[index]]
+        west, east = longitude_edges_deg(served_deg) if len(served_deg) else ("", "")
+        rows.append(
+            {
+                "system": title,
+                "latitude_deg": latitude_deg,
+                "fewest_in_view": round(float(in_view.min()), 2),
+                "most_in_view": round(float(in_view.max()), 2),
+                "fewest_over_most": round(float(uneven[index]), 2),
+                "num_longitudes_never_in_view": int((in_view == 0).sum()),
+                "num_longitudes_served": len(served_deg),
+                "served_from_deg": west,
+                "served_to_deg": east,
+            }
+        )
+    return rows
+
+
+def _member_rows(title: str, sets: ElementSets, names: list[str]) -> list[Row]:
+    axis_m, turns = sets.semi_major_axis_m(), turns_per_day(sets)
+    perigee_km, apogee_km = (
+        (axis_m * (1 + sign * sets.eccentricity) - EARTH_RADIUS_EQUATOR_m) / 1000 for sign in (-1, 1)
+    )
+    return [
+        {
+            "system": title,
+            "name": name,
+            "turns_per_day": round(float(turns[index]), 5),
+            "perigee_km": round(float(perigee_km[index])),
+            "apogee_km": round(float(apogee_km[index])),
+            "orbit_height_km": round(float(sets.orbit_height_m()[index]) / 1000, 1),
+            "inclination_deg": round(float(sets.inclination_deg[index]), 1),
+        }
+        for index, name in enumerate(names)
+    ]
 
 
 def _map_rows(system: System, service: Service) -> list[Row]:
@@ -236,12 +245,11 @@ def _map_rows(system: System, service: Service) -> list[Row]:
     ]
 
 
-def _track_rows(
-    system: System, sets: ElementSets, names: list[str], day: float, duration: float
-) -> list[Row]:
+def _track_rows(system: System, sets: ElementSets, names: list[str], day: float) -> list[Row]:
     """Return the track of every satellite of a small system, and of the first one of a large."""
     shown = sets if len(sets) <= MOST_TRACKS else sets.select(np.arange(1))
-    days = day + np.linspace(0, duration, round(duration * TRACK_STEPS_PER_DAY) + 1)
+    duration_days = _repeat_days(system)
+    days = day + np.linspace(0, duration_days, round(duration_days * TRACK_STEPS_PER_DAY) + 1)
     latitude, longitude, height_m = ecef_to_geodetic(positions_ecef(shown, days))
     return [
         {
@@ -259,17 +267,15 @@ def _track_rows(
 
 def _low_track_rows(today: ElementSets, payloads: dict[int, Payload], day: float) -> list[Row]:
     rows = []
-    for name, num_days, step_s, edges_deg in LOW_TRACKS:
-        is_it = [int(n) in payloads and payloads[int(n)].name == name for n in today.satellite]
-        days = day + np.arange(0, num_days * 86400, step_s) / 86400
+    for track in LOW_TRACKS:
+        is_it = [int(n) in payloads and payloads[int(n)].name == track.name for n in today.satellite]
+        days = day + np.arange(0, track.days * 86400, track.step_s) / 86400
         latitude, longitude, _ = ecef_to_geodetic(positions_ecef(today.select(np.array(is_it)), days)[:, 0])
-        is_kept = np.ones(len(days), dtype=bool)
-        if edges_deg:
-            south, north, west, east = edges_deg
-            is_kept = (latitude > south) & (latitude < north) & (longitude > west) & (longitude < east)
+        (south, north), (west, east) = track.latitudes_deg, track.longitudes_deg
+        is_kept = (latitude >= south) & (latitude <= north) & (longitude >= west) & (longitude <= east)
         rows += [
             {
-                "name": name,
+                "name": track.name,
                 "minute": round(float(days[index] - day) * 1440, 2),
                 "latitude_deg": round(float(latitude[index]), 2),
                 "longitude_deg": round(float(longitude[index]), 2),
