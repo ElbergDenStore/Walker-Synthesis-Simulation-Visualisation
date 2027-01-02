@@ -144,6 +144,16 @@ The documents were audited against the stored files on 1 January and corrected (
   way:** real outlines (Greenland is 1.2 degrees wide at 60 north; issue 73), several shells and irregular designs
   searched properly (issue 76).
 
+- **The real constellations that are regional or held in step** (D68, task 73; `docs/real_regional_constellations.md`,
+  `data/real_regional/`, `walkersim real-constellations DIR --only regional`), measured from a year of orbits of 12 732
+  payloads and today's 17 019 active satellites, checked by a referee with code of its own and three cold reads:
+  two ASBM satellites on 16-hour ellipses serve 65 north to the pole where a Walker constellation at 1000 km needs 36,
+  for 27 to 29 dB more loss; OneWeb keeps twelve planes at twelve heights in step by matched inclinations (the planes,
+  not the satellites); one low group flies one daily track in five planes (Yaogan-50, 955 km, 142 degrees; held or
+  not, and what for, is not known); 57 of 8401 flown low satellites held a repeating track in the year to March 2025,
+  none of a large constellation. Web sources were read through search summaries only, and the limits of the rules
+  were chosen after a first look at the data; the document says both.
+
 A last read of the newest code by fresh eyes found sentences on the website
 that said more than was proven (a range of plane numbers that included one never shown to fail; "the best" where a
 question stayed open). They are corrected, and each decision about a result is now written once and asked by both the
@@ -207,7 +217,6 @@ reproduce it.
 ## Next tasks
 
 - #73 Regional designs for the outline of a country, and on orbits above 90 degrees of inclination (task 72): under way
-- #74 The real constellations that are regional or held in step across heights and inclinations, measured (task 73): built, corrected after its referee and first cold read, and merged (`docs/real_regional_constellations.md`, `data/real_regional/`, `walkersim real-constellations DIR --only regional`). The referee confirmed the numbers with code of its own. Headlines: two ASBM satellites on 16-hour ellipses serve 65 N to the pole where a Walker constellation at 1000 km needs 36, for 27 to 29 dB more loss; OneWeb keeps twelve planes at twelve heights in step by matched inclinations (planes, not satellites); 57 of 8401 flown low satellites held a repeating track in the year to March 2025, none of a large constellation; one low group of today flies as regional designs do (Yaogan-50: five satellites in five planes at 955 km and 142 degrees on one track of 14 turns a day; whether it is held or meant for a region is not known). Three rounds of corrections are merged; a last cold read of the third round is running, and the issue closes after it
 - #75 What is possible for a region on ellipses and geosynchronous orbits, and what it costs (task 74): under way
 - #76 Several low shells held to the Earth, and irregular designs with a certified gap (task 75): under way
 - then one page that shows it all, checked by a referee (task 76)
