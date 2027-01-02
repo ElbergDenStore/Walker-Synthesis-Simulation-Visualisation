@@ -1,0 +1,20 @@
+{
+  "command": "walkersim figure ellipses-against-walker",
+  "config": {
+    "tables": "data/regional_ellipses"
+  },
+  "seed": null,
+  "notes": "From stored results: walkersim synthesize ellipses. docs/regional_ellipses.md explains them.",
+  "git": {
+    "commit": "71324b7d468f335dbf8757c17bd8f9bf8780842e",
+    "dirty": true
+  },
+  "versions": {
+    "python": "3.13.18",
+    "walkersim": "0.1.0",
+    "numpy": "2.6.0",
+    "scipy": "1.18.1",
+    "matplotlib": "3.11.2"
+  },
+  "created_utc": "2027-01-02T03:19:01+00:00"
+}

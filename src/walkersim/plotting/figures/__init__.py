@@ -318,6 +318,46 @@ FIGURES = {
         "satellites that one place or a narrow region saves against its whole band",
         "regional_designs.make",
     ),
+    "ellipses-against-walker": FigureEntry(
+        "docs/regional_ellipses.md",
+        "satellites that serve a region from orbits that linger, beside Walker constellations",
+        "regional_ellipses.make_against_walker",
+    ),
+    "ellipses-by-width": FigureEntry(
+        "docs/regional_ellipses.md",
+        "satellites against the width of a region, on orbits that linger",
+        "regional_ellipses.make_by_width",
+    ),
+    "ellipse-24h": FigureEntry(
+        "docs/regional_ellipses.md",
+        "where satellites on a 24-hour ellipse serve a region, and how high they stand",
+        "lingering_orbits.make_ellipse_24h",
+    ),
+    "ellipse-16h": FigureEntry(
+        "docs/regional_ellipses.md",
+        "where satellites on a 16-hour ellipse serve a region, and how high they stand",
+        "lingering_orbits.make_ellipse_16h",
+    ),
+    "ellipse-12h": FigureEntry(
+        "docs/regional_ellipses.md",
+        "where satellites on a 12-hour ellipse serve a region, and how high they stand",
+        "lingering_orbits.make_ellipse_12h",
+    ),
+    "held-ellipse-24h": FigureEntry(
+        "docs/regional_ellipses.md",
+        "where satellites on a 24-hour ellipse at any inclination serve a region, and how high they stand",
+        "lingering_orbits.make_held_24h",
+    ),
+    "circle-24h": FigureEntry(
+        "docs/regional_ellipses.md",
+        "where satellites on an inclined geosynchronous circle serve a region, and how high they stand",
+        "lingering_orbits.make_circle_24h",
+    ),
+    "circle-12h": FigureEntry(
+        "docs/regional_ellipses.md",
+        "where satellites on a circle of 12 hours serve a region, and how high they stand",
+        "lingering_orbits.make_circle_12h",
+    ),
     "search": FigureEntry(
         "Any search", "smallest constellations against orbit height, from its folder", "search_figures.make"
     ),

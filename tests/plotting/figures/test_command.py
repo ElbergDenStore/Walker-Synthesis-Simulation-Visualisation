@@ -89,9 +89,23 @@ AVAILABLE_FIGURES = {
     "real-zonal": "real_zonal",
     "repeating-tracks": "repeating_tracks",
     "regional-designs": "regional_designs",
+    "ellipses-against-walker": "ellipses_against_walker",
+    "ellipses-by-width": "ellipses_by_width",
+    "ellipse-24h": "ellipse_24h",
+    "ellipse-16h": "ellipse_16h",
+    "ellipse-12h": "ellipse_12h",
+    "held-ellipse-24h": "held_ellipse_24h",
+    "circle-24h": "circle_24h",
+    "circle-12h": "circle_12h",
 }
 # The scale of Natural Earth's land that each map needs
 LAND_SCALES = {
+    "ellipse-24h": "50m",
+    "ellipse-16h": "50m",
+    "ellipse-12h": "50m",
+    "held-ellipse-24h": "50m",
+    "circle-24h": "50m",
+    "circle-12h": "50m",
     "region-map": "50m",
     "rain-map": "50m",
     "beams-on-earth": "50m",
