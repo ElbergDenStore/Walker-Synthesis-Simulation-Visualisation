@@ -235,7 +235,10 @@ reproduce it.
   outline (48 cases); Greenland's saving is one satellite once the band is taken 5 km higher (D71); New Zealand's main islands save 46 for 52 at best,
   and that design is a band for 44.3 to 34.4 south placed so that it takes the narrow south with it; the "sixth" for all of New Zealand needs the small
   islands far in its south. Open in the last round: the page's answer is still worded too strongly, and the page is to be cut to half.
-- #76 Several low shells held to the Earth, and irregular designs with a certified gap (task 75): under way
+- #76 Several low shells held to the Earth, and irregular designs with a certified gap (task 75): a first version is in the worker's folder, refereed and
+  read, and being corrected; not merged yet. **Do not quote it.** The stored irregular designs cover by the referee's own code (Denmark 72 for 77 at 510
+  km; a place at 35 north 21 for 24 and 72 for 78), and they survive the band 5 km higher, but Denmark's has gaps with SGP4 and every one has a plane per
+  satellite. The statement "two shells out of step cost more: proven" was false as written (see "Needs the user", the reason for one shell).
 - #77 One page that shows what is possible for a region, with pictures, checked by a referee (task 76): written as an issue; starts when #73, #75 and #76
   are in
 
@@ -381,7 +384,12 @@ Nothing here blocks the work. The first three change what the paper can say.
     53.05) have the pair of heights at which both turn alike, and moved by 0.01 degrees in 332 days. OneWeb flies
     each of its twelve planes at a height of its own.
   - What cannot be had is satellites of different heights that stay beside each other: those two shells slip by
-    8.75 degrees a day. Two shells are two patterns sliding through each other, and each must cover by itself.
+    8.75 degrees a day. Two shells are two patterns sliding through each other. **Corrected on 2 January:** an
+    earlier version said here that each must then cover by itself. That holds only if the planes slip too. A
+    referee built a pair whose planes turn alike and whose satellites slip, which covers Denmark's band together
+    at any offset although neither shell covers alone (34 satellites at 900 km with 26 at 1200 km). It still has
+    more satellites than one shell needs, and no pair with fewer was found; that is a search, not a proof
+    (issue 76, being corrected).
   - A sentence the numbers carry is in the document. One they do not carry: "shells of different height or
     inclination always drift apart".
   - **The reason that does hold** (section 7, calculated): two circular shells of different inclination can be given
