@@ -145,9 +145,20 @@ The documents were audited against the stored files on 1 January and corrected (
   every one of its latitudes saves nothing, for any constellation of one circular shell, by proof. Narrower boxes
   mostly save nothing (32 of 36 cases; New Zealand 226 for 237 at best, at most 8 % possible), a single place up to
   13 % (81 for 93). 24 of the 31 saving designs hold when flown with SGP4. The saving can also be had with 6 to 147
-  km more height, and a design on one daily track has every satellite in a plane of its own. **Open, and under
-  way:** real outlines (Greenland is 1.2 degrees wide at 60 north; issue 73), several shells and irregular designs
-  searched properly (issue 76).
+  km more height, and a design on one daily track has every satellite in a plane of its own. **By outline** (next entry), and several shells and
+  irregular designs (issue 76, being corrected).
+
+- **A region by the outline of its land, and the smallest design of each track** (D67, D71, task 72; in
+  `docs/regional_designs.md`, `data/regional_designs/`), checked by a referee with code of its own and two cold reads;
+  the last round of corrections was not read again. Mostly a band is enough. Of 96 cases (eight regions, six tracks,
+  two elevations), 20 save satellites at equal height; 13 are left if the design must also show no gap when flown with
+  SGP4 and must still save against the band 5 km higher: twelve for New Zealand and one for Denmark (81 for 84). The
+  Nordic region and the paper's region save nothing in 48 cases (proven for Walker Deltas on these tracks in all but
+  two). Greenland's 105 for 111 is one satellite 5 km higher and has gaps with SGP4. New Zealand's main islands save
+  46 for 52 at best, a design that covers all longitudes from 44.7 to 34.4 south, where the band needs 46 too; the
+  "sixth" for the whole country (198 for 237) needs the small islands far in its south (a band for the main islands
+  alone takes 192). Seven of the thirteen New Zealand designs would have a gap if the country lay in the north. Seven
+  tables were made with uncommitted changes and take hours to make again; the README says which.
 
 - **The real constellations that are regional or held in step** (D68, task 73; `docs/real_regional_constellations.md`,
   `data/real_regional/`, `walkersim real-constellations DIR --only regional`), measured from a year of orbits of 12 732
@@ -184,7 +195,7 @@ request. Until it is merged the default branch `dev` holds the MATLAB toolkit, s
 
 Commands: `walkersim simulate`, `walkersim synthesize analytical | numerical | best-elevation | grid | table |
 explain | designs | nearest-miss`, `walkersim figure`, `walkersim view`, `walkersim atmosphere`,
-`walkersim certify`, `walkersim serve`. `make check` runs lint, the build and about 3450 tests in thirty-five to fifty minutes on this machine while other work runs (51 skip:
+`walkersim certify`, `walkersim serve`. `make check` runs lint, the build and about 3500 tests in thirty-five to fifty minutes on this machine while other work runs (51 skip:
 47 need the GPU build, 4 lack inputs; 6 are expected failures that document decisions D27 and D28). CI runs the
 same on every push, and the GPU build as a second job.
 
@@ -235,11 +246,6 @@ reproduce it.
 
 ## Next tasks
 
-- #73 Regional designs for the outline of a country, and on orbits above 90 degrees of inclination (task 72): the second version is on the branch, refereed
-  and read twice; a last round is with the worker. **Quote only with care.** What stands: the Nordic region and the paper's region gain nothing by their
-  outline (48 cases); Greenland's saving is one satellite once the band is taken 5 km higher (D71); New Zealand's main islands save 46 for 52 at best,
-  and that design is a band for 44.3 to 34.4 south placed so that it takes the narrow south with it; the "sixth" for all of New Zealand needs the small
-  islands far in its south. Open in the last round: the page's answer is still worded too strongly, and the page is to be cut to half.
 - #76 Several low shells held to the Earth, and irregular designs with a certified gap (task 75): a first version is in the worker's folder, refereed and
   read, and being corrected; not merged yet. **Do not quote it.** The stored irregular designs cover by the referee's own code (Denmark 72 for 77 at 510
   km; a place at 35 north 21 for 24 and 72 for 78), and they survive the band 5 km higher, but Denmark's has gaps with SGP4 and every one has a plane per
