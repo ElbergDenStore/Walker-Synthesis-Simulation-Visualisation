@@ -230,10 +230,11 @@ reproduce it.
 
 ## Next tasks
 
-- #73 Regional designs for the outline of a country, and on orbits above 90 degrees of inclination (task 72): a first version is on the branch (in
-  `docs/regional_designs.md`), refereed and being corrected. **Do not quote its new headlines yet.** The 14 outline designs cover, by the referee's own
-  code. But New Zealand's "198 for 237" needs the small islands far in its south (a band for the main islands alone needs 192; the outline of the main
-  islands alone gives 177 for 198), and Greenland's "105 for 111" is one satellite 0.6 km higher, where the band's minimum steps down to 106.
+- #73 Regional designs for the outline of a country, and on orbits above 90 degrees of inclination (task 72): the second version is on the branch, refereed
+  and read twice; a last round is with the worker. **Quote only with care.** What stands: the Nordic region and the paper's region gain nothing by their
+  outline (48 cases); Greenland's saving is one satellite once the band is taken 5 km higher (D71); New Zealand's main islands save 46 for 52 at best,
+  and that design is a band for 44.3 to 34.4 south placed so that it takes the narrow south with it; the "sixth" for all of New Zealand needs the small
+  islands far in its south. Open in the last round: the page's answer is still worded too strongly, and the page is to be cut to half.
 - #76 Several low shells held to the Earth, and irregular designs with a certified gap (task 75): under way
 - #77 One page that shows what is possible for a region, with pictures, checked by a referee (task 76): written as an issue; starts when #73, #75 and #76
   are in
