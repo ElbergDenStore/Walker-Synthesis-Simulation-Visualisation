@@ -1,5 +1,5 @@
 # A low shell of 100 satellites or more today, and the cycle of up to 30 days nearest to its turns per day. One element set each: nothing here says that a track is held.
-# Commit: 40e73a96f5aecaa8328e27db6b102ff55232a3ac
+# Commit: 01458d7c8cd955fb8ad9155d368d39b52f4de77f
 name,shell,num_sats,turns_per_day,turns,days,off_by_parts_in_100_000,tracks_within_share
 HULIANWANG DIGUI,"1150.0 km, 50°",171,13.13479,197,15,11.1,0.98
 KUIPER,"630.0 km, 51.9°",385,14.58922,248,17,6.8,0.98

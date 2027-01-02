@@ -1,5 +1,5 @@
 # One place and one system: the lowest elevation over a repeat of the satellite that counts, and the mean number of satellites at 10 degrees or higher.
-# Commit: 40e73a96f5aecaa8328e27db6b102ff55232a3ac
+# Commit: 01458d7c8cd955fb8ad9155d368d39b52f4de77f
 system,latitude_deg,longitude_deg,lowest_elevation_deg,mean_in_view
 Michibiki,-90,-180,-4.6,0.86
 Michibiki,-90,-175,-4.6,0.86

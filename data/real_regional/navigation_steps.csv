@@ -1,5 +1,5 @@
 # Working navigation satellites on station: steps of the semi-major axis, May 2024 to March 2025.
-# Commit: 40e73a96f5aecaa8328e27db6b102ff55232a3ac
+# Commit: 01458d7c8cd955fb8ad9155d368d39b52f4de77f
 name,turns,days,num_sats,num_held,num_with_step_over_100_m,num_with_step_over_1_km,num_steps_over_100_m,largest_step_m,years_seen_together
 BEIDOU,13,7,26,26,6,0,7,456,23.9
 GLONASS,17,8,25,25,4,0,4,380,23.0

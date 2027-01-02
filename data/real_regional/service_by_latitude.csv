@@ -1,5 +1,5 @@
 # One system at one latitude: mean number of satellites at 10 degrees or higher where fewest and where most are seen, and how many of the 72 longitudes always have the satellite that counts at 20 degrees or higher. From and to leave out the widest gap between these longitudes only.
-# Commit: 40e73a96f5aecaa8328e27db6b102ff55232a3ac
+# Commit: 01458d7c8cd955fb8ad9155d368d39b52f4de77f
 system,latitude_deg,fewest_in_view,most_in_view,fewest_over_most,num_longitudes_never_in_view,num_longitudes_served,served_from_deg,served_to_deg
 Michibiki,-60,0.0,4.48,0.0,19,25,75.0,-165.0
 Michibiki,-40,0.0,5.36,0.0,26,39,40.0,-130.0
