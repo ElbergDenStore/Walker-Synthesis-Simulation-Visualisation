@@ -1,5 +1,0 @@
-# One wide region on one track: a design above 90 degrees of inclination, higher up, with fewer satellites.
-# Commit: 05f3c575cb7cb431801a0f3a2da2d00f204cdacc, with uncommitted changes
-region,width_deg,min_elevation_deg,track,sats_up_to_90_deg,height_up_to_90_deg_km,regional_sats,walker,inclination_deg,first_node_deg,orbit_height_km
-Greenland,61.6,20.0,14/1,58,857.6,52,52/52/44,104.06,0.0,898.9
-The paper's region,106.666667,25.0,13/1,56,1228.9,53,53/53/22,106.88,0.0,1268.2

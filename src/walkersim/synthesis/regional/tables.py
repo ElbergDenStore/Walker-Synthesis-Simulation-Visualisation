@@ -27,6 +27,13 @@ ABOUT_SMALLEST = (
     "One row of another table: the smallest Walker Delta that serves the region from that track, over all "
     "inclinations from 0 to 180 degrees, and the band's minimum at its height."
 )
+ABOUT_EDGES = (
+    "The band's minimum at the height of a row of outlines.csv, for its latitudes and for fewer of them."
+)
+ABOUT_GAP_LATITUDES = (
+    "One strip of latitude of a design of outlines.csv that saves satellites: its proven lowest margin in "
+    "the longitudes of the region, and in all longitudes."
+)
 ABOUT_SATELLITES = (
     "The satellites of each irregular design, as degrees at phase 0: ascending node counted from Greenwich, "
     "and place along the orbit counted from the node."

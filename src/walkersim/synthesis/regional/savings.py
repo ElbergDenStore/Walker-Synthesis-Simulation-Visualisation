@@ -1,6 +1,7 @@
 """What the satellites that a regional design saves are worth: in planes, in height, and with SGP4.
 
-Each design of `cases.csv` and `places.csv` with fewer satellites than the band's minimum is looked at again.
+Each design of `cases.csv`, `places.csv` and `outlines.csv` with fewer satellites than the band's minimum is
+looked at again.
 
 - **Planes.** The band's minimum is often a design with one satellite per plane, as the regional one is. So
   both numbers of planes are given.
@@ -16,7 +17,7 @@ from datetime import UTC, datetime
 import numpy as np
 
 from walkersim._core import CircularOrbit, inertial_to_ecef
-from walkersim.exact_coverage.region_check import Region
+from walkersim.exact_coverage.region_check import Area
 from walkersim.geodesy import geodetic_to_ecef
 from walkersim.geometry.repeating_track import RepeatingTrack
 from walkersim.orbit_history.csv_table import Row
@@ -32,18 +33,21 @@ SECONDS_PER_DAY = 86400
 NUM_MOMENTS, MOMENTS_AT_ONCE = 10_000, 500
 PLACES_ACROSS = 5
 """Places from edge to edge of a region, in latitude and in longitude."""
+PLACES_ACROSS_A_STRIP = (2, 3)
+"""The same for each strip of a stack."""
 LATER_DAY = 30
 FIRST_STEP_m, FINEST_STEP_m = 10e3, 1e3
 
 
-def saving_row(row: dict[str, str]) -> Row:
-    """Return the row of `savings.csv` for a row of `cases.csv` or `places.csv` that saves satellites."""
+def saving_row(table: str, row: dict[str, str]) -> Row:
+    """Return the row of `savings.csv` for a row of another table that saves satellites."""
     design, region = design_of(row), region_of(row)
     band = BandSearch(region).at(design.orbit_height_m)
     enough_at_m = height_for_band_m(region, design.num_sats, design.orbit_height_m)
     other_way_m, of_other_way = band_the_other_way_round(design.track, region)
     lowest_deg = [lowest_elevation_deg(design, region, day) for day in (0, LATER_DAY)]
     return {
+        "table": table,
         **{name: row[name] for name in ("region", "width_deg", "min_elevation_deg", "track")},
         "regional_sats": design.num_sats,
         "regional_planes": design.num_planes,
@@ -59,7 +63,7 @@ def saving_row(row: dict[str, str]) -> Row:
     }
 
 
-def height_for_band_m(region: Region, num_sats: int, from_height_m: float) -> float:
+def height_for_band_m(region: Area, num_sats: int, from_height_m: float) -> float:
     """Return a height at which the whole band needs no more than `num_sats` satellites, and `FINEST_STEP_m`
     below which it needs more. It is looked for above a height at which it needs more.
 
@@ -77,7 +81,7 @@ def height_for_band_m(region: Region, num_sats: int, from_height_m: float) -> fl
     return enough_m
 
 
-def band_the_other_way_round(track: RepeatingTrack, region: Region) -> tuple[float, BandMinimum]:
+def band_the_other_way_round(track: RepeatingTrack, region: Area) -> tuple[float, BandMinimum]:
     """Return a height of the track for an inclination above 90 degrees, and the band's minimum there. It is
     the inclination where the lower bound is smallest."""
     best_deg = ShareBound(track, region).best_inclination_deg(90, 180)
@@ -85,9 +89,10 @@ def band_the_other_way_round(track: RepeatingTrack, region: Region) -> tuple[flo
     return height_m, BandSearch(region).at(height_m)
 
 
-def lowest_elevation_deg(design: RegionalWalker, region: Region, day: int) -> float:
+def lowest_elevation_deg(design: RegionalWalker, region: Area, day: int) -> float:
     """Return how high the highest satellite stands at the worst of `NUM_MOMENTS` random moments of a day and
-    of some places from edge to edge of the region, flown with SGP4 from `START` and never corrected."""
+    of some places from edge to edge of the region, or of each of its strips. Flown with SGP4 from `START` and
+    never corrected."""
     to_earth = inertial_to_ecef(earth_frame_at(START, "equator_of_date"), 0.0)
     greenwich = math.atan2(to_earth[0][1], to_earth[0][0])  # from the axes in which orbits are given
     orbits = [
@@ -100,13 +105,7 @@ def lowest_elevation_deg(design: RegionalWalker, region: Region, day: int) -> fl
         for orbit in design.orbits
     ]
     propagator = sgp4_propagator(orbits, START)
-    latitude_deg, longitude_deg = (
-        grid.ravel()
-        for grid in np.meshgrid(
-            np.unique(np.linspace(*region.latitude_range_deg, PLACES_ACROSS)),
-            np.unique(np.linspace(*region.longitude_range_deg, PLACES_ACROSS)),
-        )
-    )
+    latitude_deg, longitude_deg = _places_deg(region)
     places_m = geodetic_to_ecef(latitude_deg, longitude_deg)
     latitude, longitude = np.radians(latitude_deg), np.radians(longitude_deg)
     up = np.stack(
@@ -120,6 +119,20 @@ def lowest_elevation_deg(design: RegionalWalker, region: Region, day: int) -> fl
         sine = (sight_m * up).sum(axis=-1) / np.linalg.norm(sight_m, axis=-1)
         lowest = min(lowest, float(sine.max(axis=1).min()))
     return math.degrees(math.asin(lowest))
+
+
+def _places_deg(region: Area) -> tuple[np.ndarray, np.ndarray]:
+    """Return latitudes and longitudes, `[place]`, of grids that reach to the edges of each strip."""
+    across = (PLACES_ACROSS, PLACES_ACROSS) if len(region.strips) == 1 else PLACES_ACROSS_A_STRIP
+    grids = []
+    for strip in region.strips:
+        ranges_deg = (strip.latitude_range_deg, strip.longitude_range_deg)
+        axes = [
+            np.unique(np.linspace(*edges, count)) for edges, count in zip(ranges_deg, across, strict=True)
+        ]
+        grids.append(np.stack([grid.ravel() for grid in np.meshgrid(*axes)]))
+    latitude_deg, longitude_deg = np.concatenate(grids, axis=1)
+    return latitude_deg, longitude_deg
 
 
 def _rounded_down(angle_deg: float) -> float:
