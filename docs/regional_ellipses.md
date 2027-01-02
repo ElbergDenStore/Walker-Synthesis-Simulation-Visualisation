@@ -300,7 +300,7 @@ room, not by drifting. "Held" designs are not held here either.
 
 How rough these days are: for Greenland's two satellites on 24-hour ellipses at 20°, one comes down on day 175 in the
 integration and on day 200 with SGP4; an independent referee got 195 and 243. Where both calculations have the resonance and
-nothing is lost, the first gaps are mostly 5 days apart, and at most 115. Another starting date changes more.
+nothing is lost, half of the first gaps are at most 5 days apart, and the farthest 115. Another starting date was not tried.
 
 What has to be held, from this:
 
