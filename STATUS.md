@@ -165,7 +165,7 @@ request. Until it is merged the default branch `dev` holds the MATLAB toolkit, s
 
 Commands: `walkersim simulate`, `walkersim synthesize analytical | numerical | best-elevation | grid | table |
 explain | designs | nearest-miss`, `walkersim figure`, `walkersim view`, `walkersim atmosphere`,
-`walkersim certify`, `walkersim serve`. `make check` runs lint, the build and about 3200 tests in thirty to forty-five minutes on this machine while other work runs (51 skip:
+`walkersim certify`, `walkersim serve`. `make check` runs lint, the build and about 3300 tests in thirty-five to forty-five minutes on this machine while other work runs (51 skip:
 47 need the GPU build, 4 lack inputs; 6 are expected failures that document decisions D27 and D28). CI runs the
 same on every push, and the GPU build as a second job.
 
@@ -217,7 +217,10 @@ reproduce it.
 ## Next tasks
 
 - #73 Regional designs for the outline of a country, and on orbits above 90 degrees of inclination (task 72): under way
-- #75 What is possible for a region on ellipses and geosynchronous orbits, and what it costs (task 74): under way
+- #75 What is possible for a region on ellipses and geosynchronous orbits, and what it costs (task 74): a first version is on the branch
+  (`docs/regional_ellipses.md`), refereed and being corrected. **Do not quote it yet.** The counts and both proofs held against the referee. The section on
+  orbits left alone for a year is partly wrong (61 of 179 low-perigee designs come below 100 km, not 19; SGP4 has no resonance for 12-hour circles), and
+  the column "Region only, 1200 km" compares two heights.
 - #76 Several low shells held to the Earth, and irregular designs with a certified gap (task 75): under way
 - then one page that shows it all, checked by a referee (task 76)
 
