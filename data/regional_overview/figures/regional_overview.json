@@ -23,37 +23,37 @@
         "farthest_km": 1293.7724905407588
       },
       {
-        "kind": "Low, for the region alone: saves nothing here",
+        "kind": "Low, for the region alone, at six heights: no saving",
         "name": "551 km",
         "num_sats": 140,
         "farthest_km": 1295.9649111552062
       },
       {
-        "kind": "Low, for the region alone: saves nothing here",
+        "kind": "Low, for the region alone, at six heights: no saving",
         "name": "858 km",
         "num_sats": 71,
         "farthest_km": 1873.6835340977152
       },
       {
-        "kind": "Low, for the region alone: saves nothing here",
+        "kind": "Low, for the region alone, at six heights: no saving",
         "name": "1226 km",
         "num_sats": 41,
         "farthest_km": 2497.9113864934257
       },
       {
-        "kind": "Low, for the region alone: saves nothing here",
+        "kind": "Low, for the region alone, at six heights: no saving",
         "name": "1646 km",
         "num_sats": 26,
         "farthest_km": 3153.6464278804065
       },
       {
-        "kind": "Low, for the region alone: saves nothing here",
+        "kind": "Low, for the region alone, at six heights: no saving",
         "name": "1040 km",
         "num_sats": 52,
         "farthest_km": 2189.1783808149917
       },
       {
-        "kind": "Low, for the region alone: saves nothing here",
+        "kind": "Low, for the region alone, at six heights: no saving",
         "name": "978 km",
         "num_sats": 62,
         "farthest_km": 2083.2769683382903
@@ -81,6 +81,18 @@
         "name": "8 h",
         "num_sats": 3,
         "farthest_km": 30035.0
+      },
+      {
+        "kind": "Ellipse whose apogee engines must hold",
+        "name": "12 h",
+        "num_sats": 2,
+        "farthest_km": 41311.0
+      },
+      {
+        "kind": "Ellipse whose apogee engines must hold",
+        "name": "8 h",
+        "num_sats": 2,
+        "farthest_km": 28886.0
       },
       {
         "kind": "Higher circle that repeats its track",
@@ -153,8 +165,8 @@
   "seed": null,
   "notes": "From stored results: data/regional_ellipses, data/regional_designs and data/real_regional. docs/regional.md explains them.",
   "git": {
-    "commit": "b378f89880d20c54bfb18ed0bd4653fb80db835b",
-    "dirty": true
+    "commit": "4c863058496c12e0152914707b225b7891a0328e",
+    "dirty": false
   },
   "versions": {
     "python": "3.13.18",
@@ -163,5 +175,5 @@
     "scipy": "1.18.1",
     "matplotlib": "3.11.2"
   },
-  "created_utc": "2027-01-02T13:45:32+00:00"
+  "created_utc": "2027-01-02T14:35:09+00:00"
 }

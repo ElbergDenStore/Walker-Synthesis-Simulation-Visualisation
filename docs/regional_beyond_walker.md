@@ -34,8 +34,9 @@ footprint could shrink. A *saving* is counted against the band at the height of 
 
 **For "a band is enough":**
 
-- **Two Walker shells that slip past each other in planes and in satellites cost more than one**, 6 to 89 % at the heights and for
-  the bands looked at. That is proven. It does not hold for shells whose planes turn alike; the cheapest of those was not searched.
+- **Two Walker shells that slip past each other in planes and in satellites cost more than one**: at least 6 to 89 % more, by
+  band and height. That is proven for the bands and heights looked at. The cheapest pairs met cost 10 to 91 % more. It does not hold
+  for shells whose planes turn alike; the cheapest of those was not searched.
 - **Shells in full step, planes and satellites, have little room at high latitudes**, by an estimate. Where they have some, for New
   Zealand and Chile, a search found no pair that is worth it. That is not a proof.
 - **The savings cost planes.** Every irregular design here has one satellite per plane. The band's 24 at 1625 km fly in 12 planes,

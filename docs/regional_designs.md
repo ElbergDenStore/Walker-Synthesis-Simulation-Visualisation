@@ -50,7 +50,7 @@ against the band 5 km higher: twelve for New Zealand, and one for Denmark (81 sa
   for all outlines.
 
 A sentence that the numbers carry: *"For a region that spans the distance between neighbouring ground tracks (24 to 30
-degrees of longitude) at all of its latitudes, no constellation of one circular shell needs fewer satellites than for
+degrees of longitude) at all of its latitudes, no constellation of one low circular shell needs fewer satellites than for
 the whole band, also if the ground track repeats. In a search of Walker Deltas on six repeating tracks for eight regions
 by the outline of their land, 13 of 96 cases gave a design that needs fewer than the band 5 km higher and showed no gap
 when flown with SGP4. For New Zealand it saved up to 37 (16 %), and up to 6 (12 %) without its islands in the far south;

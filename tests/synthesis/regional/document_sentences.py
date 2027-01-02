@@ -60,7 +60,8 @@ def to_quote() -> str:
     assert is_left(whole) and is_left(islands)
     return (
         "For a region that spans the distance between neighbouring ground tracks (24 to 30 degrees of "
-        "longitude) at all of its latitudes, no constellation of one circular shell needs fewer satellites "
+        "longitude) at all of its latitudes, no constellation of one low circular shell needs fewer "
+        "satellites "
         "than for the whole band, also if the ground track repeats. In a search of Walker Deltas on six "
         f"repeating tracks for {NUMBERS[len(OUTLINES)]} regions by the outline of their land, {len(left)} of "
         f"{num_cases} cases gave a design that needs fewer than the band 5 km higher and showed no gap when "
