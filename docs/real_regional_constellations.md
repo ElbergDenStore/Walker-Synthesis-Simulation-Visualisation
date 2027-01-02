@@ -1,5 +1,7 @@
 # The real constellations that are regional, or held in step
 
+All kinds of design for a region, side by side: [`regional.md`](regional.md).
+
 `docs/real_constellations.md` measured the big low constellations, which serve whole bands of latitudes. This page is the
 other half: which real systems serve one region, and which keep satellites in step with the Earth, the Sun or each
 other. They were found by rules in the catalogue of all payloads and not taken from a list (issue 74, decision D68 in

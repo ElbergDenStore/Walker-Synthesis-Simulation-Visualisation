@@ -1,5 +1,7 @@
 # What is possible for a region when the orbit may be an ellipse or geosynchronous
 
+All kinds of design for a region, side by side: [`regional.md`](regional.md).
+
 The website and the paper use low circular orbits, and `docs/regional_designs.md` found that a region gains little there over
 its whole band of latitudes. Real regional systems do something else: a few satellites far away, on orbits that linger over
 the region. This page reports how few are enough, and what one gives up for it (issue 75, decision D68). It is a study to

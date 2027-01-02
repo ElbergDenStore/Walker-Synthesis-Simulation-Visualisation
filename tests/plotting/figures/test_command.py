@@ -101,6 +101,7 @@ AVAILABLE_FIGURES = {
     "irregular-place": "irregular_place",
     "irregular-denmark": "irregular_denmark",
     "regional-outlines": "regional_outlines",
+    "regional-overview": "regional_overview",
     "ellipses-against-walker": "ellipses_against_walker",
     "ellipses-by-width": "ellipses_by_width",
     "ellipse-24h": "ellipse_24h",
@@ -112,6 +113,7 @@ AVAILABLE_FIGURES = {
 }
 MAP_ABOVE_CURVES_px = (1800, 1980)
 OTHER_SIZES_px = {
+    "regional-overview": (2250, 1860),
     "regional-designs": (1800, 1500),
     "ellipses-against-walker": (2250, 1560),
     "ellipse-24h": MAP_ABOVE_CURVES_px,
