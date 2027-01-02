@@ -216,7 +216,10 @@ reproduce it.
 
 ## Next tasks
 
-- #73 Regional designs for the outline of a country, and on orbits above 90 degrees of inclination (task 72): under way
+- #73 Regional designs for the outline of a country, and on orbits above 90 degrees of inclination (task 72): a first version is on the branch (in
+  `docs/regional_designs.md`), refereed and being corrected. **Do not quote its new headlines yet.** The 14 outline designs cover, by the referee's own
+  code. But New Zealand's "198 for 237" needs the small islands far in its south (a band for the main islands alone needs 192; the outline of the main
+  islands alone gives 177 for 198), and Greenland's "105 for 111" is one satellite 0.6 km higher, where the band's minimum steps down to 106.
 - #75 What is possible for a region on ellipses and geosynchronous orbits, and what it costs (task 74): a first version is on the branch
   (`docs/regional_ellipses.md`), refereed and being corrected. **Do not quote it yet.** The counts and both proofs held against the referee. The section on
   orbits left alone for a year is partly wrong (61 of 179 low-perigee designs come below 100 km, not 19; SGP4 has no resonance for 12-hour circles), and
