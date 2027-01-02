@@ -33,10 +33,10 @@ from walkersim.exact_coverage.region_check import Region
 from walkersim.exact_coverage.several_shells import TrackShell
 from walkersim.geometry.repeating_track import RepeatingTrack
 from walkersim.synthesis.regional.bands_and_tracks import band_problem, track_problem
+from walkersim.synthesis.regional.check_and_repair import Closed, closed
 from walkersim.synthesis.regional.choose_copies import CopyChooser
 from walkersim.synthesis.regional.covering_problem import CoveringProblem
 from walkersim.synthesis.regional.push_apart import (
-    NO_POINTS,
     Pushed,
     push_apart,
     with_a_copy_moved,
@@ -45,14 +45,10 @@ from walkersim.synthesis.regional.push_apart import (
 LEAST_OVERLAP = 0.99
 """A design needs a mean coverage of 1 at every place. The coarse grid gives it to about a percent.
 Inclinations are drawn the more often, the further they are above this."""
-ALMOST_deg = -0.02
-"""Designs whose samples have no deeper gap than this are handed to the exact check."""
 MOST_COPIES = 40
 """More would make each try slow. Up to so many satellites, each can stand for itself."""
 WORTH_A_KICK_deg = -0.8
 """Designs with a deeper gap get no kicks."""
-MOST_REPAIRS = 12
-"""How often the exact check is asked for one design."""
 MARGINS_TO_TRY_deg = (0.01, 0.03, 0.06, 0.1, 0.15, 0.2, 0.3, 0.45, 0.7)
 """What a design that covers is asked for beyond that, one after the other."""
 COARSE_deg, SPACING_deg = 3.0, 1.5
@@ -140,19 +136,27 @@ class IrregularSearch:
         tries: list[tuple[WayTogether, Closed]] = []
         for way, choice in self._best_choices(num_sats, random):
             problem = self._problem(way.group, way.inclination_deg, SPACING_deg)
-            tries.append((way, closed(push_apart(problem, problem.copies_at(choice)))))
+            tries.append((way, self._closed(push_apart(problem, problem.copies_at(choice)))))
             if tries[-1][1].covers:
                 return _answer(*tries[-1])
         tries.sort(key=lambda found: -found[1].margin)
         for number, (way, best) in enumerate(tries[: self._effort.num_kicked]):
             may_close = way.num_copies > 1 and best.margin > math.radians(WORTH_A_KICK_deg)
             for _ in range(self._effort.num_kicks if may_close else 0):
-                other = closed(push_apart(best.pushed.problem, with_a_copy_moved(best.pushed, random)))
-                best = max(best, other, key=lambda found: found.margin)
+                other = push_apart(best.pushed.problem, with_a_copy_moved(best.pushed, random))
+                best = max(best, self._closed(other), key=lambda found: found.margin)
                 if best.covers:
                     return _answer(way, best)
             tries[number] = way, best
         return SizeAnswer(None, math.degrees(max((best.margin for _, best in tries), default=-math.inf)))
+
+    def _closed(self, pushed: Pushed) -> Closed:
+        """Return what the exact check says of a design, or no margin at all if its inclination was pushed out
+        of the range that is searched: on a track that is another height, and another question."""
+        (shell,) = pushed.problem.shells
+        if min(self._coverage) - 1 <= shell.inclination_deg <= max(self._coverage) + 1:
+            return closed(pushed)
+        return Closed(pushed, -math.inf)
 
     def _best_choices(
         self, num_sats: int, random: np.random.Generator
@@ -181,35 +185,6 @@ class IrregularSearch:
             choice = chooser.improve(chosen, self._effort.num_more_moves, random)
             improved.append((choice.share_open, number, way, choice.copies))
         return [(way, chosen) for _, _, way, chosen in sorted(improved)]
-
-
-class Closed(NamedTuple):
-    """A design after the exact check has looked at it."""
-
-    pushed: Pushed
-    margin: float
-    """In radians. If the design covers, the proven lowest one; if not, the lowest that was met."""
-
-    @property
-    def covers(self) -> bool:
-        """Whether that is proven."""
-        return self.margin >= 0
-
-
-def closed(pushed: Pushed) -> Closed:
-    """Ask the exact check about a design. Where it still meets a small gap, that point joins the samples, and
-    the copies are pushed once more, until the design is proven to cover or is given up."""
-    more_points, lowest = NO_POINTS, math.radians(pushed.margin_deg)
-    for _ in range(MOST_REPAIRS):
-        if pushed.margin_deg < ALMOST_deg or not pushed.is_finished:
-            break
-        worst = pushed.problem.proof(pushed.problem.orbits(pushed.copies))
-        if worst.lower_bound >= 0:
-            return Closed(pushed, worst.lower_bound)
-        lowest = worst.margin
-        more_points = np.concatenate([more_points, pushed.problem.point_at(worst)])
-        pushed = push_apart(pushed.problem, pushed.copies, more_points)
-    return Closed(pushed, min(lowest, math.radians(pushed.margin_deg), -1e-9))
 
 
 def _answer(way: WayTogether, found: Closed) -> SizeAnswer:

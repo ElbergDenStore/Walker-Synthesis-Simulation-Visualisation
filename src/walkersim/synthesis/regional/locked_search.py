@@ -27,9 +27,10 @@ from walkersim.exact_coverage.several_shells import TrackShell, locked_partner_d
 from walkersim.geometry.repeating_track import RepeatingTrack
 from walkersim.synthesis.regional.band_minimum import BandSearch
 from walkersim.synthesis.regional.bands_and_tracks import track_problem
+from walkersim.synthesis.regional.check_and_repair import Closed, closed
 from walkersim.synthesis.regional.choose_copies import CopyChooser
 from walkersim.synthesis.regional.covering_problem import CoveringProblem
-from walkersim.synthesis.regional.irregular_search import Closed, SPACING_deg, closed
+from walkersim.synthesis.regional.irregular_search import SPACING_deg
 from walkersim.synthesis.regional.push_apart import push_apart, with_a_copy_moved
 
 MOST_TRAINS = 12
