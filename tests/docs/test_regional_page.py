@@ -6,7 +6,7 @@ import re
 import pytest
 
 from tests.docs.regional_page_sentences import SENTENCES
-from tests.docs.regional_page_tables import TABLES, THREE_REGIONS, row_of
+from tests.docs.regional_page_tables import TABLES, row_of
 from walkersim.plotting.figures.regional_overview import marks
 from walkersim.plotting.figures.stored_sweeps import REPOSITORY
 
@@ -44,21 +44,33 @@ def test_every_other_number_of_the_page_is_known_here():
 
 
 OTHER_NUMBERS = (
-    "20 20 6",  # below the first figure: the minimum elevation, and the ellipses that it leaves out
-    "1 2 3 4 5 6 7 8 9 10",  # the lines of the answer
     "20",  # an example of a minimum elevation
-    "20 500 20 1000 20 5 1 500",  # the notes to the table: what it is for, lowest perigee, days between looks
-    "374 546",  # compared in the next test
-    "1 2027 2025 2016 50 14",  # the two dates, Sirius, Yaogan-50 and its turns a day
-    "35 12 12 24 40 24 12 16 24 12 16 24 24 50",  # what the pictures show
+    "1 2 3 4 5 6 7",  # the lines of the answer
+    "20 50 20 24 16 24 6",  # below the figure; a test below checks Michibiki's 50
+    "20 500 1000 20",  # the region and the notes to its table
+    "5",  # how much higher the band is compared, decision D71
+    "1 2027 2025 50",  # two dates, and Yaogan-50
 )
 
 
-def test_the_two_limits_in_the_text_are_those_of_the_table():
-    row = row_of(
-        "regional_ellipses/walker", region=THREE_REGIONS[0], min_elevation_deg=40, orbit_height_km=550
-    )
-    assert f'"{row["at_least"]} to {row["num_sats"]}" are two proven limits' in TEXT
+NUMBER_WORDS = r"\b(two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|half|third|eighth|tenth)\b"
+
+
+def test_no_number_of_the_answer_or_the_quotes_hides_in_a_word():
+    answer = PAGE[PAGE.index("## The answer") : PAGE.index("![")]
+    quotes = PAGE[PAGE.index("These sentences the numbers carry") : PAGE.index("These they do **not**")]
+    left = " ".join((answer + quotes).replace("\n> ", "\n").split())
+    for sentence in sorted(SENTENCES, key=len, reverse=True):
+        left = left.replace(sentence, "")
+    assert re.findall(NUMBER_WORDS, left, re.IGNORECASE) == ["Two"]  # the heading about two shells
+
+
+def test_what_the_page_says_of_michibiki_and_of_earlier_satellites():
+    assert row_of("real_regional/beside_walker", system="Michibiki")["min_elevation_deg"] == "50.0"
+    for system, name in (("Michibiki", "QZS"), ("Meridian", "MERIDIAN")):
+        held = row_of("real_regional/held_systems", name=name, state="working")
+        today = row_of("real_regional/service", system=system, min_elevation_deg=20)
+        assert int(held["num_sats"]) < int(today["num_sats"])
 
 
 def test_the_stored_figure_shows_what_the_tables_say():

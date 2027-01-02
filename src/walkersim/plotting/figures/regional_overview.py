@@ -20,6 +20,7 @@ from matplotlib.figure import Figure
 from walkersim.constants import SPEED_OF_LIGHT_m_s
 from walkersim.geometry.satellite_view import slant_range_m
 from walkersim.orbit_history.csv_table import read_rows
+from walkersim.plotting.figures.lingering_orbits import GRAY
 from walkersim.plotting.figures.output import figure_command
 from walkersim.plotting.figures.stored_sweeps import REPOSITORY
 from walkersim.plotting.save import save_figure
@@ -32,18 +33,25 @@ COMPARED_WITH_km = 1000.0
 """The height of the low satellite whose loss the others are compared with."""
 SMALL_PT = 9
 
+
 WALKER = "Smallest Walker constellation for the band"
-OWN_TRACK = "Low, for the region alone: saves nothing here"
+OWN_TRACK = "Low, for the region alone, at six heights: no saving"
 CIRCLE = "Higher circle that repeats its track"
 ELLIPSE = "Ellipse whose apogee stays in the north"
+HELD = "Ellipse whose apogee engines must hold"
 REAL = "Real system, for its own region"
 LOOKS = {
     WALKER: {"marker": "o", "color": BLUE, "markersize": 9},
     OWN_TRACK: {"marker": "D", "color": ORANGE, "markersize": 4},
     CIRCLE: {"marker": "^", "color": GREEN, "markersize": 8},
     ELLIPSE: {"marker": "s", "color": PURPLE, "markersize": 7},
+    HELD: {"marker": "v", "color": GRAY, "markersize": 8},
     REAL: {"marker": "o", "color": "black", "markersize": 8, "markerfacecolor": "none"},
 }
+
+
+LEFT_OUT = ((ELLIPSE, "6 h"), (HELD, "16 h"), (HELD, "24 h"))
+"""Marks that would lie on others. The page names them below the figure, with the roundest 24-hour ellipse."""
 
 
 class Mark(NamedTuple):
@@ -98,8 +106,8 @@ def _low_designs() -> Iterable[Mark]:
 def _high_designs() -> Iterable[Mark]:
     for row in _of_region("regional_ellipses/fewest.csv"):
         period, _, shape = row["orbit"].partition(", ")
-        kind = {"circle": CIRCLE, "still apogee": ELLIPSE}.get(shape)
-        if kind and row["num_sats"] and (kind, period) != (ELLIPSE, "6 h"):
+        kind = {"circle": CIRCLE, "still apogee": ELLIPSE, "held apogee": HELD}.get(shape)
+        if kind and row["num_sats"] and (kind, period) not in LEFT_OUT:
             yield Mark(kind, period, int(row["num_sats"]), float(row["farthest_km"]))
 
 
@@ -127,21 +135,25 @@ LABELS = {
     (WALKER, "550 km"): ("550 km: {n}", (10, 2)),
     (WALKER, "1000 km"): ("1000 km: {n}", (-10, -12)),
     (WALKER, "1200 km"): ("1200 km: {n}", (-10, -14)),
+    (OWN_TRACK, "858 km"): ("858 km: {n}", (-8, -3)),
+    (OWN_TRACK, "1646 km"): ("1646 km: {n}", (8, -3)),
     (CIRCLE, "3 h"): ("3 h: {n}", (-8, -14)),
     (CIRCLE, "4 h"): ("4 h: {n}", (-8, -14)),
     (CIRCLE, "6 h"): ("6 h: {n}", (-10, -4)),
     (CIRCLE, "8 h"): ("8 h: {n}", (0, 9)),
     (CIRCLE, "12 h"): ("12 h, as GPS flies: {n}", (-8, -15)),
     (CIRCLE, "24 h"): ("24 h: {n}", (0, 9)),
-    (ELLIPSE, "8 h"): ("8 h: {n}", (-8, -13)),
+    (ELLIPSE, "8 h"): ("8 h: {n}", (0, 9)),
     (ELLIPSE, "12 h"): ("12 h: {n}", (8, -4)),
-    (ELLIPSE, "16 h"): ("16 h: {n}", (0, -16)),
-    (ELLIPSE, "24 h"): ("24 h: {n}", (4, 9)),
+    (ELLIPSE, "16 h"): ("16 h: {n}", (0, -17)),
+    (ELLIPSE, "24 h"): ("24 h: {n}", (0, -17)),
+    (HELD, "8 h"): ("8 h: {n}", (0, -16)),
+    (HELD, "12 h"): ("12 h: {n}", (0, -16)),
     (REAL, "OneWeb"): ("OneWeb, a whole band: {n}", (10, -3)),
     (REAL, "O3b"): ("O3b, 40° S to 40° N: {n}", (10, -3)),
-    (REAL, "Michibiki"): ("Michibiki, Japan at 50°: {n}", (0, 17)),
-    (REAL, "Meridian"): ("Meridian, from\n40° N: {n}", (10, -1)),
-    (REAL, "ASBM"): ("ASBM, two Arctic satellites,\nfrom 65° N: {n}", (-9, -12)),
+    (REAL, "Michibiki"): ("Michibiki, Japan,\nbut at 50°: {n}", (-9, 4)),
+    (REAL, "Meridian"): ("Meridian, from\n40° N: {n}", (10, -3)),
+    (REAL, "ASBM"): ("ASBM, real, from 65° N: {n}", (-1, -27)),
 }
 """What stands beside a mark, and where, in points from it."""
 
@@ -163,6 +175,13 @@ def draw() -> Figure:
     for mark in shown:
         if (mark.kind, mark.name) in LABELS:
             _write_beside(axes, mark)
+    axes.text(
+        0.02,
+        0.03,
+        "h: hours for one turn\nAfter the colon: satellites",
+        transform=axes.transAxes,
+        fontsize=SMALL_PT,
+    )
     _scale(axes)
     figure.legend(*axes.get_legend_handles_labels(), loc="outside lower center", ncols=2, fontsize=SMALL_PT)
     title = figure_title(
@@ -191,7 +210,7 @@ def _scale(axes: Axes) -> None:
     """Set the axes, with the loss that belongs to each distance above."""
     axes.set_xscale("log")
     axes.set_yscale("log")
-    axes.set(xlim=(1000, 120_000), ylim=(1.2, 1000))
+    axes.set(xlim=(1000, 120_000), ylim=(1, 1000))
     distances_km = (1000, 2000, 5000, 10_000, 20_000, 50_000, 100_000)
     axes.set_xticks(distances_km, [f"{distance:,}" for distance in distances_km])
     numbers = (2, 3, 5, 10, 20, 50, 100, 200, 500)
