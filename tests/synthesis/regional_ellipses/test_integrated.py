@@ -1,5 +1,5 @@
 import math
-from collections.abc import Collection, Sequence
+from collections.abc import Sequence
 
 import numpy as np
 import pytest
@@ -21,7 +21,7 @@ from walkersim.synthesis.regional_ellipses.flown import (
     sum_up,
 )
 from walkersim.synthesis.regional_ellipses.geostationary import GEOSTATIONARY
-from walkersim.synthesis.regional_ellipses.gravity import EVEN_FIELD, FIELD
+from walkersim.synthesis.regional_ellipses.gravity import EVEN_FIELD, FIELD, Field
 from walkersim.synthesis.regional_ellipses.integrated import Forces, fly, to_earth
 
 FLATTENING_ONLY = Forces(field=(((2, 0), EVEN_FIELD[2, 0]),), with_sun_and_moon=False)
@@ -36,6 +36,11 @@ def one_satellite(
 def longitudes_deg(flight, days: np.ndarray) -> np.ndarray:
     _, longitude_deg, _ = ecef_to_geodetic(flight.positions_ecef(days * SECONDS_PER_DAY)[:, 0])
     return np.degrees(np.unwrap(np.radians(longitude_deg)))
+
+
+def test_a_year_is_flown_with_every_force_if_nobody_says_otherwise() -> None:
+    assert Forces().as_field() == FIELD
+    assert Forces().with_sun_and_moon
 
 
 def test_around_a_round_earth_the_orbit_is_keplers() -> None:
@@ -121,13 +126,16 @@ def pull_along_track_by_theory(node_deg: float, terms: tuple[tuple[int, int], ..
     return math.degrees(-3 / TWELVE_HOURS.semi_major_axis_m**2 * slope) * SECONDS_PER_DAY**2
 
 
-def twelve_hour_circles_m(nodes_deg: Sequence[float], terms: Collection[tuple[int, int]]) -> np.ndarray:
-    """Return where the circles are within 40 days, `[circle, xyz, time]`, in axes that do not turn. Flown
-    with the even field, these uneven terms of `gravity.py` and nothing else."""
-    forces = Forces(tuple((EVEN_FIELD | {term: FIELD[term] for term in terms}).items()), False)
+def twelve_hour_circles_m(nodes_deg: Sequence[float], forces: Forces) -> np.ndarray:
+    """Return where the circles are within 40 days, `[circle, xyz, time]`, in axes that do not turn."""
     flights = fly([one_satellite(TWELVE_HOURS, node_deg) for node_deg in nodes_deg], 40, forces=forces)
     seconds = DAYS * SECONDS_PER_DAY
     return np.array([to_earth(one.positions_ecef(seconds)[:, 0].T, seconds, back=True) for one in flights])
+
+
+def with_terms(field: Field) -> Forces:
+    """Return the Earth with this field, without the Sun and the Moon."""
+    return Forces(tuple(field.items()), with_sun_and_moon=False)
 
 
 def pull_along_track(places_m: np.ndarray, without_m: np.ndarray) -> float:
@@ -143,14 +151,15 @@ def test_the_uneven_earth_pulls_12_hour_circles_along_their_track_as_theory_says
     """The reason for the integration, and what SGP4 leaves out. Of all uneven terms, (3,2) and (4,4) alone do
     it: 0.0001 degrees a day squared, which is 2 degrees after 200 days and 7 after a year."""
     nodes_deg = (0.0, 60.0, 130.0)
-    uneven = {term for term in FIELD if term[1] > 0}
-    without = twelve_hour_circles_m(nodes_deg, ())
-    with_all = twelve_hour_circles_m(nodes_deg, uneven)
-    with_the_rest = twelve_hour_circles_m(nodes_deg, uneven - set(RESONANT_ON_A_12_HOUR_CIRCLE))
+    uneven = tuple(term for term in FIELD if term[1] > 0)
+    the_rest = {term: value for term, value in FIELD.items() if term not in RESONANT_ON_A_12_HOUR_CIRCLE}
+    without = twelve_hour_circles_m(nodes_deg, with_terms(EVEN_FIELD))
+    with_all = twelve_hour_circles_m(nodes_deg, Forces(with_sun_and_moon=False))  # the field of every flight
+    with_the_rest = twelve_hour_circles_m(nodes_deg, with_terms(the_rest))
     for number, node_deg in enumerate(nodes_deg):
         theory = pull_along_track_by_theory(node_deg, RESONANT_ON_A_12_HOUR_CIRCLE)
         assert abs(theory) > 8e-5
-        assert pull_along_track_by_theory(node_deg, tuple(uneven)) == pytest.approx(theory, rel=1e-6)
+        assert pull_along_track_by_theory(node_deg, uneven) == pytest.approx(theory, rel=1e-6)
         assert pull_along_track(with_all[number], without[number]) == pytest.approx(theory, rel=0.04)
         assert abs(pull_along_track(with_the_rest[number], without[number])) < 0.04 * abs(theory)
 
